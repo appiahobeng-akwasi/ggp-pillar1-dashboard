@@ -29,6 +29,8 @@ export type GateRow = {
   links?: { object_type: string; object_id: string }[];
   evidence_ids?: string[];
   depends_on?: string[];
+  /** Bulk upload by the Secretariat: the person this row was reported by (decision 33). */
+  on_behalf_of_person_id?: string;
   /** For updates: the item's updated_at when the form was opened; approval refuses if it changed (W10). */
   base_updated_at?: string;
   /** Bulk upload: the row's cells as typed in the template, for the preview and fixes (ignored by the gate and approval). */

@@ -199,6 +199,15 @@ describe('browser hints', () => {
   });
 });
 
+describe('the person a row was reported by (decision 33)', () => {
+  it('must be a person in the system (B03)', () => {
+    const row: GateRow = { ...workstream(), on_behalf_of_person_id: 'nobody@example.org' };
+    const finding = runGate({ route: 'bulk_upload', rows: [{ ...row, id: 'WS-RA1-02' }] }, baseContext(1)).findings.find((f) => f.ruleId === 'B03');
+    expect(finding).toMatchObject({ field: 'on_behalf_of_person_id', valueSeen: 'nobody@example.org' });
+    expect(runGate({ route: 'bulk_upload', rows: [{ ...workstream(), id: 'WS-RA1-02', on_behalf_of_person_id: PERSON }] }, baseContext(1)).findings.filter((f) => f.ruleId === 'B03')).toEqual([]);
+  });
+});
+
 describe('malformed input', () => {
   it('throws on an unknown entity, which is a bug in the form or the parser, not a user error', () => {
     expect(() => runGate({ route: 'web_form', rows: [{ entity: 'budget', op: 'create', fields: {} }] }, baseContext(1))).toThrow(/unknown entity/);

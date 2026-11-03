@@ -127,3 +127,24 @@ export async function runGateForSubmission(
   ]);
   return { dqRunId, attemptNo, result };
 }
+
+/**
+ * Tells each person an update was entered for (decisions 31 and 33), so they can object if it is
+ * wrong. Queued once per person and submission; sent by the scheduled jobs (build step 12).
+ */
+export async function notifyEnteredFor(db: pg.ClientBase, submissionId: string): Promise<void> {
+  await db.query(
+    `insert into notification_log (kind, person_id, channel, object_type, object_id, status)
+     select distinct 'entered_on_behalf', p.person_id, 'email', 'submission', s.submission_id::text, 'queued'
+       from submissions s
+       cross join lateral (
+         select s.on_behalf_of_person_id as person_id
+         union
+         select (r ->> 'on_behalf_of_person_id')::uuid
+           from jsonb_array_elements(s.payload -> 'rows') r
+          where r ->> 'on_behalf_of_person_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') p
+      where s.submission_id = $1 and p.person_id is not null
+     on conflict do nothing`,
+    [submissionId],
+  );
+}

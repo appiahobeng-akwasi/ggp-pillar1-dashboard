@@ -51,6 +51,7 @@ function references(row: CheckRow, idPatterns: Record<string, string>): { field:
   for (const link of row.row.links ?? []) found.push({ field: 'links', type: link.object_type, id: link.object_id });
   for (const id of row.row.evidence_ids ?? []) found.push({ field: 'evidence_ids', type: 'evidence_item', id });
   for (const id of row.row.depends_on ?? []) found.push({ field: 'depends_on', type: entityOfId(id, idPatterns), id });
+  if (row.row.on_behalf_of_person_id) found.push({ field: 'on_behalf_of_person_id', type: 'person', id: row.row.on_behalf_of_person_id });
   return found;
 }
 

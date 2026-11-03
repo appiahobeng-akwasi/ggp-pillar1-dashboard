@@ -31,6 +31,7 @@ export type PayloadRow = {
   fields?: Record<string, unknown>;
   links?: { object_type: string; object_id: string }[];
   base_updated_at?: string;
+  on_behalf_of_person_id?: string;
 };
 
 export async function inRollback(client: pg.Client, fn: () => Promise<void>): Promise<void> {
@@ -133,10 +134,19 @@ export async function submitDraft(
 ): Promise<string> {
   await actAs(client, user);
   const route = options.onBehalfOf ? 'on_behalf' : 'web_form';
+  // An on-behalf entry records how and when it was received (migration 0011).
   const { rows: inserted } = await client.query<{ submission_id: string }>(
-    `insert into submissions (route, submitted_by, on_behalf_of_person_id, entity, payload)
-     values ($1, $2, $3, $4, $5) returning submission_id`,
-    [route, user.userId, options.onBehalfOf ?? null, rows[0]?.entity ?? null, JSON.stringify({ rows })],
+    `insert into submissions (route, submitted_by, on_behalf_of_person_id, entity, payload, on_behalf_channel, on_behalf_received_on)
+     values ($1, $2, $3, $4, $5, $6, $7) returning submission_id`,
+    [
+      route,
+      user.userId,
+      options.onBehalfOf ?? null,
+      rows[0]?.entity ?? null,
+      JSON.stringify({ rows }),
+      options.onBehalfOf ? 'phone' : null,
+      options.onBehalfOf ? '2026-11-02' : null,
+    ],
   );
   return inserted[0]!.submission_id;
 }

@@ -27,6 +27,7 @@ function referencedObjects(rows: readonly GateRow[], ruleSet: RuleSet): [string,
     for (const link of row.links ?? []) add(trim(link.object_type), link.object_id);
     for (const id of row.evidence_ids ?? []) add('evidence_item', id);
     for (const id of row.depends_on ?? []) add(entityOfId(id.trim(), ruleSet.idPatterns), id);
+    add('person', row.on_behalf_of_person_id);
   }
   return [...found.values()];
 }
@@ -68,18 +69,22 @@ export async function loadGateContext(
   );
 
   // B11: the same database functions approval uses, so the gate and approval cannot disagree.
-  const onBehalfUser = submission.onBehalfOfPersonId
-    ? ((await db.query<{ user_id: string }>('select user_id from app_users where person_id = $1 and is_active', [submission.onBehalfOfPersonId])).rows[0]?.user_id ?? null)
-    : null;
+  // Each row is checked for the person it was given by: the row's own (bulk upload) or the submission's.
   const trimmedRows = rows.map((row) => ({ ...row, id: trim(row.id) }));
   const scope = await db.query<{ reforms: string[]; ok: boolean }>(
     `select r.reforms,
-            user_can_submit($2, e ->> 'entity', r.reforms)
-              and ($3::uuid is null or user_can_submit($3, e ->> 'entity', r.reforms)) as ok
-       from jsonb_array_elements($1::jsonb) with ordinality as x(e, n),
-            lateral (select payload_row_reforms(x.e) as reforms) r
+            user_can_submit($2, x.e ->> 'entity', r.reforms)
+              and (ob.user_id is null or user_can_submit(ob.user_id, x.e ->> 'entity', r.reforms)) as ok
+       from jsonb_array_elements($1::jsonb) with ordinality as x(e, n)
+       cross join lateral (select payload_row_reforms(x.e) as reforms) r
+       left join lateral (
+         select u.user_id from app_users u
+          where u.is_active and u.person_id = coalesce(
+            case when x.e ->> 'on_behalf_of_person_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                 then (x.e ->> 'on_behalf_of_person_id')::uuid end,
+            $3::uuid)) ob on true
       order by x.n`,
-    [JSON.stringify(trimmedRows), submission.submittedBy, onBehalfUser],
+    [JSON.stringify(trimmedRows), submission.submittedBy, submission.onBehalfOfPersonId],
   );
 
   const locked = await db.query<{ period_end: string }>("select to_char(period_end, 'YYYY-MM-DD') as period_end from reporting_periods where is_locked");
