@@ -95,7 +95,7 @@ Labels in English and French live in `lookup_values`. Mapping applied to source 
 ## 7. Evidence
 
 - One evidence record per document; link it to as many objects as it supports. The source had the same document entered up to three times; the seed merges them.
-- File stored in object storage under `evidence/{yyyy}/{evidence_id}/{sha256}.{ext}`. Hash prevents duplicates.
+- File stored in object storage under `evidence/{yyyy}/{sha256}.{ext}` (decision 25: named by fingerprint, because the evidence ID is assigned at approval, after the upload). The hash prevents duplicates.
 - Access level defaults to restricted. Only external or public evidence is visible to government viewers.
 - No file → validation_status stays pending, whatever the source said.
 

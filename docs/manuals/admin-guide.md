@@ -22,7 +22,7 @@ supabase start
 npm run db:reset
 ```
 
-Run `supabase status`, copy the "Publishable key" into `SUPABASE_PUBLISHABLE_KEY` in `.env`, then add yourself (see section 5) and start the app:
+Run `supabase status` and copy into `.env`: the "Publishable key" into `SUPABASE_PUBLISHABLE_KEY`, and the "S3 Access Key" and "S3 Secret Key" into `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Create the file storage bucket once with `npm run storage:setup`. Then add yourself (see section 5) and start the app:
 
 ```bash
 npm run users:add -- --email you@example.org --name "Your Name" --role super_admin
@@ -95,6 +95,14 @@ npm run users:add -- --email name@gmail.com --name "Full Name" --role reform_lea
 
 The command runs against whatever database `DATABASE_URL` points to, including a hosted one. A users page in the app comes in build step 11.
 
+**Owners who will not sign in** (for example a ministry director named as owner of a milestone) are added as people only, without an account (decision 24):
+
+```bash
+npm run people:add -- --name "Full Name" --institution MINAGRI --role-title "Director of Land Affairs"
+```
+
+They can then be chosen as owner on the update card. Every open item needs an owner who is a person (rule B08), so add the owners named in the seed before the data refresh.
+
 ## 6. Approvals
 
 Nobody changes programme data directly. Every change is a submission: it passes the data quality gate, then a second person approves it. The database enforces this, not the screens. The approval screens come in a later build step; the rules below already apply.
@@ -140,7 +148,18 @@ Every submission goes through the gate before anyone can approve it (docs/03). T
 
 Changing a rule means a new rule set version, tested and approved by the Project Lead (docs/03 section 9). Every rule has a passing and a failing example in `tests/dq/fixtures/`; add or update them with any change.
 
-## 8. Tests
+## 8. Evidence files
+
+Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3 store (MinIO, AWS) later, by changing the `S3_*` settings only. The bucket is private.
+
+- Files arrive by resumable upload (the tus protocol at `/api/uploads`) as `incoming-…` objects. The server then checks each one: its type from its own bytes, no macros, at most 10 MB. It stores the checked file as `evidence/{year}/{sha256}.{ext}` (decision 25) and records it in `evidence_uploads`. Duplicate files are caught by their fingerprint.
+- A file becomes an evidence item only when the update it came with is approved.
+- Files open through signed links that expire after 60 seconds, issued only to people whose row-level security lets them see that evidence.
+- `S3_PUBLIC_ENDPOINT` is the address browsers use for those links, if it differs from the address the server uses.
+- Uploads never attached or approved are left as `incoming-…` objects; a scheduled clean-up comes in build step 12.
+- **Hosting note:** with more than one app server, resumable uploads need a shared lock and cache (for example Redis). One server is fine for the prototype.
+
+## 9. Tests
 
 | Command | What it checks |
 |---|---|
@@ -149,6 +168,6 @@ Changing a rule means a new rule set version, tested and approved by the Project
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
-| `npm run test:e2e` | A real browser signs in by magic link, sets up MFA, switches language and signs out. Needs `supabase start` and `npm run db:reset` first. The first time, run `npx playwright install chromium`. |
+| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence and uses the card without JavaScript. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.

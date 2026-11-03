@@ -26,6 +26,42 @@ If you are a programme administrator or super administrator, you also need an au
 
 Until you finish this step you cannot see any data. If a code is refused, wait for the next one (codes change every 30 seconds) and check that your phone sets its time automatically.
 
+## My items
+
+Select **My items** at the top of the page. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you.
+
+Reform leads and administrators also have a **My reforms** tab with every open item in their reforms. Tick **Show only items with no owner** to find items that still need someone responsible.
+
+## Updating an item
+
+Open an item from My items. The update card shows its status, dates, next action, blocker, comment and evidence.
+
+1. Change what has changed. As you type, the card checks your update: red points must be fixed before it can be sent; amber points lower the quality score. You need a score of 80.
+2. Select **Send for approval**. Your update is checked again on the server. If something needs fixing, the card says what, next to each field. Fix it and send again.
+3. Once sent, an approver checks it. You get a notice when it is approved or returned. Nothing changes on the dashboard until it is approved.
+
+If nothing has changed, select **Nothing changed: confirm it is still accurate**. This also goes to the approver, and keeps the item from showing as out of date.
+
+Your changes are kept on your phone or computer until they are sent, so a dropped connection or a closed page loses nothing. If the connection fails while sending, the card tries again by itself.
+
+If someone else's update to the same item is approved after you opened it, yours is returned so you can check it against the new version. Nothing is overwritten without anyone seeing it.
+
+**An overdue item that still says "on track" cannot be sent as it is.** Change the status (for example to delayed), give a new expected date and say what is blocking it.
+
+**Every open item needs an owner** who is a named person. If the card says the item has no owner, ask your reform lead to set one.
+
+## Attaching evidence
+
+In the update card, under **Attach a file**, take a photo or choose a file: PDF, JPG, PNG, Word (.docx) or Excel (.xlsx), up to 10 MB.
+
+- Photos are made smaller on your phone before sending, to save data.
+- On a poor connection the file carries on sending from where it stopped.
+- Give each file a clear title, its type, the date of the document and the institution it came from.
+- Files are checked when they arrive. Word or Excel files with macros are refused.
+- An item marked complete needs evidence and the date it was completed.
+
+Evidence files open through a link that works for one minute only, for people allowed to see them.
+
 ## My account
 
 Select **My account** at the top of the page to see your name, email address, role, language and the reforms you work on.
@@ -42,4 +78,4 @@ Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshas
 
 ## Coming next
 
-My items, updating an item, bulk upload and the dashboard views. Each will get a section here when it is built.
+Bulk upload, entering an update for someone else, the approvals screen and the dashboard views. Each will get a section here when it is built.

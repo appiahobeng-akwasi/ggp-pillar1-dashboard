@@ -26,6 +26,16 @@ Who does it: a programme administrator or the super_admin. Takes 5 minutes.
    - the link works once and expires after one hour;
    - administrators: have an authenticator app on their phone ready (Google Authenticator or Microsoft Authenticator).
 
+## Someone who owns items but will not sign in
+
+Add them as a person only, so they can be chosen as an owner:
+
+```bash
+npm run people:add -- --name "Full Name" --institution MINAGRI --role-title "Their job title"
+```
+
+Updates for them are entered by someone else (on-behalf entry comes in build step 8).
+
 ## If it goes wrong
 
 | Problem | What to do |

@@ -25,6 +25,10 @@
 | 19 | 3 Nov 2026 | Sign-in is by magic link to any email service (Gmail, Yahoo, Outlook, work addresses). Google sign-in is not built for now, so no Google Cloud account is needed. This changes docs/01_SPEC.md section 3 and acceptance criterion 1 (Google sign-in) | Akwasi | Build step 3 |
 | 20 | 3 Nov 2026 | Staleness (rule Q23) does not count at the gate: submitting a row brings it up to date, so penalising it would punish people for catching up. Q23 is treated as "does not apply" at the gate (no free points either) and is checked on stored records by the nightly job and the data quality page. Differs from the docs/03 worked example | Akwasi | Build step 5; seed stale since 29 Jul |
 | 21 | 3 Nov 2026 | Rule B08 (open items need a named owner who is a registered person) stays blocking. Owners named in the seed as text must be added as people (no account needed) before their items can be updated | Akwasi | Build step 5 |
+| 22 | 3 Nov 2026 | "Nothing changed" confirmations go through the gate and approval like any change; the approvals screen (build step 9) will approve pending confirmations in one go | Akwasi | CLAUDE.md non-negotiable 2 |
+| 23 | 3 Nov 2026 | Reform leads and admins can open any item in their reforms, including items with no owner, and set the owner through a normal update (gate and approval) | Akwasi | Seed has no owners; B08 |
+| 24 | 3 Nov 2026 | People who will not sign in (owners only) are added with `npm run people:add` until the users admin page (build step 11) | Akwasi | B08 |
+| 25 | 3 Nov 2026 | Evidence files are stored by fingerprint, `evidence/{yyyy}/{sha256}.{ext}`, not by evidence ID (the ID is assigned at approval, after the upload). Duplicates are caught automatically; uploads never approved are cleaned up by a scheduled job | Akwasi | Build step 6; changes docs/02 section 7 |
 
 ## Open questions (owner, needed by)
 
