@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { describeDatabase, isLocalDatabase, sqlFiles } from '../../scripts/lib/db';
+
+describe('isLocalDatabase()', () => {
+  it.each([
+    'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+    'postgresql://postgres:postgres@localhost:5432/postgres',
+    'postgresql://postgres:postgres@[::1]:5432/postgres',
+  ])('treats %s as local', (url) => {
+    expect(isLocalDatabase(url)).toBe(true);
+  });
+
+  it.each([
+    'postgresql://postgres:secret@db.abcdefgh.supabase.co:5432/postgres',
+    'postgresql://user:secret@10.0.0.5:5432/ggp',
+    'postgresql://user:secret@localhost.evil.example:5432/ggp',
+  ])('treats %s as remote, so db:reset refuses it', (url) => {
+    expect(isLocalDatabase(url)).toBe(false);
+  });
+});
+
+describe('describeDatabase()', () => {
+  it('never shows the password', () => {
+    expect(describeDatabase('postgresql://postgres:secret@db.example.org:6543/postgres')).toBe('db.example.org:6543/postgres');
+  });
+});
+
+describe('sqlFiles()', () => {
+  it('lists migrations in order, then the seed', () => {
+    expect(sqlFiles().map((f) => `${f.kind}:${f.name}`)).toEqual([
+      'migration:0001_core_schema.sql',
+      'migration:0002_workflow_dq_audit.sql',
+      'migration:0003_access_control.sql',
+      'seed:0100_seed_from_source_workbooks.sql',
+    ]);
+  });
+});
