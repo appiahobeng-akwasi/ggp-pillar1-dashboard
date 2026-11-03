@@ -62,6 +62,27 @@ In the update card, under **Attach a file**, take a photo or choose a file: PDF,
 
 Evidence files open through a link that works for one minute only, for people allowed to see them.
 
+## Bulk upload
+
+For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card.
+
+1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it.
+2. Fill only the sheets you need. Do not rename sheets or change the headings. Pick values from the drop-down lists, type dates as dates, and do not use formulas.
+3. To update an item, give its existing ID and only the cells that change. **A blank cell leaves the stored value as it is.** To clear a value, use the update card.
+4. Each owner is given by email address, and must already be in the system.
+5. Upload the file (.xlsx or .csv, up to 5 MB). On a poor connection it carries on sending from where it stopped.
+
+The file is checked straight away and you see a preview:
+
+- **Red cells must be fixed. Amber cells lower the quality score.** The message for each one is in the Problems column, in your language.
+- Fix cells right there and select **Save fixes and check again**, or fix your file and select **Upload a corrected file**.
+- **Download the list of problems (CSV)** gives every problem with its sheet, row and cell, to share or work through in Excel.
+- When there are no red cells and the score is 80 or more, the upload goes to the approver as one package. Nothing changes on the dashboard until it is approved.
+
+Some template columns are not used by the dashboard: validation_status on Stage_Updates (MERL validates evidence), and comments on Evidence_Register. The preview says when it ignored them. reported_by_email is recorded with the upload.
+
+**For now, new items in an upload need an ID.** The template says to leave the ID blank on a new workstream, deliverable, activity or action, but the data quality rules do not yet allow it (open question 25).
+
 ## My account
 
 Select **My account** at the top of the page to see your name, email address, role, language and the reforms you work on.
@@ -78,4 +99,4 @@ Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshas
 
 ## Coming next
 
-Bulk upload, entering an update for someone else, the approvals screen and the dashboard views. Each will get a section here when it is built.
+Entering an update for someone else, the approvals screen and the dashboard views. Each will get a section here when it is built.

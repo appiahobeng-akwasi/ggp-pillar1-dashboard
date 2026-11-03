@@ -29,6 +29,10 @@
 | 23 | 3 Nov 2026 | Reform leads and admins can open any item in their reforms, including items with no owner, and set the owner through a normal update (gate and approval) | Akwasi | Seed has no owners; B08 |
 | 24 | 3 Nov 2026 | People who will not sign in (owners only) are added with `npm run people:add` until the users admin page (build step 11) | Akwasi | B08 |
 | 25 | 3 Nov 2026 | Evidence files are stored by fingerprint, `evidence/{yyyy}/{sha256}.{ext}`, not by evidence ID (the ID is assigned at approval, after the upload). Duplicates are caught automatically; uploads never approved are cleaned up by a scheduled job | Akwasi | Build step 6; changes docs/02 section 7 |
+| 26 | 3 Nov 2026 | SheetJS 0.20.3 is installed from SheetJS's own site (cdn.sheetjs.com), pinned with its checksum, because the npm package is stuck at 0.18.5 with two known security flaws | Akwasi | Build step 7 |
+| 27 | 3 Nov 2026 | In a bulk upload, a blank cell in an update row leaves the stored value unchanged; values are cleared in the update card | Akwasi | Build step 7; prevents accidental wipes |
+| 28 | 3 Nov 2026 | Bulk upload is for programme admins, MERL officers and reform leads; contributors use the update card | Akwasi | Spec 01 section 5.2 |
+| 29 | 3 Nov 2026 | The template's reported_by_email is recorded with the upload until on-behalf entry exists (build step 8). Stage_Updates validation_status and Evidence_Register comments have no place in the schema and are ignored, with a note in the preview | Akwasi | Build step 7 |
 
 ## Open questions (owner, needed by)
 

@@ -159,7 +159,15 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - Uploads never attached or approved are left as `incoming-…` objects; a scheduled clean-up comes in build step 12.
 - **Hosting note:** with more than one app server, resumable uploads need a shared lock and cache (for example Redis). One server is fine for the prototype.
 
-## 9. Tests
+## 9. Bulk upload
+
+- Every uploaded file is kept, unchanged, in private storage as `uploads/{year}/{sha256}.{ext}`, and recorded in `upload_batches` (file name, fingerprint, size, template version, sheets, uploader, reported_by emails). Every attempt is logged, including files that fail the file rules.
+- Files are opened safely: a workbook is inspected before it is unpacked, and refused if it would unpack to more than 50 MB or 1,000 parts. Formulas are noted, never calculated. At most 2,001 rows per sheet are read.
+- Excel is read with SheetJS 0.20.3, installed from cdn.sheetjs.com and pinned by checksum (decision 26). To upgrade, install the new version from the same place and run every test.
+- Mapping from template columns to the database is in `src/lib/bulk/map.ts`; a test fails if a template column has no mapping. Indicator values are matched on indicator, reform and period; new ones are stored as Monthly values.
+- The template and its manifest change together with the rule set (docs/03 section 9). The current template is served from the upload page.
+
+## 10. Tests
 
 | Command | What it checks |
 |---|---|
@@ -168,6 +176,6 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
-| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence and uses the card without JavaScript. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
+| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript and runs bulk uploads. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.
