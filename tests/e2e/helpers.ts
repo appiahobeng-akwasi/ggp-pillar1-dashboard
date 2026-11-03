@@ -6,7 +6,8 @@ import { addUser, type NewUser } from '../../scripts/lib/users';
 loadEnv();
 
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
-const RUN = Date.now().toString(36);
+/** Unique per test run, so data and files from earlier runs never collide. */
+export const RUN = Date.now().toString(36);
 
 /** A new account for this test run. Emails are unique per run, so runs do not collide. */
 export async function createAccount(label: string, user: Omit<NewUser, 'email' | 'name'>): Promise<string> {
@@ -46,7 +47,9 @@ export async function signInLinkFor(email: string, alreadySeen = 0): Promise<str
   const message = (await response.json()) as { HTML: string };
   const href = /href="([^"]*\/auth\/confirm\?token_hash=[^"]+)"/.exec(message.HTML)?.[1];
   if (!href) throw new Error('No sign-in link in the email');
-  return href.replace(/&amp;/g, '&');
+  // The email links to the app's public address; open it on the test server instead (same path).
+  const link = new URL(href.replace(/&amp;/g, '&'));
+  return link.pathname + link.search;
 }
 
 /** Requests a link on the sign-in page, opens it from the email and confirms. */

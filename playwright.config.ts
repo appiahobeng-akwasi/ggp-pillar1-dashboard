@@ -1,9 +1,12 @@
 // End-to-end tests: a real browser against the built app and a local Supabase stack
 // (`supabase start`, then `npm run db:reset`). Sign-in emails are read from the local mail
 // catcher (Mailpit). Run with `npm run test:e2e`.
+//
+// The tests always build and start their own server on port 4329, so a development server
+// on 4321 (npm run dev) is never tested by mistake.
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4321;
+const PORT = 4329;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -20,7 +23,7 @@ export default defineConfig({
   webServer: {
     command: process.env.CI ? 'npm start' : 'npm run build && npm start',
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
     env: { HOST: 'localhost', PORT: String(PORT) },
   },

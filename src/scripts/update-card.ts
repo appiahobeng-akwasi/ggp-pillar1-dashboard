@@ -24,9 +24,6 @@ type Config = {
 type Problem = { field: string | null; row: number | null; message: string; severity: string };
 type Draft = { version: string; values: Record<string, string>; savedAt: number };
 
-const form = document.querySelector<HTMLFormElement>('#update-card');
-const configElement = document.querySelector('#card-config');
-if (form && configElement?.textContent) start(form, JSON.parse(configElement.textContent) as Config);
 
 function fill(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
@@ -311,3 +308,8 @@ function start(form: HTMLFormElement, config: Config): void {
   });
   void restoreDraft();
 }
+
+// Start last, once everything above is declared.
+const cardForm = document.querySelector<HTMLFormElement>('#update-card');
+const configElement = document.querySelector('#card-config');
+if (cardForm && configElement?.textContent) start(cardForm, JSON.parse(configElement.textContent) as Config);
