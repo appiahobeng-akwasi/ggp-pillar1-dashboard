@@ -20,10 +20,18 @@ npm ci
 cp .env.example .env
 supabase start
 npm run db:reset
+```
+
+Run `supabase status`, copy the "Publishable key" into `SUPABASE_PUBLISHABLE_KEY` in `.env`, then add yourself (see section 5) and start the app:
+
+```bash
+npm run users:add -- --email you@example.org --name "Your Name" --role super_admin
 npm run dev
 ```
 
-The app runs at http://localhost:4321. Supabase Studio (a database browser) runs at http://localhost:54323.
+The app runs at http://localhost:4321. Sign-in emails do not leave your Mac: open the local mail catcher at http://localhost:54324 to find them. Supabase Studio (a database browser) runs at http://localhost:54323.
+
+`npm run db:reset` deletes every account, so add yourself again after a reset. After changing `supabase/config.toml` or the email template, restart Supabase with `supabase stop` then `supabase start`.
 
 ## 2. Database commands
 
@@ -41,6 +49,7 @@ Rules:
 - Do not use `supabase db reset`. It reads `supabase/migrations`, which this project does not use, and would leave an empty database.
 - The runner records what it applied in `app_meta.schema_files` (file name, checksum, time).
 - On Supabase, the runner also applies `db/platform/supabase_grants.sql`, which lets the API roles reach the tables. Row-level security still decides what each user sees. Signed-out visitors get no table access.
+- On Supabase, it also applies `db/platform/supabase_auth_hook.sql`, which stops Supabase creating a sign-in identity for any email not on the list.
 
 ## 3. Moving the database to another host
 
@@ -51,9 +60,42 @@ The schema is plain Postgres 15+. To point the app at a hosted or self-hosted da
 3. Run `npm run db:migrate`. It applies all migrations and the seed.
 4. To move existing data, use `pg_dump` from the old host and `pg_restore` into the new one instead of step 3. A full backup and restore procedure will be added before go-live (D6, D9).
 
-No code changes are needed. Supabase-specific code (sign-in and file storage, from step 3) stays in `src/lib/platform/`.
+No code changes are needed. Supabase-specific code (sign-in, and file storage later) stays in `src/lib/platform/`.
 
-## 4. Approvals
+Known gap before a move away from Supabase: the app reads data as the database role `authenticated`, which Supabase creates. Another host needs that role created first. A script for this will be added with the hosting decision.
+
+## 4. Signing in
+
+People sign in with a one-time link sent to their email address. Any email service works (Gmail, Yahoo, Outlook, a work address). There are no passwords.
+
+- **Only listed people can sign in.** The list is the `app_users` table. Someone not on it sees the same "check your email" message as everyone else, so the form cannot be used to find out who is registered, but no email is sent. Supabase itself also refuses to create a sign-in for an unlisted email (the sign-in hook).
+- **The link works once and expires after one hour.** It can be opened on a different device from the one that asked for it (decision 18). Opening it shows a "Sign in" button; the link is only used when the button is pressed, so email security scanners cannot use it up first.
+- **Asking twice too quickly is refused.** Supabase allows one link per address per second locally and per 60 seconds on a hosted project. The person sees "Wait a minute, then try again".
+- **MFA for admins.** super_admin and programme_admin must set up an authenticator app on first sign-in and enter a code at every sign-in. Until they do, the database gives them no access at all (decision 17), not just a blocked page.
+- **Language.** The EN | FR choice of a signed-in person is saved to their profile and follows them to any device.
+- **Sessions** are kept in secure cookies that page scripts cannot read. The browser never talks to Supabase directly.
+
+The sign-in email is sent by Supabase in both languages. Its text comes from `src/i18n`; after changing an `email.*` string, run `npm run build:email-templates` and restart Supabase.
+
+For a hosted Supabase project, set its Site URL to the app's address, add `<app address>/auth/confirm` to the allowed redirect URLs, upload `supabase/templates/sign_in.html` as the magic link and confirm signup templates, enable TOTP MFA, point the "before user created" hook at `public.hook_before_user_created`, and set up an email provider (SMTP). Supabase's built-in email service is for testing only.
+
+## 5. Adding people
+
+Use the SOP [Onboarding a new user](sops/onboarding-a-new-user.md). In short:
+
+```bash
+npm run users:add -- --email name@gmail.com --name "Full Name" --role reform_lead --scope RA1:approve
+```
+
+| Option | Meaning |
+|---|---|
+| `--role` | super_admin, programme_admin, reform_lead, contributor, merl_officer, viewer_internal or viewer_counterpart |
+| `--scope RA1` | A reform the person works on. Repeat for more than one. Add `:approve` to let a reform lead approve for it |
+| `--language fr` | Their starting language (they can change it in the header) |
+
+The command runs against whatever database `DATABASE_URL` points to, including a hosted one. A users page in the app comes in build step 11.
+
+## 6. Approvals
 
 Nobody changes programme data directly. Every change is a submission: it passes the data quality gate, then a second person approves it. The database enforces this, not the screens. The approval screens come in a later build step; the rules below already apply.
 
@@ -84,7 +126,7 @@ To return a submission, the approver must say what needs fixing. Submitters can 
 
 **For developers.** The payload format and error codes are described at the top of `db/migrations/0005_approval_workflow.sql`. Functions whose comment starts with `internal:` cannot be called by signed-in users.
 
-## 5. Tests
+## 7. Tests
 
 | Command | What it checks |
 |---|---|
@@ -93,5 +135,6 @@ To return a submission, the approver must say what needs fixing. Submitters can 
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
+| `npm run test:e2e` | A real browser signs in by magic link, sets up MFA, switches language and signs out. Needs `supabase start` and `npm run db:reset` first. The first time, run `npx playwright install chromium`. |
 
-GitHub Actions runs all of these on every push and pull request, with the database tests on fresh Postgres 15 and 17.
+GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.

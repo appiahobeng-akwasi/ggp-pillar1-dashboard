@@ -20,6 +20,9 @@
 | 14 | 3 Nov 2026 | MERL officers approve indicator values for every reform | Akwasi | Build step 2 |
 | 15 | 3 Nov 2026 | Reform leads see only the submissions that touch their own reforms | Akwasi | Build step 2 |
 | 16 | 3 Nov 2026 | A signed-in user may change their own language preference directly (`set_my_language()`), outside submission and approval. It is a preference, not programme data | Akwasi | Build step 3 |
+| 17 | 3 Nov 2026 | MFA for super_admin and programme_admin is enforced by the database as well as the app: until the session has passed MFA, the database gives the account no access | Akwasi | Build step 3 |
+| 18 | 3 Nov 2026 | Magic links use a one-time token that the server checks, so a link asked for on one device can be opened on another. Not a session token in the URL, so it keeps to the intent of CLAUDE.md's "PKCE only" rule. The link opens a confirm button so email scanners cannot use it up | Akwasi | Build step 3; users read email on phones |
+| 19 | 3 Nov 2026 | Sign-in is by magic link to any email service (Gmail, Yahoo, Outlook, work addresses). Google sign-in is not built for now, so no Google Cloud account is needed. This changes docs/01_SPEC.md section 3 and acceptance criterion 1 (Google sign-in) | Akwasi | Build step 3 |
 
 ## Open questions (owner, needed by)
 
@@ -47,6 +50,8 @@
 | 20 | Reporting calendar: dates of monthly Pillar 1 reviews and QSRs | Mike | 13 Nov |
 | 21 | French labels for action status "done" and the action sources (decision, review, risk, escalation, adaptation); the seed has the English code instead | To assign | 13 Nov |
 | 22 | Approvers need to see a submission's quality score, but per-user data quality is private to the user and admins. Proposed: show the score of the submission being approved, nothing else | Akwasi | Before build step 9 |
+| 23 | French UI text (sign-in, MFA, account pages, sign-in email) was written during the build. A French-speaking team member should review it | To assign | Before UAT |
+| 24 | Email provider for sign-in links on a hosted project (Supabase's built-in sender is for testing only) | Mike | Before production go-live |
 
 ## Risks to the assignment
 
