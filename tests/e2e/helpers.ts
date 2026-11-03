@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { connect, databaseUrl, loadEnv } from '../../scripts/lib/db';
 import { addUser, type NewUser } from '../../scripts/lib/users';
@@ -121,6 +121,49 @@ export async function query<T extends Record<string, unknown>>(sql: string, para
   const client = await connect(databaseUrl());
   try {
     return (await client.query<T>(sql, params)).rows;
+  } finally {
+    await client.end();
+  }
+}
+
+/** Signs in an admin, setting up the authenticator app on the way (MFA is required for admins). */
+export async function signInAdmin(page: Page, email: string): Promise<string> {
+  await signIn(page, email);
+  await page.getByRole('button', { name: 'Start set-up' }).click();
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+  await page.getByLabel('6-digit code').fill(await freshTotp(secret));
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
+  return secret;
+}
+
+/** Adds a person who will not sign in (decision 24), with an email so tests can find them. */
+export async function createPerson(label: string): Promise<{ personId: string; name: string; email: string }> {
+  const email = `e2e-${RUN}-${label}@example.com`;
+  const name = `E2E person ${label}`;
+  const rows = await query<{ person_id: string }>('insert into people (full_name, email) values ($1, $2) returning person_id', [name, email]);
+  return { personId: rows[0]!.person_id, name, email };
+}
+
+/**
+ * Approves a submission as a second programme admin, through approve_submission() exactly as the
+ * approvals screen will (build step 9): signed-in claims, MFA done, row-level security on.
+ */
+export async function approveAsSecondAdmin(submissionId: string): Promise<void> {
+  const client = await connect(databaseUrl());
+  try {
+    const authId = randomUUID();
+    const label = `approver-${randomUUID().slice(0, 8)}`;
+    const person = await client.query<{ person_id: string }>('insert into people (full_name, email) values ($1, $2) returning person_id', [`E2E ${label}`, `e2e-${RUN}-${label}@example.com`]);
+    await client.query("insert into app_users (auth_user_id, person_id, email, app_role) values ($1, $2, $3, 'programme_admin')", [authId, person.rows[0]!.person_id, `e2e-${RUN}-${label}@example.com`]);
+    await client.query('begin');
+    await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: authId, role: 'authenticated', aal: 'aal2' })]);
+    await client.query('set local role authenticated');
+    await client.query('select approve_submission($1)', [submissionId]);
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
   } finally {
     await client.end();
   }

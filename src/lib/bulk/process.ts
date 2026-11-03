@@ -3,12 +3,12 @@
 // cells in the preview, each fix being a new attempt.
 import { createHash } from 'node:crypto';
 import manifest from '../../../templates/template_manifest.v1.json';
-import { runGateForSubmission } from '../gate-server/run';
+import { notifyEnteredFor, runGateForSubmission } from '../gate-server/run';
 import type { Finding, GateResult, GateRow } from '../gate/types';
 import { RULE_SET_V1 } from '../gate/rules';
 import { storage } from '../platform/s3-storage';
 import { asUser, inServerTransaction } from '../server-db';
-import { columnForField, mapRow, SHEETS, type Lookups, type Stored } from './map';
+import { columnForField, mapRow, SHEETS, type Lookups, type MapOptions, type Stored } from './map';
 import { readUpload, type Cell, type SourceRow } from './read';
 
 type User = NonNullable<App.Locals['user']>;
@@ -60,7 +60,8 @@ async function loadLookups(user: User, sheets: Record<string, SourceRow[]>): Pro
     for (const { cells } of rows) {
       if (sheet.idColumn && typeof cells[sheet.idColumn] === 'string') (ids[sheet.entity] ??= []).push(String(cells[sheet.idColumn]).trim());
       for (const [column, map] of Object.entries(sheet.columns)) {
-        if ('person' in map && cells[column] != null) emails.add(String(cells[column]).trim().toLowerCase());
+        const isPerson = 'person' in map || ('ignore' in map && map.ignore === 'reported_by');
+        if (isPerson && cells[column] != null) emails.add(String(cells[column]).trim().toLowerCase());
       }
       if (sheet.entity === 'indicator_value' && cells['indicator_code'] != null && cells['period_end'] != null) {
         valueKeys.push({ code: String(cells['indicator_code']).trim(), reform: String(cells['reform_id'] ?? '').trim(), period: String(cells['period_end']) });
@@ -101,11 +102,16 @@ async function loadLookups(user: User, sheets: Record<string, SourceRow[]>): Pro
   });
 }
 
-function mapSheets(sheets: Record<string, SourceRow[]>, lookups: Lookups): GateRow[] {
+/** Only the Secretariat enters updates for someone else (decision 30), so only their uploads attribute rows. */
+export function mapOptionsFor(user: Pick<User, 'role'>): MapOptions {
+  return { reportedByPerRow: user.role === 'programme_admin' || user.role === 'super_admin' };
+}
+
+function mapSheets(sheets: Record<string, SourceRow[]>, lookups: Lookups, options: MapOptions): GateRow[] {
   const rows: GateRow[] = [];
   for (const sheetName of Object.keys(manifest.sheets)) {
     for (const source of sheets[sheetName] ?? []) {
-      const row = mapRow(sheetName, source, lookups);
+      const row = mapRow(sheetName, source, lookups, options);
       // Indicator values carry no version (the table has no updated_at).
       if (row.base_updated_at === '') delete row.base_updated_at;
       rows.push(row);
@@ -115,7 +121,11 @@ function mapSheets(sheets: Record<string, SourceRow[]>, lookups: Lookups): GateR
 }
 
 const gate = (user: User, submissionId: string, workbook?: Parameters<typeof runGateForSubmission>[1]['workbook']) =>
-  inServerTransaction((db) => runGateForSubmission(db, { submissionId, actingUserId: user.userId, cellFor, ...(workbook ? { workbook } : {}) }));
+  inServerTransaction(async (db) => {
+    const run = await runGateForSubmission(db, { submissionId, actingUserId: user.userId, cellFor, ...(workbook ? { workbook } : {}) });
+    if (run.result.outcome === 'pass') await notifyEnteredFor(db, submissionId);
+    return run;
+  });
 
 /** Keeps the original file, reads it and sends it through the gate. Every attempt is logged, even an unreadable file. */
 export async function processUpload(
@@ -130,7 +140,7 @@ export async function processUpload(
 
   const read = readUpload(file.bytes, file.fileName, sha256);
   const lookups = await loadLookups(user, read.sheets);
-  const rows = mapSheets(read.sheets, lookups);
+  const rows = mapSheets(read.sheets, lookups, mapOptionsFor(user));
   const reportedBy = [...new Set(Object.values(read.sheets).flatMap((r) => r.map((s) => s.cells['reported_by_email'])).filter((v): v is string => typeof v === 'string').map((v) => v.trim().toLowerCase()))];
 
   const submissionId = await asUser(user.claims, async (db) => {
@@ -179,7 +189,7 @@ export async function applyPreviewEdits(user: User, submissionId: string, edits:
     const lookups = await loadLookups(user, sources);
     for (const i of touched) {
       const row = rows[i]!;
-      const mapped = mapRow(row.ref!.sheet!, { row: row.ref!.row!, cells: row.source ?? {} }, lookups);
+      const mapped = mapRow(row.ref!.sheet!, { row: row.ref!.row!, cells: row.source ?? {} }, lookups, mapOptionsFor(user));
       if (mapped.base_updated_at === '') delete mapped.base_updated_at;
       rows[i] = mapped;
     }

@@ -18,6 +18,7 @@ const { lang, user } = Astro.locals;
           <>
             <a href="/my-items">{t(lang, 'nav.my_items')}</a>
             {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
+            {(user.role === 'programme_admin' || user.role === 'super_admin') && <a href="/on-behalf">{t(lang, 'nav.on_behalf')}</a>}
             <a href="/account" title={t(lang, 'auth.signed_in_as', { name: user.name })}>
               {t(lang, 'nav.account')}
             </a>

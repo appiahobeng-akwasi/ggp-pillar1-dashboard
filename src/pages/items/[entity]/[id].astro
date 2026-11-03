@@ -6,13 +6,13 @@ import RagPill from '../../../components/RagPill.astro';
 import Base from '../../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../../i18n';
 import { withoutRowPrefix } from '../../../lib/gate/messages';
-import { kinshasaToday } from '../../../lib/gate/dates';
+import { isIsoDate, kinshasaToday } from '../../../lib/gate/dates';
 import { SCHEMA_LISTS } from '../../../lib/gate/entities';
 import type { GateContext, GateRow } from '../../../lib/gate/types';
 import { buildUpdateRow, cardFields, evidenceRow, formValue, isDeliveryEntity } from '../../../lib/item-rows';
 import { loadChoices, loadEvidence, loadItem, loadLatestSubmission, type LatestSubmission } from '../../../lib/items';
 import { asUser } from '../../../lib/server-db';
-import { loadUploads, receiveFormFile, sendUpdate } from '../../../lib/updates';
+import { loadUploads, ON_BEHALF_CHANNELS, receiveFormFile, sendUpdate, type OnBehalf } from '../../../lib/updates';
 
 const { lang, user } = Astro.locals;
 const { entity, id } = Astro.params;
@@ -32,7 +32,11 @@ const loaded = await asUser(user.claims, async (db) => {
     ),
   ]);
   const rag = await db.query<{ label_en: string; label_fr: string }>("select label_en, label_fr from lookup_values where list_name = 'rag' and code = $1", [item.rag]);
-  return { item, choices, evidence, latest, myReforms: scope.rows[0]?.reforms ?? [], evidenceTypes: evidenceTypes.rows, ragLabel: rag.rows[0] };
+  const lastUpdate = await db.query<{ changed_at: string; entered_by: string | null; entered_for: string | null }>(
+    'select changed_at::text, entered_by, entered_for from item_last_update($1, $2)',
+    [entity, id],
+  );
+  return { item, choices, evidence, latest, myReforms: scope.rows[0]?.reforms ?? [], evidenceTypes: evidenceTypes.rows, ragLabel: rag.rows[0], lastUpdate: lastUpdate.rows[0] ?? null };
 });
 if (!loaded) return new Response(null, { status: 404 });
 const { item, choices, evidence, myReforms, evidenceTypes } = loaded;
@@ -43,6 +47,16 @@ const inScope = item.reformId !== null && myReforms.includes(item.reformId);
 const canSubmit = isAdmin || ((user.role === 'reform_lead' || user.role === 'contributor') && inScope);
 const canAssignOwner = isAdmin || (user.role === 'reform_lead' && inScope);
 const fields = cardFields(entity, canAssignOwner);
+
+// Entering for someone else (spec 01 section 5.3): programme admins only (decision 30).
+const forParam = Astro.url.searchParams.get('for');
+const onBehalfPerson = isAdmin && forParam ? (choices.people.find((p) => p.person_id === forParam) ?? null) : null;
+const today = kinshasaToday();
+let onBehalfProblem: 'channel_needed' | 'date_needed' | null = null;
+let obChannel = '';
+let obReceivedOn = today;
+let obNote = '';
+let instruction: { uploadId: string; fileName: string } | null = null;
 const label = (list: string, code: string) => {
   const found = choices.lists.find((l) => l.list_name === list && l.code === code);
   return found ? (lang === 'fr' ? found.label_fr : found.label_en) : code;
@@ -78,6 +92,25 @@ if (Astro.request.method === 'POST' && canSubmit) {
     else uploadProblem = t(lang, `evidence.bad_${received.reason === 'missing' ? 'type' : received.reason}` as MessageKey);
   }
   const uploads = await loadUploads(user, uploadIds);
+
+  let onBehalf: OnBehalf | null = null;
+  if (onBehalfPerson) {
+    obChannel = String(form.get('on_behalf_channel') ?? '');
+    obReceivedOn = String(form.get('on_behalf_received_on') ?? '').trim();
+    obNote = String(form.get('on_behalf_note') ?? '').trim().slice(0, 2000);
+    let instructionId = String(form.get('instruction_upload_id') ?? '');
+    const instructionFile = form.get('instruction_file');
+    if (instructionFile instanceof File && instructionFile.size > 0) {
+      const received = await receiveFormFile(user, instructionFile);
+      if (received.ok) instructionId = received.uploadId;
+      else uploadProblem = t(lang, `evidence.bad_${received.reason === 'missing' ? 'type' : received.reason}` as MessageKey);
+    }
+    const [found] = instructionId ? await loadUploads(user, [instructionId]) : [];
+    instruction = found ? { uploadId: found.upload_id, fileName: found.file_name } : null;
+    if (!(ON_BEHALF_CHANNELS as readonly string[]).includes(obChannel)) onBehalfProblem = 'channel_needed';
+    else if (!isIsoDate(obReceivedOn) || obReceivedOn > today) onBehalfProblem = 'date_needed';
+    onBehalf = { personId: onBehalfPerson.person_id, channel: obChannel, receivedOn: obReceivedOn, note: obNote || null, instructionUploadId: instruction?.uploadId ?? null };
+  }
   pendingUploads = uploads.map((u) => ({
     uploadId: u.upload_id,
     fileName: u.file_name,
@@ -106,13 +139,15 @@ if (Astro.request.method === 'POST' && canSubmit) {
 
   if (uploadProblem) {
     notice = 'upload';
+  } else if (onBehalfProblem) {
+    // Nothing is sent until how and when it was received are given.
   } else if (!confirmOnly && Object.keys(update.fields ?? {}).length === 0 && uploads.length === 0) {
     notice = 'no_changes';
   } else {
-    const sent = await sendUpdate(user, rows, submissionId);
+    const sent = await sendUpdate(user, rows, submissionId, onBehalf);
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
-      const next = `/items/${entity}/${id}?sent=1`;
+      const next = `/items/${entity}/${id}?sent=1${onBehalfPerson ? `&for=${onBehalfPerson.person_id}` : ''}`;
       if (wantsJson) return Response.json({ ok: true, redirect: next });
       return Astro.redirect(next, 303);
     }
@@ -128,7 +163,7 @@ if (Astro.request.method === 'POST' && canSubmit) {
       submissionId,
       score,
       problems,
-      notice: notice === 'no_changes' ? t(lang, 'card.no_changes') : uploadProblem,
+      notice: onBehalfProblem ? t(lang, `onbehalf.${onBehalfProblem}`) : notice === 'no_changes' ? t(lang, 'card.no_changes') : uploadProblem,
     });
   }
 } else if (latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status)) {
@@ -187,6 +222,7 @@ const config = {
     checking: t(lang, 'evidence.checking'),
     ready: t(lang, 'evidence.ready'),
     remove: t(lang, 'evidence.remove'),
+    instructionReady: t(lang, 'onbehalf.instruction_ready'),
     failed: t(lang, 'evidence.failed'),
     bad_type: t(lang, 'evidence.bad_type'),
     bad_macro: t(lang, 'evidence.bad_macro'),
@@ -225,7 +261,17 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     </dd>
   </dl>
 
-  {sent && <p class="notice" role="status" data-testid="sent">{t(lang, 'card.sent')}</p>}
+  {
+    loaded.lastUpdate?.entered_by && (
+      <p class="hint" data-testid="last-update">
+        {loaded.lastUpdate.entered_for
+          ? t(lang, 'onbehalf.last_update_for', { date: formatDate(loaded.lastUpdate.changed_at, lang), by: loaded.lastUpdate.entered_by, for: loaded.lastUpdate.entered_for })
+          : t(lang, 'onbehalf.last_update', { date: formatDate(loaded.lastUpdate.changed_at, lang), by: loaded.lastUpdate.entered_by })}
+      </p>
+    )
+  }
+  {sent && <p class="notice" role="status" data-testid="sent">{onBehalfPerson ? t(lang, 'onbehalf.sent_for', { name: onBehalfPerson.full_name }) : t(lang, 'card.sent')}</p>}
+  {onBehalfProblem && <p class="error" role="alert" data-testid="on-behalf-problem">{t(lang, `onbehalf.${onBehalfProblem}`)}</p>}
   {awaiting && !sent && <p class="notice" role="status">{t(lang, 'card.awaiting')}</p>}
   {latest?.status === 'returned' && latest.reviewNote && <p class="error" role="alert">{t(lang, 'card.returned', { note: latest.reviewNote })}</p>}
   {notice === 'no_changes' && <p class="notice" role="status" data-testid="no-changes">{t(lang, 'card.no_changes')}</p>}
@@ -262,6 +308,38 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
           )}
         </div>
         <input type="hidden" name="base_updated_at" value={item.version} />
+        {onBehalfPerson && (
+          <fieldset class="stack on-behalf">
+            <legend>{t(lang, 'onbehalf.mode_note', { name: onBehalfPerson.full_name })}</legend>
+            <div>
+              <label for="ob-channel">{t(lang, 'onbehalf.channel')}</label>
+              <select id="ob-channel" name="on_behalf_channel" required>
+                <option value="">{t(lang, 'onbehalf.channel_choose')}</option>
+                {ON_BEHALF_CHANNELS.map((c) => (
+                  <option value={c} selected={obChannel === c}>
+                    {t(lang, `onbehalf.channel_${c}` as MessageKey)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label for="ob-date">{t(lang, 'onbehalf.received_on')}</label>
+              <input id="ob-date" type="date" name="on_behalf_received_on" value={obReceivedOn} max={today} required />
+            </div>
+            <div>
+              <label for="ob-note">{t(lang, 'onbehalf.note')}</label>
+              <textarea id="ob-note" name="on_behalf_note" rows="2" maxlength="2000">{obNote}</textarea>
+            </div>
+            <div>
+              <label for="instruction-file">{t(lang, 'onbehalf.instruction')}</label>
+              <p class="hint">{t(lang, 'onbehalf.instruction_hint')}</p>
+              <input type="hidden" name="instruction_upload_id" value={instruction?.uploadId ?? ''} />
+              {instruction && <p data-testid="instruction-ready">{t(lang, 'onbehalf.instruction_ready', { name: instruction.fileName })}</p>}
+              <input id="instruction-file" type="file" name="instruction_file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,image/*" />
+              <div id="instruction-status" role="status" aria-live="polite"></div>
+            </div>
+          </fieldset>
+        )}
         <input type="hidden" name="submission_id" value={submissionId ?? ''} />
 
         {fields.map((field) => (
@@ -409,6 +487,9 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
+  }
+  .on-behalf {
+    border-color: var(--color-primary);
   }
   .upload {
     padding: var(--space-3);

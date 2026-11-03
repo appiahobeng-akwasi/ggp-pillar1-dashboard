@@ -8,7 +8,8 @@
     "skip_to_content": "Aller au contenu principal",
     "account": "Mon compte",
     "my_items": "Mes éléments",
-    "uploads": "Téléversement groupé"
+    "uploads": "Téléversement groupé",
+    "on_behalf": "Pour quelqu'un d'autre"
   },
   "language": {
     "label": "Langue",
@@ -163,6 +164,35 @@
     "status_validated": "Validée",
     "status_rejected": "Rejetée",
     "needs_js": "Pour joindre des fichiers, activez JavaScript, ou joignez un fichier ci-dessous."
+  },
+  "onbehalf": {
+    "title": "Saisir une mise à jour pour quelqu'un d'autre",
+    "intro": "Utilisez cette page quand quelqu'un vous donne une mise à jour par téléphone, WhatsApp, en réunion ou par courrier, sans la saisir lui-même. Choisissez la personne, puis l'élément.",
+    "choose_person": "Personne",
+    "show": "Afficher ses éléments",
+    "none": "Cette personne n'a aucun élément ouvert.",
+    "pick": "Choisissez une personne",
+    "not_allowed": "Seuls les administrateurs du programme saisissent des mises à jour pour quelqu'un d'autre.",
+    "mode_note": "Vous saisissez cette mise à jour pour {name}. Elle passe par les mêmes vérifications et la même approbation, et {name} en sera informé(e).",
+    "channel": "Comment vous l'avez reçue",
+    "channel_choose": "Choisir",
+    "channel_phone": "Appel téléphonique",
+    "channel_whatsapp": "WhatsApp",
+    "channel_meeting": "Réunion",
+    "channel_email": "E-mail",
+    "channel_letter": "Courrier",
+    "channel_other": "Autre",
+    "received_on": "Date de réception",
+    "note": "Note (facultatif)",
+    "instruction": "Preuve de l'instruction (facultatif)",
+    "instruction_hint": "Par exemple une photo du procès-verbal ou une capture d'écran du message.",
+    "instruction_ready": "{name} est joint comme preuve de l'instruction.",
+    "channel_needed": "Indiquez comment vous avez reçu cette mise à jour.",
+    "date_needed": "Indiquez la date de réception. Elle ne peut pas être dans le futur.",
+    "sent_for": "Envoyé pour approbation, saisi pour {name}. Cette personne en sera informée.",
+    "last_update": "Dernière mise à jour le {date}, saisie par {by}.",
+    "last_update_for": "Dernière mise à jour le {date}, saisie par {by} pour {for}.",
+    "reported_by_recorded": "La colonne reported_by_email est enregistrée avec ce téléversement. Seuls les téléversements du Secrétariat attribuent les lignes à ces personnes."
   },
   "bulk": {
     "title": "Téléversement groupé",

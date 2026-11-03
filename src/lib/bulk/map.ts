@@ -168,7 +168,12 @@ function sameValue(a: unknown, b: unknown): boolean {
   return String(a) === String(b);
 }
 
-export function mapRow(sheetName: string, source: SourceRow, lookups: Lookups): GateRow {
+export type MapOptions = {
+  /** Uploads by the Secretariat attribute each row to its reported_by_email person (decision 33). */
+  reportedByPerRow?: boolean;
+};
+
+export function mapRow(sheetName: string, source: SourceRow, lookups: Lookups, options: MapOptions = {}): GateRow {
   const sheet = SHEETS[sheetName];
   if (!sheet) throw new TypeError(`No mapping for sheet ${sheetName}.`);
   const cells = source.cells;
@@ -176,6 +181,7 @@ export function mapRow(sheetName: string, source: SourceRow, lookups: Lookups): 
   const links: { object_type: string; object_id: string }[] = [];
   const lists: { evidence_ids?: string[]; depends_on?: string[] } = {};
   const ignored: string[] = [];
+  let reportedBy: string | undefined;
 
   for (const [column, map] of Object.entries(sheet.columns)) {
     const value = cells[column];
@@ -187,10 +193,21 @@ export function mapRow(sheetName: string, source: SourceRow, lookups: Lookups): 
       for (const id of items(value!)) links.push({ object_type: map.links === 'reform' ? 'reform' : (entityOfId(id, lookups.idPatterns) ?? 'unknown'), object_id: id });
     } else if ('list' in map) lists[map.list] = items(value!);
     else if (map.ignore === 'not_used') ignored.push(column);
+    else if (map.ignore === 'reported_by' && options.reportedByPerRow) {
+      // An unknown email is kept so rule B03 can flag it, like an unknown owner.
+      reportedBy = lookups.personByEmail(String(value).trim().toLowerCase()) ?? String(value).trim();
+    }
   }
 
   const ref = { sheet: sheetName, row: source.row };
-  const common = { ...(links.length > 0 ? { links } : {}), ...lists, ref, source: cells, ...(ignored.length > 0 ? { ignored } : {}) };
+  const common = {
+    ...(links.length > 0 ? { links } : {}),
+    ...lists,
+    ...(reportedBy !== undefined ? { on_behalf_of_person_id: reportedBy } : {}),
+    ref,
+    source: cells,
+    ...(ignored.length > 0 ? { ignored } : {}),
+  };
 
   // The ID column is the item's ID, not a field to write.
   const id = sheet.idColumn === null || blank(cells[sheet.idColumn]) ? null : String(cells[sheet.idColumn]);
@@ -229,5 +246,6 @@ export function columnForField(sheetName: string, field: string | null): string 
     if ('links' in map && field === 'links') return column;
   }
   if (field === 'evidence' && 'evidence_ids' in sheet.columns) return 'evidence_ids';
+  if (field === 'on_behalf_of_person_id') return 'reported_by_email';
   return null;
 }

@@ -8,7 +8,8 @@
     "skip_to_content": "Skip to main content",
     "account": "My account",
     "my_items": "My items",
-    "uploads": "Bulk upload"
+    "uploads": "Bulk upload",
+    "on_behalf": "For someone else"
   },
   "language": {
     "label": "Language",
@@ -163,6 +164,35 @@
     "status_validated": "Validated",
     "status_rejected": "Rejected",
     "needs_js": "Attaching files needs JavaScript, or attach one file below."
+  },
+  "onbehalf": {
+    "title": "Enter an update for someone else",
+    "intro": "Use this when someone gives you an update by phone, WhatsApp, in a meeting or by letter, and does not enter it themselves. Choose the person, then the item.",
+    "choose_person": "Person",
+    "show": "Show their items",
+    "none": "This person has no open items.",
+    "pick": "Choose a person",
+    "not_allowed": "Only programme administrators enter updates for someone else.",
+    "mode_note": "You are entering this update for {name}. It goes through the same checks and approval, and {name} will be told.",
+    "channel": "How you received it",
+    "channel_choose": "Choose",
+    "channel_phone": "Phone call",
+    "channel_whatsapp": "WhatsApp",
+    "channel_meeting": "Meeting",
+    "channel_email": "Email",
+    "channel_letter": "Letter",
+    "channel_other": "Other",
+    "received_on": "Date received",
+    "note": "Note (optional)",
+    "instruction": "Proof of the instruction (optional)",
+    "instruction_hint": "For example a photo of the minute or a screenshot of the message.",
+    "instruction_ready": "{name} is attached as proof of the instruction.",
+    "channel_needed": "Say how you received this update.",
+    "date_needed": "Give the date you received it. It cannot be in the future.",
+    "sent_for": "Sent for approval, entered for {name}. They will be told.",
+    "last_update": "Last updated {date}, entered by {by}.",
+    "last_update_for": "Last updated {date}, entered by {by} for {for}.",
+    "reported_by_recorded": "The reported_by_email column is recorded with this upload. Only uploads by the Secretariat attribute rows to those people."
   },
   "bulk": {
     "title": "Bulk upload",

@@ -177,7 +177,8 @@ function start(form: HTMLFormElement, config: Config): void {
       status.className = '';
       status.textContent = config.strings['sending']!;
       try {
-        const response = await fetch(window.location.pathname, { method: 'POST', body, headers: { accept: 'application/json' }, credentials: 'same-origin' });
+        // The full address, so query parameters such as ?for= (entering for someone else) are kept.
+        const response = await fetch(window.location.pathname + window.location.search, { method: 'POST', body, headers: { accept: 'application/json' }, credentials: 'same-origin' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const result = (await response.json()) as { ok: boolean; redirect?: string; submissionId?: string; score?: number | null; problems?: Problem[]; notice?: string | null };
         if (result.ok && result.redirect) {
@@ -249,7 +250,8 @@ function start(form: HTMLFormElement, config: Config): void {
     pending.append(box);
   }
 
-  function upload(original: File): void {
+  /** Sends a file by resumable upload, has the server check it, then hands over the upload ID. */
+  function upload(original: File, statusLine: HTMLElement, onReceived: (uploadId: string, fileName: string) => void): void {
     void shrink(original).then((file) => {
       const job = new tus.Upload(file, {
         endpoint: '/api/uploads',
@@ -258,17 +260,17 @@ function start(form: HTMLFormElement, config: Config): void {
         metadata: { filename: file.name, filetype: file.type },
         removeFingerprintOnSuccess: true,
         onProgress: (sent, total) => {
-          uploadStatus.textContent = fill(config.strings['uploading']!, { name: file.name, percent: Math.floor((sent / total) * 100) });
+          statusLine.textContent = fill(config.strings['uploading']!, { name: file.name, percent: Math.floor((sent / total) * 100) });
         },
         onShouldRetry: () => {
-          uploadStatus.textContent = config.strings['paused']!;
+          statusLine.textContent = config.strings['paused']!;
           return true;
         },
         onError: () => {
-          uploadStatus.textContent = config.strings['failed']!;
+          statusLine.textContent = config.strings['failed']!;
         },
         onSuccess: async () => {
-          uploadStatus.textContent = config.strings['checking']!;
+          statusLine.textContent = config.strings['checking']!;
           const response = await fetch('/api/evidence/receive', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -276,11 +278,10 @@ function start(form: HTMLFormElement, config: Config): void {
           });
           const result = (await response.json().catch(() => ({ ok: false, reason: 'type' }))) as { ok: boolean; uploadId?: string; reason?: string };
           if (result.ok && result.uploadId) {
-            uploadStatus.textContent = '';
-            addPending(result.uploadId, file.name);
-            liveCheck();
+            statusLine.textContent = '';
+            onReceived(result.uploadId, file.name);
           } else {
-            uploadStatus.textContent = config.strings[`bad_${result.reason ?? 'type'}`] ?? config.strings['failed']!;
+            statusLine.textContent = config.strings[`bad_${result.reason ?? 'type'}`] ?? config.strings['failed']!;
           }
         },
       });
@@ -303,9 +304,31 @@ function start(form: HTMLFormElement, config: Config): void {
     void send((event as SubmitEvent).submitter as HTMLButtonElement | null);
   });
   fileInput.addEventListener('change', () => {
-    for (const file of fileInput.files ?? []) upload(file);
+    for (const file of fileInput.files ?? []) {
+      upload(file, uploadStatus, (uploadId, fileName) => {
+        addPending(uploadId, fileName);
+        liveCheck();
+      });
+    }
     fileInput.value = '';
   });
+
+  // On-behalf entries: the file showing the instruction (decision 32).
+  const instructionInput = form.querySelector<HTMLInputElement>('#instruction-file');
+  const instructionStatus = form.querySelector<HTMLElement>('#instruction-status');
+  const instructionId = form.elements.namedItem('instruction_upload_id') as HTMLInputElement | null;
+  if (instructionInput && instructionStatus && instructionId) {
+    instructionInput.removeAttribute('name');
+    instructionInput.addEventListener('change', () => {
+      const file = instructionInput.files?.[0];
+      if (!file) return;
+      upload(file, instructionStatus, (uploadId, fileName) => {
+        instructionId.value = uploadId;
+        instructionStatus.textContent = fill(config.strings['instructionReady']!, { name: fileName });
+      });
+      instructionInput.value = '';
+    });
+  }
   void restoreDraft();
 }
 

@@ -134,6 +134,14 @@ describe('template rows to submission rows', () => {
     expect(map('Indicator_Values', { indicator_code: 'O1.1', reform_id: 'RA1', period_end: '2026-11-30', value: 4 })).toMatchObject({ op: 'create', fields: { snapshot_type: UPLOAD_SNAPSHOT_TYPE } });
   });
 
+  it('attributes a row to its reported_by person only for the Secretariat (decision 33)', () => {
+    const cells = { milestone_id: 'MS-009', status: 'delayed', reported_by_email: 'Owner@example.org' };
+    expect(mapRow('Milestones', { row: 5, cells }, lookups, { reportedByPerRow: true }).on_behalf_of_person_id).toBe(person);
+    expect(mapRow('Milestones', { row: 5, cells: { ...cells, reported_by_email: 'stranger@example.org' } }, lookups, { reportedByPerRow: true }).on_behalf_of_person_id).toBe('stranger@example.org');
+    expect(mapRow('Milestones', { row: 5, cells }, lookups)).not.toHaveProperty('on_behalf_of_person_id');
+    expect(columnForField('Milestones', 'on_behalf_of_person_id')).toBe('reported_by_email');
+  });
+
   it('notes columns the dashboard does not use (decision 29), and never writes them', () => {
     const row = map('Stage_Updates', { stage_record_id: 'PT-001', validation_status: 'validated', reported_by_email: 'someone@example.org' });
     expect(row.ignored).toEqual(['validation_status']);
