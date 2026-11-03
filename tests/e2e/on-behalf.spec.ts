@@ -3,7 +3,7 @@
 // shows "entered by A for B" (acceptance 6).
 import { expect, test } from '@playwright/test';
 import { pdf, png } from '../support/files';
-import { approveAsSecondAdmin, createAccount, createPerson, prepareMilestone, query, signIn, signInAdmin } from './helpers';
+import { approveAsSecondAdmin, createAccount, createPerson, prepareMilestone, query, signIn, signInAdmin, RUN } from './helpers';
 
 test('an admin enters an update for a focal point, with proof of the instruction, and it shows who entered it for whom', async ({ page }) => {
   // MFA set-up and a later code can take up to 30 seconds.
@@ -65,7 +65,7 @@ test('on-behalf entry works without JavaScript', async ({ page, browser }) => {
   await plain.getByLabel('New expected date').fill('2027-02-28');
   await plain.getByLabel('What is blocking or delaying it').fill('Waiting for the provincial consultation');
   await plain.getByLabel('Next action').fill('Collect the provincial comments');
-  await plain.locator('#instruction-file').setInputFiles({ name: 'minutes.pdf', mimeType: 'application/pdf', buffer: pdf() });
+  await plain.locator('#instruction-file').setInputFiles({ name: 'minutes.pdf', mimeType: 'application/pdf', buffer: pdf(`${RUN} ${test.info().title}`) });
   await plain.getByRole('button', { name: 'Send for approval' }).click();
   await expect(plain.getByTestId('sent')).toContainText(`entered for ${focal.name}`);
   await context.close();

@@ -58,7 +58,8 @@ export const docx = (withMacro = false) =>
   zip({ '[Content_Types].xml': CONTENT_TYPES, 'word/document.xml': '<w:document/>', ...(withMacro ? { 'word/vbaProject.bin': 'macro' } : {}) });
 export const xlsx = (withMacro = false) =>
   zip({ '[Content_Types].xml': CONTENT_TYPES, 'xl/workbook.xml': '<workbook/>', ...(withMacro ? { 'xl/vbaProject.bin': 'macro' } : {}) });
-export const pdf = () => Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n');
+/** A minimal PDF. Pass a note to make it unique, so a test is not refused as a duplicate file (B15). */
+export const pdf = (note = '') => Buffer.from(`%PDF-1.4\n% ${note}\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n`);
 
 function chunk(type: string, data: Buffer): Buffer {
   const length = Buffer.alloc(4);

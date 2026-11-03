@@ -2,7 +2,7 @@
 // each field, drafts on the device, "nothing changed", evidence upload, and the form without JavaScript.
 import { expect, test } from '@playwright/test';
 import { docx, pdf, png } from '../support/files';
-import { createAccount, prepareMilestone, query, signIn } from './helpers';
+import { createAccount, prepareMilestone, query, signIn, RUN } from './helpers';
 
 const latestStatus = async (milestone: string, email: string) =>
   (
@@ -167,7 +167,7 @@ test('the update card works with JavaScript switched off', async ({ browser }) =
   await page.getByLabel('New expected date').fill('2027-01-31');
   await page.getByLabel('What is blocking or delaying it').fill('Budget line not yet released');
   await page.getByLabel('Next action').fill('Ask the finance director for the release date');
-  await page.locator('#evidence-file').setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: pdf() });
+  await page.locator('#evidence-file').setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: pdf(`${RUN} ${test.info().title}`) });
   await page.getByRole('button', { name: 'Send for approval' }).click();
 
   // The file is attached, but its details could not be filled in yet: the gate says what is missing.
