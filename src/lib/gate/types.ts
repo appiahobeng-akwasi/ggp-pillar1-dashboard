@@ -29,6 +29,10 @@ export type GateRow = {
   links?: { object_type: string; object_id: string }[];
   evidence_ids?: string[];
   depends_on?: string[];
+  /** For updates: the item's updated_at when the form was opened; approval refuses if it changed (W10). */
+  base_updated_at?: string;
+  /** For a new evidence row: the checked upload it came from (the gate and approval ignore it). */
+  upload_id?: string;
   /** Where the row came from in an upload, for messages and findings. */
   ref?: { sheet?: string; row?: number };
 };

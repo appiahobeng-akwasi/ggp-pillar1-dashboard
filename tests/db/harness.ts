@@ -30,6 +30,7 @@ export type PayloadRow = {
   id?: string;
   fields?: Record<string, unknown>;
   links?: { object_type: string; object_id: string }[];
+  base_updated_at?: string;
 };
 
 export async function inRollback(client: pg.Client, fn: () => Promise<void>): Promise<void> {

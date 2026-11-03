@@ -36,6 +36,7 @@ describe('sqlFiles()', () => {
       'migration:0006_pathway_stage_labels.sql',
       'migration:0007_sign_in_and_preferences.sql',
       'migration:0008_payload_evidence_and_dependencies.sql',
+      'migration:0009_item_versions_and_uploads.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });
