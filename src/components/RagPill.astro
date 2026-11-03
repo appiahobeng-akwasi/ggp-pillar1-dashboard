@@ -1,0 +1,27 @@
+---
+// RAG rating with its text, never colour alone (docs/01 section 11).
+interface Props {
+  rag: string;
+  label: string;
+}
+const { rag, label } = Astro.props;
+---
+
+<span class={`rag rag-${rag}`}>{label}</span>
+
+<style>
+  .rag {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    border: 1px solid currentColor;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    white-space: nowrap;
+  }
+  .rag-green { color: var(--color-rag-green); background: var(--color-rag-green-bg); }
+  .rag-amber { color: var(--color-rag-amber); background: var(--color-rag-amber-bg); }
+  .rag-red { color: var(--color-rag-red); background: var(--color-rag-red-bg); }
+  .rag-grey { color: var(--color-rag-grey); background: var(--color-rag-grey-bg); }
+  .rag-blue { color: var(--color-rag-blue); background: var(--color-rag-blue-bg); }
+</style>

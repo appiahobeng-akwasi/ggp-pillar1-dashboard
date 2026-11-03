@@ -70,12 +70,15 @@ jobs:
         run: npm run db:migrate
 
   e2e:
-    name: Sign-in end to end on local Supabase
+    name: End to end on local Supabase (sign-in, update card, uploads)
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       APP_BASE_URL: http://localhost:4321
       SUPABASE_URL: http://127.0.0.1:54321
+      S3_ENDPOINT: http://127.0.0.1:54321/storage/v1/s3
+      S3_REGION: local
+      S3_BUCKET: dashboard-files
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -85,13 +88,21 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.75.0
-      # Only what sign-in needs: database, auth, API gateway and the mail catcher.
+      # Only what the app needs: database, auth, file storage, API gateway and the mail catcher.
       - name: Start local Supabase
-        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta,realtime,storage-api,edge-runtime
-      - name: Read the local publishable key (a public default, not a secret)
-        run: echo "SUPABASE_PUBLISHABLE_KEY=$(supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')" >> "$GITHUB_ENV"
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta,realtime,edge-runtime
+      - name: Read the local keys (public defaults of the local stack, not secrets)
+        run: |
+          status="$(supabase status -o env)"
+          value() { printf '%s\n' "$status" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
+          {
+            echo "SUPABASE_PUBLISHABLE_KEY=$(value PUBLISHABLE_KEY)"
+            echo "S3_ACCESS_KEY_ID=$(value S3_PROTOCOL_ACCESS_KEY_ID)"
+            echo "S3_SECRET_ACCESS_KEY=$(value S3_PROTOCOL_ACCESS_KEY_SECRET)"
+          } >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run db:reset
+      - run: npm run storage:setup
       - name: Database tests on Supabase (includes the sign-in hook)
         run: npm run test:db
       - run: npx playwright install --with-deps chromium

@@ -1,0 +1,426 @@
+---
+// The update card (docs/01 section 5.1). Works as a plain HTML form; the browser script adds
+// live hints, drafts on the device, retries and resumable uploads. Every change becomes a
+// submission that goes through the gate, then approval (CLAUDE.md rule 2).
+import RagPill from '../../../components/RagPill.astro';
+import Base from '../../../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../../../i18n';
+import { withoutRowPrefix } from '../../../lib/gate/messages';
+import { kinshasaToday } from '../../../lib/gate/dates';
+import { SCHEMA_LISTS } from '../../../lib/gate/entities';
+import type { GateContext, GateRow } from '../../../lib/gate/types';
+import { buildUpdateRow, cardFields, evidenceRow, formValue, isDeliveryEntity } from '../../../lib/item-rows';
+import { loadChoices, loadEvidence, loadItem, loadLatestSubmission, type LatestSubmission } from '../../../lib/items';
+import { asUser } from '../../../lib/server-db';
+import { loadUploads, receiveFormFile, sendUpdate } from '../../../lib/updates';
+
+const { lang, user } = Astro.locals;
+const { entity, id } = Astro.params;
+if (!user) return Astro.redirect('/sign-in', 303);
+if (!isDeliveryEntity(entity) || !id) return new Response(null, { status: 404 });
+
+const loaded = await asUser(user.claims, async (db) => {
+  const item = await loadItem(db, entity, id);
+  if (!item) return null;
+  const [choices, evidence, latest, scope, evidenceTypes] = await Promise.all([
+    loadChoices(db),
+    loadEvidence(db, entity, id),
+    loadLatestSubmission(db, entity, id),
+    db.query<{ reforms: string[] }>('select my_reform_ids() as reforms'),
+    db.query<{ code: string; label_en: string; label_fr: string }>(
+      "select code, label_en, label_fr from lookup_values where list_name = 'evidence_type' and is_active order by sort_order",
+    ),
+  ]);
+  const rag = await db.query<{ label_en: string; label_fr: string }>("select label_en, label_fr from lookup_values where list_name = 'rag' and code = $1", [item.rag]);
+  return { item, choices, evidence, latest, myReforms: scope.rows[0]?.reforms ?? [], evidenceTypes: evidenceTypes.rows, ragLabel: rag.rows[0] };
+});
+if (!loaded) return new Response(null, { status: 404 });
+const { item, choices, evidence, myReforms, evidenceTypes } = loaded;
+let latest: LatestSubmission | null = loaded.latest;
+
+const isAdmin = user.role === 'super_admin' || user.role === 'programme_admin';
+const inScope = item.reformId !== null && myReforms.includes(item.reformId);
+const canSubmit = isAdmin || ((user.role === 'reform_lead' || user.role === 'contributor') && inScope);
+const canAssignOwner = isAdmin || (user.role === 'reform_lead' && inScope);
+const fields = cardFields(entity, canAssignOwner);
+const label = (list: string, code: string) => {
+  const found = choices.lists.find((l) => l.list_name === list && l.code === code);
+  return found ? (lang === 'fr' ? found.label_fr : found.label_en) : code;
+};
+
+// --- Sending -------------------------------------------------------------------------------
+type Problem = { field: string | null; row: number | null; message: string; severity: string };
+let problems: Problem[] = [];
+let score: number | null = null;
+let notice: 'no_changes' | 'upload' | null = null;
+let uploadProblem: string | null = null;
+let formValues: Record<string, unknown> = { ...item.record };
+let pendingUploads: { uploadId: string; fileName: string; title: string; evidenceType: string; evidenceDate: string; source: string }[] = [];
+let submissionId: string | null = latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status) ? latest.submissionId : null;
+const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
+
+if (Astro.request.method === 'POST' && canSubmit) {
+  const form = await Astro.request.formData();
+  const confirmOnly = form.get('action') === 'confirm';
+  const values: Record<string, unknown> = {};
+  for (const field of fields) values[field] = formValue(field, form.get(field));
+  formValues = { ...item.record, ...values };
+  const version = String(form.get('base_updated_at') ?? item.version);
+  const formSubmission = form.get('submission_id');
+  if (typeof formSubmission === 'string' && formSubmission) submissionId = formSubmission;
+
+  // Without JavaScript, a single file comes with the form; check it like a resumable upload.
+  const uploadIds = form.getAll('evidence_upload_id').filter((v): v is string => typeof v === 'string' && v !== '');
+  const file = form.get('evidence_file');
+  if (file instanceof File && file.size > 0) {
+    const received = await receiveFormFile(user, file);
+    if (received.ok) uploadIds.push(received.uploadId);
+    else uploadProblem = t(lang, `evidence.bad_${received.reason === 'missing' ? 'type' : received.reason}` as MessageKey);
+  }
+  const uploads = await loadUploads(user, uploadIds);
+  pendingUploads = uploads.map((u) => ({
+    uploadId: u.upload_id,
+    fileName: u.file_name,
+    title: String(form.get(`evidence_title_${u.upload_id}`) ?? '').trim() || u.file_name.replace(/\.[^.]+$/, ''),
+    evidenceType: String(form.get(`evidence_type_${u.upload_id}`) ?? 'other'),
+    evidenceDate: String(form.get(`evidence_date_${u.upload_id}`) ?? '').trim(),
+    source: String(form.get(`evidence_source_${u.upload_id}`) ?? '').trim(),
+  }));
+
+  const update = buildUpdateRow({ ...item, version }, confirmOnly ? {} : values, fields);
+  const rows: GateRow[] = [
+    update,
+    ...uploads.map((u, i) =>
+      evidenceRow(
+        u,
+        {
+          title: pendingUploads[i]!.title,
+          evidenceType: pendingUploads[i]!.evidenceType,
+          evidenceDate: pendingUploads[i]!.evidenceDate || null,
+          sourceInstitution: pendingUploads[i]!.source || null,
+        },
+        { entity, id },
+      ),
+    ),
+  ];
+
+  if (uploadProblem) {
+    notice = 'upload';
+  } else if (!confirmOnly && Object.keys(update.fields ?? {}).length === 0 && uploads.length === 0) {
+    notice = 'no_changes';
+  } else {
+    const sent = await sendUpdate(user, rows, submissionId);
+    submissionId = sent.submissionId;
+    if (sent.result.outcome === 'pass') {
+      const next = `/items/${entity}/${id}?sent=1`;
+      if (wantsJson) return Response.json({ ok: true, redirect: next });
+      return Astro.redirect(next, 303);
+    }
+    score = sent.result.qualityScore;
+    problems = sent.result.findings
+      .filter((f) => f.severity !== 'fixed')
+      .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+    latest = null;
+  }
+  if (wantsJson) {
+    return Response.json({
+      ok: false,
+      submissionId,
+      score,
+      problems,
+      notice: notice === 'no_changes' ? t(lang, 'card.no_changes') : uploadProblem,
+    });
+  }
+} else if (latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status)) {
+  // Show the last attempt again so the person can fix it.
+  const updateRow = latest.rows.find((r) => r.entity === entity && r.id === id);
+  formValues = { ...item.record, ...(updateRow?.fields ?? {}) };
+  score = latest.qualityScore;
+  problems = latest.findings
+    .filter((f) => f.severity !== 'fixed')
+    .map((f) => ({ field: f.field, row: null, severity: f.severity, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+}
+
+const sent = Astro.url.searchParams.get('sent') === '1';
+const awaiting = latest?.status === 'proposed';
+const problemsFor = (field: string) => problems.filter((p) => p.field === field && (p.row === null || p.row === 1));
+const otherProblems = problems.filter((p) => p.field === null || !fields.includes(p.field) || (p.row !== null && p.row !== 1));
+const value = (field: string) => {
+  const v = formValues[field];
+  return v === null || v === undefined ? '' : String(v);
+};
+const dueField = entity === 'milestone' ? 'planned_date' : 'due_date';
+const record = item.record;
+
+// What the browser needs for live hints: the same engine and rule set, with the live data it can know.
+const context: Omit<GateContext, 'today'> & { today: string } = {
+  today: kinshasaToday(),
+  mode: 'gate',
+  lists: {
+    delivery_status: choices.lists.filter((l) => l.list_name === 'delivery_status').map((l) => l.code),
+    confidence: choices.lists.filter((l) => l.list_name === 'confidence').map((l) => l.code),
+    ...SCHEMA_LISTS,
+  },
+  existing: [...choices.people.map((p) => `person:${p.person_id}`), `${entity}:${id}`, ...(item.reformId ? [`reform:${item.reformId}`] : [])],
+  stored: { [`${entity}:${id}`]: record },
+  evidenceLinked: evidence.length > 0 ? [`${entity}:${id}`] : [],
+};
+const config = {
+  entity,
+  id,
+  lang,
+  version: item.version,
+  fields,
+  context,
+  sent,
+  strings: {
+    sending: t(lang, 'card.sending'),
+    offlineRetry: t(lang, 'card.offline_retry'),
+    sendFailed: t(lang, 'card.send_failed'),
+    liveScore: t(lang, 'card.live_score'),
+    score: t(lang, 'card.score'),
+    rejected: t(lang, 'card.rejected'),
+    draftRestored: t(lang, 'card.draft_restored'),
+    draftDiscard: t(lang, 'card.draft_discard'),
+    uploading: t(lang, 'evidence.uploading'),
+    paused: t(lang, 'evidence.paused'),
+    checking: t(lang, 'evidence.checking'),
+    ready: t(lang, 'evidence.ready'),
+    remove: t(lang, 'evidence.remove'),
+    failed: t(lang, 'evidence.failed'),
+    bad_type: t(lang, 'evidence.bad_type'),
+    bad_macro: t(lang, 'evidence.bad_macro'),
+    bad_size: t(lang, 'evidence.bad_size'),
+    bad_empty: t(lang, 'evidence.bad_empty'),
+    title: t(lang, 'evidence.add_title'),
+    type: t(lang, 'evidence.type'),
+    date: t(lang, 'evidence.date'),
+    source: t(lang, 'evidence.source'),
+  },
+  evidenceTypes: evidenceTypes.map((e) => ({ code: e.code, label: lang === 'fr' ? e.label_fr : e.label_en })),
+};
+const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
+const ragLabel = loaded.ragLabel ? (lang === 'fr' ? loaded.ragLabel.label_fr : loaded.ragLabel.label_en) : item.rag;
+const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'card.owner' : `card.${field}`) as MessageKey);
+---
+
+<Base title={String(record['name'] ?? id)}>
+  <p><a href="/my-items">{t(lang, 'items.title')}</a></p>
+  <h1>{String(record['name'] ?? id)}</h1>
+  <dl class="facts">
+    <dt>{t(lang, 'items.col_item')}</dt>
+    <dd>{t(lang, `items.type_${entity}` as MessageKey)} · {id}</dd>
+    <dt>{t(lang, 'card.reform')}</dt>
+    <dd>{item.reformId ?? t(lang, 'items.programme_wide')}</dd>
+    <dt>{t(lang, 'card.due')}</dt>
+    <dd>{record[dueField] ? formatDate(String(record[dueField]), lang) : ''}{item.daysOverdue > 0 && <span class="warn"> · {t(lang, 'items.overdue', { days: item.daysOverdue })}</span>}</dd>
+    <dt>{t(lang, 'card.rag')}</dt>
+    <dd><RagPill rag={item.rag} label={ragLabel} /></dd>
+    <dt>{t(lang, 'card.owner')}</dt>
+    <dd>{item.ownerName ?? <span class="warn">{t(lang, 'items.no_owner')}</span>}</dd>
+    <dt>{t(lang, 'card.last_confirmed')}</dt>
+    <dd>
+      {record['last_confirmed_at'] ? formatDate(String(record['last_confirmed_at']), lang) : t(lang, 'items.never')}
+      {item.isStale && <span class="warn"> · {t(lang, 'items.stale')}</span>}
+    </dd>
+  </dl>
+
+  {sent && <p class="notice" role="status" data-testid="sent">{t(lang, 'card.sent')}</p>}
+  {awaiting && !sent && <p class="notice" role="status">{t(lang, 'card.awaiting')}</p>}
+  {latest?.status === 'returned' && latest.reviewNote && <p class="error" role="alert">{t(lang, 'card.returned', { note: latest.reviewNote })}</p>}
+  {notice === 'no_changes' && <p class="notice" role="status" data-testid="no-changes">{t(lang, 'card.no_changes')}</p>}
+  {uploadProblem && <p class="error" role="alert">{uploadProblem}</p>}
+
+  <section aria-labelledby="evidence-heading">
+    <h2 id="evidence-heading">{t(lang, 'evidence.title')}</h2>
+    {
+      evidence.length === 0 ? (
+        <p>{t(lang, 'evidence.none')}</p>
+      ) : (
+        <ul>
+          {evidence.map((e) => (
+            <li>
+              {e.hasFile ? <a href={`/evidence/${e.evidenceId}`}>{e.title}</a> : e.title} ({e.evidenceId},{' '}
+              {t(lang, `evidence.status_${e.validationStatus}` as MessageKey)}){!e.hasFile && <> · {t(lang, 'evidence.no_file')}</>}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+
+  {
+    canSubmit ? (
+      <form method="post" enctype="multipart/form-data" class="card stack" id="update-card" novalidate>
+        <h2>{t(lang, 'card.title')}</h2>
+        <div id="card-status" role="status" aria-live="polite" class:list={[{ error: problems.length > 0 }]}>
+          {problems.length > 0 && (
+            <>
+              <p>{t(lang, 'card.rejected')}</p>
+              {score !== null && <p data-testid="score">{t(lang, 'card.score', { score })}</p>}
+            </>
+          )}
+        </div>
+        <input type="hidden" name="base_updated_at" value={item.version} />
+        <input type="hidden" name="submission_id" value={submissionId ?? ''} />
+
+        {fields.map((field) => (
+          <div class="field" data-field={field}>
+            <label for={`f-${field}`}>{fieldLabel(field)}</label>
+            {field === 'status' || field === 'evidence_confidence' ? (
+              <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
+                {field === 'evidence_confidence' && <option value="">{t(lang, 'card.choose')}</option>}
+                {choices.lists
+                  .filter((l) => l.list_name === (field === 'status' ? 'delivery_status' : 'confidence'))
+                  .map((l) => (
+                    <option value={l.code} selected={value(field) === l.code}>
+                      {label(l.list_name, l.code)}
+                    </option>
+                  ))}
+              </select>
+            ) : field === 'owner_person_id' ? (
+              <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
+                <option value="">{t(lang, 'card.owner_none')}</option>
+                {choices.people.map((p) => (
+                  <option value={p.person_id} selected={value(field) === p.person_id}>
+                    {p.full_name}
+                  </option>
+                ))}
+              </select>
+            ) : field.endsWith('_date') ? (
+              <input id={`f-${field}`} name={field} type="date" value={value(field)} aria-describedby={`h-${field}`} />
+            ) : field === 'progress_pct' ? (
+              <input id={`f-${field}`} name={field} type="number" inputmode="numeric" min="0" max="100" step="1" value={value(field)} aria-describedby={`h-${field}`} />
+            ) : (
+              <textarea id={`f-${field}`} name={field} rows="2" maxlength="2000" aria-describedby={`h-${field}`}>{value(field)}</textarea>
+            )}
+            <div class="hints" id={`h-${field}`} data-hint-for={field}>
+              {problemsFor(field).map((p) => (
+                <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <fieldset class="stack" id="evidence-uploads">
+          <legend>{t(lang, 'evidence.add')}</legend>
+          <p class="hint">{t(lang, 'evidence.add_hint')}</p>
+          <div id="pending-uploads" class="stack">
+            {pendingUploads.map((u) => (
+              <div class="upload" data-upload-id={u.uploadId}>
+                <input type="hidden" name="evidence_upload_id" value={u.uploadId} />
+                <p>
+                  <a href={`/evidence/uploads/${u.uploadId}`}>{u.fileName}</a>
+                </p>
+                <label for={`t-${u.uploadId}`}>{t(lang, 'evidence.add_title')}</label>
+                <input id={`t-${u.uploadId}`} type="text" name={`evidence_title_${u.uploadId}`} value={u.title} />
+                <label for={`y-${u.uploadId}`}>{t(lang, 'evidence.type')}</label>
+                <select id={`y-${u.uploadId}`} name={`evidence_type_${u.uploadId}`}>
+                  {evidenceTypes.map((e) => (
+                    <option value={e.code} selected={u.evidenceType === e.code}>
+                      {lang === 'fr' ? e.label_fr : e.label_en}
+                    </option>
+                  ))}
+                </select>
+                <label for={`d-${u.uploadId}`}>{t(lang, 'evidence.date')}</label>
+                <input id={`d-${u.uploadId}`} type="date" name={`evidence_date_${u.uploadId}`} value={u.evidenceDate} />
+                <label for={`s-${u.uploadId}`}>{t(lang, 'evidence.source')}</label>
+                <input id={`s-${u.uploadId}`} type="text" name={`evidence_source_${u.uploadId}`} value={u.source} />
+              </div>
+            ))}
+          </div>
+          <label for="evidence-file" class="visually-hidden">{t(lang, 'evidence.add')}</label>
+          <input id="evidence-file" type="file" name="evidence_file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,image/*" capture="environment" />
+          <div id="upload-status" role="status" aria-live="polite"></div>
+        </fieldset>
+
+        {otherProblems.length > 0 && (
+          <div class="hints" data-hint-for="_other">
+            <p>{t(lang, 'card.other_problems')}</p>
+            {otherProblems.map((p) => (
+              <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+            ))}
+          </div>
+        )}
+        <div class="hints" data-hint-for="_live" aria-live="polite"></div>
+
+        <div class="actions">
+          <button class="button" type="submit" name="action" value="update">{t(lang, 'card.submit')}</button>
+          <button class="button button-quiet" type="submit" name="action" value="confirm">{t(lang, 'card.nothing_changed')}</button>
+        </div>
+      </form>
+    ) : (
+      <p class="notice">{t(lang, 'card.not_allowed')}</p>
+    )
+  }
+
+  <script type="application/json" id="card-config" set:html={configJson} />
+</Base>
+
+<script>
+  import '../../../scripts/update-card';
+</script>
+
+<style>
+  .facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-1) var(--space-4);
+  }
+  dt {
+    font-weight: var(--weight-bold);
+  }
+  dd {
+    margin: 0;
+  }
+  .warn {
+    color: var(--color-rag-red);
+  }
+  .card {
+    max-width: 40rem;
+    margin-top: var(--space-6);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  select,
+  textarea,
+  input[type='date'],
+  input[type='number'] {
+    font: inherit;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+  fieldset {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+  .hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .upload {
+    padding: var(--space-3);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>

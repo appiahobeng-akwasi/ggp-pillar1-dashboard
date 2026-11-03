@@ -15,6 +15,7 @@ const { lang, user } = Astro.locals;
       {
         user ? (
           <>
+            <a href="/my-items">{t(lang, 'nav.my_items')}</a>
             <a href="/account" title={t(lang, 'auth.signed_in_as', { name: user.name })}>
               {t(lang, 'nav.account')}
             </a>

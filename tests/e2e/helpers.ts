@@ -94,3 +94,31 @@ export async function freshTotp(secret: string, used?: string): Promise<string> 
   }
   return code;
 }
+
+/**
+ * Puts a seeded milestone into a known state for one test and gives it an owner. These tests
+ * change the local database; run `npm run db:reset` for a clean start (CI always does).
+ */
+export async function prepareMilestone(id: string, ownerEmail: string | null, changes: Record<string, unknown> = {}): Promise<{ name: string }> {
+  const client = await connect(databaseUrl());
+  try {
+    const fields = { status: 'on_track', forecast_date: null, actual_date: null, blocker: null, comments: null, next_action: null, evidence_confidence: null, ...changes };
+    const sets = Object.keys(fields).map((field, i) => `${field} = $${i + 3}`);
+    const { rows } = await client.query<{ name: string }>(
+      `update milestones set owner_person_id = (select person_id from people where email = $2), ${sets.join(', ')} where milestone_id = $1 returning name`,
+      [id, ownerEmail, ...Object.values(fields)],
+    );
+    return rows[0]!;
+  } finally {
+    await client.end();
+  }
+}
+
+export async function query<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const client = await connect(databaseUrl());
+  try {
+    return (await client.query<T>(sql, params)).rows;
+  } finally {
+    await client.end();
+  }
+}

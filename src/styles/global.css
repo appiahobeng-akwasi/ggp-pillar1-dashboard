@@ -118,3 +118,22 @@ input[type='text'] {
   border: 1px solid var(--color-notice-border);
   border-radius: var(--radius-md);
 }
+
+/* Gate messages next to a field: red blocks sending, amber lowers the quality score. */
+.hint-error,
+.hint-warning {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-2);
+  font-size: var(--text-sm);
+  border-left: 3px solid;
+}
+
+.hint-error {
+  border-color: var(--color-rag-red);
+  color: var(--color-rag-red);
+}
+
+.hint-warning {
+  border-color: var(--color-rag-amber);
+  color: var(--color-rag-amber);
+}

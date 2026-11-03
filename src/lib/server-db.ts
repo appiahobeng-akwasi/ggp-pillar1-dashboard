@@ -15,8 +15,16 @@ import { isLang, type Lang } from '../i18n';
 
 let pool: pg.Pool | undefined;
 
+// Dates (no time) come back as 'YYYY-MM-DD' text, not as JavaScript dates at local midnight,
+// so they never shift by a day between time zones.
+const DATE_OID = 1082;
+const types = {
+  getTypeParser: ((oid: number, format?: 'text' | 'binary') =>
+    oid === DATE_OID ? (value: string) => value : pg.types.getTypeParser(oid, format as 'text')) as pg.CustomTypesConfig['getTypeParser'],
+};
+
 function getPool(): pg.Pool {
-  pool ??= new pg.Pool({ connectionString: env.databaseUrl, max: 5 });
+  pool ??= new pg.Pool({ connectionString: env.databaseUrl, max: 5, types });
   return pool;
 }
 

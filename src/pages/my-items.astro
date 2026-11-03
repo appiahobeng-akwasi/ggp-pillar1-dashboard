@@ -1,0 +1,209 @@
+---
+// My items (docs/01 section 5.1): open items you own, overdue first, then stale, then by due
+// date. Reform leads and admins also get "My reforms", including items with no owner yet
+// (decision 23). Read through row-level security as the signed-in person; 50 per page.
+import RagPill from '../components/RagPill.astro';
+import Base from '../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../i18n';
+import { asUser } from '../lib/server-db';
+
+const PAGE_SIZE = 50;
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fmy-items', 303);
+
+const canSeeReforms = ['super_admin', 'programme_admin', 'reform_lead'].includes(user.role);
+const tab = canSeeReforms && Astro.url.searchParams.get('tab') === 'reforms' ? 'reforms' : 'mine';
+const noOwnerOnly = tab === 'reforms' && Astro.url.searchParams.get('no_owner') === '1';
+const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+
+type Row = {
+  object_type: string;
+  object_id: string;
+  reform_id: string | null;
+  name: string;
+  status: string;
+  due_date: string | null;
+  rag: string;
+  days_overdue: number;
+  is_stale: boolean;
+  last_confirmed_at: string | null;
+  owner_name: string | null;
+  pending: string | null;
+};
+
+const { rows, labels } = await asUser(user.claims, async (db) => {
+  const items = await db.query<Row>(
+    `select f.object_type, f.object_id, f.reform_id, f.name, f.status, f.due_date, f.rag, f.days_overdue, f.is_stale,
+            coalesce(f.last_confirmed_at, f.updated_at)::text as last_confirmed_at, p.full_name as owner_name,
+            (select s.status from submissions s
+              where s.submitted_by = (me()).user_id and s.status not in ('withdrawn', 'applied')
+                and s.payload -> 'rows' @> jsonb_build_array(jsonb_build_object('entity', f.object_type, 'id', f.object_id))
+              order by s.created_at desc limit 1) as pending
+       from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
+      where f.status not in ('complete', 'cancelled')
+        and case when $1 = 'mine' then f.owner_person_id = (me()).person_id
+                 else is_admin() or f.reform_id = any (my_reform_ids()) end
+        and (not $2 or f.owner_person_id is null)
+      order by f.days_overdue > 0 desc, f.days_overdue desc, f.is_stale desc, f.due_date nulls last, f.object_id
+      limit $3 offset $4`,
+    [tab, noOwnerOnly, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
+  );
+  const lookups = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>(
+    "select list_name, code, label_en, label_fr from lookup_values where list_name in ('delivery_status', 'rag')",
+  );
+  return { rows: items.rows, labels: lookups.rows };
+});
+
+const hasNext = rows.length > PAGE_SIZE;
+const shown = rows.slice(0, PAGE_SIZE);
+const label = (list: string, code: string) => {
+  const found = labels.find((l) => l.list_name === list && l.code === code);
+  return found ? (lang === 'fr' ? found.label_fr : found.label_en) : code;
+};
+const link = (params: Record<string, string>) => `/my-items?${new URLSearchParams({ ...(tab === 'reforms' ? { tab } : {}), ...(noOwnerOnly ? { no_owner: '1' } : {}), ...params })}`;
+---
+
+<Base title={t(lang, 'items.title')}>
+  <h1>{t(lang, 'items.title')}</h1>
+
+  {
+    canSeeReforms && (
+      <nav class="tabs" aria-label={t(lang, 'items.title')}>
+        <a href="/my-items" aria-current={tab === 'mine' ? 'page' : undefined}>{t(lang, 'items.tab_mine')}</a>
+        <a href="/my-items?tab=reforms" aria-current={tab === 'reforms' ? 'page' : undefined}>{t(lang, 'items.tab_reforms')}</a>
+      </nav>
+    )
+  }
+
+  {
+    tab === 'reforms' && (
+      <form method="get" class="filter">
+        <input type="hidden" name="tab" value="reforms" />
+        <label class="inline">
+          <input type="checkbox" name="no_owner" value="1" checked={noOwnerOnly} />
+          {t(lang, 'items.filter_no_owner')}
+        </label>
+        <button class="button button-quiet" type="submit">{t(lang, 'items.apply')}</button>
+      </form>
+    )
+  }
+
+  {
+    shown.length === 0 ? (
+      <p class="notice">{t(lang, tab === 'mine' ? 'items.empty_mine' : 'items.empty')}</p>
+    ) : (
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t(lang, 'items.col_item')}</th>
+              <th scope="col">{t(lang, 'items.col_reform')}</th>
+              <th scope="col">{t(lang, 'items.col_status')}</th>
+              <th scope="col">{t(lang, 'items.col_due')}</th>
+              <th scope="col">{t(lang, 'items.col_rag')}</th>
+              {tab === 'reforms' && <th scope="col">{t(lang, 'items.col_owner')}</th>}
+              <th scope="col">{t(lang, 'items.col_confirmed')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((row) => (
+              <tr>
+                <td>
+                  <a href={`/items/${row.object_type}/${row.object_id}`}>{row.name}</a>
+                  <div class="meta">
+                    {t(lang, `items.type_${row.object_type}` as MessageKey)} · {row.object_id}
+                    {row.pending && <span class="badge">{t(lang, `items.pending_${row.pending}` as MessageKey)}</span>}
+                  </div>
+                </td>
+                <td>{row.reform_id ?? t(lang, 'items.programme_wide')}</td>
+                <td>{label('delivery_status', row.status)}</td>
+                <td>
+                  {row.due_date ? formatDate(row.due_date, lang) : ''}
+                  {row.days_overdue > 0 && <div class="warn">{t(lang, 'items.overdue', { days: row.days_overdue })}</div>}
+                </td>
+                <td>
+                  <RagPill rag={row.rag} label={label('rag', row.rag)} />
+                </td>
+                {tab === 'reforms' && <td>{row.owner_name ?? <span class="warn">{t(lang, 'items.no_owner')}</span>}</td>}
+                <td>
+                  {row.last_confirmed_at ? formatDate(row.last_confirmed_at, lang) : t(lang, 'items.never')}
+                  {row.is_stale && <div class="warn">{t(lang, 'items.stale')}</div>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+
+  {
+    (page > 1 || hasNext) && (
+      <nav class="pager">
+        {page > 1 && <a href={link({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
+        <span>{t(lang, 'items.page', { n: page })}</span>
+        {hasNext && <a href={link({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
+      </nav>
+    )
+  }
+</Base>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: var(--space-4);
+  }
+  .tabs a {
+    padding: var(--space-2) 0;
+    text-decoration: none;
+  }
+  .tabs a[aria-current='page'] {
+    font-weight: var(--weight-bold);
+    border-bottom: 3px solid var(--color-primary);
+  }
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+  .inline {
+    display: inline-flex;
+    gap: var(--space-2);
+    font-weight: var(--weight-normal);
+    margin: 0;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+  .meta {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .meta .badge {
+    margin-left: var(--space-2);
+  }
+  .warn {
+    color: var(--color-rag-red);
+    font-size: var(--text-sm);
+  }
+  .pager {
+    display: flex;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+  }
+</style>
