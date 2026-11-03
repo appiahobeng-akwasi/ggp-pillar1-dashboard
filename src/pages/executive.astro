@@ -1,0 +1,202 @@
+---
+// Executive view (spec 01 section 8): are we moving, and where is attention needed? Server-rendered,
+// no page JavaScript (docs/04 section 7), read through row-level security as the viewer.
+import QualityTrend from '../components/QualityTrend.astro';
+import RagPill from '../components/RagPill.astro';
+import SampleBadge from '../components/SampleBadge.astro';
+import Base from '../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../i18n';
+import { asUser } from '../lib/server-db';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fexecutive', 303);
+
+type Reform = {
+  reform_id: string;
+  name_en: string;
+  stage_en: string | null;
+  stage_fr: string | null;
+  milestones_due_30d: number;
+  items_overdue: number;
+  items_stale: number;
+  items_red: number;
+  items_amber: number;
+  risks_high: number | null;
+  decisions_open: number | null;
+  rag: string;
+  has_sample: boolean;
+};
+const data = await asUser(user.claims, async (db) => {
+  const reforms = await db.query<Reform>(
+    `select s.reform_id, s.name_en, ps.label_en as stage_en, ps.label_fr as stage_fr,
+            s.milestones_due_30d::int, s.items_overdue::int, s.items_stale::int, s.items_red::int, s.items_amber::int,
+            s.risks_high::int, s.decisions_open::int, s.rag,
+            exists (select 1 from v_delivery_items i where i.reform_id = s.reform_id and i.is_sample) as has_sample
+       from v_reform_summary s left join pathway_stages ps on ps.code = s.current_stage
+      order by s.reform_id`,
+  );
+  const programme = await db.query<{ object_id: string; name: string; due_date: string | null; rag: string; days_overdue: number; is_stale: boolean; is_sample: boolean }>(
+    `select object_id, name, due_date, rag, days_overdue, is_stale, is_sample from v_delivery_flags
+      where object_type = 'milestone' and reform_id is null and status not in ('complete', 'cancelled')
+      order by due_date nulls last`,
+  );
+  const asOf = await db.query<{ as_of: string | null; stale: number }>(
+    `select max(coalesce(last_confirmed_at, updated_at))::text as as_of,
+            count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int as stale
+       from v_delivery_flags`,
+  );
+  const escalations = await db.query<{ level: number; object_type: string; object_id: string; reason: string }>(
+    'select level, object_type, object_id, reason from escalations where level >= 3 and resolved_at is null order by level desc, raised_at',
+  );
+  const trend = await db.query<{ month: string; average_score: string; runs: number }>("select to_char(month, 'YYYY-MM-DD') as month, average_score, runs from quality_trend()");
+  const labels = await db.query<{ code: string; label_en: string; label_fr: string }>("select code, label_en, label_fr from lookup_values where list_name = 'rag'");
+  return { reforms: reforms.rows, programme: programme.rows, asOf: asOf.rows[0], escalations: escalations.rows, trend: trend.rows, labels: labels.rows };
+});
+const ragLabel = (code: string) => {
+  const l = data.labels.find((x) => x.code === code);
+  return l ? (lang === 'fr' ? l.label_fr : l.label_en) : code;
+};
+const internal = data.reforms.some((r) => r.risks_high !== null);
+const DELIVERY = ['workstream', 'deliverable', 'activity', 'milestone'];
+const typeLabel = (type: string) => (DELIVERY.includes(type) ? t(lang, `items.type_${type}` as MessageKey) : type);
+---
+
+<Base title={t(lang, 'views.executive_title')}>
+  <h1>{t(lang, 'views.executive_title')}</h1>
+  <p class="question">{t(lang, 'views.executive_question')}</p>
+  <div class="notice" data-testid="as-of">
+    {data.asOf?.as_of && <p>{t(lang, 'views.data_as_of', { date: formatDate(data.asOf.as_of, lang) })}</p>}
+    <p>{t(lang, 'views.stale_count', { n: data.asOf?.stale ?? 0 })} {t(lang, 'views.stale_note')}</p>
+  </div>
+
+  <div class="cards">
+    {
+      data.reforms.map((r) => (
+        <article class="card" data-reform={r.reform_id}>
+          <header>
+            <h2>
+              {r.reform_id}: {r.name_en}
+            </h2>
+            <RagPill rag={r.rag} label={ragLabel(r.rag)} />
+            {r.has_sample && <SampleBadge />}
+          </header>
+          {(r.stage_en || r.stage_fr) && <p class="meta">{t(lang, 'views.stage', { stage: (lang === 'fr' ? r.stage_fr : r.stage_en) ?? '' })}</p>}
+          <dl class="counts">
+            <div><dt>{t(lang, 'views.overdue')}</dt><dd data-count="overdue">{r.items_overdue}</dd></div>
+            <div><dt>{t(lang, 'views.due_30')}</dt><dd>{r.milestones_due_30d}</dd></div>
+            <div><dt>{t(lang, 'views.stale')}</dt><dd data-count="stale">{r.items_stale}</dd></div>
+            <div><dt>{t(lang, 'views.red')}</dt><dd>{r.items_red}</dd></div>
+            <div><dt>{t(lang, 'views.amber')}</dt><dd>{r.items_amber}</dd></div>
+            {r.risks_high !== null && <div><dt>{t(lang, 'views.risks_high')}</dt><dd>{r.risks_high}</dd></div>}
+            {r.decisions_open !== null && <div><dt>{t(lang, 'views.decisions_open')}</dt><dd>{r.decisions_open}</dd></div>}
+          </dl>
+          <p><a href={`/pathway?reform=${r.reform_id}`}>{t(lang, 'views.open_pathway')}</a></p>
+        </article>
+      ))
+    }
+  </div>
+  {!internal && <p class="meta">{t(lang, 'views.counterpart_note')}</p>}
+  <p class="meta">{t(lang, 'views.rag_legend')}</p>
+
+  <section>
+    <h2>{t(lang, 'views.programme')}</h2>
+    {
+      data.programme.length === 0 ? (
+        <p>{t(lang, 'views.programme_none')}</p>
+      ) : (
+        <ul class="plain">
+          {data.programme.map((m) => (
+            <li>
+              <RagPill rag={m.rag} label={ragLabel(m.rag)} /> <a href={`/items/milestone/${m.object_id}`}>{m.name}</a>
+              {m.is_sample && <SampleBadge />}
+              <span class="meta">
+                {' · '}
+                {m.due_date && t(lang, 'views.due', { date: formatDate(m.due_date, lang) })}
+                {m.days_overdue > 0 && <> · {t(lang, 'items.overdue', { days: m.days_overdue })}</>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+
+  {
+    internal && (
+      <section>
+        <h2>{t(lang, 'views.escalations')}</h2>
+        {data.escalations.length === 0 ? (
+          <p>{t(lang, 'views.escalations_none')}</p>
+        ) : (
+          <ul class="plain">
+            {data.escalations.map((e) => (
+              <li>{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: e.reason })}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+
+  <section>
+    <h2>{t(lang, 'views.trend')}</h2>
+    {data.trend.length === 0 ? <p>{t(lang, 'views.trend_none')}</p> : <QualityTrend points={data.trend.map((p) => ({ month: p.month, score: Number(p.average_score), runs: p.runs }))} />}
+  </section>
+</Base>
+
+<style>
+  .question {
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: var(--space-4);
+    margin: var(--space-4) 0;
+  }
+  .card {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .card header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .card h2 {
+    font-size: var(--text-lg);
+    margin: 0;
+    flex: 1 1 100%;
+  }
+  .counts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+  }
+  .counts dt {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .counts dd {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+  }
+  .meta {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .plain {
+    list-style: none;
+    padding: 0;
+  }
+  .plain li {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+</style>

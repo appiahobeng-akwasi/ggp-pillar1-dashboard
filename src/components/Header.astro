@@ -30,17 +30,9 @@ const counts =
       {
         user ? (
           <>
-            <a href="/my-items">{t(lang, 'nav.my_items')}</a>
-            {APPROVER_ROLES.includes(user.role) && (
-              <a href="/approvals" data-testid="nav-approvals">
-                {counts.approvals > 0 ? t(lang, 'approvals.nav_count', { n: counts.approvals }) : t(lang, 'nav.approvals')}
-              </a>
-            )}
             <a href="/notices" data-testid="nav-notices">
               {counts.unread > 0 ? t(lang, 'nav.notices_unread', { n: counts.unread }) : t(lang, 'nav.notices')}
             </a>
-            {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
-            {(user.role === 'programme_admin' || user.role === 'super_admin') && <a href="/on-behalf">{t(lang, 'nav.on_behalf')}</a>}
             <a href="/account" title={t(lang, 'auth.signed_in_as', { name: user.name })}>
               {t(lang, 'nav.account')}
             </a>
@@ -55,6 +47,22 @@ const counts =
       <LanguageSwitch />
     </div>
   </div>
+  {
+    user && !needsMfa(user) && (
+      <nav class="container main-nav" aria-label={t(lang, 'app.name')}>
+        <a href="/executive">{t(lang, 'nav.executive')}</a>
+        <a href="/pathway">{t(lang, 'nav.pathway')}</a>
+        <a href="/my-items">{t(lang, 'nav.my_items')}</a>
+        {APPROVER_ROLES.includes(user.role) && (
+          <a href="/approvals" data-testid="nav-approvals">
+            {counts.approvals > 0 ? t(lang, 'approvals.nav_count', { n: counts.approvals }) : t(lang, 'nav.approvals')}
+          </a>
+        )}
+        {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
+        {(user.role === 'programme_admin' || user.role === 'super_admin') && <a href="/on-behalf">{t(lang, 'nav.on_behalf')}</a>}
+      </nav>
+    )
+  }
 </header>
 
 <style>
@@ -70,6 +78,13 @@ const counts =
     flex-wrap: wrap;
     gap: var(--space-4);
     min-height: 3.5rem;
+  }
+
+  .main-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding-bottom: var(--space-2);
   }
 
   .brand {

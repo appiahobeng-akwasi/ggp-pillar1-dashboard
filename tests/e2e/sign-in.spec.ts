@@ -91,7 +91,8 @@ test('an admin must set up and then use an authenticator app', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
   await page.getByLabel('6-digit code').fill(await freshTotp(secret, first));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // Signed-in people land on the Executive view (decision 40).
+  await expect(page).toHaveURL(/\/executive$/);
   await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
 });
 

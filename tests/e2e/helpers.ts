@@ -168,3 +168,19 @@ export async function approveAsSecondAdmin(submissionId: string): Promise<void> 
     await client.end();
   }
 }
+
+/** Loads or removes the sample RA1 structure (decision 39), each in its own transaction. */
+export async function sampleData(action: 'load' | 'remove'): Promise<void> {
+  const { loadSample, removeSample } = await import('../../scripts/lib/sample');
+  const client = await connect(databaseUrl());
+  try {
+    await client.query('begin');
+    await (action === 'load' ? loadSample(client) : removeSample(client));
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    await client.end();
+  }
+}

@@ -1,0 +1,87 @@
+---
+// Monthly average quality score as a small hand-drawn SVG (CLAUDE.md: no charting library), with
+// the pass mark, and the same numbers in a table for screen readers.
+import { t } from '../i18n';
+
+interface Props {
+  points: { month: string; score: number; runs: number }[];
+}
+const { points } = Astro.props;
+const { lang } = Astro.locals;
+
+const W = 320;
+const H = 140;
+const PAD = { left: 28, right: 8, top: 10, bottom: 22 };
+const x = (i: number) => PAD.left + (points.length <= 1 ? (W - PAD.left - PAD.right) / 2 : (i * (W - PAD.left - PAD.right)) / (points.length - 1));
+const y = (score: number) => PAD.top + ((100 - score) * (H - PAD.top - PAD.bottom)) / 100;
+const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(' ');
+const monthLabel = (iso: string) =>
+  new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+---
+
+<figure class="trend">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="trend-title" width="100%">
+    <title id="trend-title">{t(lang, 'views.trend_alt')}</title>
+    {[0, 50, 100].map((v) => (
+      <>
+        <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} class="grid" />
+        <text x={PAD.left - 4} y={y(v) + 3} class="axis" text-anchor="end">{v}</text>
+      </>
+    ))}
+    <line x1={PAD.left} x2={W - PAD.right} y1={y(80)} y2={y(80)} class="pass" />
+    <text x={W - PAD.right} y={y(80) - 3} class="axis" text-anchor="end">{t(lang, 'views.pass_mark')}</text>
+    {points.length > 1 && <path d={line} class="line" />}
+    {points.map((p, i) => (
+      <>
+        <circle cx={x(i)} cy={y(p.score)} r="3" class="dot" />
+        <text x={x(i)} y={H - 6} class="axis" text-anchor="middle">{monthLabel(p.month)}</text>
+      </>
+    ))}
+  </svg>
+  <table class="visually-hidden">
+    <thead>
+      <tr><th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th></tr>
+    </thead>
+    <tbody>
+      {points.map((p) => (
+        <tr><td>{monthLabel(p.month)}</td><td>{p.score}</td><td>{p.runs}</td></tr>
+      ))}
+    </tbody>
+  </table>
+</figure>
+
+<style>
+  .trend {
+    margin: 0;
+    max-width: 28rem;
+  }
+  .grid {
+    stroke: var(--color-border);
+    stroke-width: 1;
+  }
+  .pass {
+    stroke: var(--color-rag-amber);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+  .line {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 2;
+  }
+  .dot {
+    fill: var(--color-primary);
+  }
+  .axis {
+    font-size: 9px;
+    fill: var(--color-text-muted);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>

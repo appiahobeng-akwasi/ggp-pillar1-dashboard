@@ -3,6 +3,7 @@
 // date. Reform leads and admins also get "My reforms", including items with no owner yet
 // (decision 23). Read through row-level security as the signed-in person; 50 per page.
 import RagPill from '../components/RagPill.astro';
+import SampleBadge from '../components/SampleBadge.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
@@ -29,12 +30,13 @@ type Row = {
   last_confirmed_at: string | null;
   owner_name: string | null;
   pending: string | null;
+  is_sample: boolean;
 };
 
 const { rows, labels } = await asUser(user.claims, async (db) => {
   const items = await db.query<Row>(
     `select f.object_type, f.object_id, f.reform_id, f.name, f.status, f.due_date, f.rag, f.days_overdue, f.is_stale,
-            coalesce(f.last_confirmed_at, f.updated_at)::text as last_confirmed_at, p.full_name as owner_name,
+            coalesce(f.last_confirmed_at, f.updated_at)::text as last_confirmed_at, p.full_name as owner_name, f.is_sample,
             (select s.status from submissions s
               where s.submitted_by = (me()).user_id and s.status not in ('withdrawn', 'applied')
                 and s.payload -> 'rows' @> jsonb_build_array(jsonb_build_object('entity', f.object_type, 'id', f.object_id))
@@ -110,6 +112,7 @@ const link = (params: Record<string, string>) => `/my-items?${new URLSearchParam
               <tr>
                 <td>
                   <a href={`/items/${row.object_type}/${row.object_id}`}>{row.name}</a>
+                  {row.is_sample && <SampleBadge />}
                   <div class="meta">
                     {t(lang, `items.type_${row.object_type}` as MessageKey)} · {row.object_id}
                     {row.pending && <span class="badge">{t(lang, `items.pending_${row.pending}` as MessageKey)}</span>}

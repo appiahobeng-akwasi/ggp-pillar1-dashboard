@@ -1,0 +1,323 @@
+---
+// Pathway view (spec 01 section 8): where each reform is in its eight-stage journey, and the drill
+// down reform → workstream → deliverable → activity → milestone with each item's rating, owner,
+// due date and next action. Server-rendered with <details> for the drill down (no page JavaScript).
+// Filters by link: reform, rating, status, owner.
+import RagPill from '../components/RagPill.astro';
+import SampleBadge from '../components/SampleBadge.astro';
+import Base from '../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../i18n';
+import { asUser } from '../lib/server-db';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fpathway', 303);
+const params = Astro.url.searchParams;
+const filter = {
+  reform: params.get('reform') || null,
+  rag: params.get('rag') || null,
+  status: params.get('status') || null,
+  owner: params.get('owner') || null,
+};
+const filtering = Boolean(filter.rag || filter.status || filter.owner);
+
+type Item = {
+  object_type: string;
+  object_id: string;
+  reform_id: string | null;
+  name: string;
+  status: string;
+  due_date: string | null;
+  rag: string;
+  days_overdue: number;
+  next_action: string | null;
+  owner_person_id: string | null;
+  owner_name: string | null;
+  workstream_id: string | null;
+  deliverable_id: string | null;
+  is_sample: boolean;
+};
+type Stage = { reform_id: string; stage: string; label_en: string; label_fr: string; status: string; entry_date: string | null; exit_date: string | null; responsible: string | null; validation_status: string; escalation_needed: boolean; escalation_to: string | null; evidence: number };
+
+const data = await asUser(user.claims, async (db) => {
+  const reforms = await db.query<{ reform_id: string; name_en: string }>('select reform_id, name_en from reforms order by reform_id');
+  const stages = await db.query<Stage>(
+    `select s.reform_id, s.stage, ps.label_en, ps.label_fr, s.status, s.entry_date, s.exit_date,
+            coalesce(p.full_name, s.responsible_text) as responsible, s.validation_status, s.escalation_needed, s.escalation_to,
+            (select count(*)::int from evidence_links l where l.object_type = 'reform_stage' and l.object_id = s.stage_record_id) as evidence
+       from reform_stages s join pathway_stages ps on ps.code = s.stage left join people p on p.person_id = s.responsible_person_id
+      order by s.reform_id, ps.sort_order`,
+  );
+  const items = await db.query<Item>(
+    `select f.object_type, f.object_id, f.reform_id, f.name, f.status, f.due_date, f.rag, f.days_overdue, f.next_action,
+            f.owner_person_id::text, p.full_name as owner_name, f.workstream_id, f.deliverable_id, f.is_sample
+       from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
+      order by f.due_date nulls last, f.object_id`,
+  );
+  const labels = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>(
+    "select list_name, code, label_en, label_fr from lookup_values where list_name in ('rag', 'delivery_status', 'stage_status', 'validation_status') order by sort_order",
+  );
+  return { reforms: reforms.rows, stages: stages.rows, items: items.rows, labels: labels.rows };
+});
+
+const label = (list: string, code: string) => {
+  const l = data.labels.find((x) => x.list_name === list && x.code === code);
+  return l ? (lang === 'fr' ? l.label_fr : l.label_en) : code;
+};
+const shownReforms = data.reforms.filter((r) => !filter.reform || r.reform_id === filter.reform);
+const matches = (i: Item) =>
+  (!filter.rag || i.rag === filter.rag) && (!filter.status || i.status === filter.status) && (!filter.owner || i.owner_person_id === filter.owner);
+// An item is shown if it matches, or if something under it matches (so the path to it stays visible).
+const under = (i: Item): Item[] =>
+  i.object_type === 'workstream'
+    ? data.items.filter((x) => x.workstream_id === i.object_id && x.object_id !== i.object_id)
+    : i.object_type === 'deliverable'
+      ? data.items.filter((x) => x.deliverable_id === i.object_id && x.object_id !== i.object_id)
+      : [];
+const visible = (i: Item): boolean => !filtering || matches(i) || under(i).some(visible);
+const owners = [...new Map(data.items.filter((i) => i.owner_person_id).map((i) => [i.owner_person_id!, i.owner_name ?? ''])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+const typeLabel = (type: string) => t(lang, `items.type_${type}` as MessageKey);
+const programme = data.items.filter((i) => i.object_type === 'milestone' && i.reform_id === null && visible(i));
+---
+
+<Base title={t(lang, 'views.pathway_title')}>
+  <h1>{t(lang, 'views.pathway_title')}</h1>
+  <p class="question">{t(lang, 'views.pathway_question')}</p>
+
+  <form method="get" class="filters">
+    <div>
+      <label for="reform">{t(lang, 'views.filter_reform')}</label>
+      <select id="reform" name="reform">
+        <option value="">{t(lang, 'views.all')}</option>
+        {data.reforms.map((r) => <option value={r.reform_id} selected={filter.reform === r.reform_id}>{r.reform_id}</option>)}
+      </select>
+    </div>
+    <div>
+      <label for="rag">{t(lang, 'views.filter_rag')}</label>
+      <select id="rag" name="rag">
+        <option value="">{t(lang, 'views.all')}</option>
+        {data.labels.filter((l) => l.list_name === 'rag').map((l) => <option value={l.code} selected={filter.rag === l.code}>{label('rag', l.code)}</option>)}
+      </select>
+    </div>
+    <div>
+      <label for="status">{t(lang, 'views.filter_status')}</label>
+      <select id="status" name="status">
+        <option value="">{t(lang, 'views.all')}</option>
+        {data.labels.filter((l) => l.list_name === 'delivery_status').map((l) => <option value={l.code} selected={filter.status === l.code}>{label('delivery_status', l.code)}</option>)}
+      </select>
+    </div>
+    <div>
+      <label for="owner">{t(lang, 'views.filter_owner')}</label>
+      <select id="owner" name="owner">
+        <option value="">{t(lang, 'views.all')}</option>
+        {owners.map(([id, name]) => <option value={id} selected={filter.owner === id}>{name}</option>)}
+      </select>
+    </div>
+    <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+  </form>
+
+  {
+    shownReforms.map((reform) => {
+      const stages = data.stages.filter((s) => s.reform_id === reform.reform_id);
+      const workstreams = data.items.filter((i) => i.reform_id === reform.reform_id && i.object_type === 'workstream' && visible(i));
+      const looseMilestones = data.items.filter((i) => i.reform_id === reform.reform_id && i.object_type === 'milestone' && !i.deliverable_id && visible(i));
+      const hasSample = data.items.some((i) => i.reform_id === reform.reform_id && i.is_sample);
+      const anyStructure = data.items.some((i) => i.reform_id === reform.reform_id && i.object_type === 'workstream');
+      return (
+        <section class="reform" data-reform={reform.reform_id}>
+          <h2>
+            {reform.reform_id}: {reform.name_en}
+          </h2>
+          {hasSample && <p class="notice">{t(lang, 'views.sample_note')}</p>}
+
+          <h3>{t(lang, 'views.stages')}</h3>
+          <ol class="track">
+            {stages.map((s) => (
+              <li class:list={['stage', `stage-${s.status}`]} data-stage={s.stage}>
+                <strong>{lang === 'fr' ? s.label_fr : s.label_en}</strong>
+                <span class="status">{label('stage_status', s.status)}</span>
+                {s.entry_date && (
+                  <span class="meta">
+                    {s.exit_date
+                      ? t(lang, 'views.stage_dates', { entry: formatDate(s.entry_date, lang), exit: formatDate(s.exit_date, lang) })
+                      : t(lang, 'views.stage_from', { entry: formatDate(s.entry_date, lang) })}
+                  </span>
+                )}
+                {s.responsible && <span class="meta">{t(lang, 'views.responsible', { name: s.responsible })}</span>}
+                <span class="meta">
+                  {t(lang, 'views.validation', { status: label('validation_status', s.validation_status) })} · {t(lang, 'views.evidence_count', { n: s.evidence })}
+                </span>
+                {s.escalation_needed && <span class="warn">{t(lang, 'views.escalation_needed', { to: s.escalation_to ?? '' })}</span>}
+              </li>
+            ))}
+          </ol>
+
+          <h3>{t(lang, 'views.delivery')}</h3>
+          {!anyStructure && <p class="meta">{t(lang, 'views.no_structure')}</p>}
+          {filtering && workstreams.length === 0 && looseMilestones.length === 0 && <p>{t(lang, 'views.no_match')}</p>}
+          {workstreams.map((ws) => (
+            <details class="level" open>
+              <summary><span class="row-line"><RagPill rag={ws.rag} label={label('rag', ws.rag)} /> {typeLabel('workstream')} {ws.object_id}: <a href={`/items/workstream/${ws.object_id}`}>{ws.name}</a>{ws.is_sample && <SampleBadge />}</span></summary>
+              <p class="meta">
+                {ws.owner_name ? t(lang, 'views.owner', { name: ws.owner_name }) : t(lang, 'views.no_owner')}
+                {ws.due_date && <> · {t(lang, 'views.due', { date: formatDate(ws.due_date, lang) })}</>}
+                {ws.next_action && <> · {t(lang, 'views.next', { action: ws.next_action })}</>}
+              </p>
+              {data.items
+                .filter((d) => d.object_type === 'deliverable' && d.workstream_id === ws.object_id && visible(d))
+                .map((d) => (
+                  <details class="level" open={filtering}>
+                    <summary><span class="row-line"><RagPill rag={d.rag} label={label('rag', d.rag)} /> {typeLabel('deliverable')} {d.object_id}: <a href={`/items/deliverable/${d.object_id}`}>{d.name}</a>{d.is_sample && <SampleBadge />}</span></summary>
+                    <p class="meta">
+                      {d.owner_name ? t(lang, 'views.owner', { name: d.owner_name }) : t(lang, 'views.no_owner')}
+                      {d.due_date && <> · {t(lang, 'views.due', { date: formatDate(d.due_date, lang) })}</>}
+                      {d.next_action && <> · {t(lang, 'views.next', { action: d.next_action })}</>}
+                    </p>
+                    <ul class="leaves">
+                      {data.items
+                        .filter((x) => (x.object_type === 'activity' || x.object_type === 'milestone') && x.deliverable_id === d.object_id && visible(x))
+                        .map((x) => (
+                          <li data-item={x.object_id}>
+                            <RagPill rag={x.rag} label={label('rag', x.rag)} /> {typeLabel(x.object_type)} {x.object_id}:{' '}
+                            <a href={`/items/${x.object_type}/${x.object_id}`}>{x.name}</a>
+                            {x.is_sample && <SampleBadge />}
+                            <div class="meta">
+                              {x.owner_name ? t(lang, 'views.owner', { name: x.owner_name }) : t(lang, 'views.no_owner')}
+                              {x.due_date && <> · {t(lang, 'views.due', { date: formatDate(x.due_date, lang) })}</>}
+                              {x.days_overdue > 0 && <> · {t(lang, 'items.overdue', { days: x.days_overdue })}</>}
+                              {x.next_action && <> · {t(lang, 'views.next', { action: x.next_action })}</>}
+                            </div>
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
+                ))}
+            </details>
+          ))}
+          {looseMilestones.length > 0 && (
+            <>
+              <h4>{t(lang, 'views.reform_milestones')}</h4>
+              <ul class="leaves">
+                {looseMilestones.map((x) => (
+                  <li data-item={x.object_id}>
+                    <RagPill rag={x.rag} label={label('rag', x.rag)} /> {x.object_id}: <a href={`/items/milestone/${x.object_id}`}>{x.name}</a>
+                    {x.is_sample && <SampleBadge />}
+                    <div class="meta">
+                      {x.owner_name ? t(lang, 'views.owner', { name: x.owner_name }) : t(lang, 'views.no_owner')}
+                      {x.due_date && <> · {t(lang, 'views.due', { date: formatDate(x.due_date, lang) })}</>}
+                      {x.days_overdue > 0 && <> · {t(lang, 'items.overdue', { days: x.days_overdue })}</>}
+                      {x.next_action && <> · {t(lang, 'views.next', { action: x.next_action })}</>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      );
+    })
+  }
+
+  {
+    !filter.reform && (
+      <section class="reform" data-reform="programme">
+        <h2>{t(lang, 'views.programme')}</h2>
+        {programme.length === 0 ? (
+          <p>{t(lang, 'views.programme_none')}</p>
+        ) : (
+          <ul class="leaves">
+            {programme.map((x) => (
+              <li data-item={x.object_id}>
+                <RagPill rag={x.rag} label={label('rag', x.rag)} /> {x.object_id}: <a href={`/items/milestone/${x.object_id}`}>{x.name}</a>
+                <div class="meta">
+                  {x.owner_name ? t(lang, 'views.owner', { name: x.owner_name }) : t(lang, 'views.no_owner')}
+                  {x.due_date && <> · {t(lang, 'views.due', { date: formatDate(x.due_date, lang) })}</>}
+                  {x.days_overdue > 0 && <> · {t(lang, 'items.overdue', { days: x.days_overdue })}</>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+  <p class="meta">{t(lang, 'views.rag_legend')}</p>
+</Base>
+
+<style>
+  .question {
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-3);
+    margin: var(--space-4) 0;
+  }
+  .filters select {
+    font: inherit;
+    min-height: 2.75rem;
+    padding: var(--space-2);
+  }
+  .reform {
+    margin-top: var(--space-8);
+  }
+  .track {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-2);
+    list-style: none;
+    padding: 0;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-top-width: 6px;
+    border-radius: var(--radius-sm);
+  }
+  .stage-complete {
+    border-top-color: var(--color-rag-blue);
+  }
+  .stage-in_progress {
+    border-top-color: var(--color-rag-green);
+  }
+  .stage-blocked {
+    border-top-color: var(--color-rag-red);
+  }
+  .stage-not_started {
+    border-top-color: var(--color-rag-grey);
+  }
+  .status {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+  .meta {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .warn {
+    color: var(--color-rag-red);
+    font-size: var(--text-sm);
+  }
+  .level {
+    margin: var(--space-2) 0 var(--space-2) var(--space-3);
+    padding-left: var(--space-3);
+    border-left: 2px solid var(--color-border);
+  }
+  summary {
+    cursor: pointer;
+    padding: var(--space-1) 0;
+  }
+  .leaves {
+    list-style: none;
+    padding-left: var(--space-3);
+  }
+  .leaves li {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+</style>

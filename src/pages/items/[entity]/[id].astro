@@ -3,6 +3,7 @@
 // live hints, drafts on the device, retries and resumable uploads. Every change becomes a
 // submission that goes through the gate, then approval (CLAUDE.md rule 2).
 import RagPill from '../../../components/RagPill.astro';
+import SampleBadge from '../../../components/SampleBadge.astro';
 import Base from '../../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../../i18n';
 import { withoutRowPrefix } from '../../../lib/gate/messages';
@@ -242,7 +243,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
 
 <Base title={String(record['name'] ?? id)}>
   <p><a href="/my-items">{t(lang, 'items.title')}</a></p>
-  <h1>{String(record['name'] ?? id)}</h1>
+  <h1>{String(record['name'] ?? id)}{record['is_sample'] === true && <SampleBadge />}</h1>
   <dl class="facts">
     <dt>{t(lang, 'items.col_item')}</dt>
     <dd>{t(lang, `items.type_${entity}` as MessageKey)} · {id}</dd>

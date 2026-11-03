@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 import { t } from '../i18n';
 
 const { lang, user } = Astro.locals;
+// Signed-in people land on the Executive view (decision 40).
+if (user) return Astro.redirect('/executive', 303);
 ---
 
 <Base title={t(lang, 'home.title')}>
