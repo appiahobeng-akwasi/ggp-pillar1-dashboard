@@ -132,6 +132,8 @@ To return a submission, the approver must say what needs fixing. Submitters can 
 
 **Who sees submissions.** Submitters see their own. Reform leads see those touching their reforms. MERL officers see those with indicator values. Admins see all. Per-user data quality figures are visible only to that user and to admins.
 
+**The approvals screen** (`/approvals`) lists what each person may approve, worked out by the same database rules as approval (`approvable_submissions()`, `can_i_approve()`). Approvers see the quality score and points of the submission they are approving (decision 34) and can open its files through 60-second links (decision 35); per-user data quality stays private. "Nothing changed" confirmations can be approved together (decision 37). When a submission passes the gate, everyone who may approve it gets an in-app notice (decision 36).
+
 **For developers.** The payload format and error codes are described at the top of `db/migrations/0005_approval_workflow.sql`. Functions whose comment starts with `internal:` cannot be called by signed-in users.
 
 ## 7. The data quality gate

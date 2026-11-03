@@ -38,7 +38,7 @@ Open an item from My items. The update card shows its status, dates, next action
 
 1. Change what has changed. As you type, the card checks your update: red points must be fixed before it can be sent; amber points lower the quality score. You need a score of 80.
 2. Select **Send for approval**. Your update is checked again on the server. If something needs fixing, the card says what, next to each field. Fix it and send again.
-3. Once sent, an approver checks it. You get a notice when it is approved or returned. Nothing changes on the dashboard until it is approved.
+3. Once sent, an approver checks it. You get a notice when it is approved or returned (see **Notices**). If it is returned, the card shows the approver's note; fix it and send again. Nothing changes on the dashboard until it is approved.
 
 If nothing has changed, select **Nothing changed: confirm it is still accurate**. This also goes to the approver, and keeps the item from showing as out of date.
 
@@ -61,6 +61,23 @@ In the update card, under **Attach a file**, take a photo or choose a file: PDF,
 - An item marked complete needs evidence and the date it was completed.
 
 Evidence files open through a link that works for one minute only, for people allowed to see them.
+
+## Approving updates
+
+For reform leads (their reforms, where they may approve), MERL officers (indicator values) and programme administrators (everything). **Approvals** at the top of the page shows how many updates are waiting for you.
+
+1. Open **Approvals**. Updates are listed oldest first, with who sent them (and for whom), the reforms they touch and their quality score. Only updates you may approve are listed; never your own, and never one entered for you.
+2. Open one. For each item you see the current and proposed values side by side, in plain words. New items show all their values. You also see the quality score and the points the checks raised, and you can open attached evidence, proof of an instruction or the original upload. Links work for one minute.
+3. Select **Approve** (a note is optional), or **Return for changes** with a note saying what to fix. Approvers cannot edit an update; return it instead.
+4. When you approve, the system checks again that nothing has changed since the update was sent. If something has, it says what and changes nothing; return the update so it can be redone.
+
+**Confirmations** ("nothing changed") can be approved together: open **Confirmations only**, keep the ones you want ticked and select **Approve the selected confirmations**.
+
+Super administrators approve only in an emergency, by ticking break-glass and giving a reason, which is recorded.
+
+## Notices
+
+**Notices** at the top of the page shows how many you have not read. You get a notice when your update is approved or returned (with the note), and when an update is waiting for your approval. Opening the page marks them read. Email notices come later.
 
 ## Entering an update for someone else
 
@@ -115,4 +132,4 @@ Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshas
 
 ## Coming next
 
-The approvals screen and the dashboard views. Each will get a section here when it is built.
+The dashboard views. Each will get a section here when it is built.

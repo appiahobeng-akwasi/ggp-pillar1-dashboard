@@ -37,6 +37,10 @@
 | 31 | 3 Nov 2026 | An on-behalf entry records how it was received (phone, WhatsApp, meeting, email, letter, other) and when; a short note is optional | Akwasi | Traceability if an entry is disputed |
 | 32 | 3 Nov 2026 | A file showing the instruction (photo of a minute, screenshot of a message) is attached to the submission for approvers; it is not programme evidence on the item | Akwasi | It proves who said what, not that the work was done |
 | 33 | 3 Nov 2026 | In bulk uploads by a programme admin, reported_by_email is applied per row: each row is attributed to its own person (audit log, scope check, four-eyes). For other uploaders it is recorded only. The person is sent a notice that an update was entered for them | Akwasi | Replaces the interim part of decision 29 |
+| 34 | 3 Nov 2026 | Approvers see the quality score and amber points of the submission they are approving, nothing else; per-user data quality stays private to the user and admins (answers open question 22) | Akwasi | Build step 9 |
+| 35 | 3 Nov 2026 | Approvers may open a submission's evidence files, proof of the instruction and original upload before approving, through 60-second links, only if they may approve it | Akwasi | Build step 9 |
+| 36 | 3 Nov 2026 | In-app notices: a notices page with an unread count; approvers get approval_needed when a submission passes the gate, as well as the submitter notices | Akwasi | Spec 01 sections 7 and 10 |
+| 37 | 3 Nov 2026 | Several submissions can be approved at once only if they are "nothing changed" confirmations; real changes are approved one by one | Akwasi | Decision 22 |
 
 ## Open questions (owner, needed by)
 
@@ -63,7 +67,7 @@
 | 19 | Merge PoC risk categories (political economy, delivery capacity, regulatory) into the agreed list or keep them? | Mike | Before UAT |
 | 20 | Reporting calendar: dates of monthly Pillar 1 reviews and QSRs | Mike | 13 Nov |
 | 21 | French labels for action status "done" and the action sources (decision, review, risk, escalation, adaptation); the seed has the English code instead | To assign | 13 Nov |
-| 22 | Approvers need to see a submission's quality score, but per-user data quality is private to the user and admins. Proposed: show the score of the submission being approved, nothing else | Akwasi | Before build step 9 |
+| 22 | Answered by decision 34 (3 Nov 2026) | | |
 | 23 | French UI text (sign-in, MFA, account pages, sign-in email) was written during the build. A French-speaking team member should review it | To assign | Before UAT |
 | 24 | Email provider for sign-in links on a hosted project (Supabase's built-in sender is for testing only) | Mike | Before production go-live |
 | 25 | Spec 01 section 5.1 lets a bulk upload leave the ID blank on new workstreams, deliverables, activities and actions; rule B01 allows a blank ID on the web form only. The gate follows B01 (CLAUDE.md: the rule set is the single source of truth). Confirm, or change B01 in rule set 1.0.1 | Mike | Before build step 7 |
