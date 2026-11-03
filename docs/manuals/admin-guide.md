@@ -126,11 +126,25 @@ To return a submission, the approver must say what needs fixing. Submitters can 
 
 **For developers.** The payload format and error codes are described at the top of `db/migrations/0005_approval_workflow.sql`. Functions whose comment starts with `internal:` cannot be called by signed-in users.
 
-## 7. Tests
+## 7. The data quality gate
+
+Every submission goes through the gate before anyone can approve it (docs/03). The rules, their weights, messages and the pass mark live in `rules/dq_rules.v1.json` and, once loaded, in the `dq_rulesets` table. The checks themselves are in `src/lib/gate/` (one function per rule ID); the server run is in `src/lib/gate-server/`.
+
+- **Pass** = no file or blocking failures, and a quality score of at least the threshold (80). The score is rounded half up to one decimal, so 79.95 passes.
+- **Order:** file rules (uploads only; any failure stops the run), auto-fixes (spaces, letter case), blocking rules, scored rules.
+- **Every attempt is logged,** pass or reject: `dq_runs` (score, threshold, rule set version, attempt number, link to the previous attempt) and `dq_findings` (each gap, in English and French). A rejected submission keeps its rows so the person can fix and retry.
+- **Auto-fixes are saved** into the submission, so approval applies exactly what passed.
+- **The database rule set is authoritative.** The server refuses to run if the current rule set has a rule the code does not implement, or the other way round.
+- **Staleness (Q23)** does not count at the gate (decision 20).
+- **Owners (B08):** open items need an owner who is a person in the system. Add owners with the SOP for new users; people who will not sign in can be added as people without an account (a page for this comes with the users admin, build step 11).
+
+Changing a rule means a new rule set version, tested and approved by the Project Lead (docs/03 section 9). Every rule has a passing and a failing example in `tests/dq/fixtures/`; add or update them with any change.
+
+## 8. Tests
 
 | Command | What it checks |
 |---|---|
-| `npm test` | Unit tests (no database needed) |
+| `npm test` | Unit tests, including every data quality rule's passing and failing example (no database needed) |
 | `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role, and the approval chain. Run `npm run db:reset` first. |
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |

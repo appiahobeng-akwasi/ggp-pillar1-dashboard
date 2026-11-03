@@ -23,6 +23,8 @@
 | 17 | 3 Nov 2026 | MFA for super_admin and programme_admin is enforced by the database as well as the app: until the session has passed MFA, the database gives the account no access | Akwasi | Build step 3 |
 | 18 | 3 Nov 2026 | Magic links use a one-time token that the server checks, so a link asked for on one device can be opened on another. Not a session token in the URL, so it keeps to the intent of CLAUDE.md's "PKCE only" rule. The link opens a confirm button so email scanners cannot use it up | Akwasi | Build step 3; users read email on phones |
 | 19 | 3 Nov 2026 | Sign-in is by magic link to any email service (Gmail, Yahoo, Outlook, work addresses). Google sign-in is not built for now, so no Google Cloud account is needed. This changes docs/01_SPEC.md section 3 and acceptance criterion 1 (Google sign-in) | Akwasi | Build step 3 |
+| 20 | 3 Nov 2026 | Staleness (rule Q23) does not count at the gate: submitting a row brings it up to date, so penalising it would punish people for catching up. Q23 is treated as "does not apply" at the gate (no free points either) and is checked on stored records by the nightly job and the data quality page. Differs from the docs/03 worked example | Akwasi | Build step 5; seed stale since 29 Jul |
+| 21 | 3 Nov 2026 | Rule B08 (open items need a named owner who is a registered person) stays blocking. Owners named in the seed as text must be added as people (no account needed) before their items can be updated | Akwasi | Build step 5 |
 
 ## Open questions (owner, needed by)
 
@@ -52,6 +54,9 @@
 | 22 | Approvers need to see a submission's quality score, but per-user data quality is private to the user and admins. Proposed: show the score of the submission being approved, nothing else | Akwasi | Before build step 9 |
 | 23 | French UI text (sign-in, MFA, account pages, sign-in email) was written during the build. A French-speaking team member should review it | To assign | Before UAT |
 | 24 | Email provider for sign-in links on a hosted project (Supabase's built-in sender is for testing only) | Mike | Before production go-live |
+| 25 | Spec 01 section 5.1 lets a bulk upload leave the ID blank on new workstreams, deliverables, activities and actions; rule B01 allows a blank ID on the web form only. The gate follows B01 (CLAUDE.md: the rule set is the single source of truth). Confirm, or change B01 in rule set 1.0.1 | Mike | Before build step 7 |
+| 26 | Rule B05 accepts dates from 1 Jan 2026 only, so evidence dated 2025 (for example the diagnostics) is rejected. Widen the range for evidence dates in rule set 1.0.1? | Mike | Before build step 6 |
+| 27 | Named owners for every open milestone, stage and risk, so they can be added as people before the data refresh (B08) | Reform leads | 12 Nov (RA1) |
 
 ## Risks to the assignment
 
