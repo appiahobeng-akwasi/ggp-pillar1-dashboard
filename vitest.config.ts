@@ -10,7 +10,7 @@ try {
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'unit', include: ['tests/unit/**/*.test.ts'], environment: 'node' } },
+      { test: { name: 'unit', include: ['tests/unit/**/*.test.ts', 'tests/dq/**/*.test.ts'], environment: 'node' } },
       {
         test: {
           name: 'db',
