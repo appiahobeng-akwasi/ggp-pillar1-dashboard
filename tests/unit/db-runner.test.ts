@@ -31,6 +31,9 @@ describe('sqlFiles()', () => {
       'migration:0001_core_schema.sql',
       'migration:0002_workflow_dq_audit.sql',
       'migration:0003_access_control.sql',
+      'migration:0004_view_and_access_fixes.sql',
+      'migration:0005_approval_workflow.sql',
+      'migration:0006_pathway_stage_labels.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });

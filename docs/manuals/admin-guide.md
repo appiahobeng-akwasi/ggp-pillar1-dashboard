@@ -53,12 +53,43 @@ The schema is plain Postgres 15+. To point the app at a hosted or self-hosted da
 
 No code changes are needed. Supabase-specific code (sign-in and file storage, from step 3) stays in `src/lib/platform/`.
 
-## 4. Tests
+## 4. Approvals
+
+Nobody changes programme data directly. Every change is a submission: it passes the data quality gate, then a second person approves it. The database enforces this, not the screens. The approval screens come in a later build step; the rules below already apply.
+
+Who may approve:
+
+| Role | May approve |
+|---|---|
+| programme_admin | Any reform, and programme-wide items |
+| reform_lead | Their own reforms, where their scope has "can approve" ticked. Not indicator values |
+| merl_officer | Indicator values, for every reform |
+| super_admin | Only through break-glass (see below) |
+| contributor, viewers | Nothing |
+
+Rules applied at the moment of approval:
+
+- Nobody approves their own submission, or one entered on their behalf.
+- The submission must have passed the gate on the current rule set. If its content changes after the gate, it must pass the gate again.
+- The checks that depend on live data run again: everything referred to still exists (B03), the submitter may still change that reform (B11), and the reporting period is still open (B12).
+- All rows are saved, or none are.
+- Each change is written to the audit log with who made it, who it was entered for and which submission it came from. The approval itself is logged too.
+- The submitter gets a notice when their submission is approved or returned.
+
+To return a submission, the approver must say what needs fixing. Submitters can withdraw anything not yet approved.
+
+**Break-glass.** In an emergency the super_admin can approve any submission, including their own, by choosing break-glass and giving a reason. The reason is stored on the submission and in the audit log. Review every break-glass approval at the next weekly review.
+
+**Who sees submissions.** Submitters see their own. Reform leads see those touching their reforms. MERL officers see those with indicator values. Admins see all. Per-user data quality figures are visible only to that user and to admins.
+
+**For developers.** The payload format and error codes are described at the top of `db/migrations/0005_approval_workflow.sql`. Functions whose comment starts with `internal:` cannot be called by signed-in users.
+
+## 5. Tests
 
 | Command | What it checks |
 |---|---|
 | `npm test` | Unit tests (no database needed) |
-| `npm run test:db` | Database tests against `DATABASE_URL`. Run `npm run db:reset` first. |
+| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role, and the approval chain. Run `npm run db:reset` first. |
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
