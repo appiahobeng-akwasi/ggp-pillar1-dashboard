@@ -7,7 +7,7 @@
 import type pg from 'pg';
 import { assertRuleSetSupported, runGate } from '../gate/engine';
 import { parseRuleSet } from '../gate/rules';
-import type { GateResult, GateRow, WorkbookInfo } from '../gate/types';
+import type { Finding, GateResult, GateRow, WorkbookInfo } from '../gate/types';
 import { loadGateContext } from './context';
 
 export class GateRefused extends Error {
@@ -23,7 +23,7 @@ const RERUNNABLE = ['draft', 'returned', 'rejected_by_gate'];
 
 export async function runGateForSubmission(
   db: pg.ClientBase,
-  options: { submissionId: string; actingUserId: string; workbook?: WorkbookInfo },
+  options: { submissionId: string; actingUserId: string; workbook?: WorkbookInfo; cellFor?: (finding: Finding) => string | null },
 ): Promise<{ dqRunId: string; attemptNo: number; result: GateResult }> {
   const started = Date.now();
   const { rows: found } = await db.query<{
@@ -116,7 +116,7 @@ export async function runGateForSubmission(
        select $1, f."ruleId", f.tier, f.severity, f.entity, f.sheet, f."rowRef", f.field, f.cell, f."valueSeen", f."messageEn", f."messageFr", f.weight
          from jsonb_to_recordset($2::jsonb) as f("ruleId" text, tier text, severity text, entity text, sheet text, "rowRef" int, field text,
                                                  cell text, "valueSeen" text, "messageEn" text, "messageFr" text, weight numeric)`,
-      [dqRunId, JSON.stringify(result.findings)],
+      [dqRunId, JSON.stringify(result.findings.map((f) => ({ ...f, cell: f.cell ?? options.cellFor?.(f) ?? null })))],
     );
   }
 

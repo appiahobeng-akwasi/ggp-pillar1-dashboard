@@ -21,6 +21,11 @@ function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
 
 /** File names inside a ZIP (Word and Excel files are ZIPs), from its central directory. */
 export function zipEntryNames(bytes: Uint8Array): string[] | null {
+  return zipEntries(bytes)?.map((entry) => entry.name) ?? null;
+}
+
+/** Names and unpacked sizes of the files inside a ZIP, from its central directory, without unpacking. */
+export function zipEntries(bytes: Uint8Array): { name: string; size: number }[] | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   // End of central directory: signature 0x06054b50, within the last 64 KB + 22 bytes.
   let end = -1;
@@ -33,14 +38,14 @@ export function zipEntryNames(bytes: Uint8Array): string[] | null {
   if (end < 0) return null;
   const count = view.getUint16(end + 10, true);
   let offset = view.getUint32(end + 16, true);
-  const names: string[] = [];
+  const names: { name: string; size: number }[] = [];
   const decoder = new TextDecoder();
   for (let n = 0; n < count; n++) {
     if (offset + 46 > bytes.length || view.getUint32(offset, true) !== 0x02014b50) return null;
     const nameLength = view.getUint16(offset + 28, true);
     const extraLength = view.getUint16(offset + 30, true);
     const commentLength = view.getUint16(offset + 32, true);
-    names.push(decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength)));
+    names.push({ name: decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength)), size: view.getUint32(offset + 24, true) });
     offset += 46 + nameLength + extraLength + commentLength;
   }
   return names;

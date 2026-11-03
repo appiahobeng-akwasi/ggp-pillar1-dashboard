@@ -31,6 +31,10 @@ export type GateRow = {
   depends_on?: string[];
   /** For updates: the item's updated_at when the form was opened; approval refuses if it changed (W10). */
   base_updated_at?: string;
+  /** Bulk upload: the row's cells as typed in the template, for the preview and fixes (ignored by the gate and approval). */
+  source?: Record<string, string | number | boolean | null>;
+  /** Bulk upload: template columns that had a value but are not used (decision 29). */
+  ignored?: string[];
   /** For a new evidence row: the checked upload it came from (the gate and approval ignore it). */
   upload_id?: string;
   /** Where the row came from in an upload, for messages and findings. */
@@ -43,6 +47,8 @@ export type WorkbookInfo = {
   bytes: number;
   sha256: string;
   hasMacros: boolean;
+  /** False if the server refused to open it (not a real workbook, or unsafe to unpack); F01 then fails. */
+  readable?: boolean;
   /** README!B2, or null if missing. */
   templateVersion: string | null;
   sheets: { name: string; headers: string[]; dataRows: number; formulaCells: string[] }[];

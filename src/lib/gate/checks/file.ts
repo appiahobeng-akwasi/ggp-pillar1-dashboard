@@ -21,7 +21,7 @@ function knownSheets(workbook: WorkbookInfo): WorkbookInfo['sheets'] {
 
 export const FILE: Record<string, FileCheck> = {
   F01(workbook) {
-    return failIf(!['xlsx', 'csv'].includes(extension(workbook.fileName)) || workbook.hasMacros, { value: workbook.fileName });
+    return failIf(!['xlsx', 'csv'].includes(extension(workbook.fileName)) || workbook.hasMacros || workbook.readable === false, { value: workbook.fileName });
   },
 
   F02(workbook) {

@@ -100,6 +100,12 @@ export const BLOCKING: Record<string, RowCheck> = {
       if (value === null || list === undefined) continue;
       if (!list.includes(value)) failures.push({ field, value, vars: { allowed: list.join(', ') } });
     }
+    // Yes/no fields come from the template's yes_no list; the upload reads yes/no as true/false.
+    for (const field of row.spec.booleans) {
+      const value = row.fields[field];
+      if (value === undefined || value === null || typeof value === 'boolean') continue;
+      failures.push({ field, value, vars: { allowed: 'yes, no' } });
+    }
     return checked(failures);
   },
 
