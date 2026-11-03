@@ -39,6 +39,7 @@ describe('sqlFiles()', () => {
       'migration:0009_item_versions_and_uploads.sql',
       'migration:0010_upload_batch_reporters.sql',
       'migration:0011_on_behalf_entry.sql',
+      'migration:0012_approvals_and_notices.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });

@@ -125,6 +125,8 @@ export async function runGateForSubmission(
     result.outcome === 'pass' ? 'proposed' : 'rejected_by_gate',
     submission.submission_id,
   ]);
+  // Spec 01 section 7.1: the people who may approve it are told (decision 36).
+  if (result.outcome === 'pass') await db.query('select notify_approvers($1)', [submission.submission_id]);
   return { dqRunId, attemptNo, result };
 }
 
