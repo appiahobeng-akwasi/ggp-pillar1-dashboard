@@ -9,6 +9,7 @@ export const ROOT = join(import.meta.dirname, '../..');
 const MIGRATIONS_DIR = join(ROOT, 'db/migrations');
 const SEED_DIR = join(ROOT, 'db/seed');
 const SUPABASE_GRANTS = join(ROOT, 'db/platform/supabase_grants.sql');
+const SUPABASE_AUTH_HOOK = join(ROOT, 'db/platform/supabase_auth_hook.sql');
 
 export type SqlFile = { kind: 'migration' | 'seed'; name: string; sql: string; checksum: string };
 
@@ -135,4 +136,8 @@ export async function applyPlatformGrants(client: pg.Client, log: (line: string)
   if (rows.length === 0) return;
   await client.query(readFileSync(SUPABASE_GRANTS, 'utf8'));
   log('  applied Supabase API grants');
+  const auth = await client.query("select 1 from pg_roles where rolname = 'supabase_auth_admin'");
+  if (auth.rows.length === 0) return;
+  await client.query(readFileSync(SUPABASE_AUTH_HOOK, 'utf8'));
+  log('  applied Supabase sign-in hook');
 }

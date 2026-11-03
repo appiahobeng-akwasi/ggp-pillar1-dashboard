@@ -34,6 +34,7 @@ describe('sqlFiles()', () => {
       'migration:0004_view_and_access_fixes.sql',
       'migration:0005_approval_workflow.sql',
       'migration:0006_pathway_stage_labels.sql',
+      'migration:0007_sign_in_and_preferences.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });
