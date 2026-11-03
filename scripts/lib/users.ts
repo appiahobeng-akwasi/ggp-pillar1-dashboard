@@ -51,3 +51,29 @@ export async function addUser(client: pg.Client, user: NewUser): Promise<string>
     throw error;
   }
 }
+
+export type NewPerson = { name: string; email?: string; institution?: string; roleTitle?: string; language?: 'en' | 'fr' };
+
+/** Adds someone who owns items but will not sign in (decision 24). Returns the person ID. */
+export async function addPerson(client: pg.Client, person: NewPerson): Promise<string> {
+  const name = person.name.trim();
+  if (!name) throw new Error('A name is needed.');
+  const email = person.email?.trim().toLowerCase() || null;
+  if (email !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error(`"${person.email}" is not an email address.`);
+  let institutionId: string | null = null;
+  if (person.institution) {
+    const found = await client.query<{ institution_id: string }>(
+      'select institution_id from institutions where lower(name) = lower($1) or lower(acronym) = lower($1)',
+      [person.institution.trim()],
+    );
+    if (!found.rows[0]) throw new Error(`No institution called "${person.institution}". Check the spelling against the institutions list.`);
+    institutionId = found.rows[0].institution_id;
+  }
+  const same = await client.query('select 1 from people where lower(full_name) = lower($1) or ($2::text is not null and lower(email) = $2)', [name, email]);
+  if (same.rowCount) throw new Error(`${name}${email ? ` or ${email}` : ''} is already in the people list.`);
+  const { rows } = await client.query<{ person_id: string }>(
+    'insert into people (full_name, email, institution_id, role_title, preferred_language) values ($1, $2, $3, $4, $5) returning person_id',
+    [name, email, institutionId, person.roleTitle?.trim() || null, person.language ?? 'fr'],
+  );
+  return rows[0]!.person_id;
+}
