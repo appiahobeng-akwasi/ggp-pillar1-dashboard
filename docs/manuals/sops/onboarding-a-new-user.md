@@ -34,7 +34,7 @@ Add them as a person only, so they can be chosen as an owner:
 npm run people:add -- --name "Full Name" --institution MINAGRI --role-title "Their job title"
 ```
 
-Updates for them are entered by someone else (on-behalf entry comes in build step 8).
+Give them an email address (`--email`) if they will be named as owner or reporter in bulk uploads. Their updates are entered by the Secretariat through **For someone else**.
 
 ## If it goes wrong
 

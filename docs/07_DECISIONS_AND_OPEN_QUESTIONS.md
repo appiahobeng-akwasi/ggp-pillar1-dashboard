@@ -33,6 +33,10 @@
 | 27 | 3 Nov 2026 | In a bulk upload, a blank cell in an update row leaves the stored value unchanged; values are cleared in the update card | Akwasi | Build step 7; prevents accidental wipes |
 | 28 | 3 Nov 2026 | Bulk upload is for programme admins, MERL officers and reform leads; contributors use the update card | Akwasi | Spec 01 section 5.2 |
 | 29 | 3 Nov 2026 | The template's reported_by_email is recorded with the upload until on-behalf entry exists (build step 8). Stage_Updates validation_status and Evidence_Register comments have no place in the schema and are ignored, with a note in the preview | Akwasi | Build step 7 |
+| 30 | 3 Nov 2026 | Only programme admins (the Secretariat) enter updates for someone else | Akwasi | Spec 01 section 5.3 |
+| 31 | 3 Nov 2026 | An on-behalf entry records how it was received (phone, WhatsApp, meeting, email, letter, other) and when; a short note is optional | Akwasi | Traceability if an entry is disputed |
+| 32 | 3 Nov 2026 | A file showing the instruction (photo of a minute, screenshot of a message) is attached to the submission for approvers; it is not programme evidence on the item | Akwasi | It proves who said what, not that the work was done |
+| 33 | 3 Nov 2026 | In bulk uploads by a programme admin, reported_by_email is applied per row: each row is attributed to its own person (audit log, scope check, four-eyes). For other uploaders it is recorded only. The person is sent a notice that an update was entered for them | Akwasi | Replaces the interim part of decision 29 |
 
 ## Open questions (owner, needed by)
 

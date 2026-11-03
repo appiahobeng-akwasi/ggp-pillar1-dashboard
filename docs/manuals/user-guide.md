@@ -62,6 +62,20 @@ In the update card, under **Attach a file**, take a photo or choose a file: PDF,
 
 Evidence files open through a link that works for one minute only, for people allowed to see them.
 
+## Entering an update for someone else
+
+For programme administrators (the Secretariat). Use it when someone gives you an update by phone, WhatsApp, in a meeting or by letter, and does not enter it themselves.
+
+1. Select **For someone else** at the top of the page.
+2. Choose the person and select **Show their items**. Their open items are listed, overdue first.
+3. Open an item. The card says who you are entering the update for.
+4. Say **how you received it** and **when**. A short note is optional. You can attach proof of the instruction, for example a photo of the minute or a screenshot of the message. This is for the approver; it is not evidence that the work was done.
+5. Fill in the update as usual and select **Send for approval**.
+
+The update goes through the same checks and approval as any other. The person is told an update was entered for them, so they can say if it is wrong. Once approved, the item shows "entered by you for them". You cannot approve an update entered for you.
+
+People who do not sign in must first be added to the system (see the administrator guide).
+
 ## Bulk upload
 
 For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card.
@@ -79,7 +93,9 @@ The file is checked straight away and you see a preview:
 - **Download the list of problems (CSV)** gives every problem with its sheet, row and cell, to share or work through in Excel.
 - When there are no red cells and the score is 80 or more, the upload goes to the approver as one package. Nothing changes on the dashboard until it is approved.
 
-Some template columns are not used by the dashboard: validation_status on Stage_Updates (MERL validates evidence), and comments on Evidence_Register. The preview says when it ignored them. reported_by_email is recorded with the upload.
+Some template columns are not used by the dashboard: validation_status on Stage_Updates (MERL validates evidence), and comments on Evidence_Register. The preview says when it ignored them.
+
+**reported_by_email:** in an upload by the Secretariat, each row is recorded as entered for the person named in that column, who must be in the system and is told. Nobody named on any row can approve the file. In uploads by others, the column is recorded with the upload only.
 
 **For now, new items in an upload need an ID.** The template says to leave the ID blank on a new workstream, deliverable, activity or action, but the data quality rules do not yet allow it (open question 25).
 
@@ -99,4 +115,4 @@ Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshas
 
 ## Coming next
 
-Entering an update for someone else, the approvals screen and the dashboard views. Each will get a section here when it is built.
+The approvals screen and the dashboard views. Each will get a section here when it is built.

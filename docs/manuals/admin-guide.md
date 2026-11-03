@@ -167,7 +167,15 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - Mapping from template columns to the database is in `src/lib/bulk/map.ts`; a test fails if a template column has no mapping. Indicator values are matched on indicator, reform and period; new ones are stored as Monthly values.
 - The template and its manifest change together with the rule set (docs/03 section 9). The current template is served from the upload page.
 
-## 10. Tests
+## 10. Entering for someone else
+
+- Only programme admins (and super_admin) can enter updates for someone else (decision 30). The database enforces this: other roles cannot create on-behalf submissions, and approval refuses per-row reporters in their uploads.
+- Each on-behalf entry records the person, how and when it was received, an optional note and an optional file showing the instruction (decisions 31 and 32). The audit log records the person for every change.
+- In bulk uploads by the Secretariat, each row's reported_by_email becomes that row's person (decision 33): the audit log, the scope check (B11) and four-eyes all work per row.
+- The person is sent a notice (`entered_on_behalf`) when the entry passes the gate. Emails go out once the scheduled jobs exist (build step 12).
+- Items show "Last updated …, entered by A for B" from the audit log, through `item_last_update()`, for internal users only.
+
+## 11. Tests
 
 | Command | What it checks |
 |---|---|
