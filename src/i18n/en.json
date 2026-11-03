@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "Pillar 1 Policy Reform Dashboard",
+    "programme": "Green Growth Programme, DRC",
+    "prototype_badge": "Prototype"
+  },
+  "nav": {
+    "skip_to_content": "Skip to main content"
+  },
+  "language": {
+    "label": "Language",
+    "en_short": "EN",
+    "fr_short": "FR",
+    "en_name": "English",
+    "fr_name": "Français",
+    "switch_to": "Show the site in {name}",
+    "invalid": "This language is not available. Choose English or French."
+  },
+  "home": {
+    "title": "Pillar 1 Policy Reform Dashboard",
+    "intro": "This is a prototype. Sign-in and the dashboard views are being built.",
+    "language_note": "Choose EN or FR at the top of the page. The site remembers your choice."
+  },
+  "errors": {
+    "not_found_title": "Page not found",
+    "not_found_body": "This page does not exist. Check the address or go back to the home page.",
+    "back_home": "Go to the home page"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "Tableau de bord des réformes du Pilier 1",
+    "programme": "Programme de croissance verte, RDC",
+    "prototype_badge": "Prototype"
+  },
+  "nav": {
+    "skip_to_content": "Aller au contenu principal"
+  },
+  "language": {
+    "label": "Langue",
+    "en_short": "EN",
+    "fr_short": "FR",
+    "en_name": "English",
+    "fr_name": "Français",
+    "switch_to": "Afficher le site en {name}",
+    "invalid": "Cette langue n'est pas disponible. Choisissez l'anglais ou le français."
+  },
+  "home": {
+    "title": "Tableau de bord des réformes du Pilier 1",
+    "intro": "Ceci est un prototype. La connexion et les vues du tableau de bord sont en cours de construction.",
+    "language_note": "Choisissez EN ou FR en haut de la page. Le site retient votre choix."
+  },
+  "errors": {
+    "not_found_title": "Page introuvable",
+    "not_found_body": "Cette page n'existe pas. Vérifiez l'adresse ou revenez à la page d'accueil.",
+    "back_home": "Aller à la page d'accueil"
+  }
+}

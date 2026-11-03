@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n';
+
+const { lang } = Astro.locals;
+---
+
+<Base title={t(lang, 'home.title')}>
+  <h1>{t(lang, 'home.title')}</h1>
+  <p class="notice">{t(lang, 'home.intro')}</p>
+  <p>{t(lang, 'home.language_note')}</p>
+</Base>
+
+<style>
+  .notice {
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-notice-bg);
+    border: 1px solid var(--color-notice-border);
+    border-radius: var(--radius-md);
+  }
+</style>
