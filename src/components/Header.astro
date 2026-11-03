@@ -1,5 +1,6 @@
 ---
 import { t } from '../i18n';
+import { BULK_ROLES } from '../lib/bulk/roles';
 import LanguageSwitch from './LanguageSwitch.astro';
 
 const { lang, user } = Astro.locals;
@@ -16,6 +17,7 @@ const { lang, user } = Astro.locals;
         user ? (
           <>
             <a href="/my-items">{t(lang, 'nav.my_items')}</a>
+            {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
             <a href="/account" title={t(lang, 'auth.signed_in_as', { name: user.name })}>
               {t(lang, 'nav.account')}
             </a>
