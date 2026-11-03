@@ -1,0 +1,22 @@
+indicator_code,result_level,name_en,programme_area,reform_link_text,kpi_link,unit,frequency,baseline,target_y1,target_lop_unconfirmed,data_source,responsible_unit,confidence,evidence_basis,notes
+O1.1,outcome,GGP-supported CSA reform priorities taken forward by government,pillar_1,RA1-RA3,ICF KPI 1,count,quarterly,TBC,2,3,Dashboard and government notes,C1 Lead,medium,Derived from inception report Year 1 targets,Confirmed Year 1 target
+O1.2,outcome,Government institutions with named focal points for reform,pillar_1,RA1-RA3,ICF KPI 1,count,quarterly,TBC,2,5,Programme governance records,C1 Lead,medium,Derived from inception report Year 1 targets,Confirmed Year 1 target
+O1.3,outcome,Government Action Records referencing GGP-Supported CSA reform priorities,pillar_1,RA1,,count,quarterly,0,,10,Stakeholder engagement records,C1 Lead,medium,,
+O2.1,outcome,Agribusinesses with initiated business plans linked to CSA,pillar_2_3,Pillar 2 / RA1-RA3,ICF KPI 4,count,quarterly,TBC,8,90,Pipeline tracker,Component 2 lead,high,Derived from inception report Year 1 targets,Confirmed Year 1 target
+O2.2,outcome,Businesses accessing new markets/buyers/investments,pillar_2_3,Pillar 2 / C3,ICF KPI 4,count,quarterly,N/A,N/A,56,Pipeline and investment records,Component 2 / 3 leads,low,Year 1 target not yet finalised,N/A in Year 1
+O2.3,outcome,Agribusinesses adopted improved climate-smart and energy-efficient technologies or practices,pillar_2_3,RA2,,count,quarterly,0,,72,Business performance surveys,Component 2 / 3 leads,medium,,
+O3.1,outcome,Smallholder farmers applying CSA tools promoted through supported businesses,pillar_2_3,Pillar 2 / Value chains,ICF KPI 17,count,quarterly,TBC,TBC,645000,Partner reporting and field verification,,low,Outcome target left TBC pending baseline field data,To be finalised
+O3.2,outcome,Percentage of supported smallholder farmers reporting increased productivity in selected value chains,pillar_2_3,RA3,,%,quarterly,0,,87,,,,,
+O3.3,outcome,Percentage of women and marginalised producers benefiting from CSA-related support,pillar_2_3,RA3,,%,quarterly,0,,30,,,,,
+P1.1,output,Structured CSA reform engagements completed,pillar_1,RA1-RA3,TA KPI 2.2,count,monthly,0,10,85,Stakeholder tracker and minutes,C1 Lead,high,10 reform engagements agreed for Year 1,Confirmed Year 1 target
+P1.2,output,Priority stakeholder organisations participating in structured CSA reform engagements,pillar_1,RA1,,count,monthly,0,,25,,,,,
+P1.3,output,Component 1 evidence products finalised,pillar_1,RA1-RA3,TA KPI 3,count,monthly,0,16,40,Evidence repository,C1 Lead,high,16 evidence products planned for Year 1,Confirmed Year 1 target
+P1.4,output,CSA reform priorities in reform shortlist,pillar_1,RA1-RA3,TA KPI 2.2,count,monthly,0,3,12,Diagnostic and dashboard tracker,C1 Lead,high,Three reform priorities shortlisted in the diagnostic,Confirmed Year 1 target
+P2.1,output,Partnership agreements signed with agribusinesses,pillar_2_3,Pillar 2 / Pipeline,ICF KPI 4,count,monthly,0,10,100,Pipeline tracker and signed PAs,Component 2 lead,high,10 Partnership Agreements planned for Year 1,Confirmed Year 1 target
+P2.2,output,Agribusinesses receiving CSA-related TA,pillar_2_3,Pillar 2 / Growth,ICF KPI 4,count,monthly,0,10,100,TA delivery logs,Component 2 lead,high,10 agribusinesses to receive TA in Year 1,Confirmed Year 1 target
+P2.3,output,Businesses supported to secure investments,pillar_2_3,Pillar 3 / Growth,ICF KPI 4,count,monthly,0,4,50,Investment facilitation records,Component 3 lead,medium,4 businesses to secure investment support in Year 1,Confirmed Year 1 target
+P4.1,output,Businesses with GEDSI-informed intervention plans,cross_cutting,Cross-cutting GEDSI,ICF KPI 1,count,monthly,0,9,9,GEDSI action plans,GEDSI lead,high,9 businesses to have GEDSI-informed plans in Year 1,Confirmed Year 1 target
+P4.2,output,Targeted interventions for women/marginalised groups,cross_cutting,Cross-cutting GEDSI,ICF KPI 17,count,monthly,0,2,2,GEDSI action matrix,GEDSI lead,high,2 targeted interventions planned for Year 1,Confirmed Year 1 target
+P5.1,output,Periodic Insights produced or updated,cross_cutting,,,,quarterly,0,,,,,,,
+P5.2,output,Narrative report informed by PECA analysis,cross_cutting,,,,quarterly,0,,,,,,,
+P5.3,output,"Evidence that PECA insights are integrated into workplan, stakeholder engagement and intervention design",cross_cutting,,,,quarterly,0,,,,,,,

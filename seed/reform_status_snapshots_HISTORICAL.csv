@@ -1,0 +1,7 @@
+snapshot_date,reform_id,current_stage,status_rag,progress_pct,milestones_due_text,risks_open,decisions_pending,trust_note
+2026-07-01,RA1,consultation,amber,72,Inter-ministerial coordination meeting and joint concept note/MoU,3,4,progress_pct equals readiness score; method unknown
+2026-07-01,RA2,consultation,amber,68,ARCA MoU and technical launch workshop; finance reform package note,3,3,progress_pct equals readiness score; method unknown
+2026-07-01,RA3,consultation,amber,64,Fisheries norms workplan and aggregation framework concept note,2,3,progress_pct equals readiness score; method unknown
+2026-08-01,RA1,validation,green,80,Inter-ministerial coordination meeting and joint concept note/MoU,3,4,contradicts Pathway_Tracker and Reform_Register; do not display
+2026-08-01,RA2,validation,green,80,ARCA MoU and technical launch workshop; finance reform package note,3,3,contradicts Pathway_Tracker and Reform_Register; do not display
+2026-08-01,RA3,validation,green,80,Fisheries norms workplan and aggregation framework concept note,2,3,contradicts Pathway_Tracker and Reform_Register; do not display

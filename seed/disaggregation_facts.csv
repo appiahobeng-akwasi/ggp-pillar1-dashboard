@@ -1,0 +1,38 @@
+metric,dimension_type,province,sex,age_group,disability_status,value_low,value_high,unit,reference,source_note
+Women with a financial account,gender,National,female,All ages,All,41,41,%,Global Findex 2024,From GEDSI baseline and inception report
+Men with a financial account,gender,National,male,All ages,All,53,53,%,Global Findex 2024,From GEDSI baseline and inception report
+Women owning a dwelling (alone or jointly),gender,National,female,All ages,All,37.3,37.3,%,World Bank Gender Data Portal / DHS,Proxy baseline
+Men owning a dwelling (alone or jointly),gender,National,male,All ages,All,46.8,46.8,%,World Bank Gender Data Portal / DHS,Proxy baseline
+Women sole ownership of dwelling,gender,National,female,All ages,All,6.4,6.4,%,World Bank Gender Data Portal,Proxy baseline
+Women participating in major household decisions,gender,National,female,All ages,All,33.5,33.5,%,World Bank Gender Data Portal,Proxy baseline
+Women labour force participation,gender,National,female,All ages,All,62,62,%,World Bank/ILO modelled estimates 2025,National proxy
+Informal employment share,labour_market,National,all,All ages,All,97,97,%,World Bank Jobs Diagnostic 2023,National proxy (>97%)
+Persons living with disabilities,inclusion,National,all,All ages,PWD,5,13,% of population,GEDSI baseline,Estimated range; no provincial data
+"Organic inputs (compost, manure, biochar)",csa_adoption,Kongo Central,all,All,All,55,70,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+"Organic inputs (compost, manure, biochar)",csa_adoption,Kwango,all,All,All,50,65,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+"Organic inputs (compost, manure, biochar)",csa_adoption,Kwilu,all,All,All,50,65,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+"Organic inputs (compost, manure, biochar)",csa_adoption,Mai-Ndombe,all,All,All,45,60,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+"Soil conservation (mulching, cover crops, terraces)",csa_adoption,Kongo Central,all,All,All,50,65,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+"Soil conservation (mulching, cover crops, terraces)",csa_adoption,Kwango,all,All,All,45,60,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+"Soil conservation (mulching, cover crops, terraces)",csa_adoption,Kwilu,all,All,All,45,60,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+"Soil conservation (mulching, cover crops, terraces)",csa_adoption,Mai-Ndombe,all,All,All,40,55,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Agroforestry systems,csa_adoption,Kongo Central,all,All,All,45,60,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Agroforestry systems,csa_adoption,Kwango,all,All,All,50,65,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Agroforestry systems,csa_adoption,Kwilu,all,All,All,45,60,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Agroforestry systems,csa_adoption,Mai-Ndombe,all,All,All,50,65,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Improved/resilient seed varieties,csa_adoption,Kongo Central,all,All,All,35,50,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Improved/resilient seed varieties,csa_adoption,Kwango,all,All,All,30,45,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Improved/resilient seed varieties,csa_adoption,Kwilu,all,All,All,30,45,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Improved/resilient seed varieties,csa_adoption,Mai-Ndombe,all,All,All,25,40,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Small-scale irrigation,csa_adoption,Kongo Central,all,All,All,35,45,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Small-scale irrigation,csa_adoption,Kwango,all,All,All,25,35,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Small-scale irrigation,csa_adoption,Kwilu,all,All,All,25,35,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Small-scale irrigation,csa_adoption,Mai-Ndombe,all,All,All,20,30,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Digital/mobile advisory services,csa_adoption,Kongo Central,all,All,All,40,60,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Digital/mobile advisory services,csa_adoption,Kwango,all,All,All,30,50,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Digital/mobile advisory services,csa_adoption,Kwilu,all,All,All,30,50,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Digital/mobile advisory services,csa_adoption,Mai-Ndombe,all,All,All,25,45,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Farm management tools (digital),csa_adoption,Kongo Central,all,All,All,0,15,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Farm management tools (digital),csa_adoption,Kwango,all,All,All,0,10,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Farm management tools (digital),csa_adoption,Kwilu,all,All,All,0,10,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range
+Farm management tools (digital),csa_adoption,Mai-Ndombe,all,All,All,0,10,% range,Climate Vulnerability and CSA Baseline (Annex 2),Indicative province-level adoption range

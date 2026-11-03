@@ -1,0 +1,55 @@
+# Decisions and open questions
+
+## Decisions made
+
+| # | Date | Decision | By | Basis |
+|---|---|---|---|---|
+| 1 | 2 Nov 2026 | Production does not have to run on Power BI or Microsoft 365. The PoC was built to show the idea. | Mike Nkongolo (confirmed by Akwasi) | Call, 2 Nov |
+| 2 | 2 Nov 2026 | Open source preferred; users mostly on personal Gmail and similar accounts | Mike | Call, 2 Nov |
+| 3 | 2 Nov 2026 | First dashboard proposal 13 Nov; weekly review with Mike; hosting first discussed 6 Nov; documentation starts now; edit access to the PoC given | Mike | Email "PRD - Inputs", 2 Nov |
+| 4 | 3 Nov 2026 | Prototype = ready-made open-source back end (Supabase for the prototype) + custom front end | Akwasi | This kit |
+| 5 | 3 Nov 2026 | Database designed first in plain Postgres so the back-end tool can change later | Akwasi | Portability |
+| 6 | 3 Nov 2026 | Three input routes: web form, bulk upload, on behalf. All go through the same gate and approval | Akwasi | Discussion, 3 Nov |
+| 7 | 3 Nov 2026 | Data quality gate: blocking rules 100%, quality score ≥ 80 to pass; every attempt logged; admin metrics for targeted training | Akwasi | Discussion, 3 Nov |
+| 8 | 3 Nov 2026 | Master Data workbook is the source of record; PoC-only records imported with a source tag for verification | Akwasi | 06_SOURCE_DATA_REVIEW |
+| 9 | 3 Nov 2026 | Each user can switch the interface between EN and FR; choice saved per user | Akwasi | Mixed English and French users |
+| 10 | 3 Nov 2026 | Not reusing MOCTI code; reusing its patterns (RLS roles, propose then approve, audit log, digest) | Akwasi | Handover and stack fit |
+| 11 | 3 Nov 2026 | Not following the MOCTI blueprint's advice to build a French-first offline Rust service hosted in DRC; offline drafts and low-bandwidth design taken from it; in-country hosting is a legal question first | Akwasi | 04 |
+| 12 | 3 Nov 2026 | Build the tool now; finalise hosting with the team over time. Build stays portable so the host can change without code changes | Akwasi | Avoids blocking the build on a hosting decision |
+
+## Open questions (owner, needed by)
+
+| # | Question | Ask | By |
+|---|---|---|---|
+| 1 | Written confirmation that an open-source stack is acceptable as the TOR's "or equivalent" (and to FCDO) | Mike | 6 Nov |
+| 2 | Who maintains the system after March 2027? | Mike | Before production go-live |
+| 3 | Who pays for hosting, domain and email; on whose account? | Mike | Before production go-live |
+| 4 | Does any FCDO/ASI data rule or the DRC Digital Code localisation duty apply? | Mike / ASI legal | Before production hosting |
+| 5 | Who will update the data: Secretariat only, or focal points across ministries? How many users? | Mike | 6 Nov |
+| 6 | May real RA1 data sit on a cloud host for the 13 Nov demo, or use labelled sample data? | Mike | 6 Nov |
+| 7 | RA1 workstreams, deliverables, activities and named owners | RA1 lead | 7 Nov |
+| 8 | Status refresh for every milestone, stage and risk (all stale since 29 Jul) | Reform leads | 12 Nov (RA1), end Nov (RA2, RA3) |
+| 9 | One agreed name for RA2 and RA3, in English and French | Pillar 1 Lead | 13 Nov |
+| 10 | Year 1 vs life-of-programme targets for each indicator; correct current values where snapshot and MERL sheet disagree | MERL lead | End Nov |
+| 11 | What to do with the six PoC reform-level indicators without logframe codes | MERL lead | End Nov |
+| 12 | Readiness scoring method (proposed v1 in 02) | Mike | 13 Nov |
+| 13 | RAG thresholds (14 days red, 7 days amber window) | Mike | 13 Nov |
+| 14 | Can government viewers see risks and decisions, or are these internal only? (Default: internal only) | Mike | Before UAT |
+| 15 | Who approves for each reform (reform lead, Secretariat, Programme Director)? Map to RACI | Mike | Before UAT |
+| 16 | Re-baselined day split (Nov 13, Dec 10, Jan 7, Feb 6, Mar 4) | Mike, Mariama | First weekly review |
+| 17 | Is Akwasi expected to build production, or design and spec it for an implementation partner (deck: Phase 1 may "procure implementation partner")? | Mike | 6 Nov |
+| 18 | Decision bodies for each reform (blank in source) | Pillar 1 Lead | End Nov |
+| 19 | Merge PoC risk categories (political economy, delivery capacity, regulatory) into the agreed list or keep them? | Mike | Before UAT |
+| 20 | Reporting calendar: dates of monthly Pillar 1 reviews and QSRs | Mike | 13 Nov |
+
+## Risks to the assignment
+
+| Risk | Mitigation |
+|---|---|
+| Prototype becomes production by default | Label it prototype in writing; decisions 1 to 3 and 17 above settled first |
+| Single maintainer of custom code | Route 3 (standard back end, custom front end only where it matters); full docs; tests; handover plan |
+| Data never refreshed; dashboard shows red everywhere | Data refresh is week 1 work; "nothing changed" confirm; reminders and escalations |
+| People stop updating | Monthly cut-off tied to the review; light mobile form; on-behalf route; no public league tables |
+| 40 days too few | Claude Code for build; Akwasi's days on decisions, data, testing, training |
+| Hosting left too late | Keep it on the weekly review agenda; target a decision in December, before UAT in January |
+| Weak internet | Low-bandwidth rules in 04; drafts saved locally |

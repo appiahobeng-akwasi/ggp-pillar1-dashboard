@@ -1,0 +1,11 @@
+evidence_id,title,evidence_type,source_type,source_institution,evidence_date,uploaded_by,file_path,external_url,reference_text,validation_status,pathway_stage
+EV-001,Policy Reform Diagnostic Report (July 2026),report,Report,TBI / MINAGRI,2026-07-15,Technical Secretariat,,,Policy Reform Diagnostic Report (July 2026),validated,diagnostic
+EV-002,Reform Prioritisation Matrix and Workshop Scoring Results,report,Matrix,TBI,2026-05-04,Technical Secretariat,,,Reform Prioritisation Matrix,validated,reform_agreed
+EV-003,Stakeholder Engagement Plan and Tracker,other,Tracker,TBI / MINAGRI,2026-06-30,Technical Secretariat,,,Stakeholder tracker,validated,consultation
+EV-004,Climate Vulnerability and CSA Baseline Report,report,Report,TBI,2026-07-10,Technical Secretariat,,,Climate Vulnerability and CSA Baseline,validated,diagnostic
+EV-005,Market Systems and Value Chain Diagnostic,report,Report,TBI,2026-06-30,Technical Secretariat,,,MSD Assessment,validated,diagnostic
+EV-006,GGP Agribusiness Screening Tool (Final),other,Tool,ASI,2026-06-30,Technical Secretariat,,,Screening Tool,validated,technical_design
+EV-007,GEDSI Baseline Report (Revised V1),report,Report,ASI,2026-06-30,Technical Secretariat,,,GEDSI Baseline,validated,diagnostic
+EV-008,PECA Report informing Risk Mitigation Recommendations,report,Report,TBI,2026-05-16,Technical Secretariat,,,PECA Report,validated,diagnostic
+EV-009,"MERL Strategy, Theory of Change and Logframe V2",report,Strategy,MERL team,2026-06-02,Technical Secretariat,,,MERL Strategy V2,validated,technical_design
+EV-010,Risk Strategy and Risk Register,other,Policy,Programme Ops team,2026-06-30,Technical Secretariat,,,Risk Strategy,validated,technical_design

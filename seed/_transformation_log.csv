@@ -1,0 +1,139 @@
+table,record,action,detail
+reforms,RA1,corrected,"Next_Milestone held stray header ""Indicator_Code""; replaced with Reform_Status_Snapshot.Milestones_Due ""Inter-ministerial coordination meeting and joint concept note/MoU"""
+reforms,RA1,flagged,Decision_Body blank in source
+reforms,RA2,flagged,"Name differs from TOR: register ""Agricultural Finance and Risk-Sharing"" vs TOR ""Financial Instruments and Agri-Finance Reforms"". Agree one name with Pillar 1."
+reforms,RA2,flagged,Decision_Body blank in source
+reforms,RA3,flagged,"Name differs from TOR: register ""Professionalisation of Value Chains"" vs TOR ""Professionalisation of Agricultural Value Chains"". Agree one name with Pillar 1."
+reforms,RA3,flagged,Decision_Body blank in source
+reform_stages,*,decision,"Master Pathway_Tracker (8 stages) used. PoC Pathway_Feed (7 stages, placeholder dates, ""POC placeholder"") not loaded; it conflicts with master."
+milestones,MS-001,rescoped,"""Policy Reform Diagnostic finalised"" is programme-wide; reform_id set blank, scope=programme (source said RA1)"
+milestones,MS-002,rescoped,"""Climate Vulnerability and CSA Baseline finalised"" is programme-wide; reform_id set blank, scope=programme (source said RA1)"
+milestones,MS-003,rescoped,"""GEDSI Baseline revised V1 finalised"" is programme-wide; reform_id set blank, scope=programme (source said RA1)"
+milestones,MS-004,rescoped,"""GGP Agribusiness Screening Tool finalised"" is programme-wide; reform_id set blank, scope=programme (source said RA1)"
+milestones,MS-005,rescoped,"""Stakeholder Engagement Plan and tracker completed"" is programme-wide; reform_id set blank, scope=programme (source said RA1)"
+milestones,MS-006,rescoped,"""MERL Strategy and Logframe V2 completed"" is programme-wide; reform_id set blank, scope=programme (source said RA1)"
+milestones,MS-007,rescoped,"""Policy Reform Dashboard released"" is programme-wide; reform_id set blank, scope=programme (source said RA1)"
+milestones,MS-007,flagged,"Stale: planned 2026-07-31, still ""On track"", no actual date"
+milestones,MS-008,flagged,"Stale: planned 2026-08-15, still ""On track"", no actual date"
+milestones,MS-009,flagged,"Stale: planned 2026-08-31, still ""On track"", no actual date"
+milestones,MS-010,flagged,"Stale: planned 2026-08-31, still ""On track"", no actual date"
+milestones,MS-011,flagged,"Stale: planned 2026-08-31, still ""On track"", no actual date"
+milestones,MS-012,rescoped,"""First Quarterly Strategy Review held"" is programme-wide; reform_id set blank, scope=programme (source said RA1)"
+milestones,MS-012,flagged,"Stale: planned 2026-09-30, still ""On track"", no actual date"
+milestones,MS-013,merged,"Duplicate of MS-001 (""Policy Reform Diagnostic finalised"") copied under RA3; dropped. Programme-level milestone."
+milestones,MS-014,merged,"Duplicate of MS-002 (""Climate Vulnerability and CSA Baseline finalised"") copied under RA3; dropped. Programme-level milestone."
+milestones,MS-015,merged,"Duplicate of MS-003 (""GEDSI Baseline revised V1 finalised"") copied under RA3; dropped. Programme-level milestone."
+milestones,MS-016,merged,"Duplicate of MS-004 (""GGP Agribusiness Screening Tool finalised"") copied under RA3; dropped. Programme-level milestone."
+milestones,MS-017,merged,"Duplicate of MS-005 (""Stakeholder Engagement Plan and tracker completed"") copied under RA3; dropped. Programme-level milestone."
+milestones,MS-018,merged,"Duplicate of MS-006 (""MERL Strategy and Logframe V2 completed"") copied under RA3; dropped. Programme-level milestone."
+milestones,MS-019,merged,"Duplicate of MS-007 (""Policy Reform Dashboard released"") copied under RA3; dropped. Programme-level milestone."
+milestones,MS-020,merged,"Duplicate of MS-012 (""First Quarterly Strategy Review held"") copied under RA3; dropped. Programme-level milestone."
+milestones,MS-101,imported,"PoC Milestone_Feed M1 loaded as MS-101; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-102,imported,"PoC Milestone_Feed M2 loaded as MS-102; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-103,imported,"PoC Milestone_Feed M3 loaded as MS-103; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-104,imported,"PoC Milestone_Feed M4 loaded as MS-104; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-105,imported,"PoC Milestone_Feed M5 loaded as MS-105; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-106,imported,"PoC Milestone_Feed M6 loaded as MS-106; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-107,imported,"PoC Milestone_Feed M7 loaded as MS-107; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-108,imported,"PoC Milestone_Feed M8 loaded as MS-108; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-109,imported,"PoC Milestone_Feed M9 loaded as MS-109; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-110,imported,"PoC Milestone_Feed M10 loaded as MS-110; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-111,imported,"PoC Milestone_Feed M11 loaded as MS-111; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+milestones,MS-112,imported,"PoC Milestone_Feed M12 loaded as MS-112; not in master. Verify with reform lead. Formulas (Days_To_Due, Overdue_Flag) dropped: they referenced the wrong rows."
+risks,RK-001,relinked,"Description says ""across RA1–RA3""; linked to all three reforms"
+risks,RK-001,flagged,Review date 2026-09-30 has passed
+risks,RK-002,flagged,Review date 2026-09-30 has passed
+risks,RK-003,flagged,Review date 2026-09-30 has passed
+risks,RK-004,flagged,Review date 2026-09-30 has passed
+risks,RK-005,flagged,Review date 2026-09-30 has passed
+risks,RK-006,flagged,Review date 2026-09-30 has passed
+risks,RK-007,trimmed,Reform_ID ' RA2 ' -> 'RA2'
+risks,RK-007,flagged,Review date 2026-09-30 has passed
+risks,RK-008,trimmed,Reform_ID ' RA2 ' -> 'RA2'
+risks,RK-008,flagged,Review date 2026-09-30 has passed
+risks,RK-101,imported,PoC Risk_Feed R1 loaded as RK-101. Rating formula dropped (wrong row references). Category 'Political economy' is not in the agreed list.
+risks,RK-102,imported,PoC Risk_Feed R2 loaded as RK-102. Rating formula dropped (wrong row references). Category 'Delivery capacity' is not in the agreed list.
+risks,RK-103,imported,PoC Risk_Feed R3 loaded as RK-103. Rating formula dropped (wrong row references). Category 'Political economy' is not in the agreed list.
+risks,RK-104,imported,PoC Risk_Feed R4 loaded as RK-104. Rating formula dropped (wrong row references). Category 'Regulatory' is not in the agreed list.
+risks,RK-105,imported,PoC Risk_Feed R5 loaded as RK-105. Rating formula dropped (wrong row references). Category 'Stakeholder alignment' is not in the agreed list.
+risks,RK-106,imported,PoC Risk_Feed R6 loaded as RK-106. Rating formula dropped (wrong row references). Category 'Data quality' is not in the agreed list.
+decisions,DC-001,trimmed,Reform_ID 'RA1 ' -> 'RA1'
+decisions,DC-001,trimmed,Reform_ID 'RA2 ' -> 'RA2'
+decisions,DC-001,merged,"Repeated row for RA2; kept one record, added link"
+decisions,DC-001,merged,"Repeated row for RA3; kept one record, added link"
+decisions,DC-006,trimmed,Reform_ID 'RA1 ' -> 'RA1'
+decisions,DC-006,trimmed,Reform_ID 'RA2 ' -> 'RA2'
+decisions,DC-006,merged,"Repeated row for RA2; kept one record, added link"
+decisions,DC-006,merged,"Repeated row for RA3; kept one record, added link"
+adaptations,AD-003,merged,"Repeated row for RA2; kept one record, added link"
+adaptations,AD-003,merged,"Repeated row for RA3; kept one record, added link"
+adaptations,AD-004,merged,"Repeated row for RA2; kept one record, added link"
+adaptations,AD-004,merged,"Repeated row for RA3; kept one record, added link"
+evidence,EV-001,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-002,mapped,"Evidence_Type 'Matrix' not in agreed list; mapped to 'report', original kept in source_type"
+evidence,EV-002,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-003,mapped,"Evidence_Type 'Tracker' not in agreed list; mapped to 'other', original kept in source_type"
+evidence,EV-003,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-004,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-005,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-006,mapped,"Evidence_Type 'Tool' not in agreed list; mapped to 'other', original kept in source_type"
+evidence,EV-006,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-007,trimmed,Reform_ID 'RA1 ' -> 'RA1'
+evidence,EV-007,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-008,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-009,trimmed,Reform_ID 'RA1 ' -> 'RA1'
+evidence,EV-009,mapped,"Evidence_Type 'Strategy' not in agreed list; mapped to 'report', original kept in source_type"
+evidence,EV-009,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-010,trimmed,Reform_ID 'RA1 ' -> 'RA1'
+evidence,EV-010,mapped,"Evidence_Type 'Policy' not in agreed list; mapped to 'other', original kept in source_type"
+evidence,EV-010,flagged,"File_Link holds a title, not a file or URL. Upload the document. ""Verified"" mapped to ""validated""."
+evidence,EV-011,merged,"Same document as EV-007 (""GEDSI Baseline Report (Revised V1)""); kept one, linked to RA2"
+evidence,EV-008,flagged,Source institution differs between copies: 'TBI' vs 'ASI' (EV-012)
+evidence,EV-012,merged,"Same document as EV-008 (""PECA Report informing Risk Mitigation Recommendations""); kept one, linked to RA2"
+evidence,EV-013,merged,"Same document as EV-009 (""MERL Strategy, Theory of Change and Logframe V2""); kept one, linked to RA2"
+evidence,EV-014,merged,"Same document as EV-010 (""Risk Strategy and Risk Register""); kept one, linked to RA2"
+evidence,EV-015,merged,"Same document as EV-007 (""GEDSI Baseline Report (Revised V1)""); kept one, linked to RA3"
+evidence,EV-016,merged,"Same document as EV-009 (""MERL Strategy, Theory of Change and Logframe V2""); kept one, linked to RA3"
+evidence,EV-017,merged,"Same document as EV-010 (""Risk Strategy and Risk Register""); kept one, linked to RA3"
+indicators,O1.1,flagged,Logframe Year 1 target 2 vs MERL_Indicators target 3. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,O1.2,flagged,Logframe Year 1 target 2 vs MERL_Indicators target 5. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,O1.3,flagged,In MERL_Indicators only; no Year 1 target in logframe
+indicators,O2.1,flagged,Logframe Year 1 target 8 vs MERL_Indicators target 90. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,O2.2,flagged,Logframe Year 1 target 'N/A' vs MERL_Indicators target 56. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,O2.3,flagged,In MERL_Indicators only; no Year 1 target in logframe
+indicators,O3.1,flagged,Logframe Year 1 target 'TBC' vs MERL_Indicators target 645000. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,O3.2,corrected,"Unit ""count"" on a percentage indicator changed to ""%"""
+indicators,O3.2,flagged,In MERL_Indicators only; no Year 1 target in logframe
+indicators,O3.3,corrected,"Unit ""count"" on a percentage indicator changed to ""%"""
+indicators,O3.3,flagged,In MERL_Indicators only; no Year 1 target in logframe
+indicators,P1.1,flagged,Logframe Year 1 target 10 vs MERL_Indicators target 85. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,P1.2,flagged,In MERL_Indicators only; no Year 1 target in logframe
+indicators,P1.3,flagged,Logframe Year 1 target 16 vs MERL_Indicators target 40. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,P1.4,flagged,Logframe Year 1 target 3 vs MERL_Indicators target 12. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,P2.1,flagged,Logframe Year 1 target 10 vs MERL_Indicators target 100. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,P2.2,flagged,Logframe Year 1 target 10 vs MERL_Indicators target 100. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,P2.3,flagged,Logframe Year 1 target 4 vs MERL_Indicators target 50. Loaded as target_y1 and target_lop_unconfirmed. Confirm with MERL lead.
+indicators,P4.1,flagged,No Reform_ID in MERL_Indicators
+indicators,P4.2,flagged,No Reform_ID in MERL_Indicators
+indicators,P5.1,flagged,In MERL_Indicators only; no Year 1 target in logframe
+indicators,P5.1,flagged,No Reform_ID in MERL_Indicators
+indicators,P5.2,flagged,In MERL_Indicators only; no Year 1 target in logframe
+indicators,P5.2,flagged,No Reform_ID in MERL_Indicators
+indicators,P5.3,flagged,In MERL_Indicators only; no Year 1 target in logframe
+indicators,P5.3,flagged,No Reform_ID in MERL_Indicators
+indicator_values,O1.2,flagged,Snapshot value 4 (30 Jun) vs MERL_Indicators current 0 (29 Jul). Snapshot loaded; confirm which is right.
+indicator_values,P1.3,flagged,Snapshot value 6 (30 Jun) vs MERL_Indicators current 10 (29 Jul). Snapshot loaded; confirm which is right.
+indicator_values,P2.1,flagged,Snapshot value 0 (30 Jun) vs MERL_Indicators current 4 (29 Jul). Snapshot loaded; confirm which is right.
+indicator_values,P4.2,flagged,Snapshot value 0 (30 Jun) vs MERL_Indicators current 1 (29 Jul). Snapshot loaded; confirm which is right.
+indicators,*,held,PoC MERL_Feed has 6 reform-level indicators with no logframe code (fails check DQ08). Not loaded; kept in _review_unmapped_poc_indicators.csv for the MERL lead.
+disaggregation,*,replaced,Master Disaggregation_Fact was a copy of MERL_Snapshots. Loaded the real 37 rows from MERL Data workbook instead.
+readiness,RD-001/RD-002,flagged,"Identical ratings, different scores (72 vs 68). Scoring rule not documented. Stored as overall_score_source; app must compute from an agreed method."
+learning_log,Policy implementation,converted,"Next_Action_Date: text ""2026-07-31"" -> date 2026-07-31"
+learning_log,Reform sequencing,converted,"Next_Action_Date: text ""2026-07-31"" -> date 2026-07-31"
+learning_log,CSA diffusion,converted,"Next_Action_Date: text ""2026-08-31"" -> date 2026-08-31"
+learning_log,GEDSI,converted,"Next_Action_Date: text ""2026-08-31"" -> date 2026-08-31"
+learning_log,Pipeline learning,converted,"Next_Action_Date: text ""2026-07-31"" -> date 2026-07-31"
+learning_log,Governance and adaptation,converted,"Next_Action_Date: text ""2026-09-30"" -> date 2026-09-30"
+learning_log,Value for money,converted,"Next_Action_Date: text ""2026-09-30"" -> date 2026-09-30"
+snapshots,2026-08-01,flagged,"August rows show all reforms at Validation/Green/80%, contradicting Pathway_Tracker. Kept for history only."
+workstreams/deliverables/activities,*,missing,No source data exists. Files are empty with headers. Collect from each reform lead (RA1 first). Do not invent.

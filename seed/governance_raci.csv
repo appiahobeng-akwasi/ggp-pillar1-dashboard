@@ -1,0 +1,19 @@
+raci_id,reform_id,activity,responsible,accountable,consulted,informed,approval_gate,review_forum
+GV-001,RA1,Update reform register,Technical Secretariat,Programme Director,Reform owners,FCDO,Monthly update,Pipeline / reform review
+GV-002,RA1,Validate reform progress claims,Government counterpart,Technical Secretariat,MERL Lead,Programme Director,Evidence validation meeting,Counterpart validation forum
+GV-003,RA1,Approve dashboard release,Technical Secretariat,Programme Director,CTO / FCDO,SteerCo,Publication gate,Programme management
+GV-004,RA1,Approve land governance concept note,RA1 lead,Government counterpart,TBI / FCDO,PMU,Tier 2 review,Inter-ministerial coordination
+GV-005,RA2,Approve agricultural finance reform note,RA2 lead,Government counterpart,BCC / ARCA / FCDO,PMU,Tier 2 review,Finance technical working group
+GV-006,RA3,Approve value chain norms workplan,RA3 lead,Government counterpart,FEC / sector associations,PMU,Tier 2 review,Value chain consultation
+GV-007,RA1,Review risks,Risk Lead,Programme Director,PECA adviser,SteerCo,Quarterly risk review,Risk management forum
+GV-008,RA1,Annual workplan and budget approval,Programme Director,FCDO,All component leads,Partners,Annual review,Programme steering committee
+GV-009,RA2,Update reform register,Technical Secretariat,Programme Director,Reform owners,FCDO,Monthly update,Pipeline / reform review
+GV-010,RA2,Validate reform progress claims,Government counterpart,Technical Secretariat,MERL Lead,Programme Director,Evidence validation meeting,Counterpart validation forum
+GV-011,RA2,Approve dashboard release,Technical Secretariat,Programme Director,CTO / FCDO,SteerCo,Publication gate,Programme management
+GV-012,RA3,Update reform register,Technical Secretariat,Programme Director,Reform owners,FCDO,Monthly update,Pipeline / reform review
+GV-013,RA3,Validate reform progress claims,Government counterpart,Technical Secretariat,MERL Lead,Programme Director,Evidence validation meeting,Counterpart validation forum
+GV-014,RA3,Approve dashboard release,Technical Secretariat,Programme Director,CTO / FCDO,SteerCo,Publication gate,Programme management
+GV-015,RA2,Review risks,Risk Lead,Programme Director,PECA adviser,SteerCo,Quarterly risk review,Risk management forum
+GV-016,RA2,Annual workplan and budget approval,Programme Director,FCDO,All component leads,Partners,Annual review,Programme steering committee
+GV-017,RA3,Review risks,Risk Lead,Programme Director,PECA adviser,SteerCo,Quarterly risk review,Risk management forum
+GV-018,RA3,Annual workplan and budget approval,Programme Director,FCDO,All component leads,Partners,Annual review,Programme steering committee

@@ -1,0 +1,25 @@
+milestone_id,scope,reform_id,deliverable_id,name,milestone_type,pathway_stage,planned_date,actual_date,forecast_date,status,owner_text,evidence_required,evidence_reference,evidence_confidence,escalation_action,comments,source,needs_refresh
+MS-001,programme,,,Policy Reform Diagnostic finalised,technical,diagnostic,2026-07-15,2026-07-15,,complete,TBI,,Policy Reform Diagnostic report,,,Complete and informing Year 1 design,Master v1.0,true
+MS-002,programme,,,Climate Vulnerability and CSA Baseline finalised,technical,diagnostic,2026-07-10,2026-07-10,,complete,TBI,,Climate Vulnerability and CSA Baseline report,,,Province-level baseline completed,Master v1.0,true
+MS-003,programme,,,GEDSI Baseline revised V1 finalised,technical,diagnostic,2026-06-30,2026-06-30,,complete,GEDSI lead,,GEDSI Baseline report,,,Partial coverage but usable for Year 1,Master v1.0,true
+MS-004,programme,,,GGP Agribusiness Screening Tool finalised,technical,technical_design,2026-06-30,2026-06-30,,complete,Component 2 lead,,Screening tool document,,,Final tool with 21 sub-criteria,Master v1.0,true
+MS-005,programme,,,Stakeholder Engagement Plan and tracker completed,consultation,consultation,2026-06-30,2026-06-30,,complete,TBI / Christina,,Stakeholder tracker and minutes,,,19 engagements documented,Master v1.0,true
+MS-006,programme,,,MERL Strategy and Logframe V2 completed,operational,technical_design,2026-06-02,2026-06-02,,complete,MERL Lead,,MERL Strategy and Logframe V2,,,Milestones and indicators integrated,Master v1.0,true
+MS-007,programme,,,Policy Reform Dashboard released,operational,implementation,2026-07-31,,,on_track,Technical Secretariat,,Dashboard workbook / Power BI build,,,Finalisation targeted for 31 July 2026,Master v1.0,true
+MS-008,reform,RA1,,ARTWG established under MINAGRI,operational,reform_agreed,2026-08-15,,,on_track,MINAGRI / TBI,,ARTWG ToR and minutes,,,Quick-start governance action,Master v1.0,true
+MS-009,reform,RA1,,ANAT/MINAGRI/Land Affairs MoU signed,approval,reform_agreed,2026-08-31,,,on_track,ANAT / MINAGRI,,Signed MoU,,,Anchor land governance reform pathway,Master v1.0,true
+MS-010,reform,RA2,,BCC/ARCA priority reform notes completed,technical,technical_design,2026-08-31,,,on_track,BCC / ARCA,,Priority reform notes,,,Credit guarantee and insurance workstreams,Master v1.0,true
+MS-011,reform,RA3,,Fisheries norms workplan initiated,technical,technical_design,2026-08-31,,,on_track,MINAGRI / FEC,,Fisheries standards workplan,,,First mover for value chain standards,Master v1.0,true
+MS-012,programme,,,First Quarterly Strategy Review held,approval,institutionalised,2026-09-30,,,on_track,Programme Director,,QSR pack and minutes,,,Tier 2 / Tier 3 decision point,Master v1.0,true
+MS-101,reform,RA1,,Pilot zoning methodology drafted,,,2026-08-05,,,in_progress,ANAT / MINAGRI,"Draft methodology, meeting note",,medium,Escalate if no validation note by next review,,PoC v6 M1,true
+MS-102,reform,RA1,,Territorial planning consultation completed,,,2026-08-20,,,not_started,Provincial authorities,"Consultation minutes, attendance list",,low,Escalate if consultation fails twice,,PoC v6 M2,true
+MS-103,reform,RA1,,Pilot validation note agreed,,,2026-08-29,,,not_started,ANAT / MINAGRI,Validation memo or signed minute,,low,Require governance decision,,PoC v6 M3,true
+MS-104,reform,RA1,,Investment-ready zones shortlist produced,,,2026-09-12,,,not_started,Provincial reform lead,Shortlist and map reference,,low,Update workplan,,PoC v6 M4,true
+MS-105,reform,RA2,,Insurance gap note completed,,,2026-08-08,,,complete,ARCA / BCC,Analytical note,,high,No action,,PoC v6 M5,true
+MS-106,reform,RA2,,Finance reform pathway agreed,,,2026-08-18,,,in_progress,ARCA / BCC,"Workshop note, roadmap",,medium,Escalate if no roadmap,,PoC v6 M6,true
+MS-107,reform,RA2,,Risk-sharing options drafted,,,2026-08-28,,,not_started,BCC / FPM-FOGEC,Draft options note,,low,Review at quarterly governance,,PoC v6 M7,true
+MS-108,reform,RA2,,Insurance framework validation completed,,,2026-09-15,,,not_started,ARCA,Validation note,,low,Seek counterpart sign-off,,PoC v6 M8,true
+MS-109,reform,RA3,,Value-chain bottleneck mapping completed,,,2026-08-10,,,complete,MINAGRI / FEC,Mapping note,,high,No action,,PoC v6 M9,true
+MS-110,reform,RA3,,Aggregation framework draft prepared,,,2026-08-24,,,in_progress,MINAGRI,Draft framework,,medium,Refine with private sector,,PoC v6 M10,true
+MS-111,reform,RA3,,Fisheries standards pathway validated,,,2026-09-05,,,not_started,Ministry of Fisheries and Livestock,Validation note,,low,Escalate if standards are contested,,PoC v6 M11,true
+MS-112,reform,RA3,,Market access enabler package defined,,,2026-09-18,,,not_started,MINAGRI / FEC,Package note,,low,Finalize after consultation,,PoC v6 M12,true

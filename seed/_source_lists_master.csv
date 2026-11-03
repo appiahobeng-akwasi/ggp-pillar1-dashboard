@@ -1,0 +1,92 @@
+list_name,value,sort_order,is_active
+Priority_Level,High,1,Yes
+Priority_Level,Medium,2,Yes
+Priority_Level,Low,3,Yes
+Sequence_Category,Quick win,1,Yes
+Sequence_Category,Catalytic,2,Yes
+Sequence_Category,Structural,3,Yes
+Stage_Name,Problem identified,1,Yes
+Stage_Name,Reform agreed,2,Yes
+Stage_Name,Technical design,3,Yes
+Stage_Name,Consultation,4,Yes
+Stage_Name,Validation,5,Yes
+Stage_Name,Approval,6,Yes
+Stage_Name,Implementation,7,Yes
+Stage_Name,Institutionalised,8,Yes
+Stage_Status,Not started,1,Yes
+Stage_Status,In progress,2,Yes
+Stage_Status,Complete,3,Yes
+Stage_Status,Blocked,4,Yes
+Status_RAG,Green,1,Yes
+Status_RAG,Amber,2,Yes
+Status_RAG,Red,3,Yes
+Status_RAG,Grey,4,Yes
+Status_RAG,Blue,5,Yes
+Milestone_Status,Not started,1,Yes
+Milestone_Status,On track,2,Yes
+Milestone_Status,Delayed,3,Yes
+Milestone_Status,Done,4,Yes
+Milestone_Type,Legal,1,Yes
+Milestone_Type,Technical,2,Yes
+Milestone_Type,Consultation,3,Yes
+Milestone_Type,Approval,4,Yes
+Milestone_Type,Operational,5,Yes
+Risk_Category,Political,1,Yes
+Risk_Category,Institutional,2,Yes
+Risk_Category,Legal,3,Yes
+Risk_Category,Financial,4,Yes
+Risk_Category,Operational,5,Yes
+Risk_Category,Data,6,Yes
+Risk_Category,Security,7,Yes
+Risk_Category,Stakeholder,8,Yes
+Risk_Category,Climate,9,Yes
+Treatment_Decision,Treat,1,Yes
+Treatment_Decision,Transfer,2,Yes
+Treatment_Decision,Tolerate,3,Yes
+Treatment_Decision,Terminate,4,Yes
+Evidence_Type,Meeting minutes,1,Yes
+Evidence_Type,Letter,2,Yes
+Evidence_Type,Draft law,3,Yes
+Evidence_Type,Circular,4,Yes
+Evidence_Type,Memo,5,Yes
+Evidence_Type,Report,6,Yes
+Evidence_Type,Screenshot,7,Yes
+Evidence_Type,Email,8,Yes
+Evidence_Type,Other,9,Yes
+Validation_Status,Pending,1,Yes
+Validation_Status,Validated,2,Yes
+Validation_Status,Rejected,3,Yes
+Indicator_Level,Output,1,Yes
+Indicator_Level,Outcome,2,Yes
+Indicator_Level,Process,3,Yes
+Indicator_Level,Readiness,4,Yes
+Indicator_Level,Uptake,5,Yes
+Frequency,Weekly,1,Yes
+Frequency,Monthly,2,Yes
+Frequency,Quarterly,3,Yes
+Frequency,Annual,4,Yes
+Confidence_Level,High,1,Yes
+Confidence_Level,Medium,2,Yes
+Confidence_Level,Low,3,Yes
+Decision_Type,Continue,1,Yes
+Decision_Type,Adapt,2,Yes
+Decision_Type,Escalate,3,Yes
+Decision_Type,Pause,4,Yes
+Decision_Type,Stop,5,Yes
+Decision_Type,Resequence,6,Yes
+Readiness_Level,High,1,Yes
+Readiness_Level,Medium,2,Yes
+Readiness_Level,Low,3,Yes
+Trigger_Type,Delay,1,Yes
+Trigger_Type,Political change,2,Yes
+Trigger_Type,New opportunity,3,Yes
+Trigger_Type,Risk escalation,4,Yes
+Trigger_Type,Evidence change,5,Yes
+Trigger_Type,Other,6,Yes
+Publication_Access,Internal,1,Yes
+Publication_Access,Restricted,2,Yes
+Publication_Access,External,3,Yes
+Publication_Access,Public,4,Yes
+Approval_Status,Pending,1,Yes
+Approval_Status,Approved,2,Yes
+Approval_Status,Rejected,3,Yes

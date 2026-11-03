@@ -1,0 +1,25 @@
+stage_record_id,reform_id,stage,entry_date,exit_date,status,evidence_required,evidence_provided,validation_status,responsible,escalation_needed,escalation_to,comments
+PT-001,RA1,problem_identified,2026-03-02,2026-05-04,complete,Diagnostic report and stakeholder evidence,True,validated,TBI diagnostic lead,False,,RA1 stage: problem identified
+PT-002,RA1,reform_agreed,2026-05-04,2026-06-30,complete,Prioritisation matrix and counterpart validation,True,validated,Programme Director,False,,RA1 stage: reform agreed
+PT-003,RA1,technical_design,2026-07-01,,in_progress,Draft concept note and reform pathway note,False,pending,Technical Secretariat,False,,RA1 stage: technical design
+PT-004,RA1,consultation,2026-07-15,,in_progress,Bilateral consultations and draft MoU text,False,pending,Technical Secretariat,False,,RA1 stage: consultation
+PT-005,RA1,validation,,,not_started,Validation workshop minutes and agreed workplan,False,pending,Programme Director,True,SteerCo / FCDO,RA1 stage: validation
+PT-006,RA1,approval,,,not_started,Tier 2 / Tier 3 approval note,False,pending,Programme Director,True,FCDO / Steering Committee,RA1 stage: approval
+PT-007,RA1,implementation,,,not_started,Signed MoU and costed workplan,False,pending,Reform owner,False,,RA1 stage: implementation
+PT-008,RA1,institutionalised,,,not_started,Operating procedures and routine reporting evidence,False,pending,Reform owner,False,,RA1 stage: institutionalised
+PT-009,RA2,problem_identified,2026-03-02,2026-05-04,complete,Diagnostic report and stakeholder evidence,True,validated,TBI diagnostic lead,False,,RA2 stage: problem identified
+PT-010,RA2,reform_agreed,2026-05-04,2026-06-30,complete,Prioritisation matrix and counterpart validation,True,validated,Programme Director,False,,RA2 stage: reform agreed
+PT-011,RA2,technical_design,2026-07-01,,in_progress,Draft concept note and reform pathway note,False,pending,Technical Secretariat,False,,RA2 stage: technical design
+PT-012,RA2,consultation,2026-07-15,,in_progress,Bilateral consultations and draft MoU text,False,pending,Technical Secretariat,False,,RA2 stage: consultation
+PT-013,RA2,validation,,,not_started,Validation workshop minutes and agreed workplan,False,pending,Programme Director,True,SteerCo / FCDO,RA2 stage: validation
+PT-014,RA2,approval,,,not_started,Tier 2 / Tier 3 approval note,False,pending,Programme Director,True,FCDO / Steering Committee,RA2 stage: approval
+PT-015,RA2,implementation,,,not_started,Signed MoU and costed workplan,False,pending,Reform owner,False,,RA2 stage: implementation
+PT-016,RA2,institutionalised,,,not_started,Operating procedures and routine reporting evidence,False,pending,Reform owner,False,,RA2 stage: institutionalised
+PT-017,RA3,problem_identified,2026-03-02,2026-05-04,complete,Diagnostic report and stakeholder evidence,True,validated,TBI diagnostic lead,False,,RA3 stage: problem identified
+PT-018,RA3,reform_agreed,2026-05-04,2026-06-30,complete,Prioritisation matrix and counterpart validation,True,validated,Programme Director,False,,RA3 stage: reform agreed
+PT-019,RA3,technical_design,2026-07-01,,in_progress,Draft concept note and reform pathway note,False,pending,Technical Secretariat,False,,RA3 stage: technical design
+PT-020,RA3,consultation,2026-07-15,,in_progress,Bilateral consultations and draft MoU text,False,pending,Technical Secretariat,False,,RA3 stage: consultation
+PT-021,RA3,validation,,,not_started,Validation workshop minutes and agreed workplan,False,pending,Programme Director,True,SteerCo / FCDO,RA3 stage: validation
+PT-022,RA3,approval,,,not_started,Tier 2 / Tier 3 approval note,False,pending,Programme Director,True,FCDO / Steering Committee,RA3 stage: approval
+PT-023,RA3,implementation,,,not_started,Signed MoU and costed workplan,False,pending,Reform owner,False,,RA3 stage: implementation
+PT-024,RA3,institutionalised,,,not_started,Operating procedures and routine reporting evidence,False,pending,Reform owner,False,,RA3 stage: institutionalised

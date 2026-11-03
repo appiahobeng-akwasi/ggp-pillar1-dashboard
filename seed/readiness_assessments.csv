@@ -1,0 +1,4 @@
+readiness_id,reform_id,political_commitment,institutional_ownership,technical_readiness,financial_readiness,stakeholder_alignment,implementation_capacity,overall_score_source,assessment_date,assessor,comments,method_version
+RD-001,RA1,high,high,medium,medium,medium,medium,72,2026-07-29,TBI / ANAT,"Territorial planning is politically visible and technically feasible, but needs clearer mandate alignment",unknown
+RD-002,RA2,high,high,medium,medium,medium,medium,68,2026-07-29,TBI / BCC / ARCA,"Finance and insurance workstreams are promising, but instruments still need design and technical validation",unknown
+RD-003,RA3,high,medium,medium,low,medium,medium,64,2026-07-29,TBI / MINAGRI / FEC,"Value chain standards work is feasible, but aggregation and cooperation frameworks remain fragmented",unknown

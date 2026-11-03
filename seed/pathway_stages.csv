@@ -1,0 +1,9 @@
+code,label_en,label_fr,sort_order
+problem_identified,Problem identified,Problème identifié,1
+reform_agreed,Reform agreed,Réforme convenue,2
+technical_design,Technical design,Conception technique,3
+consultation,Consultation,Consultation,4
+validation,Validation,Validation,5
+approval,Approval,Approbation,6
+implementation,Implementation,Mise en œuvre,7
+institutionalised,Institutionalised,Institutionnalisée,8

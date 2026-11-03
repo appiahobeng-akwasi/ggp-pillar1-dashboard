@@ -1,0 +1,15 @@
+risk_id,category,description,likelihood,impact,mitigation,trigger,owner_text,residual_likelihood,residual_impact,treatment,review_date,status,source
+RK-001,political,Ministerial reshuffles disrupt reform momentum across RA1–RA3,5,5,Anchor MoUs at institutional level and maintain ARTWG continuity,,Programme Director,3,4,treat,2026-09-30,open,Master v1.0
+RK-002,institutional,Land governance mandate dispute delays the Kongo Central pilot,3,5,Limit scope to territorial planning and agricultural zoning only,,RA1 lead,2,4,treat,2026-09-30,open,Master v1.0
+RK-003,operational,ARCA capacity constraints slow agricultural insurance regulatory reforms,3,3,Mobilise targeted technical assistance and launch workshop after MoU,,RA2 lead,2,2,treat,2026-09-30,monitoring,Master v1.0
+RK-004,stakeholder,Agribusiness pipeline quality is uneven across sectors and provinces,3,3,"Use the screening tool, watchlist and PECA/ESG filters to refine pipeline",,Component 2 lead,2,2,treat,2026-09-30,monitoring,Master v1.0
+RK-005,security,Security deterioration restricts field access in Mai-Ndombe,3,5,Sequence Mai-Ndombe later; use local partners and virtual data collection,,PECA adviser,2,4,treat,2026-09-30,open,Master v1.0
+RK-006,legal,Existing Agricultural Law loopholes and unclear implementing texts deter investors,3,4,Track implementation texts and reform notes through the dashboard,,RA1 lead,2,3,treat,2026-09-30,open,Master v1.0
+RK-007,climate,Seasonal climate shocks reduce production and business readiness,4,3,Embed CSA bundles and flexible sequencing in TA design,,MERL Lead,2,2,treat,2026-09-30,monitoring,Master v1.0
+RK-008,data,Baseline and routine data quality vary across provinces,3,3,"Use triangulation, validation and source references in the dashboard",,MERL Lead,2,2,treat,2026-09-30,monitoring,Master v1.0
+RK-101,political economy,Ministerial or inter-institutional mandate conflict delays land reform decisions,3,4,Use a named champion and regular governance check-ins,No movement across two monthly cycles,Programme manager,,,,,open,PoC v6 R1
+RK-102,delivery capacity,Insufficient technical capacity for zoning pilot and map production,3,3,Provide targeted technical assistance and templates,Draft not produced on schedule,Technical lead,,,,,open,PoC v6 R2
+RK-103,political economy,Insurance and risk-sharing reform loses traction with counterpart changes,3,4,Keep reform modular and evidence-led,Change in lead institution or leadership,Programme manager,,,,,open,PoC v6 R3
+RK-104,regulatory,Finance reforms require multiple approvals and clear legal basis,2,4,Pre-clear drafting route and approvals matrix,Draft blocked at validation,Finance reform lead,,,,,open,PoC v6 R4
+RK-105,stakeholder alignment,Private sector and producers may resist aggregation or standards changes,3,3,Use PPD and phased pilots,Consultation becomes contested,Value-chain lead,,,,,open,PoC v6 R5
+RK-106,data quality,Evidence on market access and standards gaps is fragmented,2,3,Standardise evidence sources and log confidence,Claims unsupported by evidence,MERL officer,,,,,open,PoC v6 R6
