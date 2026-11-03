@@ -16,6 +16,10 @@
 | 10 | 3 Nov 2026 | Not reusing MOCTI code; reusing its patterns (RLS roles, propose then approve, audit log, digest) | Akwasi | Handover and stack fit |
 | 11 | 3 Nov 2026 | Not following the MOCTI blueprint's advice to build a French-first offline Rust service hosted in DRC; offline drafts and low-bandwidth design taken from it; in-country hosting is a legal question first | Akwasi | 04 |
 | 12 | 3 Nov 2026 | Build the tool now; finalise hosting with the team over time. Build stays portable so the host can change without code changes | Akwasi | Avoids blocking the build on a hosting decision |
+| 13 | 3 Nov 2026 | Missing French labels for pathway stages are fixed by a new migration (0006), which copies the French labels already in the seed's pathway stage list. `seed/` stays unchanged | Akwasi | Build step 2 |
+| 14 | 3 Nov 2026 | MERL officers approve indicator values for every reform | Akwasi | Build step 2 |
+| 15 | 3 Nov 2026 | Reform leads see only the submissions that touch their own reforms | Akwasi | Build step 2 |
+| 16 | 3 Nov 2026 | A signed-in user may change their own language preference directly (`set_my_language()`), outside submission and approval. It is a preference, not programme data | Akwasi | Build step 3 |
 
 ## Open questions (owner, needed by)
 
@@ -41,6 +45,8 @@
 | 18 | Decision bodies for each reform (blank in source) | Pillar 1 Lead | End Nov |
 | 19 | Merge PoC risk categories (political economy, delivery capacity, regulatory) into the agreed list or keep them? | Mike | Before UAT |
 | 20 | Reporting calendar: dates of monthly Pillar 1 reviews and QSRs | Mike | 13 Nov |
+| 21 | French labels for action status "done" and the action sources (decision, review, risk, escalation, adaptation); the seed has the English code instead | To assign | 13 Nov |
+| 22 | Approvers need to see a submission's quality score, but per-user data quality is private to the user and admins. Proposed: show the score of the submission being approved, nothing else | Akwasi | Before build step 9 |
 
 ## Risks to the assignment
 
