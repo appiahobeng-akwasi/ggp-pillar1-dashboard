@@ -1,0 +1,266 @@
+---
+// One submission, side by side (spec 01 section 7.2): current and proposed values in plain words,
+// the quality score and the points the checks raised (decision 34), files (decision 35), and
+// approve or return. Approvers cannot edit: they approve or return (four-eyes).
+import Base from '../../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../../i18n';
+import { approve, loadReview, returnForChanges, type Change } from '../../lib/approvals';
+import { ENTITY_SPECS } from '../../lib/gate/entities';
+import { withoutRowPrefix } from '../../lib/gate/messages';
+
+const PAGE_SIZE = 50;
+const { lang, user } = Astro.locals;
+const id = Astro.params['id'] ?? '';
+if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/approvals/${id}`)}`, 303);
+if (!/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
+
+let error: string | null = null;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  const note = String(form.get('note') ?? '').trim();
+  const result =
+    action === 'return'
+      ? note
+        ? await returnForChanges(user, id, note)
+        : ({ ok: false, code: 'W06' } as const)
+      : await approve(user, id, note || null, form.get('break_glass') === 'on');
+  if (result.ok) return Astro.redirect(`/approvals?done=${action === 'return' ? 'returned' : 'approved'}`, 303);
+  error = result.code;
+}
+
+const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const review = await loadReview(user, id, page, PAGE_SIZE);
+const pages = review ? Math.max(1, Math.ceil(review.totalRows / PAGE_SIZE)) : 1;
+
+const show = (entity: string, change: Change, which: 'current' | 'proposed'): string => {
+  const value = change[which];
+  if (value === null || value === undefined || value === '') return t(lang, 'approvals.empty_value');
+  if (typeof value === 'boolean') return t(lang, value ? 'approvals.yes' : 'approvals.no');
+  if (/person_id$/.test(change.field) && typeof value === 'string') return review?.people[value] ?? value;
+  const list = ENTITY_SPECS[entity]?.controlled[change.field];
+  const label = list ? review?.labels[`${list}:${String(value)}`] : undefined;
+  if (label) return lang === 'fr' ? label.fr : label.en;
+  if (ENTITY_SPECS[entity]?.dates.includes(change.field) && typeof value === 'string') return formatDate(value, lang);
+  return String(value);
+};
+const fieldLabel = (field: string) => {
+  const key = `fields.${field}` as MessageKey;
+  try {
+    return t(lang, key);
+  } catch {
+    return field;
+  }
+};
+const typeLabel = (entity: string) => {
+  try {
+    return t(lang, `items.type_${entity}` as MessageKey);
+  } catch {
+    return entity;
+  }
+};
+---
+
+<Base title={t(lang, 'approvals.review_title')}>
+  <p><a href="/approvals">{t(lang, 'approvals.back')}</a></p>
+  <h1>{t(lang, 'approvals.review_title')}</h1>
+  {
+    !review ? (
+      <p class="notice">{t(lang, 'approvals.not_found')}</p>
+    ) : (
+      <>
+        <p>
+          {review.onBehalfOf
+            ? t(lang, 'approvals.sent_by_for', { by: review.submittedBy, for: review.onBehalfOf, date: formatDate(review.createdAt, lang) })
+            : t(lang, 'approvals.sent_by', { by: review.submittedBy, date: formatDate(review.createdAt, lang) })}
+          {' · '}
+          {t(lang, `approvals.route_${review.route}` as MessageKey)}
+        </p>
+        {review.channel && review.receivedOn && (
+          <p>{t(lang, 'approvals.received', { channel: t(lang, `onbehalf.channel_${review.channel}` as MessageKey), date: formatDate(review.receivedOn, lang) })}</p>
+        )}
+        {review.note && <p>{t(lang, 'approvals.note', { note: review.note })}</p>}
+        {error && (
+          <p class="error" role="alert" data-testid="approval-error">
+            {t(lang, `approvals.error_${error}` as MessageKey)}
+          </p>
+        )}
+
+        {review.quality.score !== null && (
+          <section>
+            <p data-testid="quality">{t(lang, 'approvals.score', { score: review.quality.score, threshold: review.quality.threshold ?? 80 })}</p>
+            {review.quality.points.length > 0 && (
+              <details>
+                <summary>{t(lang, 'approvals.points')}</summary>
+                <ul>
+                  {review.quality.points.map((p) => (
+                    <li class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{withoutRowPrefix(lang === 'fr' ? p.messageFr : p.messageEn)}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
+        )}
+
+        {review.files.length > 0 && (
+          <section>
+            <h2>{t(lang, 'approvals.files')}</h2>
+            <ul>
+              {review.files.map((f) => (
+                <li>
+                  {t(lang, `approvals.file_${f.kind}` as MessageKey)}:{' '}
+                  <a href={`/approvals/${id}/file?path=${encodeURIComponent(f.path)}`}>{f.label}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {review.rows.map((row) => (
+          <section class="row" data-row={row.index}>
+            <h2>
+              {typeLabel(row.entity)} {row.id ?? ''}
+              {row.name && <>: {row.name}</>}
+            </h2>
+            <p class="meta">
+              {row.op === 'create' && <span class="badge">{t(lang, 'approvals.new_item')}</span>}
+              {row.sheet && <> {t(lang, 'approvals.row_from', { sheet: row.sheet, row: row.sheetRow ?? '' })}</>}
+              {row.reportedBy && (
+                <>
+                  {' · '}
+                  {t(lang, 'fields.on_behalf_of_person_id')}: {review.people[row.reportedBy] ?? row.reportedBy}
+                </>
+              )}
+            </p>
+            {row.isConfirmation ? (
+              <p data-testid="confirms">{t(lang, 'approvals.confirms')}</p>
+            ) : (
+              row.changes.length > 0 && (
+                <table class="diff">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t(lang, 'approvals.field')}</th>
+                      {row.op === 'update' && <th scope="col">{t(lang, 'approvals.current')}</th>}
+                      <th scope="col">{t(lang, 'approvals.proposed')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {row.changes.map((change) => (
+                      <tr data-field={change.field}>
+                        <th scope="row">{fieldLabel(change.field)}</th>
+                        {row.op === 'update' && <td class="current">{show(row.entity, change, 'current')}</td>}
+                        <td class="proposed">{show(row.entity, change, 'proposed')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )
+            )}
+            {row.links.length > 0 && <p>{t(lang, 'approvals.adds_links', { items: row.links.join(', ') })}</p>}
+            {row.evidenceIds.length > 0 && <p>{t(lang, 'approvals.adds_evidence', { items: row.evidenceIds.join(', ') })}</p>}
+            {row.dependsOn.length > 0 && <p>{t(lang, 'approvals.adds_depends', { items: row.dependsOn.join(', ') })}</p>}
+          </section>
+        ))}
+
+        {pages > 1 && (
+          <nav class="pager">
+            {page > 1 && <a href={`/approvals/${id}?page=${page - 1}`}>{t(lang, 'items.previous')}</a>}
+            <span>{t(lang, 'items.page', { n: page })}</span>
+            {page < pages && <a href={`/approvals/${id}?page=${page + 1}`}>{t(lang, 'items.next')}</a>}
+          </nav>
+        )}
+
+        {(review.canApprove || review.canBreakGlass) && (
+          <div class="decide">
+            <form method="post" class="stack card">
+              <input type="hidden" name="action" value="approve" />
+              {review.canBreakGlass && (
+                <label class="inline">
+                  <input type="checkbox" name="break_glass" />
+                  {t(lang, 'approvals.break_glass')}
+                </label>
+              )}
+              <div>
+                <label for="approve-note">{review.canBreakGlass ? t(lang, 'approvals.break_glass_reason') : t(lang, 'approvals.approve_note')}</label>
+                <textarea id="approve-note" name="note" rows="2" maxlength="2000"></textarea>
+              </div>
+              <button class="button" type="submit">{t(lang, 'approvals.approve')}</button>
+            </form>
+            {review.canApprove && (
+              <form method="post" class="stack card">
+                <input type="hidden" name="action" value="return" />
+                <div>
+                  <label for="return-note">{t(lang, 'approvals.return_note')}</label>
+                  <textarea id="return-note" name="note" rows="2" maxlength="2000" required></textarea>
+                </div>
+                <button class="button button-quiet" type="submit">{t(lang, 'approvals.return')}</button>
+              </form>
+            )}
+          </div>
+        )}
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .row {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+  .row h2 {
+    font-size: var(--text-lg);
+    margin: 0;
+  }
+  .meta {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .diff {
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 48rem;
+  }
+  .diff th,
+  .diff td {
+    text-align: left;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+  .diff .current {
+    color: var(--color-text-muted);
+  }
+  .diff .proposed {
+    font-weight: var(--weight-bold);
+  }
+  .decide {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+  }
+  .card {
+    flex: 1 1 18rem;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  textarea {
+    font: inherit;
+    width: 100%;
+    padding: var(--space-2);
+  }
+  .inline {
+    display: flex;
+    gap: var(--space-2);
+    font-weight: var(--weight-normal);
+  }
+  .pager {
+    display: flex;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+  }
+</style>

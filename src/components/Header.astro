@@ -1,9 +1,23 @@
 ---
 import { t } from '../i18n';
 import { BULK_ROLES } from '../lib/bulk/roles';
+import { needsMfa } from '../lib/auth/access';
+import { asUser } from '../lib/server-db';
 import LanguageSwitch from './LanguageSwitch.astro';
 
 const { lang, user } = Astro.locals;
+const APPROVER_ROLES = ['super_admin', 'programme_admin', 'reform_lead', 'merl_officer'];
+// What is waiting for this person, for the counts in the header.
+const counts =
+  user && !needsMfa(user)
+    ? await asUser(user.claims, async (db) => {
+        const { rows } = await db.query<{ approvals: number; unread: number }>(
+          `select (select count(*)::int from approvable_submissions()) as approvals,
+                  (select count(*)::int from notification_log where person_id = (me()).person_id and channel = 'in_app' and read_at is null) as unread`,
+        );
+        return rows[0] ?? { approvals: 0, unread: 0 };
+      })
+    : { approvals: 0, unread: 0 };
 ---
 
 <header class="site-header">
@@ -17,6 +31,14 @@ const { lang, user } = Astro.locals;
         user ? (
           <>
             <a href="/my-items">{t(lang, 'nav.my_items')}</a>
+            {APPROVER_ROLES.includes(user.role) && (
+              <a href="/approvals" data-testid="nav-approvals">
+                {counts.approvals > 0 ? t(lang, 'approvals.nav_count', { n: counts.approvals }) : t(lang, 'nav.approvals')}
+              </a>
+            )}
+            <a href="/notices" data-testid="nav-notices">
+              {counts.unread > 0 ? t(lang, 'nav.notices_unread', { n: counts.unread }) : t(lang, 'nav.notices')}
+            </a>
             {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
             {(user.role === 'programme_admin' || user.role === 'super_admin') && <a href="/on-behalf">{t(lang, 'nav.on_behalf')}</a>}
             <a href="/account" title={t(lang, 'auth.signed_in_as', { name: user.name })}>

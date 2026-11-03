@@ -1,0 +1,128 @@
+---
+// The approvals queue (spec 01 section 7): what the signed-in person may approve, oldest first.
+// "Nothing changed" confirmations can be approved together (decision 37).
+import Base from '../../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../../i18n';
+import { approveConfirmations, loadQueue } from '../../lib/approvals';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fapprovals', 303);
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const ids = form.getAll('submission_id').filter((v): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v));
+  const { approved, failed } = await approveConfirmations(user, ids);
+  return Astro.redirect(`/approvals?show=confirmations&approved=${approved}&failed=${failed}`, 303);
+}
+
+const onlyConfirmations = Astro.url.searchParams.get('show') === 'confirmations';
+const queue = (await loadQueue(user)).filter((q) => !onlyConfirmations || q.isConfirmation);
+const done = Astro.url.searchParams.get('done');
+const approved = Astro.url.searchParams.get('approved');
+const failed = Astro.url.searchParams.get('failed');
+const days = (iso: string) => Math.floor((Date.now() - Date.parse(iso.replace(' ', 'T'))) / 86_400_000);
+---
+
+<Base title={t(lang, 'approvals.title')}>
+  <h1>{t(lang, 'approvals.title')}</h1>
+  <p>{t(lang, 'approvals.intro')}</p>
+  {done === 'approved' && <p class="notice" role="status" data-testid="done">{t(lang, 'approvals.approved')}</p>}
+  {done === 'returned' && <p class="notice" role="status" data-testid="done">{t(lang, 'approvals.returned')}</p>}
+  {approved !== null && <p class="notice" role="status" data-testid="batch-done">{t(lang, 'approvals.batch_done', { approved, failed: failed ?? '0' })}</p>}
+  <nav class="tabs">
+    <a href="/approvals" aria-current={!onlyConfirmations ? 'page' : undefined}>{t(lang, 'approvals.filter_all')}</a>
+    <a href="/approvals?show=confirmations" aria-current={onlyConfirmations ? 'page' : undefined}>{t(lang, 'approvals.filter_confirmations')}</a>
+  </nav>
+  {
+    queue.length === 0 ? (
+      <p>{t(lang, 'approvals.none')}</p>
+    ) : (
+      <form method="post">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {onlyConfirmations && <th scope="col"><span class="visually-hidden">{t(lang, 'approvals.approve')}</span></th>}
+                <th scope="col">{t(lang, 'approvals.col_what')}</th>
+                <th scope="col">{t(lang, 'approvals.col_by')}</th>
+                <th scope="col">{t(lang, 'approvals.col_sent')}</th>
+                <th scope="col">{t(lang, 'approvals.col_score')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {queue.map((q) => (
+                <tr data-submission={q.submissionId}>
+                  {onlyConfirmations && (
+                    <td>
+                      <input type="checkbox" name="submission_id" value={q.submissionId} aria-label={t(lang, 'approvals.approve')} checked />
+                    </td>
+                  )}
+                  <td>
+                    <a href={`/approvals/${q.submissionId}`}>
+                      {q.isConfirmation ? t(lang, 'approvals.confirmation') : q.fileName ?? t(lang, 'approvals.rows', { n: q.rowCount })}
+                    </a>
+                    <div class="meta">
+                      {t(lang, `approvals.route_${q.route}` as MessageKey)} · {q.reformIds.length > 0 ? q.reformIds.join(', ') : t(lang, 'items.programme_wide')} ·{' '}
+                      {t(lang, 'approvals.rows', { n: q.rowCount })}
+                    </div>
+                  </td>
+                  <td>
+                    {q.submittedBy}
+                    {q.onBehalfOf && <div class="meta">{t(lang, 'approvals.entered_for', { name: q.onBehalfOf })}</div>}
+                  </td>
+                  <td>
+                    {formatDate(q.createdAt, lang)}
+                    <div class="meta">{days(q.createdAt) > 0 ? t(lang, 'approvals.waiting_days', { days: days(q.createdAt) }) : t(lang, 'approvals.waiting_today')}</div>
+                  </td>
+                  <td>{q.qualityScore ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {onlyConfirmations && (
+          <p>
+            <button class="button" type="submit">{t(lang, 'approvals.approve_selected')}</button>
+          </p>
+        )}
+      </form>
+    )
+  }
+</Base>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    margin: var(--space-4) 0;
+  }
+  .tabs a[aria-current='page'] {
+    font-weight: var(--weight-bold);
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+  .meta {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+</style>

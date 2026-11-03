@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import en from '../../src/i18n/en.json';
 import fr from '../../src/i18n/fr.json';
-import { formatDate, isLang, parseAcceptLanguage, resolveLanguage, t } from '../../src/i18n';
+import { formatDate, isLang, parseAcceptLanguage, resolveLanguage, t, type MessageKey } from '../../src/i18n';
 
 function flatten(obj: object, prefix = ''): Record<string, unknown> {
   return Object.entries(obj).reduce<Record<string, unknown>>((acc, [key, value]) => {
@@ -94,5 +94,16 @@ describe('formatDate()', () => {
 
   it('does not shift calendar dates', () => {
     expect(formatDate('2026-07-29', 'en')).toBe('29 Jul 2026');
+  });
+});
+
+describe('field labels', () => {
+  it('every field a submission can change has a plain label in both languages', async () => {
+    const { ENTITY_SPECS } = await import('../../src/lib/gate/entities');
+    const fields = new Set(Object.values(ENTITY_SPECS).flatMap((spec) => [...spec.writable, spec.idField]));
+    for (const field of fields) {
+      expect(() => t('en', `fields.${field}` as MessageKey), field).not.toThrow();
+      expect(() => t('fr', `fields.${field}` as MessageKey), field).not.toThrow();
+    }
   });
 });
