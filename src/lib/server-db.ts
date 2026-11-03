@@ -85,3 +85,19 @@ export async function linkAuthUser(email: string, authUserId: string): Promise<s
   const { rows } = await getPool().query<{ user_id: string | null }>('select link_auth_user($1, $2) as user_id', [email, authUserId]);
   return rows[0]?.user_id ?? null;
 }
+
+/** Runs fn in a transaction on the server's own connection (past row-level security). */
+export async function inServerTransaction<T>(fn: (db: pg.PoolClient) => Promise<T>): Promise<T> {
+  const db = await getPool().connect();
+  try {
+    await db.query('begin');
+    const result = await fn(db);
+    await db.query('commit');
+    return result;
+  } catch (error) {
+    await db.query('rollback');
+    throw error;
+  } finally {
+    db.release();
+  }
+}
