@@ -2,7 +2,7 @@
 import { t } from '../i18n';
 import LanguageSwitch from './LanguageSwitch.astro';
 
-const { lang } = Astro.locals;
+const { lang, user } = Astro.locals;
 ---
 
 <header class="site-header">
@@ -11,7 +11,23 @@ const { lang } = Astro.locals;
       <span class="name">{t(lang, 'app.name')}</span>
       <span class="badge">{t(lang, 'app.prototype_badge')}</span>
     </a>
-    <LanguageSwitch />
+    <div class="tools">
+      {
+        user ? (
+          <>
+            <a href="/account" title={t(lang, 'auth.signed_in_as', { name: user.name })}>
+              {t(lang, 'nav.account')}
+            </a>
+            <form method="post" action="/auth/sign-out">
+              <button class="button button-quiet" type="submit">{t(lang, 'auth.sign_out')}</button>
+            </form>
+          </>
+        ) : (
+          <a href="/sign-in">{t(lang, 'auth.sign_in')}</a>
+        )
+      }
+      <LanguageSwitch />
+    </div>
   </div>
 </header>
 
@@ -25,6 +41,7 @@ const { lang } = Astro.locals;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: var(--space-4);
     min-height: 3.5rem;
   }
@@ -37,5 +54,12 @@ const { lang } = Astro.locals;
     color: var(--color-text);
     text-decoration: none;
     font-weight: var(--weight-bold);
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
   }
 </style>

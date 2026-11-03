@@ -5,7 +5,8 @@
     "prototype_badge": "Prototype"
   },
   "nav": {
-    "skip_to_content": "Skip to main content"
+    "skip_to_content": "Skip to main content",
+    "account": "My account"
   },
   "language": {
     "label": "Language",
@@ -18,8 +19,72 @@
   },
   "home": {
     "title": "Pillar 1 Policy Reform Dashboard",
-    "intro": "This is a prototype. Sign-in and the dashboard views are being built.",
-    "language_note": "Choose EN or FR at the top of the page. The site remembers your choice."
+    "intro": "This is a prototype. The dashboard views are being built.",
+    "language_note": "Choose EN or FR at the top of the page. The site remembers your choice.",
+    "sign_in_prompt": "Sign in to use the dashboard."
+  },
+  "auth": {
+    "sign_in": "Sign in",
+    "sign_out": "Sign out",
+    "signed_in_as": "Signed in as {name}",
+    "sign_in_title": "Sign in",
+    "sign_in_intro": "Enter your email address and we will send you a link to sign in. Any email service works, for example Gmail, Yahoo or Outlook.",
+    "email_label": "Email address",
+    "send_link": "Send me a sign-in link",
+    "email_invalid": "Enter a full email address, for example name@gmail.com.",
+    "send_failed": "We could not send the link just now. Wait a minute, then try again.",
+    "sent_title": "Check your email",
+    "sent_body": "If {email} is registered for the dashboard, a sign-in link is on its way. It works once and expires after one hour. You can open it on this device or another one.",
+    "sent_spam": "No email after five minutes? Look in your spam folder, then ask for a new link.",
+    "try_again": "Ask for a new link",
+    "link_invalid": "This sign-in link has expired or has already been used. Ask for a new one.",
+    "not_allowed": "This email address is not registered for the dashboard. Ask the programme administrator to add you.",
+    "sign_in_needed": "Sign in to see this page.",
+    "signed_out": "You are signed out.",
+    "confirm_title": "Finish signing in",
+    "confirm_body": "Select the button to finish signing in. This extra step stops email security scanners from using your link before you do.",
+    "confirm_button": "Sign in",
+    "back_to_sign_in": "Back to sign in"
+  },
+  "mfa": {
+    "setup_title": "Set up your authenticator app",
+    "setup_intro": "Your role needs a second step each time you sign in. You need an authenticator app on your phone, for example Google Authenticator or Microsoft Authenticator.",
+    "setup_start": "Start set-up",
+    "scan": "Scan this code with your authenticator app.",
+    "qr_alt": "QR code for your authenticator app",
+    "manual_key": "Cannot scan? Enter this key in the app instead:",
+    "verify_title": "Enter your code",
+    "verify_intro": "Open your authenticator app and enter the 6-digit code for the dashboard.",
+    "code_label": "6-digit code",
+    "submit": "Confirm",
+    "code_wrong": "That code is not right. Codes change every 30 seconds, so enter the newest one. If it still fails, check that your phone sets its time automatically.",
+    "failed": "Set-up did not work. Start again."
+  },
+  "account": {
+    "title": "My account",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "language": "Language",
+    "reforms": "Reforms you work on",
+    "reforms_none": "None",
+    "reforms_all": "All reforms"
+  },
+  "roles": {
+    "super_admin": "Super administrator",
+    "programme_admin": "Programme administrator",
+    "reform_lead": "Reform lead",
+    "contributor": "Contributor",
+    "merl_officer": "MERL officer",
+    "viewer_internal": "Viewer (internal)",
+    "viewer_counterpart": "Viewer (government counterpart)"
+  },
+  "email": {
+    "subject": "Your sign-in link",
+    "heading": "Sign in to the Pillar 1 Policy Reform Dashboard",
+    "body": "Use the button below to sign in. The link works once and expires after one hour.",
+    "button": "Sign in",
+    "ignore": "If you did not ask for this email, you can ignore it."
   },
   "errors": {
     "not_found_title": "Page not found",

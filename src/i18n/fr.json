@@ -5,7 +5,8 @@
     "prototype_badge": "Prototype"
   },
   "nav": {
-    "skip_to_content": "Aller au contenu principal"
+    "skip_to_content": "Aller au contenu principal",
+    "account": "Mon compte"
   },
   "language": {
     "label": "Langue",
@@ -18,8 +19,72 @@
   },
   "home": {
     "title": "Tableau de bord des réformes du Pilier 1",
-    "intro": "Ceci est un prototype. La connexion et les vues du tableau de bord sont en cours de construction.",
-    "language_note": "Choisissez EN ou FR en haut de la page. Le site retient votre choix."
+    "intro": "Ceci est un prototype. Les vues du tableau de bord sont en cours de construction.",
+    "language_note": "Choisissez EN ou FR en haut de la page. Le site retient votre choix.",
+    "sign_in_prompt": "Connectez-vous pour utiliser le tableau de bord."
+  },
+  "auth": {
+    "sign_in": "Se connecter",
+    "sign_out": "Se déconnecter",
+    "signed_in_as": "Connecté(e) : {name}",
+    "sign_in_title": "Connexion",
+    "sign_in_intro": "Saisissez votre adresse e-mail et nous vous enverrons un lien de connexion. Tous les services de messagerie conviennent, par exemple Gmail, Yahoo ou Outlook.",
+    "email_label": "Adresse e-mail",
+    "send_link": "M'envoyer un lien de connexion",
+    "email_invalid": "Saisissez une adresse e-mail complète, par exemple nom@gmail.com.",
+    "send_failed": "Nous n'avons pas pu envoyer le lien pour le moment. Attendez une minute, puis réessayez.",
+    "sent_title": "Consultez votre messagerie",
+    "sent_body": "Si l'adresse {email} est enregistrée pour le tableau de bord, un lien de connexion vous a été envoyé. Il ne fonctionne qu'une fois et expire au bout d'une heure. Vous pouvez l'ouvrir sur cet appareil ou sur un autre.",
+    "sent_spam": "Aucun e-mail après cinq minutes ? Regardez dans vos courriers indésirables, puis demandez un nouveau lien.",
+    "try_again": "Demander un nouveau lien",
+    "link_invalid": "Ce lien de connexion a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
+    "not_allowed": "Cette adresse e-mail n'est pas enregistrée pour le tableau de bord. Demandez à l'administrateur du programme de vous ajouter.",
+    "sign_in_needed": "Connectez-vous pour voir cette page.",
+    "signed_out": "Vous êtes déconnecté(e).",
+    "confirm_title": "Terminer la connexion",
+    "confirm_body": "Sélectionnez le bouton pour terminer la connexion. Cette étape empêche les logiciels de sécurité de messagerie d'utiliser votre lien avant vous.",
+    "confirm_button": "Se connecter",
+    "back_to_sign_in": "Retour à la connexion"
+  },
+  "mfa": {
+    "setup_title": "Configurer votre application d'authentification",
+    "setup_intro": "Votre rôle exige une seconde étape à chaque connexion. Il vous faut une application d'authentification sur votre téléphone, par exemple Google Authenticator ou Microsoft Authenticator.",
+    "setup_start": "Commencer la configuration",
+    "scan": "Scannez ce code avec votre application d'authentification.",
+    "qr_alt": "Code QR pour votre application d'authentification",
+    "manual_key": "Impossible de scanner ? Saisissez plutôt cette clé dans l'application :",
+    "verify_title": "Saisissez votre code",
+    "verify_intro": "Ouvrez votre application d'authentification et saisissez le code à 6 chiffres du tableau de bord.",
+    "code_label": "Code à 6 chiffres",
+    "submit": "Confirmer",
+    "code_wrong": "Ce code n'est pas correct. Les codes changent toutes les 30 secondes : saisissez le plus récent. Si cela ne fonctionne toujours pas, vérifiez que votre téléphone règle l'heure automatiquement.",
+    "failed": "La configuration n'a pas abouti. Recommencez."
+  },
+  "account": {
+    "title": "Mon compte",
+    "name": "Nom",
+    "email": "E-mail",
+    "role": "Rôle",
+    "language": "Langue",
+    "reforms": "Vos réformes",
+    "reforms_none": "Aucune",
+    "reforms_all": "Toutes les réformes"
+  },
+  "roles": {
+    "super_admin": "Super-administrateur",
+    "programme_admin": "Administrateur du programme",
+    "reform_lead": "Responsable de réforme",
+    "contributor": "Contributeur",
+    "merl_officer": "Chargé(e) MERL",
+    "viewer_internal": "Lecteur (interne)",
+    "viewer_counterpart": "Lecteur (homologue gouvernemental)"
+  },
+  "email": {
+    "subject": "Votre lien de connexion",
+    "heading": "Connexion au tableau de bord des réformes du Pilier 1",
+    "body": "Utilisez le bouton ci-dessous pour vous connecter. Le lien ne fonctionne qu'une fois et expire au bout d'une heure.",
+    "button": "Se connecter",
+    "ignore": "Si vous n'avez pas demandé cet e-mail, vous pouvez l'ignorer."
   },
   "errors": {
     "not_found_title": "Page introuvable",

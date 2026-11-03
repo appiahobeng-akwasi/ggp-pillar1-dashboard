@@ -26,3 +26,7 @@ source/
 *.swp
 .vscode/
 .idea/
+
+# Playwright
+test-results/
+playwright-report/

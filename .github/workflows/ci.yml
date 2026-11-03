@@ -68,3 +68,40 @@ jobs:
         run: npm run db:reset
       - name: Migrate on an up-to-date database applies nothing
         run: npm run db:migrate
+
+  e2e:
+    name: Sign-in end to end on local Supabase
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      APP_BASE_URL: http://localhost:4321
+      SUPABASE_URL: http://127.0.0.1:54321
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.75.0
+      # Only what sign-in needs: database, auth, API gateway and the mail catcher.
+      - name: Start local Supabase
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta,realtime,storage-api,edge-runtime
+      - name: Read the local publishable key (a public default, not a secret)
+        run: echo "SUPABASE_PUBLISHABLE_KEY=$(supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run db:reset
+      - name: Database tests on Supabase (includes the sign-in hook)
+        run: npm run test:db
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
