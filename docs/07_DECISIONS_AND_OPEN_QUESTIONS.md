@@ -41,6 +41,10 @@
 | 35 | 3 Nov 2026 | Approvers may open a submission's evidence files, proof of the instruction and original upload before approving, through 60-second links, only if they may approve it | Akwasi | Build step 9 |
 | 36 | 3 Nov 2026 | In-app notices: a notices page with an unread count; approvers get approval_needed when a submission passes the gate, as well as the submitter notices | Akwasi | Spec 01 sections 7 and 10 |
 | 37 | 3 Nov 2026 | Several submissions can be approved at once only if they are "nothing changed" confirmations; real changes are approved one by one | Akwasi | Decision 22 |
+| 38 | 3 Nov 2026 | The 13 Nov demo has the Executive and Pathway views; Portfolio, Risk and bottleneck, MERL, and Governance and adaptation follow after the demo | Akwasi | Build step 10 |
+| 39 | 3 Nov 2026 | A sample RA1 structure is prepared, flagged is_sample and shown as "Sample" on every screen, with placeholder names; loaded only if the real structure has not arrived by 7 Nov, and removed with one command | Akwasi | Build plan section 2; CLAUDE.md rule 11 |
+| 40 | 3 Nov 2026 | Signed-in people land on the Executive view | Akwasi | Build step 10 |
+| 41 | 3 Nov 2026 | Slow 3G budget, checked by an automated test on a phone-sized screen: each view at most 150 KB transferred, usable within 8 seconds, no page JavaScript | Akwasi | Spec 01 section 13.3; docs/04 section 7 |
 
 ## Open questions (owner, needed by)
 

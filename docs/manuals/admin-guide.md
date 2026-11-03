@@ -177,7 +177,23 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - The person is sent a notice (`entered_on_behalf`) when the entry passes the gate. Emails go out once the scheduled jobs exist (build step 12).
 - Items show "Last updated …, entered by A for B" from the audit log, through `item_last_update()`, for internal users only.
 
-## 11. Tests
+## 11. Views and sample data
+
+- The Executive and Pathway views read the same database views (`v_reform_summary`, `v_delivery_flags`) through row-level security, so numbers match everywhere. They are rendered on the server with no page JavaScript; an automated test checks each loads within 8 seconds and under 150 KB on a phone over Slow 3G (decision 41).
+- The quality trend (`quality_trend()`) is an average across everyone, never per person.
+- **Sample RA1 structure (decision 39).** If the real RA1 structure is not available for a demo:
+
+  ```bash
+  npm run sample:load
+  ```
+
+  loads two sample workstreams with deliverables, activities and milestones, owned by three sample people, all flagged `is_sample` and shown as "Sample" on every screen. It refuses to run if any of its IDs is already used. Remove it, and everything linked to it, before loading the real structure:
+
+  ```bash
+  npm run sample:remove
+  ```
+
+## 12. Tests
 
 | Command | What it checks |
 |---|---|
@@ -186,6 +202,6 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
-| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript and runs bulk uploads. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
+| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, and checks the views on Slow 3G. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.

@@ -26,6 +26,16 @@ If you are a programme administrator or super administrator, you also need an au
 
 Until you finish this step you cannot see any data. If a code is refused, wait for the next one (codes change every 30 seconds) and check that your phone sets its time automatically.
 
+## The Executive and Pathway views
+
+When you sign in you land on the **Executive** view: one card per reform with its rating, current stage, and how many items are overdue, due in the next 30 days, stale, red and amber, plus open high risks and decisions pending. Below are the programme-wide milestones, escalations at levels 3 and 4, and the monthly quality score of updates. The box at the top says how recent the data is and how many items have not been confirmed for over 30 days.
+
+**Pathway** shows each reform's eight stages (dates, who is responsible, evidence) and then its workstreams, deliverables, activities and milestones. Select a line to open or close it. Filter by reform, rating, status or owner and select **Apply**. Select any item to open its update card.
+
+Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stale, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
+
+Government counterparts see their own reform only, without risks or decisions.
+
 ## My items
 
 Select **My items** at the top of the page. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you.
@@ -132,4 +142,4 @@ Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshas
 
 ## Coming next
 
-The dashboard views. Each will get a section here when it is built.
+The Portfolio, Risk and bottleneck, MERL, and Governance and adaptation views. Each will get a section here when it is built.
