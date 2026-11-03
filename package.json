@@ -23,7 +23,9 @@
     "users:add": "tsx scripts/users-add.ts",
     "test:e2e": "playwright test",
     "storage:setup": "tsx scripts/storage-setup.ts",
-    "people:add": "tsx scripts/people-add.ts"
+    "people:add": "tsx scripts/people-add.ts",
+    "sample:load": "tsx scripts/sample-data.ts load",
+    "sample:remove": "tsx scripts/sample-data.ts remove"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.9",
