@@ -4,7 +4,7 @@ Status: draft, updated with every feature. Prototype stage.
 
 ## 1. Local set-up on a Mac
 
-You need: Homebrew, Node 22.12 or later, Git, Colima, the Docker command-line tools and the Supabase CLI.
+You need: Homebrew, Node 26 (the version in `.nvmrc`; 22.23.4 is the oldest that works), Git, Colima, the Docker command-line tools and the Supabase CLI.
 
 ```bash
 brew install colima docker supabase/tap/supabase
