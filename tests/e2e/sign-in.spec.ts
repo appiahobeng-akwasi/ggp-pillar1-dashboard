@@ -40,7 +40,7 @@ test('a sign-in link works once', async ({ page, browser }) => {
   const link = await signInLinkFor(email);
   await page.goto(link);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
+  await expect(page.getByTestId('account-menu')).toBeVisible();
 
   const other = await browser.newPage();
   await other.goto(link);
@@ -86,6 +86,7 @@ test('an admin must set up and then use an authenticator app', async ({ page }) 
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByTestId('role')).toHaveText('Programme administrator');
 
+  await page.getByTestId('account-menu').locator('summary').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, email);
   await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
@@ -93,12 +94,13 @@ test('an admin must set up and then use an authenticator app', async ({ page }) 
   await page.getByRole('button', { name: 'Confirm' }).click();
   // Signed-in people land on the Executive view (decision 40).
   await expect(page).toHaveURL(/\/executive$/);
-  await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
+  await expect(page.getByTestId('account-menu')).toBeVisible();
 });
 
 test('signing out ends the session', async ({ page }) => {
   const email = await createAccount('signout', { role: 'viewer_internal' });
   await signIn(page, email);
+  await page.getByTestId('account-menu').locator('summary').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
   await page.goto('/account');

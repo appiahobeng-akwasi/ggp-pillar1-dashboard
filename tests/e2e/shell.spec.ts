@@ -37,7 +37,7 @@ test('search finds items and risks by ID or name; Ctrl/Cmd + K goes to it', asyn
   await signIn(page, await createAccount('searcher', { role: 'viewer_internal' }));
   await page.goto('/executive');
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
-  await expect(page.getByLabel('Search')).toBeFocused();
+  await expect(page.getByLabel('Search', { exact: true })).toBeFocused();
   await page.keyboard.type('MS-104');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/search\?q=MS-104/);

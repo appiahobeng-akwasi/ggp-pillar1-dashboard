@@ -39,6 +39,7 @@ test('a rejected upload and its fixed retry both appear on the data quality page
   await expect(page.getByTestId('summary')).toContainText('passed the checks');
 
   // The lead sees their own figures, and only those.
+  await page.getByTestId('account-menu').locator('summary').click();
   await page.getByRole('link', { name: 'My data quality' }).click();
   await expect(page.getByTestId('attempts')).toHaveText('2');
   await expect(page.getByTestId('my-rules')).toContainText('B04 Value not in the list');
@@ -90,7 +91,7 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
 
   const userPage = await newPage(browser);
   await signIn(userPage, email);
-  await expect(userPage.getByRole('link', { name: 'My account' })).toBeVisible();
+  await expect(userPage.getByTestId('account-menu')).toBeVisible();
   await expect(userPage.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
 
   await adminPage.goto(userUrl);

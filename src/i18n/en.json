@@ -33,7 +33,8 @@
     "menu": "Menu",
     "open_menu": "Open the menu",
     "close_menu": "Close the menu",
-    "quick_label": "Quick links"
+    "quick_label": "Quick links",
+    "waiting": "waiting"
   },
   "language": {
     "label": "Language",
@@ -101,7 +102,8 @@
     "email_reminders": "Send me a daily email when items need my attention",
     "email_hint": "At most one email a day. Notices in the app and the Monday summary still come.",
     "email_save": "Save",
-    "email_saved": "Your email setting is saved."
+    "email_saved": "Your email setting is saved.",
+    "menu_label": "Account menu for {name}"
   },
   "views": {
     "executive_title": "Executive view",
@@ -380,10 +382,10 @@
   },
   "approvals": {
     "title": "Approvals",
-    "intro": "Updates waiting for your approval, oldest first. Open one to see the current and proposed values side by side.",
+    "intro": "Updates waiting for your approval, grouped by who sent them, oldest first.",
     "none": "Nothing is waiting for your approval.",
     "filter_all": "All",
-    "filter_confirmations": "Confirmations only",
+    "filter_confirmations": "Confirmations",
     "col_sent": "Sent",
     "col_by": "From",
     "col_what": "What",
@@ -441,7 +443,45 @@
     "error_B12": "The reporting period for one of these values has closed. Return it; a change request is needed.",
     "error_other": "The update could not be approved. Nothing was changed. Try again, or return it.",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "list_label": "Updates waiting for approval",
+    "kind_confirmation": "Nothing changed",
+    "days_short": "{days} d",
+    "today_short": "Today",
+    "batch_title": "Approve confirmations together",
+    "batch_text": "Each one says its item is still accurate. Untick any you want to open first.",
+    "overview_updates": "Updates to review: {n}",
+    "overview_none": "None waiting.",
+    "overview_oldest": "The oldest has waited {days} days.",
+    "overview_today": "All sent today.",
+    "start_review": "Start with the oldest",
+    "overview_confirmations": "Confirmations: {n}",
+    "overview_confirmations_text": "Items people say have not changed. You can approve them together.",
+    "approve_together": "Approve together",
+    "choose": "Choose an update on the left to see what changed.",
+    "all_updates": "All updates",
+    "title_many": "Bulk upload: {n} items",
+    "title_confirmation": "Confirmation: {item}",
+    "title_new": "New {item}: {name}",
+    "title_update": "Update to {item}: {name}",
+    "checks_pass": "The checks passed",
+    "checks_points": "The checks passed, with points to look at",
+    "checks_fail": "The checks found problems",
+    "recheck": "When you approve, the app checks again that everything this refers to still exists, that the sender may still change these reforms, that the reporting period is open, and that nobody else changed these items since.",
+    "details": "What would change",
+    "step_label": "Move between updates",
+    "prev": "Previous",
+    "next": "Next",
+    "return_send": "Return with this note",
+    "add_note": "Add a note",
+    "break_glass_options": "Note and break-glass",
+    "cannot_decide": "You can see this update, but you may not approve it.",
+    "no_files": "No files attached.",
+    "preview": "Show preview",
+    "open_file": "Open in a new tab",
+    "preview_alt": "Preview of {name}",
+    "preview_note": "Previews load only when you ask, to save data.",
+    "position": "{n} of {total}"
   },
   "notices": {
     "title": "Notices",
@@ -1168,5 +1208,42 @@
   },
   "panel": {
     "close": "Close"
+  },
+  "new": {
+    "label": "New",
+    "update_item": "Update an item",
+    "update_item_text": "Open one of your items, then send an update or confirm nothing changed.",
+    "upload": "Upload a workbook",
+    "upload_text": "Send many updates at once from the filled-in template.",
+    "template": "Download the template",
+    "template_text": "The Excel workbook for bulk updates.",
+    "on_behalf": "Enter for someone else",
+    "on_behalf_text": "Record an update someone gave you by phone, message or in a meeting.",
+    "review_pack": "Prepare a review pack",
+    "review_pack_text": "Make the pack for a monthly review or a quarterly strategy review."
+  },
+  "help": {
+    "label": "Help",
+    "how_title": "How an update is approved",
+    "how_1": "You send an update or confirm nothing changed.",
+    "how_2": "The checks look at it straight away and tell you what to fix.",
+    "how_3": "Someone else who may approve reviews it, then approves it or returns it with a note.",
+    "how_4": "Once approved, the dashboard shows the change.",
+    "keys_title": "Keyboard shortcuts",
+    "key_search": "Search",
+    "key_next": "Next or previous update in Approvals",
+    "key_enter_keys": "Ctrl + Enter",
+    "key_approve": "Approve the open update",
+    "key_close": "Close the panel or menu",
+    "contact": "Questions? Ask your programme administrator."
+  },
+  "start": {
+    "title": "Getting started",
+    "next": "Next:",
+    "progress": "{done} of {total} done",
+    "sign_in": "Sign in",
+    "send": "Send your first update or confirmation",
+    "evidence": "Attach your first evidence",
+    "review": "Review your first update"
   }
 }

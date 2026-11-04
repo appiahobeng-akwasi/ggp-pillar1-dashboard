@@ -44,7 +44,13 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 
 Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
 
-**Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews, My data quality), the six **Views**, and for administrators **Admin**. Your language (EN | FR), My account and Sign out are at the bottom. On a phone, the bar at the bottom of the screen has My items, Approvals (if you approve updates), Views, and **Menu** for everything else.
+**Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews), the six **Views**, and for administrators **Admin**. A red number beside Approvals says how many updates wait for you.
+
+The bar at the top has search, the language switch (EN | FR), the bell for **Notices**, **+** for everything you can start (update an item, upload a workbook, and so on), **?** for help and keyboard shortcuts, and your initials for **My account**, **My data quality** and **Sign out**.
+
+While you are new, a **Getting started** card at the top of the menu shows your next step: send your first update or confirmation, attach your first evidence, and, if you approve updates, review your first one. It goes away when you have done them.
+
+On a phone, the bar at the bottom of the screen has My items, Approvals (if you approve updates), Views, and **Menu** for everything else.
 
 **Search** is at the top of every page: type an ID such as MS-104 or part of a name. Press Ctrl + K (Cmd + K on a Mac) or / to jump to it.
 
@@ -96,14 +102,17 @@ Evidence files open through a link that works for one minute only, for people al
 
 For reform leads (their reforms, where they may approve), MERL officers (indicator values) and programme administrators (everything). **Approvals** at the top of the page shows how many updates are waiting for you.
 
-1. Open **Approvals**. Updates are listed oldest first, with who sent them (and for whom), the reforms they touch and their quality score. Only updates you may approve are listed; never your own, and never one entered for you.
-2. Open one. For each item you see the current and proposed values side by side, in plain words. New items show all their values. You also see the quality score and the points the checks raised, and you can open attached evidence, proof of an instruction or the original upload. Links work for one minute.
-3. Select **Approve** (a note is optional), or **Return for changes** with a note saying what to fix. Approvers cannot edit an update; return it instead.
-4. When you approve, the system checks again that nothing has changed since the update was sent. If something has, it says what and changes nothing; return the update so it can be redone.
+1. Open **Approvals**. On the left, updates wait in a list grouped by the person who sent them, oldest first. Each shows the item, its reform, how it was sent and how many days it has waited (in red after a week). Only updates you may approve are listed; never your own, and never one entered for you.
+2. Open one. In the middle you see what it is ("Update to Milestone MS-008: …"), who sent it and when, and a box with what the checks found: green when they passed, amber when there are points to look at, red when there is a problem. Below it, **What would change** lists each field with its current value crossed out and the proposed value in bold. New items show all their values.
+3. On the right are the files: evidence, proof of an instruction, or the original upload. Select **Show preview** to see a photo in place; previews load only when you ask, to save data. Other files open in a new tab. Links work for one minute.
+4. Decide in the bar at the bottom. **Approve** (or Ctrl + Enter); **Add a note** first if you want to. Or **Return for changes**, write what needs fixing and select **Return with this note**. Approvers cannot edit an update; return it instead. The next update opens straight away. **Previous** and **Next** (or the K and J keys) move through the list without deciding.
+5. When you approve, the system checks again that nothing has changed since the update was sent. If something has, it says what and changes nothing; return the update so it can be redone.
 
-**Confirmations** ("nothing changed") can be approved together: open **Confirmations only**, keep the ones you want ticked and select **Approve the selected confirmations**.
+Nothing is ever approved automatically: the checks only say what they found.
 
-Super administrators approve only in an emergency, by ticking break-glass and giving a reason, which is recorded.
+**Confirmations** ("nothing changed") can be approved together: open **Confirmations**, keep the ones you want ticked and select **Approve the selected confirmations**.
+
+Super administrators approve only in an emergency: open **Note and break-glass**, tick break-glass and give a reason, which is recorded.
 
 ## Notices
 
@@ -168,7 +177,7 @@ Some template columns are not used by the dashboard: validation_status on Stage_
 
 ## My account
 
-Select **My account** at the top of the page to see your name, email address, role, language and the reforms you work on.
+Select your initials at the top right, then **My account**, to see your name, email address, role, language and the reforms you work on.
 
 ## Choosing English or French
 

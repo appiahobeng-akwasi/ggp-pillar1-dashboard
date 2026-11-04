@@ -97,7 +97,10 @@ Dark theme: not in Phase 1. The light canvas with forest hero cards reads well i
 ## 2. Layout
 
 - **Left sidebar** (232 px, on the canvas): sprout mark and GGP Pillar 1, then Work, Views and Admin (as v0.1). The current page sits on a white rounded card with an emerald icon. Icons only on medium screens.
-- **Top bar**: search (Ctrl/Cmd + K) on a white rounded field, Notices, and the page's primary action as a green gradient button.
+- **Top bar** (decision 78): search (Ctrl/Cmd + K) on a white rounded field; EN | FR; Notices as a bell with a count; "+" New, listing what your role can start, each with an icon and one line; "?" Help, with how an update is approved and the shortcuts; your initials, for My account, My data quality and Sign out; then the page's primary action as a green gradient button. Menus are `<details>`: they work without JavaScript, and the shared script closes them on Esc or a click elsewhere.
+- **Counts** show as pills: red beside Approvals in the sidebar, grey beside tab names ("Owned by me 5").
+- **Getting started** (decision 80): a small card at the top of the sidebar for people who send updates, until their first update, first evidence and (approvers) first review.
+- **Icons**: one per kind of thing, everywhere, on a soft round chip: milestone flag, deliverable box, activity checklist, workstream layers, risk triangle, decision scales, evidence paperclip, indicator chart, review calendar, confirmation tick, returned arrow.
 - **Phones**: a floating tab bar at the bottom with My items, Approvals (people who approve, with the count), Views and Menu. Menu opens the full sidebar. It needs no JavaScript.
 - **Content width**: tables use the full width; reading pages cap at 720 px.
 
@@ -108,6 +111,8 @@ Dark theme: not in Phase 1. The light canvas with forest hero cards reads well i
 3. **Stat row**: small white cards that filter the table below.
 4. **Table** in one white rounded card: each row starts with the reform chip, then the name; dates are shown with a due bar; status and rating as pills.
 5. **Side panel** (480 px, from the right, Esc closes), as v0.1.
+
+**Inbox pattern** (Approvals, decision 79): a list on the left grouped by person; the open item in the middle with its title, a meta line, a box saying what the checks found (green passed, amber points to look at, red problems; never a recommendation, decision 83), and the changes as rows (old value struck through, new value bold); files on the right, previewed on request; and a fixed bar at the bottom: Previous (K) and Next (J) on the left, Return for changes (opens the required note) and Approve (Ctrl + Enter) on the right. On phones the list and the detail stack and the bar sits above the tab bar.
 
 ## 4. Charts
 

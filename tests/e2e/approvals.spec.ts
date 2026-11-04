@@ -54,7 +54,7 @@ test('the approver reads current and proposed side by side, opens the evidence, 
   const id = await latestSubmission('MS-010', owner);
 
   const leadPage = await signedIn(browser, lead);
-  await expect(leadPage.getByTestId('nav-approvals')).toContainText('Approvals (');
+  await expect(leadPage.getByTestId('nav-approvals')).toContainText(/Approvals\s*\d+/);
   await leadPage.getByTestId('nav-approvals').click();
   await leadPage.locator(`[data-submission="${id}"] a`).click();
 
@@ -66,7 +66,7 @@ test('the approver reads current and proposed side by side, opens the evidence, 
   // Evidence attached without "confidence in the evidence" costs a scored point: the approver sees it.
   await expect(leadPage.getByTestId('quality')).toContainText('Quality score 94.4 (pass mark 80)');
   await leadPage.getByText('Points the checks raised').click();
-  await expect(leadPage.locator('details')).toContainText('Rate how confident you are in the evidence.');
+  await expect(leadPage.locator('.checks details')).toContainText('Rate how confident you are in the evidence.');
 
   const fileLink = leadPage.getByRole('link', { name: 'cover-letter' });
   const file = await leadPage.request.get((await fileLink.getAttribute('href'))!, { maxRedirects: 0 });
@@ -77,7 +77,7 @@ test('the approver reads current and proposed side by side, opens the evidence, 
   await expect(leadPage.getByTestId('done')).toContainText('Approved and applied');
 
   await ownerPage.goto('/my-items');
-  await expect(ownerPage.getByTestId('nav-notices')).toContainText('Notices (1)');
+  await expect(ownerPage.getByTestId('nav-notices')).toHaveAccessibleName('Notices (1)');
   await ownerPage.getByTestId('nav-notices').click();
   await expect(ownerPage.locator('[data-kind="submission_approved"]')).toContainText('Your update was approved and applied.');
   await ownerPage.goto('/items/milestone/MS-010');
@@ -97,8 +97,9 @@ test('an approver returns an update with a note; the owner sees the note, fixes 
 
   const leadPage = await signedIn(browser, lead);
   await leadPage.goto(`/approvals/${id}`);
+  await leadPage.getByTestId('decide-bar').getByText('Return for changes').click();
   await leadPage.getByLabel('What needs fixing (required)').fill('Attach the letter from the minister');
-  await leadPage.getByRole('button', { name: 'Return for changes' }).click();
+  await leadPage.getByRole('button', { name: 'Return with this note' }).click();
   await expect(leadPage.getByTestId('done')).toContainText('Returned');
 
   await ownerPage.goto('/notices');
@@ -165,6 +166,7 @@ test('approving works without JavaScript', async ({ browser }) => {
   const id = await latestSubmission('MS-110', owner);
   const leadPage = await signedIn(browser, lead, false);
   await leadPage.goto(`/approvals/${id}`);
+  await leadPage.getByText('Add a note').click();
   await leadPage.getByLabel('Note for the person who sent it (optional)').fill('Thank you');
   await leadPage.getByRole('button', { name: 'Approve' }).click();
   await expect(leadPage.getByTestId('done')).toContainText('Approved and applied');

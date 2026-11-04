@@ -33,7 +33,8 @@
     "menu": "Menu",
     "open_menu": "Ouvrir le menu",
     "close_menu": "Fermer le menu",
-    "quick_label": "Accès rapide"
+    "quick_label": "Accès rapide",
+    "waiting": "en attente"
   },
   "language": {
     "label": "Langue",
@@ -101,7 +102,8 @@
     "email_reminders": "M'envoyer un e-mail quotidien quand des éléments demandent mon attention",
     "email_hint": "Un e-mail par jour au plus. Les avis dans l'application et le résumé du lundi continuent.",
     "email_save": "Enregistrer",
-    "email_saved": "Votre réglage e-mail est enregistré."
+    "email_saved": "Votre réglage e-mail est enregistré.",
+    "menu_label": "Menu du compte de {name}"
   },
   "views": {
     "executive_title": "Vue de direction",
@@ -380,10 +382,10 @@
   },
   "approvals": {
     "title": "Approbations",
-    "intro": "Mises à jour en attente de votre approbation, les plus anciennes d'abord. Ouvrez-en une pour voir les valeurs actuelles et proposées côte à côte.",
+    "intro": "Mises à jour en attente de votre approbation, regroupées par expéditeur, les plus anciennes d'abord.",
     "none": "Rien n'attend votre approbation.",
     "filter_all": "Toutes",
-    "filter_confirmations": "Confirmations seulement",
+    "filter_confirmations": "Confirmations",
     "col_sent": "Envoyée",
     "col_by": "De",
     "col_what": "Contenu",
@@ -441,7 +443,45 @@
     "error_B12": "La période de rapport de l'une de ces valeurs est close. Renvoyez-la ; une demande de modification est nécessaire.",
     "error_other": "La mise à jour n'a pas pu être approuvée. Rien n'a été modifié. Réessayez ou renvoyez-la.",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "list_label": "Mises à jour en attente d'approbation",
+    "kind_confirmation": "Rien de changé",
+    "days_short": "{days} j",
+    "today_short": "Aujourd'hui",
+    "batch_title": "Approuver les confirmations ensemble",
+    "batch_text": "Chacune indique que son élément est toujours exact. Décochez celles que vous voulez d'abord ouvrir.",
+    "overview_updates": "Mises à jour à examiner : {n}",
+    "overview_none": "Aucune en attente.",
+    "overview_oldest": "La plus ancienne attend depuis {days} jours.",
+    "overview_today": "Toutes envoyées aujourd'hui.",
+    "start_review": "Commencer par la plus ancienne",
+    "overview_confirmations": "Confirmations : {n}",
+    "overview_confirmations_text": "Éléments dont on vous dit qu'ils n'ont pas changé. Vous pouvez les approuver ensemble.",
+    "approve_together": "Approuver ensemble",
+    "choose": "Choisissez une mise à jour à gauche pour voir ce qui change.",
+    "all_updates": "Toutes les mises à jour",
+    "title_many": "Téléversement groupé : {n} éléments",
+    "title_confirmation": "Confirmation : {item}",
+    "title_new": "Nouveau {item} : {name}",
+    "title_update": "Mise à jour de {item} : {name}",
+    "checks_pass": "Les contrôles sont passés",
+    "checks_points": "Les contrôles sont passés, avec des points à regarder",
+    "checks_fail": "Les contrôles ont trouvé des problèmes",
+    "recheck": "Quand vous approuvez, l'application vérifie à nouveau que tout ce à quoi cela renvoie existe toujours, que l'expéditeur peut toujours modifier ces réformes, que la période de rapport est ouverte, et que personne d'autre n'a modifié ces éléments entre-temps.",
+    "details": "Ce qui changerait",
+    "step_label": "Passer d'une mise à jour à l'autre",
+    "prev": "Précédente",
+    "next": "Suivante",
+    "return_send": "Renvoyer avec cette note",
+    "add_note": "Ajouter une note",
+    "break_glass_options": "Note et accès d'urgence",
+    "cannot_decide": "Vous pouvez voir cette mise à jour, mais vous ne pouvez pas l'approuver.",
+    "no_files": "Aucun fichier joint.",
+    "preview": "Afficher l'aperçu",
+    "open_file": "Ouvrir dans un nouvel onglet",
+    "preview_alt": "Aperçu de {name}",
+    "preview_note": "Les aperçus ne se chargent que si vous le demandez, pour économiser les données.",
+    "position": "{n} sur {total}"
   },
   "notices": {
     "title": "Avis",
@@ -1168,5 +1208,42 @@
   },
   "panel": {
     "close": "Fermer"
+  },
+  "new": {
+    "label": "Nouveau",
+    "update_item": "Mettre à jour un élément",
+    "update_item_text": "Ouvrez un de vos éléments, puis envoyez une mise à jour ou confirmez que rien n'a changé.",
+    "upload": "Téléverser un classeur",
+    "upload_text": "Envoyez plusieurs mises à jour à la fois depuis le modèle rempli.",
+    "template": "Télécharger le modèle",
+    "template_text": "Le classeur Excel pour les mises à jour groupées.",
+    "on_behalf": "Saisir pour quelqu'un d'autre",
+    "on_behalf_text": "Enregistrez une mise à jour reçue par téléphone, message ou en réunion.",
+    "review_pack": "Préparer un dossier de revue",
+    "review_pack_text": "Préparez le dossier pour une revue mensuelle ou une revue stratégique trimestrielle."
+  },
+  "help": {
+    "label": "Aide",
+    "how_title": "Comment une mise à jour est approuvée",
+    "how_1": "Vous envoyez une mise à jour ou confirmez que rien n'a changé.",
+    "how_2": "Les contrôles la vérifient tout de suite et vous disent quoi corriger.",
+    "how_3": "Une autre personne habilitée l'examine, puis l'approuve ou la renvoie avec une note.",
+    "how_4": "Une fois approuvée, le tableau de bord affiche le changement.",
+    "keys_title": "Raccourcis clavier",
+    "key_search": "Rechercher",
+    "key_next": "Mise à jour suivante ou précédente dans Approbations",
+    "key_enter_keys": "Ctrl + Entrée",
+    "key_approve": "Approuver la mise à jour ouverte",
+    "key_close": "Fermer le panneau ou le menu",
+    "contact": "Des questions ? Adressez-vous à votre administrateur du programme."
+  },
+  "start": {
+    "title": "Premiers pas",
+    "next": "Ensuite :",
+    "progress": "{done} sur {total} faits",
+    "sign_in": "Se connecter",
+    "send": "Envoyer votre première mise à jour ou confirmation",
+    "evidence": "Joindre votre première preuve",
+    "review": "Examiner votre première mise à jour"
   }
 }

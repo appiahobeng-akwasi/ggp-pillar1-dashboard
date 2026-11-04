@@ -133,7 +133,7 @@ export async function signInAdmin(page: Page, email: string): Promise<string> {
   const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
   await page.getByLabel('6-digit code').fill(await freshTotp(secret));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
+  await expect(page.getByTestId('account-menu')).toBeVisible();
   return secret;
 }
 
