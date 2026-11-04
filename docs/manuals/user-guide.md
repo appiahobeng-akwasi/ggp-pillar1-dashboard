@@ -30,7 +30,14 @@ Until you finish this step you cannot see any data. If a code is refused, wait f
 
 When you sign in you land on the **Executive** view. The green card at the top shows every open item in the programme as a ring: overdue, not confirmed for over 30 days, and on track, each counted once, with the reform that has the most overdue items named. Then one card per reform with its rating, how many items are overdue, its pathway as a track of eight steps, a bar of its items' ratings, and how many are due in the next 30 days, stale, open high risks and decisions pending. Below are the programme-wide milestones with their due bars, the monthly quality score as a chart with this month's score in a ring, and escalations at levels 3 and 4. The box at the top says how recent the data is and how many items have not been confirmed for over 30 days.
 
-**Pathway** shows each reform's eight stages, first as a track (done, current, to come) and then as cards (dates, who is responsible, evidence) and then its workstreams, deliverables, activities and milestones. Select a line to open or close it. Filter by reform, rating, status or owner and select **Apply**. Select any item to open its update card.
+**Pathway** answers "where is each reform in its journey?".
+- At the top, **All reforms** shows every reform against the eight stages: a filled dot is complete, a ringed dot is in progress, a hollow dot has not started, and a small warning sign means escalation is flagged. The line turns green as far as the reform has got.
+- Below, each reform has its own row of numbered steps, with dates under each one. The stages in progress get a small card (since when, who is responsible, validation and evidence), and a line names the next stage that needs escalation.
+- Select any dot, step or card to open that stage on the right: its place on the pathway, dates, who is responsible, validation, evidence and escalation. Close it with the cross or Esc.
+- **Workstreams, deliverables, activities and milestones** lists each reform's items in one table: ID, item, owner, due date (with how many days late) and rating. Overdue items come first. The first five show; select **Show more** for the rest. Workstreams and deliverables open and close like folders.
+- Pick a reform with the buttons at the top (**All**, **RA1**, **RA2**, **RA3**). Filter by rating, status or owner and select **Apply**. Programme-wide milestones have their own section at the bottom.
+
+On a phone, the overview shows each reform's place in words, and the steps run down the screen.
 
 Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stale, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 

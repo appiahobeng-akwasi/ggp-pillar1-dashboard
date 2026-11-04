@@ -129,7 +129,10 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | ReformChip | The reform's icon on its soft gradient, with its code and name | Rows, cards, update card |
 | Gauge (Ring with one score) | One score out of 100 filling clockwise, round ends inside its share, a full ring at 100 | Executive trend, Portfolio readiness, data quality |
 | SplitBar | Parts of a whole in one rounded bar, widths in 5% steps adding to 100, a part that is not zero always visible; legend with counts | Executive ratings, Governance actions |
-| StageTrack | The 8 pathway stages: done (emerald), current (leaf, ringed), to come | Executive, Pathway |
+| StageTrack | The 8 pathway stages: done (emerald), current (leaf, ringed), to come | Executive, Portfolio, Pathway on a phone |
+| PathwayBoard | Every reform against the 8 stages: one dot per stage on a thin line, green as far as reached; filled done, ringed in progress (red ring blocked), hollow to come, amber sign for escalation. A real table; each dot is a link to the stage panel named in words | Pathway (decision 89) |
+| PathwayStepper | One reform's stages as numbered circles on one line, a tick when complete; each step links to the stage panel. Stacks vertically on a phone | Pathway (decision 89) |
+| DeliveryTable | Activities and milestones: ID, item, owner, due with days late in red text, rating pill. Overdue first, first five then "Show more" (details). Two-line rows on a phone. No due bars | Pathway (decision 89) |
 | AreaChart (QualityTrend, Sparkline) | A trend: gradient line, fading fill, pass mark, latest value named; a hidden table for screen readers | Executive, MERL, data quality |
 | BarList | Ranked bars against the largest, name and number in text | Portfolio distribution, Risks bottlenecks, failing rules |
 | Show the numbers | The exact table under a chart, folded, opened on request | Risks bottlenecks, MERL breakdowns, admin data quality |
