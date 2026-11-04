@@ -1,11 +1,14 @@
 ---
-// Top bar of the main area (docs/08 v0.2 section 2): search (Ctrl or Cmd + K, or /), Notices and
-// the page's primary action. On phones a floating tab bar at the bottom holds the places people
-// go most: My items, Approvals (people who approve), Views, and Menu for the full sidebar
-// (decision 76). Both work without JavaScript.
-import { t } from '../i18n';
+// Top bar of the main area (docs/08 v0.2 section 2): search (Ctrl or Cmd + K, or /), the language
+// switch, Notices, "New" (everything you can start, for your role), Help (shortcuts and how an
+// update is approved), and your initials for the account menu; then the page's primary action.
+// Menus are <details>, so they work without JavaScript. On phones a floating tab bar at the
+// bottom holds My items, Approvals (people who approve), Views, and Menu for the full sidebar.
+import templateUrl from '../../templates/Bulk_Upload_Template_v1.0.0.xlsx?url';
+import { t, type MessageKey } from '../i18n';
 import type { Access } from '../lib/shell';
 import Icon from './Icon.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
 
 interface Props {
   access: Access;
@@ -14,11 +17,49 @@ interface Props {
   action?: { href: string; label: string } | undefined;
 }
 const { access, unread, approvals, action } = Astro.props;
-const { lang } = Astro.locals;
+const { lang, user } = Astro.locals;
 const path = Astro.url.pathname;
 const q = path === '/search' ? (Astro.url.searchParams.get('q') ?? '') : '';
 const VIEWS = ['/executive', '/portfolio', '/pathway', '/risks', '/merl', '/governance'];
 const on = (match: boolean) => (match ? 'page' : undefined);
+const initials = (user?.name ?? '')
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((w) => w[0]!.toUpperCase())
+  .join('');
+const roleLabel = (() => {
+  try {
+    return t(lang, `roles.${user?.role ?? ''}` as MessageKey);
+  } catch {
+    return user?.role ?? '';
+  }
+})();
+
+type Start = { href: string; icon: Parameters<typeof Icon>[0]['name']; title: MessageKey; text: MessageKey; download?: string };
+const starts: Start[] = [
+  ...(access.sends ? [{ href: '/my-items', icon: 'items', title: 'new.update_item', text: 'new.update_item_text' } as Start] : []),
+  ...(access.bulk
+    ? ([
+        { href: '/uploads/new', icon: 'upload', title: 'new.upload', text: 'new.upload_text' },
+        { href: templateUrl, icon: 'file', title: 'new.template', text: 'new.template_text', download: 'Bulk_Upload_Template_v1.0.0.xlsx' },
+      ] as Start[])
+    : []),
+  ...(access.admin
+    ? ([
+        { href: '/on-behalf', icon: 'someone', title: 'new.on_behalf', text: 'new.on_behalf_text' },
+        { href: '/reviews', icon: 'calendar', title: 'new.review_pack', text: 'new.review_pack_text' },
+      ] as Start[])
+    : []),
+];
+const howSteps: MessageKey[] = ['help.how_1', 'help.how_2', 'help.how_3', 'help.how_4'];
+const shortcuts: [string, MessageKey][] = [
+  [t(lang, 'search.shortcut'), 'help.key_search'],
+  ['/', 'help.key_search'],
+  ['J / K', 'help.key_next'],
+  [t(lang, 'help.key_enter_keys'), 'help.key_approve'],
+  ['Esc', 'help.key_close'],
+];
 ---
 
 <header class="topbar">
@@ -29,11 +70,86 @@ const on = (match: boolean) => (match ? 'page' : undefined);
     <kbd class="shortcut" aria-hidden="true">{t(lang, 'search.shortcut')}</kbd>
   </form>
   <div class="tools">
-    <a class="notices btn btn-secondary" href="/notices" data-testid="nav-notices" title={t(lang, 'nav.notices')}>
+    <div class="lang-wide"><LanguageSwitch /></div>
+    <a class="icon-button notices" href="/notices" data-testid="nav-notices" aria-label={unread > 0 ? t(lang, 'nav.notices_unread', { n: unread }) : t(lang, 'nav.notices')} title={t(lang, 'nav.notices')}>
       <Icon name="bell" />
-      <span class="notices-text">{unread > 0 ? t(lang, 'nav.notices_unread', { n: unread }) : t(lang, 'nav.notices')}</span>
-      {unread > 0 && <span class="unread-dot" aria-hidden="true"></span>}
+      {unread > 0 && <span class="count-pill" aria-hidden="true">{unread}</span>}
     </a>
+    {
+      starts.length > 0 && (
+        <details class="menu" data-menu data-testid="new-menu">
+          <summary class="icon-button" aria-label={t(lang, 'new.label')} title={t(lang, 'new.label')}>
+            <Icon name="plus" />
+          </summary>
+          <div class="menu-panel wide">
+            <p class="menu-title">{t(lang, 'new.label')}</p>
+            {starts.map((s) => (
+              <a class="menu-row" href={s.href} download={s.download}>
+                <span class="menu-icon" aria-hidden="true">
+                  <Icon name={s.icon} />
+                </span>
+                <span>
+                  <span class="menu-row-title">{t(lang, s.title)}</span>
+                  <span class="menu-row-text">{t(lang, s.text)}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </details>
+      )
+    }
+    <details class="menu" data-menu data-testid="help-menu">
+      <summary class="icon-button" aria-label={t(lang, 'help.label')} title={t(lang, 'help.label')}>
+        <Icon name="help" />
+      </summary>
+      <div class="menu-panel wide">
+        <p class="menu-title">{t(lang, 'help.how_title')}</p>
+        <ol class="how">{howSteps.map((k) => <li>{t(lang, k)}</li>)}</ol>
+        <p class="menu-title">{t(lang, 'help.keys_title')}</p>
+        <dl class="keys">
+          {
+            shortcuts.map(([key, text]) => (
+              <>
+                <dt>
+                  <kbd>{key}</kbd>
+                </dt>
+                <dd>{t(lang, text)}</dd>
+              </>
+            ))
+          }
+        </dl>
+        <p class="menu-note">{t(lang, 'help.contact')}</p>
+      </div>
+    </details>
+    <details class="menu" data-menu data-testid="account-menu">
+      <summary class="avatar-button" aria-label={t(lang, 'account.menu_label', { name: user?.name ?? '' })} title={user?.name}>
+        {initials}
+      </summary>
+      <div class="menu-panel">
+        <p class="menu-who">
+          <strong>{user?.name}</strong>
+          <span>{roleLabel}</span>
+        </p>
+        <a class="menu-row compact" href="/account">
+          <span class="menu-icon" aria-hidden="true"><Icon name="account" /></span>
+          <span class="menu-row-title">{t(lang, 'nav.account')}</span>
+        </a>
+        {
+          access.sends && (
+            <a class="menu-row compact" href="/my-data-quality">
+              <span class="menu-icon" aria-hidden="true">
+                <Icon name="quality" />
+              </span>
+              <span class="menu-row-title">{t(lang, 'nav.my_data_quality')}</span>
+            </a>
+          )
+        }
+        <div class="lang-narrow"><LanguageSwitch /></div>
+        <form method="post" action="/auth/sign-out">
+          <button class="btn btn-ghost sign-out" type="submit">{t(lang, 'auth.sign_out')}</button>
+        </form>
+      </div>
+    </details>
     {
       action && (
         <a class="btn primary-action" href={action.href} data-testid="primary-action">
@@ -86,7 +202,7 @@ const on = (match: boolean) => (match ? 'page' : undefined);
     display: flex;
     align-items: center;
     flex: 1;
-    max-width: 28rem;
+    max-width: 32rem;
     color: var(--color-text-muted);
   }
   .search :global(.icon) {
@@ -116,25 +232,174 @@ const on = (match: boolean) => (match ? 'page' : undefined);
     gap: var(--space-2);
     margin-left: auto;
   }
-  .notices {
+  .icon-button,
+  .avatar-button {
     position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-radius: 50%;
+    color: var(--color-text);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    list-style: none;
+  }
+  .icon-button:hover {
+    background: var(--color-surface-hover);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .avatar-button {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    color: #ffffff;
+    background: var(--color-forest) var(--gradient-forest);
+  }
+  .count-pill,
+  .tab-count {
+    position: absolute;
+    min-width: 1.125rem;
+    padding: 0 0.3rem;
+    border-radius: var(--radius-round);
+    background: var(--color-danger) var(--gradient-danger);
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: var(--weight-bold);
+    line-height: 1.125rem;
+    text-align: center;
+  }
+  .count-pill {
+    top: -0.25rem;
+    right: -0.25rem;
+  }
+  .menu {
+    position: relative;
+  }
+  /* Newer browsers still lay out a closed <details>' contents; a closed menu takes no space. */
+  .menu:not([open]) .menu-panel {
+    display: none;
+  }
+  .menu-panel {
+    position: absolute;
+    z-index: 30;
+    right: 0;
+    top: calc(100% + var(--space-2));
+    width: 16rem;
+    max-width: calc(100vw - 2rem);
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+    animation: menu-in var(--motion);
+  }
+  .menu-panel.wide {
+    width: 24rem;
+  }
+  .menu-title {
+    margin: var(--space-2) var(--space-2) var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
+  }
+  .menu-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .menu-row:hover,
+  .menu-row:focus-visible {
+    background: var(--color-surface-hover);
+  }
+  .menu-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    color: var(--color-accent);
+    background: var(--color-accent-soft) var(--gradient-accent-soft);
+  }
+  .compact .menu-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .menu-row-title {
+    display: block;
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+  }
+  .menu-row-text {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .menu-who {
+    display: grid;
+    margin: var(--space-2) var(--space-2) var(--space-3);
     font-size: var(--text-md);
   }
-  .unread-dot {
-    position: absolute;
-    top: 0.45rem;
-    left: 1.6rem;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--gradient-coral);
-    border: 2px solid var(--color-surface);
+  .menu-who span {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .how {
+    margin: 0 0 var(--space-2);
+    padding: 0 var(--space-2) 0 var(--space-6);
+    font-size: var(--text-sm);
+  }
+  .how li + li {
+    margin-top: var(--space-1);
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin: 0 var(--space-2) var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .keys dd {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+  .keys kbd {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    padding: 0 var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+  }
+  .menu-note {
+    margin: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .sign-out {
+    width: 100%;
+    justify-content: flex-start;
+    color: var(--color-text-muted);
+  }
+  .lang-narrow {
+    display: none;
   }
   .primary-action {
     box-shadow: 0 6px 18px rgb(0 85 61 / 22%);
   }
   .tabbar {
     display: none;
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
   }
 
   @media (max-width: 767px) {
@@ -145,16 +410,22 @@ const on = (match: boolean) => (match ? 'page' : undefined);
     .search {
       max-width: none;
     }
-    .notices-text {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-    }
     .shortcut,
-    .primary-action {
+    .primary-action,
+    .lang-wide,
+    [data-testid='help-menu'] {
       display: none;
+    }
+    .lang-narrow {
+      display: block;
+      margin: var(--space-2);
+    }
+    .menu-panel.wide {
+      position: fixed;
+      left: var(--space-4);
+      right: var(--space-4);
+      top: 4rem;
+      width: auto;
     }
 
     /* The floating tab bar; the page leaves room for it (Base.astro). */
@@ -192,17 +463,8 @@ const on = (match: boolean) => (match ? 'page' : undefined);
       color: var(--color-accent);
     }
     .tab-count {
-      position: absolute;
       top: 0.125rem;
       right: 0.375rem;
-      min-width: 1.125rem;
-      padding: 0 0.3rem;
-      border-radius: var(--radius-round);
-      background: var(--color-danger) var(--gradient-danger);
-      color: #ffffff;
-      font-size: 0.6875rem;
-      line-height: 1.125rem;
-      text-align: center;
     }
   }
 </style>

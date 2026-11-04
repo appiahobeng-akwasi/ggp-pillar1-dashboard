@@ -187,22 +187,24 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
           </>
         ))}
       </svg>
-      <table class="visually-hidden">
-        <thead>
-          <tr>
-            <th scope="col">{t(lang, 'portfolio.stage')}</th>
-            <th scope="col">{t(lang, 'portfolio.reforms_count')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.stages.map((s, i) => (
+      <div class="visually-hidden">
+        <table>
+          <thead>
             <tr>
-              <td>{lang === 'fr' && s.label_fr ? s.label_fr : s.label_en}</td>
-              <td>{counts[i]}</td>
+              <th scope="col">{t(lang, 'portfolio.stage')}</th>
+              <th scope="col">{t(lang, 'portfolio.reforms_count')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.stages.map((s, i) => (
+              <tr>
+                <td>{lang === 'fr' && s.label_fr ? s.label_fr : s.label_en}</td>
+                <td>{counts[i]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   </section>
 

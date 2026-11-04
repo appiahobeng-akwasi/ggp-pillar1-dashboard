@@ -44,22 +44,24 @@ const monthLabel = (iso: string) =>
       </>
     ))}
   </svg>
-  <table class="visually-hidden">
-    <thead>
-      <tr>
-        <th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th>
-        {showPassRate && <th scope="col">{t(lang, 'dq.first_time_pass_rate')}</th>}
-      </tr>
-    </thead>
-    <tbody>
-      {points.map((p) => (
+  <div class="visually-hidden">
+    <table>
+      <thead>
         <tr>
-          <td>{monthLabel(p.month)}</td><td>{p.score}</td><td>{p.runs}</td>
-          {showPassRate && <td>{p.passRate ?? ''}</td>}
+          <th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th>
+          {showPassRate && <th scope="col">{t(lang, 'dq.first_time_pass_rate')}</th>}
         </tr>
-      ))}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {points.map((p) => (
+          <tr>
+            <td>{monthLabel(p.month)}</td><td>{p.score}</td><td>{p.runs}</td>
+            {showPassRate && <td>{p.passRate ?? ''}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
   {
     showPassRate && (
       <figcaption class="legend">

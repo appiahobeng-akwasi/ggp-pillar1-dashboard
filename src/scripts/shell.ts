@@ -1,18 +1,41 @@
 // The only script on every page (decision 70), and every page works without it: Ctrl/Cmd + K or
-// "/" goes to search; Esc closes the side panel or the phone menu; notices (toasts) fade away.
+// "/" goes to search; Esc closes an open menu, the side panel or the phone menu; a click outside
+// closes menus; in Approvals, J and K move to the next or previous update and Ctrl/Cmd + Enter
+// approves the open one; notices (toasts) fade away.
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+const menus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]');
+const go = (selector: string) => document.querySelector<HTMLAnchorElement>(selector)?.click();
 
 document.addEventListener('keydown', (event) => {
   const search = document.getElementById('site-search') as HTMLInputElement | null;
-  if (search && (((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing(event.target)))) {
+  const command = event.metaKey || event.ctrlKey;
+  if (search && ((command && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing(event.target)))) {
     event.preventDefault();
     search.focus();
     search.select();
   } else if (event.key === 'Escape') {
+    const open = menus();
     const close = document.querySelector<HTMLAnchorElement>('[data-panel-close]');
-    if (location.hash === '#menu') location.hash = '';
+    if (open.length > 0) open.forEach((m) => m.removeAttribute('open'));
+    else if (location.hash === '#menu') location.hash = '';
     else if (close && !typing(event.target)) location.href = close.href;
+  } else if (command && event.key === 'Enter') {
+    // Only on an approval page. Typing in a note sends that note's own form (so a return note
+    // returns); otherwise it approves.
+    const approve = document.querySelector<HTMLFormElement>('form[data-approve]');
+    const own = typing(event.target) ? (event.target as HTMLElement).closest('form') : null;
+    if (approve) {
+      event.preventDefault();
+      (own ?? approve).requestSubmit();
+    }
+  } else if (!command && !event.altKey && !typing(event.target) && (event.key === 'j' || event.key === 'k')) {
+    go(event.key === 'j' ? '[data-key-next]' : '[data-key-prev]');
   }
+});
+
+// One menu open at a time; a click anywhere else closes it.
+document.addEventListener('click', (event) => {
+  for (const menu of menus()) if (!menu.contains(event.target as Node)) menu.removeAttribute('open');
 });
 
 for (const toast of document.querySelectorAll<HTMLElement>('[data-toast]')) {

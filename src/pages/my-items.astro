@@ -98,6 +98,13 @@ const data = await asUser(user.claims, async (db) => {
        from scoped`,
     [tab, noOwnerOnly],
   );
+  // The count on each tab: open items you own, and (for leads and admins) in your reforms.
+  const tabCounts = await db.query<{ mine: number; reforms: number | null }>(
+    `select count(*) filter (where owner_person_id = (select (me()).person_id))::int as mine,
+            case when $1 then count(*) filter (where (select is_admin()) or reform_id = any (my_reform_ids()))::int end as reforms
+       from v_delivery_flags where status not in ('complete', 'cancelled')`,
+    [canSeeReforms],
+  );
   // Where to start: the most overdue item, or else the one confirmed longest ago.
   const first = await db.query<{ name: string; days_overdue: number }>(
     `${SCOPE}
@@ -126,7 +133,7 @@ const data = await asUser(user.claims, async (db) => {
       panel = { item, evidence, latest, last: last.rows[0] ?? null };
     }
   }
-  return { rows: items.rows, stats: stats.rows[0]!, first: first.rows[0] ?? null, labels: lookups.rows, panel, asOf: await dataAsOf(db) };
+  return { rows: items.rows, stats: stats.rows[0]!, tabCounts: tabCounts.rows[0]!, first: first.rows[0] ?? null, labels: lookups.rows, panel, asOf: await dataAsOf(db) };
 });
 
 const hasNext = data.rows.length > PAGE_SIZE;
@@ -189,10 +196,10 @@ const parts = [
     canSeeReforms && (
       <nav class="tabs" aria-label={t(lang, 'items.title')}>
         <a href="/my-items" aria-current={tab === 'mine' ? 'page' : undefined}>
-          {t(lang, 'items.tab_mine')}
+          {t(lang, 'items.tab_mine')} <span class="tab-pill">{data.tabCounts.mine}</span>
         </a>
         <a href="/my-items?tab=reforms" aria-current={tab === 'reforms' ? 'page' : undefined}>
-          {t(lang, 'items.tab_reforms')}
+          {t(lang, 'items.tab_reforms')} <span class="tab-pill">{data.tabCounts.reforms ?? 0}</span>
         </a>
       </nav>
     )

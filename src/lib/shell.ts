@@ -21,14 +21,29 @@ export function accessFor(role: string): Access {
   };
 }
 
-export async function shellCounts(claims: AuthClaims, access: Access): Promise<{ approvals: number; unread: number }> {
+/** Getting started (decision 80): what this person has done so far, from their own records. */
+export type GettingStarted = { sent: boolean; evidence: boolean; reviewed: boolean };
+export type ShellCounts = { approvals: number; unread: number; started: GettingStarted | null };
+
+export async function shellCounts(claims: AuthClaims, access: Access): Promise<ShellCounts> {
   return asUser(claims, async (db) => {
-    // Only approvers see the approvals link, so only they pay for counting.
-    const { rows } = await db.query<{ approvals: number; unread: number }>(
+    // Only approvers see the approvals link, so only they pay for counting; only people who send
+    // updates get the checklist. One round trip for the whole shell.
+    const { rows } = await db.query<{ approvals: number; unread: number; sent: boolean | null; evidence: boolean | null; reviewed: boolean | null }>(
       `select case when $1 then (select count(*)::int from approvable_submissions()) else 0 end as approvals,
-              (select count(*)::int from notification_log where person_id = (me()).person_id and channel = 'in_app' and read_at is null) as unread`,
-      [access.approver],
+              (select count(*)::int from notification_log where person_id = (me()).person_id and channel = 'in_app' and read_at is null) as unread,
+              case when $2 then exists (select 1 from submissions where submitted_by = (me()).user_id
+                                         and status in ('proposed', 'approved', 'returned', 'applied')) end as sent,
+              case when $2 then exists (select 1 from evidence_uploads where uploaded_by = (me()).user_id) end as evidence,
+              case when $2 and $1 then exists (select 1 from submissions where reviewer = (me()).user_id) end as reviewed`,
+      [access.approver, access.sends],
     );
-    return rows[0] ?? { approvals: 0, unread: 0 };
+    const row = rows[0];
+    if (!row) return { approvals: 0, unread: 0, started: null };
+    return {
+      approvals: row.approvals,
+      unread: row.unread,
+      started: access.sends ? { sent: row.sent === true, evidence: row.evidence === true, reviewed: row.reviewed === true } : null,
+    };
   });
 }
