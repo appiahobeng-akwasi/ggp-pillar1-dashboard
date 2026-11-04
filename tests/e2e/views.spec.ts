@@ -18,23 +18,97 @@ test('the Executive view: a card per reform, programme-wide milestones apart, da
   await expect(page).toHaveURL(/\/pathway\?reform=RA2$/);
 });
 
-test('the Pathway view: eight stages per reform, the drill down, and filters', async ({ page }) => {
+test('the Pathway view: the board, a stepper per reform, a stage in the side panel, and filters (decision 89)', async ({ page }) => {
   const viewer = await createAccount('pwviewer', { role: 'viewer_internal' });
   await signIn(page, viewer);
   await page.goto('/pathway?reform=RA1');
-  await expect(page.locator('[data-reform="RA1"] .stage')).toHaveCount(8);
+  // The board always shows every reform; the sections below only the one chosen.
+  await expect(page.locator('[data-board-reform]')).toHaveCount(3);
+  await expect(page.locator('[data-board-reform="RA1"] td[data-stage]')).toHaveCount(8);
+  await expect(page.locator('[data-reform="RA1"] .stepper [data-stage]')).toHaveCount(8);
   await expect(page.locator('[data-reform="RA2"]')).toHaveCount(0);
   await expect(page.locator('[data-reform="programme"]')).toHaveCount(0);
+  await expect(page.locator('[data-reform="RA1"]').getByTestId('position')).toHaveText(/^(Stages? [\d, and]+ of 8|All 8 stages complete|Not started)$/);
+  // Every dot and step says in words which reform, which stage and its status.
+  for (const link of await page.locator('[data-board-reform="RA1"] td[data-stage] a').all()) {
+    await expect(link).toHaveAccessibleName(/^RA1, .+: (Complete|In progress|Not started|Blocked)/);
+  }
+
+  // A stage opens in the side panel and closes back to the same filters.
+  await page.locator('[data-reform="RA1"] .stepper [data-stage]').nth(4).getByRole('link').click();
+  await expect(page).toHaveURL(/\/pathway\?reform=RA1&stage=[\w-]+$/);
+  const panel = page.getByTestId('side-panel');
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText(/^RA1: /);
+  await expect(panel.getByTestId('stage-facts')).toContainText('Stage 5 of 8');
+  await expect(panel.getByTestId('stage-status')).toHaveText(/^(Complete|In progress|Not started|Blocked)$/);
+  await panel.getByRole('link', { name: 'Close' }).click();
+  await expect(page).toHaveURL(/\/pathway\?reform=RA1$/);
+
+  // An unknown stage says so instead of failing.
+  await page.goto('/pathway?stage=PT-999');
+  await expect(page.getByTestId('side-panel')).toContainText('That stage was not found.');
 
   await page.goto('/pathway');
   await expect(page.locator('[data-reform="programme"]')).toBeVisible();
-  await page.getByLabel('Reform', { exact: true }).selectOption('RA3');
+  await page.getByRole('navigation', { name: 'Reform' }).getByRole('link', { name: 'RA3', exact: true }).click();
+  await expect(page).toHaveURL(/\/pathway\?reform=RA3$/);
   await page.getByLabel('Status', { exact: true }).selectOption('complete');
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page).toHaveURL(/reform=RA3/);
+  await expect(page).toHaveURL(/status=complete/);
   const items = page.locator('[data-reform="RA3"] [data-item]');
   const count = await items.count();
   for (let i = 0; i < count; i++) await expect(items.nth(i).locator('.rag')).toHaveText('Blue');
+});
+
+test('the Pathway delivery table: overdue first, the first five, the rest behind Show more, in French too', async ({ page }) => {
+  const viewer = await createAccount('pwtable', { role: 'viewer_internal' });
+  await signIn(page, viewer);
+  await page.goto('/pathway');
+  const programme = page.locator('[data-reform="programme"]');
+  const rows = programme.locator('[data-item]');
+  const total = await rows.count();
+  expect(total).toBeGreaterThan(6);
+  await expect(programme.locator('table.dt').first().locator('[data-item]')).toHaveCount(5);
+  const more = programme.locator('details.dt-more');
+  await expect(more.locator('summary')).toHaveText(`Show ${total - 5} more`);
+  await expect(more.locator('[data-item]').first()).toBeHidden();
+  await more.locator('summary').click();
+  await expect(more.locator('[data-item]').first()).toBeVisible();
+
+  // Overdue rows come first, the most overdue at the top.
+  const late = await rows.evaluateAll((all) => all.map((r) => Number(/\d+/.exec(r.querySelector('.dt-late')?.textContent ?? '')?.[0] ?? 0)));
+  const firstOnTime = late.indexOf(0);
+  const overdue = firstOnTime === -1 ? late : late.slice(0, firstOnTime);
+  expect(overdue).toEqual([...overdue].sort((a, b) => b - a));
+  if (firstOnTime !== -1) expect(late.slice(firstOnTime).every((d) => d === 0)).toBe(true);
+
+  // The side panel in French, from a dot on the board.
+  // (The open panel covers the header, so switch language first.)
+  await page.getByRole('button', { name: 'FR', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await page.locator('[data-board-reform="RA2"] td[data-stage] a').nth(2).click();
+  await expect(page.getByTestId('stage-facts')).toContainText('Étape 3 sur 8');
+  await expect(page.getByTestId('side-panel').getByRole('heading', { level: 2 })).toHaveText(/^RA2 : /);
+  await expect(page.getByTestId('pathway-board')).toContainText('Toutes les réformes');
+});
+
+test('the Pathway view on a phone: no sideways scrolling, the board as rows, the stepper as a list', async ({ browser }) => {
+  const viewer = await createAccount('pwphone', { role: 'viewer_internal' });
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await signIn(page, viewer);
+  await page.goto('/pathway');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  // The board's stage dots give way to each reform's place in words.
+  await expect(page.locator('[data-board-reform="RA1"] .pw-row-position')).toBeVisible();
+  await expect(page.locator('[data-board-reform="RA1"] td[data-stage]').first()).toBeHidden();
+  // The stepper stacks: each step sits below the one before it.
+  const steps = page.locator('[data-reform="RA1"] .stepper [data-stage]');
+  const first = await steps.nth(0).boundingBox();
+  const second = await steps.nth(1).boundingBox();
+  expect(second!.y).toBeGreaterThan(first!.y + first!.height - 1);
+  await context.close();
 });
 
 test('the sample RA1 structure shows end to end, labelled Sample everywhere, and is removed cleanly', async ({ page }) => {
@@ -47,7 +121,7 @@ test('the sample RA1 structure shows end to end, labelled Sample everywhere, and
     await expect(ra1.locator('.notice')).toContainText('sample workstreams (placeholders)');
     await expect(ra1.locator('details.level > summary').filter({ hasText: 'Workstream' })).toHaveCount(2);
     for (const id of ['DL-RA1-001', 'AC-RA1-0001', 'MS-901']) await expect(ra1).toContainText(id);
-    await expect(ra1.locator('[data-item="MS-901"]')).toContainText('Owner: Sample owner A');
+    await expect(ra1.locator('[data-item="MS-901"]')).toContainText('Sample owner A');
     await expect(ra1.locator('[data-item="MS-901"] .sample')).toHaveText('Sample');
     await expect(page.locator('[data-reform="RA1"] .sample').first()).toBeVisible();
     await page.goto('/executive');
