@@ -20,6 +20,11 @@ export const env = {
   get databaseUrl(): string {
     return required('DATABASE_URL');
   },
+  /** Database connections each copy of the app keeps open (default 10). */
+  get databasePoolSize(): number {
+    const n = Number(optional('DATABASE_POOL_SIZE') ?? '10');
+    return Number.isInteger(n) && n > 0 ? n : 10;
+  },
   get appBaseUrl(): string {
     return required('APP_BASE_URL').replace(/\/+$/, '');
   },
@@ -51,6 +56,21 @@ export const env = {
       pass: optional('SMTP_PASS'),
       from: optional('EMAIL_FROM') ?? 'Pillar 1 dashboard <no-reply@localhost>',
     };
+  },
+  /** Behind a proxy or load balancer: trust its X-Forwarded-For for the client's address. */
+  get trustProxy(): boolean {
+    return optional('TRUST_PROXY') === 'true';
+  },
+  /** Network addresses not counted by the per-address limits (a health checker, the test server). */
+  get rateLimitIpExempt(): string[] {
+    return (optional('RATE_LIMIT_IP_EXEMPT') ?? '')
+      .split(',')
+      .map((a) => a.trim())
+      .filter(Boolean);
+  },
+  /** Test-only pages (for example one that fails on purpose). Never set this on a real server. */
+  get testRoutes(): boolean {
+    return optional('ENABLE_TEST_ROUTES') === 'true';
   },
   /** Shared secret a scheduler sends to POST /api/jobs/<name>. Without it, that address is closed. */
   get jobsSecret(): string | undefined {

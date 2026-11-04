@@ -25,6 +25,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { HOST: 'localhost', PORT: String(PORT) },
+    // Every test signs in from this machine, so this address is exempt from the per-address
+    // limits (per-email and per-person limits still apply); the failing test page is switched on.
+    env: { HOST: 'localhost', PORT: String(PORT), ENABLE_TEST_ROUTES: 'true', RATE_LIMIT_IP_EXEMPT: '127.0.0.1,::1,::ffff:127.0.0.1' },
   },
 });

@@ -40,6 +40,8 @@ const text = (n: Notice) =>
     ? reminderText(lang, { kind: n.kind, objectType: n.object_type ?? '', objectId: n.object_id ?? '', name: n.name, nameFr: n.name_fr, detail: n.detail })
     : n.kind === 'weekly_digest'
       ? t(lang, 'notices.weekly_digest')
+      : n.kind === 'error_alert'
+        ? t(lang, 'notices.error_alert')
       : n.kind === 'training_suggested'
     ? t(lang, 'notices.training', { rules: (n.object_id ?? '').split(',').filter(Boolean).map(ruleName).join('; ') })
     : n.kind === 'submission_approved'
@@ -57,6 +59,7 @@ const link = (n: Notice): string | null => {
   if (n.kind === 'training_suggested') return '/my-data-quality';
   if (n.kind === 'follow_up_list') return '/on-behalf';
   if (n.kind === 'weekly_digest') return '/my-items';
+  if (n.kind === 'error_alert') return '/admin/errors';
   if (JOB_KINDS.includes(n.kind)) return itemPath({ objectType: n.object_type ?? '', objectId: n.object_id ?? '' }, n.reform_id);
   if (!n.object_id) return null;
   if (n.kind === 'approval_needed') return `/approvals/${n.object_id}`;

@@ -64,7 +64,8 @@
     "confirm_title": "Terminer la connexion",
     "confirm_body": "Sélectionnez le bouton pour terminer la connexion. Cette étape empêche les logiciels de sécurité de messagerie d'utiliser votre lien avant vous.",
     "confirm_button": "Se connecter",
-    "back_to_sign_in": "Retour à la connexion"
+    "back_to_sign_in": "Retour à la connexion",
+    "too_many": "Trop de liens de connexion ont été demandés pour cette adresse. Attendez 15 minutes, puis réessayez."
   },
   "mfa": {
     "setup_title": "Configurer votre application d'authentification",
@@ -404,7 +405,8 @@
     "open": "Ouvrir",
     "unread": "Nouveau",
     "training": "Formation suggérée. Ces contrôles ont le plus souvent échoué dans vos dernières mises à jour : {rules}. Voir Ma qualité des données pour des exemples.",
-    "weekly_digest": "Votre résumé de la semaine est prêt. Il liste vos éléments ouverts, en retard et non confirmés d'abord."
+    "weekly_digest": "Votre résumé de la semaine est prêt. Il liste vos éléments ouverts, en retard et non confirmés d'abord.",
+    "error_alert": "Des erreurs du serveur ou une tâche en échec demandent votre attention. Ouvrez la page Erreurs."
   },
   "fields": {
     "access_level": "Qui peut la voir",
@@ -532,7 +534,13 @@
     "not_found_title": "Page introuvable",
     "not_found_body": "Cette page n'existe pas. Vérifiez l'adresse ou revenez à la page d'accueil.",
     "back_home": "Aller à la page d'accueil",
-    "forbidden": "Vous n'avez pas accès à cette page."
+    "forbidden": "Vous n'avez pas accès à cette page.",
+    "server_title": "Une erreur s'est produite",
+    "server_body": "La page n'a pas pu être affichée. Rien de ce que vous avez envoyé n'est perdu, sauf si la page l'a indiqué. Si cela se reproduit, communiquez cette référence au Secrétariat : {reference}.",
+    "too_many_title": "Trop de tentatives",
+    "too_many_body": "Vous avez essayé trop de fois en peu de temps. Attendez {minutes} minutes, puis réessayez.",
+    "alert_subject": "Tableau de bord du Pilier 1 : des erreurs demandent votre attention",
+    "alert_body": "Il y a eu {n} erreurs du serveur ou tâches en échec au cours de la dernière heure. Ouvrez la page Erreurs pour les voir."
   },
   "dq": {
     "admin_title": "Qualité des données",
@@ -704,7 +712,19 @@
     "hub_people": "Personnes sans compte",
     "hub_people_text": "Les responsables d'éléments qui ne se connectent pas.",
     "hub_jobs": "Tâches planifiées",
-    "hub_jobs_text": "Rappels, escalades, résumé du lundi et instantané de fin de mois."
+    "hub_jobs_text": "Rappels, escalades, résumé du lundi et instantané de fin de mois.",
+    "hub_errors": "Erreurs",
+    "hub_errors_text": "Erreurs du serveur et tâches en échec, par référence.",
+    "errors_title": "Erreurs",
+    "errors_intro": "Quand une erreur se produit, la personne voit une référence comme E-7K2Q9X. Cherchez-la ici. Les adresses e-mail, jetons et clés sont retirés avant tout enregistrement.",
+    "errors_last_day": "Erreurs des dernières 24 heures : {n}",
+    "errors_reference": "Référence",
+    "errors_none": "Aucune erreur enregistrée.",
+    "errors_where": "Où",
+    "errors_what": "Ce qui s'est passé",
+    "errors_source_request": "Page ou requête",
+    "errors_source_job": "Tâche planifiée",
+    "errors_source_email": "E-mail"
   },
   "rules": {
     "F01": "Type de fichier non accepté",

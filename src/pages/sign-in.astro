@@ -4,13 +4,14 @@ import { t } from '../i18n';
 import { rememberNext } from '../lib/auth/next-cookie';
 import { safeReturnPath } from '../lib/http';
 import { isAllowedEmail } from '../lib/server-db';
+import { allow, LIMITS } from '../lib/security/rate-limit';
 
 const { lang, user, auth } = Astro.locals;
 const next = safeReturnPath(Astro.url.searchParams.get('next'));
 if (user) return Astro.redirect(next, 303);
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-let error: 'email_invalid' | 'send_failed' | null = null;
+let error: 'email_invalid' | 'send_failed' | 'too_many' | null = null;
 let email = '';
 
 if (Astro.request.method === 'POST') {
@@ -18,6 +19,9 @@ if (Astro.request.method === 'POST') {
   email = String(form.get('email') ?? '').trim();
   if (!EMAIL.test(email) || email.length > 254) {
     error = 'email_invalid';
+  } else if (!(await allow(LIMITS.signInEmail, email.toLowerCase()))) {
+    // The same for any address, listed or not, so it reveals nothing about who is registered.
+    error = 'too_many';
   } else {
     // Unlisted emails get the same answer as listed ones, so the form cannot be used to
     // find out who is registered. Only listed emails are sent a link.
@@ -36,7 +40,13 @@ if (Astro.request.method === 'POST') {
   <div class="narrow stack">
     <h1>{t(lang, 'auth.sign_in_title')}</h1>
     <p>{t(lang, 'auth.sign_in_intro')}</p>
-    {error && <p class="error" role="alert">{t(lang, error === 'email_invalid' ? 'auth.email_invalid' : 'auth.send_failed')}</p>}
+    {
+      error && (
+        <p class="error" role="alert">
+          {t(lang, error === 'email_invalid' ? 'auth.email_invalid' : error === 'too_many' ? 'auth.too_many' : 'auth.send_failed')}
+        </p>
+      )
+    }
     <form method="post" class="stack">
       <input type="hidden" name="next" value={next} />
       <div>

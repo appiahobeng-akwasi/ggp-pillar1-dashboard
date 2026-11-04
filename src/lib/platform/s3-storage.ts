@@ -6,6 +6,7 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
   type S3ClientConfig,
@@ -38,6 +39,28 @@ export const storage = {
     } catch {
       await s3().send(new CreateBucketCommand({ Bucket: this.bucket }));
       return 'created';
+    }
+  },
+
+  /** Every object key and size in the bucket (for backups), page by page. */
+  async list(): Promise<{ key: string; size: number }[]> {
+    const out: { key: string; size: number }[] = [];
+    let token: string | undefined;
+    do {
+      const page = await s3().send(new ListObjectsV2Command({ Bucket: this.bucket, ContinuationToken: token }));
+      for (const o of page.Contents ?? []) if (o.Key) out.push({ key: o.Key, size: o.Size ?? 0 });
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+    return out;
+  },
+
+  /** True if the bucket answers (for the health check). */
+  async reachable(): Promise<boolean> {
+    try {
+      await s3().send(new HeadBucketCommand({ Bucket: this.bucket }), { abortSignal: AbortSignal.timeout(3000) });
+      return true;
+    } catch {
+      return false;
     }
   },
 

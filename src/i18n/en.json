@@ -64,7 +64,8 @@
     "confirm_title": "Finish signing in",
     "confirm_body": "Select the button to finish signing in. This extra step stops email security scanners from using your link before you do.",
     "confirm_button": "Sign in",
-    "back_to_sign_in": "Back to sign in"
+    "back_to_sign_in": "Back to sign in",
+    "too_many": "Too many sign-in links were asked for this address. Wait 15 minutes, then try again."
   },
   "mfa": {
     "setup_title": "Set up your authenticator app",
@@ -404,7 +405,8 @@
     "open": "Open",
     "unread": "New",
     "training": "Training suggested. These checks failed most in your recent updates: {rules}. See My data quality for examples.",
-    "weekly_digest": "Your weekly summary is ready. It lists your open items, overdue and stale ones first."
+    "weekly_digest": "Your weekly summary is ready. It lists your open items, overdue and stale ones first.",
+    "error_alert": "Server errors or a failed job need attention. Open the Errors page."
   },
   "fields": {
     "access_level": "Who can see it",
@@ -532,7 +534,13 @@
     "not_found_title": "Page not found",
     "not_found_body": "This page does not exist. Check the address or go back to the home page.",
     "back_home": "Go to the home page",
-    "forbidden": "You do not have access to this page."
+    "forbidden": "You do not have access to this page.",
+    "server_title": "Something went wrong",
+    "server_body": "The page could not be shown. Nothing you sent was lost unless the page said so. If it happens again, tell the Secretariat this reference: {reference}.",
+    "too_many_title": "Too many tries",
+    "too_many_body": "You have tried this too many times in a short while. Wait {minutes} minutes, then try again.",
+    "alert_subject": "Pillar 1 dashboard: errors need attention",
+    "alert_body": "There were {n} server errors or failed jobs in the last hour. Open the Errors page to see them."
   },
   "dq": {
     "admin_title": "Data quality",
@@ -704,7 +712,19 @@
     "hub_people": "People without accounts",
     "hub_people_text": "Owners of items who do not sign in.",
     "hub_jobs": "Scheduled jobs",
-    "hub_jobs_text": "Reminders, escalations, the Monday summary and the month-end snapshot."
+    "hub_jobs_text": "Reminders, escalations, the Monday summary and the month-end snapshot.",
+    "hub_errors": "Errors",
+    "hub_errors_text": "Server errors and failed jobs, by reference.",
+    "errors_title": "Errors",
+    "errors_intro": "When something goes wrong, the person sees a reference such as E-7K2Q9X. Search for it here. Emails, tokens and keys are removed before anything is saved.",
+    "errors_last_day": "Errors in the last 24 hours: {n}",
+    "errors_reference": "Reference",
+    "errors_none": "No error recorded.",
+    "errors_where": "Where",
+    "errors_what": "What happened",
+    "errors_source_request": "Page or request",
+    "errors_source_job": "Scheduled job",
+    "errors_source_email": "Email"
   },
   "rules": {
     "F01": "Wrong file type",

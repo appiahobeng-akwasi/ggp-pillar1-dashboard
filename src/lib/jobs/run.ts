@@ -5,6 +5,7 @@
 import type pg from 'pg';
 import type { Lang } from '../../i18n';
 import { trainingFlags } from '../admin/data-quality';
+import { logError } from '../errors';
 import type { Mailer } from '../email/mailer';
 import { env } from '../env';
 import { inServerTransaction } from '../server-db';
@@ -64,6 +65,8 @@ export async function runJob(job: JobName, options: Options): Promise<JobResult>
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await finish('failed', {}, message.slice(0, 1000));
+    // A failed job always alerts the super administrators (docs/04 section 6).
+    await logError({ source: 'job', error, detail: { job, runFor } }, options.mailer);
     return { jobRunId, job, runFor, status: 'failed', counts: {}, error: message };
   }
 }

@@ -24,7 +24,7 @@ const types = {
 };
 
 function getPool(): pg.Pool {
-  pool ??= new pg.Pool({ connectionString: env.databaseUrl, max: 5, types });
+  pool ??= new pg.Pool({ connectionString: env.databaseUrl, max: env.databasePoolSize, types });
   return pool;
 }
 

@@ -3,7 +3,8 @@
 import Base from '../../layouts/Base.astro';
 import { t } from '../../i18n';
 import { getPack } from '../../lib/reviews/pack';
-import { PACK_CSS, packTitle, renderPackBody } from '../../lib/reviews/render';
+import { packTitle, renderPackBody } from '../../lib/reviews/render';
+import '../../styles/pack.css';
 
 const { lang, user } = Astro.locals;
 const id = Astro.params['id'] ?? '';
@@ -27,8 +28,6 @@ const prepared = Astro.url.searchParams.get('prepared') === '1';
   </p>
   <Fragment set:html={renderPackBody(lang, pack.data, meta)} />
 </Base>
-
-<style is:inline set:html={PACK_CSS}></style>
 
 <style>
   .actions {

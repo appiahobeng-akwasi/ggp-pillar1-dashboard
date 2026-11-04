@@ -1,6 +1,7 @@
 // The pack as one HTML file to keep or email: styles inline, no scripts, works offline.
 import type { APIRoute } from 'astro';
 import { getPack } from '../../../lib/reviews/pack';
+import { documentPolicy } from '../../../lib/security/headers';
 import { packFileName, renderPackDocument } from '../../../lib/reviews/render';
 
 export const GET: APIRoute = async ({ locals, params }) => {
@@ -14,6 +15,7 @@ export const GET: APIRoute = async ({ locals, params }) => {
       'content-type': 'text/html; charset=utf-8',
       'content-disposition': `attachment; filename="${packFileName(pack.reviewType, pack.reviewDate, pack.version, locals.lang)}"`,
       'cache-control': 'private, no-store',
+      'content-security-policy': documentPolicy(html),
     },
   });
 };
