@@ -28,6 +28,18 @@ npm run users:add -- --email name@gmail.com --name "Full Name" --role contributo
 
 For a reform lead who approves for RA1: `--role reform_lead --scope RA1:approve`. Add `--language fr` for a French speaker.
 
+On the hosted trial, add `ENV_FILE=.env.hosted` in front of each command so it reaches the hosted database (docs/04 section 6b).
+
+## The sign-in email does not arrive
+
+Ask them to check spam first, then to request a new link (one per minute at most). If email is still not working, make a one-time link yourself:
+
+```bash
+ENV_FILE=.env.hosted npm run users:link -- --email name@gmail.com
+```
+
+It refuses anyone not added yet. Send the link to that person only, by a private channel such as a direct message, never a group. It works once and expires after one hour.
+
 ## Someone who owns items but will not sign in
 
 Open **Users**, then **People without accounts**, then **Add a person**. Give them an email address if they will be named as owner or reporter in bulk uploads. Their updates are entered by the Secretariat through **For someone else**. If they later need to sign in, open them and select **Give access**.

@@ -92,6 +92,64 @@ Built into the app (build step 14): security headers and content policy, rate li
 - Behind a proxy or load balancer: `TRUST_PROXY=true`. Size `DATABASE_POOL_SIZE` (default 10 per copy) to the database's connection limit.
 - The PostgreSQL client tools (`pg_dump`, `pg_restore`) at the database's version, for backups.
 
+## 6b. Trial host: Vercel and Supabase (decision 88)
+
+This host is for trying the tool. It is not the production decision (section 4). Everything here
+is set by environment variables, so the same code still runs on any Node host.
+
+**What runs where**
+
+| Part | Where | Notes |
+|---|---|---|
+| App | Vercel Pro, functions in London (`lhr1`, `vercel.json`) | Built with `ASTRO_ADAPTER=vercel`; Vercel sets `VERCEL=1`, which picks the same adapter |
+| Database, sign-in, files | Supabase project `ggp-pillar1-dashboard`, London (`eu-west-2`), free plan | Free plan: no daily backups, pauses after 7 days without use |
+| Scheduled jobs | GitHub Actions, `.github/workflows/scheduled-jobs.yml` | Calls `POST /api/jobs/<name>` with `JOBS_SECRET` |
+| Backups | GitHub Actions, `.github/workflows/backup.yml`, Sundays | Encrypted with `BACKUP_PASSPHRASE`, kept 30 days |
+| Email | Resend over SMTP, from a programme domain | Sign-in links (Supabase Auth) and reminders (the app) |
+
+**Connections.** The app on Vercel uses Supabase's transaction pooler (port 6543) with
+`DATABASE_POOL_SIZE=3`: each function copy opens only a few connections, and the app only uses
+settings local to a transaction, which the pooler supports. Admin commands from a laptop and the
+backup use the session pooler (port 5432). The direct address needs IPv6, which GitHub's runners do
+not have.
+
+**Known limits on Vercel.** The rate limits and the resumable upload lock live in each function
+copy's memory, so they are weaker when Vercel runs several copies at once. That is acceptable for a
+small trial. For production, use one long-running server or a shared store (see `src/lib/evidence/tus.ts`).
+Uploads go in 1 MB pieces, under Vercel's 4.5 MB limit for one request.
+
+**Setting it up, in order**
+
+1. **Supabase project.** Already created (4 Nov 2026). In the dashboard:
+   - Project Settings > Database: reset the database password and keep it in the password manager.
+   - Connect: copy the session pooler address into `DATABASE_URL` in `.env.hosted` (git-ignored).
+   - Project Settings > API Keys: copy the secret key into `SUPABASE_SECRET_KEY`.
+   - Storage > Settings > S3 access keys: make a key; copy both parts into `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+2. **Schema and seed.** From the project folder:
+   - `ENV_FILE=.env.hosted npm run db:migrate` applies every migration and the seed, plus the platform grants and the sign-in hook function. `db:reset` refuses remote databases on purpose.
+   - `ENV_FILE=.env.hosted npm run storage:setup` creates the `dashboard-files` bucket.
+3. **Supabase Auth settings.**
+   - Authentication > Hooks: turn on "Before user created" as a Postgres function, `public.hook_before_user_created`. Without it, anyone could make an account (the app would still refuse them, but the account would exist).
+   - URL Configuration: set Site URL to the app's address and add `<address>/auth/confirm` to the redirect URLs.
+   - Emails > Templates: paste `supabase/templates/sign_in.html` into both "Magic link" and "Confirm signup", with the subject "Your sign-in link | Votre lien de connexion". The hosted default links do not work with `/auth/confirm`.
+   - Emails > SMTP settings: Resend (host `smtp.resend.com`, port 465, user `resend`, password a Resend API key, sender on the verified domain).
+   - Sign In / Providers > Email: leave email sign-in on and keep the link lifetime at one hour or less.
+   - Multi-factor: TOTP on (the default).
+4. **Resend.** Add the programme domain and its DNS records (SPF, DKIM, and DMARC at quarantine or reject, section 6a). Wait until Resend shows it as verified.
+5. **Vercel project** from the GitHub repository, framework Astro, region London. Environment variables for Production, as in `.env.example`:
+   - Not secret: `APP_BASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_FORCE_PATH_STYLE=true`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `EMAIL_FROM`, `DATABASE_POOL_SIZE=3`, `TRUST_PROXY=true`.
+   - Secret (mark Sensitive): `DATABASE_URL` (transaction pooler, port 6543), `SUPABASE_SECRET_KEY`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `SMTP_PASS`, `JOBS_SECRET`.
+   - Never set `ENABLE_TEST_ROUTES` or `RATE_LIMIT_IP_EXEMPT` here.
+6. **GitHub repository settings** > Secrets and variables > Actions:
+   - Variable `APP_BASE_URL`.
+   - Secrets `JOBS_SECRET` (same value as Vercel), `BACKUP_DATABASE_URL` (session pooler), `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `BACKUP_PASSPHRASE`. Keep the passphrase in the password manager too: without it no backup can be read.
+7. **People.** `ENV_FILE=.env.hosted npm run users:add -- --email … --name "…" --role …`, then sign in. Admins set up an authenticator app at first sign-in. If an email does not arrive, `ENV_FILE=.env.hosted npm run users:link -- --email …` makes a one-time link to pass on privately.
+8. **Check.** Open `/healthz`, sign in, send one update, approve it as someone else, and run each job once from the Actions tab ("Run workflow"). Then run the backup workflow once and test a restore on a local database (SOP: backup and restore).
+
+**Moving off this host.** Back up with `npm run backup`, restore into the new Postgres with
+`npm run restore`, copy the files with the same backup, set the same environment variables, and
+build with the default Node adapter (`npm run build`, then `node dist/server/entry.mjs`).
+
 ## 7. Low-bandwidth design rules
 
 - Server-render every view; hydrate only interactive islands.

@@ -18,6 +18,17 @@ The chosen host keeps daily database backups for 30 days (spec 01 section 11). C
 3. Copy the folder to the second place under programme control (for example the programme's own cloud drive), not the same host as the database.
 4. Keep at least the last eight weekly copies. Delete older ones only once a newer one has been checked.
 
+**On the hosted trial (decision 88).** The free Supabase plan keeps no daily backups, so the weekly one is the only copy. The **Weekly backup** workflow in GitHub Actions makes it every Sunday, encrypted, and keeps it 30 days. Each Monday:
+
+1. Open the repository's **Actions** tab, then **Weekly backup**, and check the latest run is green.
+2. Once a month, download its `backup-…` file and decrypt it on your own machine with the passphrase from the password manager:
+
+   ```bash
+   gpg --decrypt backup.tar.gz.gpg | tar -xz
+   ```
+
+3. Copy the folder to the second place under programme control, as in step 3 above.
+
 ## Before go-live, and every three months: the restore test
 
 1. Create an empty database on a test server (never the live one).

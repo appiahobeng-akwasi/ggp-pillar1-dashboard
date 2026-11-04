@@ -244,6 +244,7 @@ Running a job twice in a day sends nothing twice, and two copies never run toget
 
    The command exits with 1 if the job failed, so cron can alert.
 2. A hosting platform's scheduler: `POST /api/jobs/<nightly|daily|weekly|month_end>` with the header `Authorization: Bearer <JOBS_SECRET>`. It answers 500 on failure. Without `JOBS_SECRET` set, the address is closed.
+3. On the hosted trial (decision 88), GitHub Actions does this for you: the **Scheduled jobs** workflow calls the address at the times above. To run one by hand or catch up a day, open the repository's **Actions** tab, choose **Scheduled jobs**, then **Run workflow**. A failed run turns red and GitHub emails the repository owner. GitHub may start a run up to about 30 minutes late.
 
 To catch up a missed day: `npm run jobs -- daily --date 2026-11-03`, or `?date=2026-11-03` on the address.
 
