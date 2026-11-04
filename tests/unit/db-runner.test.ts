@@ -41,6 +41,7 @@ describe('sqlFiles()', () => {
       'migration:0011_on_behalf_entry.sql',
       'migration:0012_approvals_and_notices.sql',
       'migration:0013_views_and_sample_flag.sql',
+      'migration:0014_users_admin_and_dq_page.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });

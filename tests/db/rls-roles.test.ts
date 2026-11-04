@@ -83,8 +83,12 @@ describe('reading', () => {
         const { rows } = await client.query<{ user_id: string }>('select user_id from app_users');
         expect(rows.map((r) => r.user_id), key).toEqual([users[key].userId]);
       }
+      // Every account, including any added outside the fixtures (such as the local super admin).
+      await actAsServer(client);
+      const all = await count(client, 'select * from app_users');
+      expect(all).toBeGreaterThanOrEqual(9);
       await actAs(client, users.programme_admin);
-      expect(await count(client, 'select * from app_users')).toBe(9);
+      expect(await count(client, 'select * from app_users')).toBe(all);
     });
   });
 });
