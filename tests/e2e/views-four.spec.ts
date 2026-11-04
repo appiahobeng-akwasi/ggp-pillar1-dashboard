@@ -1,0 +1,93 @@
+// The four remaining views (spec 01 section 8, decisions 58 to 60): Portfolio, Risk and
+// bottleneck, MERL, and Governance and adaptation; what counterparts see; the regrouped menu.
+import { expect, test } from '@playwright/test';
+import { createAccount, signIn, signInAdmin } from './helpers';
+
+test('Portfolio: readiness with the proposed score, stages and the distribution', async ({ page }) => {
+  await signIn(page, await createAccount('pfviewer', { role: 'viewer_internal' }));
+  await page.getByTestId('nav-views').getByRole('link', { name: 'Portfolio' }).click();
+  await expect(page.getByRole('heading', { name: 'Portfolio', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('as-of')).toContainText('items have not been confirmed for over 30 days');
+  await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA1"]')).toContainText('78');
+  await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA1"]')).toContainText('Source: 72');
+  await expect(page.getByTestId('score-method')).toContainText('Proposed method, not yet agreed');
+  await expect(page.locator('.tracks > li')).toHaveCount(3);
+  await expect(page.locator('.tracks > li[data-reform="RA1"] .step.current')).toHaveCount(1);
+  await expect(page.getByText('No item waits for an item in another reform.')).toBeVisible();
+  await page.getByLabel('Reform', { exact: true }).selectOption('RA3');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('.tracks > li')).toHaveCount(1);
+});
+
+test('Risks: two heatmaps, a cell lists its risks, overdue reviews, bottlenecks by owner', async ({ page }) => {
+  await signIn(page, await createAccount('rkviewer', { role: 'viewer_internal' }));
+  await page.goto('/risks');
+  await expect(page.getByTestId('heatmap-inherent')).toBeVisible();
+  await expect(page.getByTestId('heatmap-residual')).toBeVisible();
+  const all = await page.locator('[data-testid="risk-list"] tbody tr').count();
+  expect(all).toBeGreaterThan(5);
+  // RK-001 is inherent likelihood 5, impact 5.
+  await page.getByTestId('heatmap-inherent').getByRole('link', { name: /likelihood 5 and impact 5/ }).click();
+  await expect(page.locator('[data-testid="risk-list"] tbody tr[data-risk="RK-001"]')).toBeVisible();
+  expect(await page.locator('[data-testid="risk-list"] tbody tr').count()).toBeLessThan(all);
+  await page.getByRole('link', { name: 'Show all' }).click();
+  await page.getByLabel('Review overdue only').check();
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('[data-testid="risk-list"] tbody tr').first().getByTestId('review-overdue')).toBeVisible();
+  await expect(page.getByTestId('bottlenecks-owner')).toBeVisible();
+  await expect(page.getByTestId('bottlenecks-institution')).toContainText('No institution recorded');
+});
+
+test('MERL: indicators with unconfirmed life-of-programme targets, breakdowns, learning', async ({ page }) => {
+  await signIn(page, await createAccount('mlviewer', { role: 'viewer_internal' }));
+  await page.goto('/merl');
+  const rows = page.locator('[data-testid="indicators"] tbody tr');
+  expect(await rows.count()).toBeGreaterThan(10);
+  for (const cell of await page.getByTestId('lop').all()) await expect(cell).toHaveText('Not confirmed');
+  await expect(page.locator('[data-indicator="O1.2"]')).toContainText('Proxy');
+  await expect(page.locator('[data-dimension="gender"]')).toContainText('Women with a financial account');
+  await expect(page.getByTestId('learning')).toContainText('implementation failure');
+  await page.getByLabel('Result level').selectOption('output');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('[data-indicator="O1.1"]')).toHaveCount(0);
+});
+
+test('Governance: one row per decision, overdue follow-ups, adaptations, who does what', async ({ page }) => {
+  await signIn(page, await createAccount('gvviewer', { role: 'viewer_internal' }));
+  await page.goto('/governance');
+  await expect(page.getByRole('heading', { name: 'Decision log (4)' })).toBeVisible();
+  await expect(page.locator('tr[data-decision="DC-002"]')).toHaveCount(1);
+  await expect(page.locator('tr[data-decision="DC-002"]').getByTestId('follow-up-overdue')).toBeVisible();
+  await page.getByLabel('Decision status').selectOption('all');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByRole('heading', { name: 'Decision log (6)' })).toBeVisible();
+  await expect(page.getByTestId('adaptations').locator('li')).toHaveCount(4);
+  await expect(page.getByTestId('raci').first()).toContainText('Update reform register');
+  await expect(page.getByText('No review meeting is in the calendar yet.')).toBeVisible();
+});
+
+test('counterparts see Portfolio stages only; the other three views are closed to them', async ({ page }) => {
+  await signIn(page, await createAccount('cpviews', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
+  const views = page.getByTestId('nav-views');
+  for (const name of ['Executive', 'Portfolio', 'Pathway']) await expect(views.getByRole('link', { name })).toBeVisible();
+  for (const name of ['Risks', 'MERL', 'Governance']) await expect(views.getByRole('link', { name })).toHaveCount(0);
+  await page.goto('/portfolio');
+  await expect(page.getByTestId('readiness')).toHaveCount(0);
+  await expect(page.locator('.tracks > li')).toHaveCount(1);
+  for (const [path, text] of [
+    ['/risks', 'Risks are for programme staff only.'],
+    ['/merl', 'Indicators and learning are for programme staff only.'],
+    ['/governance', 'Decisions and adaptations are for programme staff only.'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByText(text)).toBeVisible();
+  }
+});
+
+test('the menu: six views, then work; admin pages behind Admin', async ({ page }) => {
+  await signInAdmin(page, await createAccount('navadmin', { role: 'programme_admin' }));
+  await expect(page.getByTestId('nav-views').getByRole('link')).toHaveCount(6);
+  await expect(page.getByTestId('nav-work').getByRole('link', { name: 'Data quality', exact: true })).toHaveCount(0);
+  await page.getByTestId('nav-work').getByRole('link', { name: 'Admin' }).click();
+  for (const name of ['Data quality', 'Users and access', 'People without accounts', 'Scheduled jobs']) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+});

@@ -71,7 +71,7 @@ test('a government counterpart sees their reform only, without risks or decision
 });
 
 test.describe('on a phone over Slow 3G (decision 41)', () => {
-  for (const path of ['/executive', '/pathway']) {
+  for (const path of ['/executive', '/pathway', '/portfolio', '/risks', '/merl', '/governance']) {
     test(`${path} is usable within 8 seconds, under 150 KB, with no page JavaScript`, async ({ browser }) => {
       const viewer = await createAccount(`3g${path.slice(1, 4)}`, { role: 'viewer_internal' });
       const signInContext = await browser.newContext();

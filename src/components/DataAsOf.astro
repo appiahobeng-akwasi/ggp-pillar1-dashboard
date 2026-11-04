@@ -1,0 +1,23 @@
+---
+// "Data as of" and the stale count, shown on every view (spec 01 section 8).
+import { formatDate, t } from '../i18n';
+import type { AsOf } from '../lib/views';
+
+interface Props {
+  value: AsOf;
+}
+const { value } = Astro.props;
+const { lang } = Astro.locals;
+---
+
+<p class="as-of" data-testid="as-of">
+  {value.asOf && <>{t(lang, 'views.data_as_of', { date: formatDate(value.asOf, lang) })} </>}
+  {t(lang, 'views.stale_count', { n: value.stale })}
+</p>
+
+<style>
+  .as-of {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+</style>

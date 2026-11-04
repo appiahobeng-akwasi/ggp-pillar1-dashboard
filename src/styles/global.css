@@ -213,3 +213,13 @@ input[type='search'] {
 .muted {
   color: var(--color-text-muted);
 }
+
+/* Text for screen readers only, such as the data table behind a chart. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

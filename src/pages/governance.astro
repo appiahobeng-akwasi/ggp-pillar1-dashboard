@@ -1,0 +1,389 @@
+---
+// Governance and adaptation view (spec 01 section 8): what decision or change is required? The
+// decision log with follow-ups (one row per decision, CLAUDE.md), follow-up actions, adaptations,
+// who does what (RACI), and the review calendar with its packs. Internal users only.
+import DataAsOf from '../components/DataAsOf.astro';
+import Base from '../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../i18n';
+import { listPacks } from '../lib/reviews/pack';
+import { reviewTypeLabel } from '../lib/reviews/render';
+import { asUser } from '../lib/server-db';
+import { dataAsOf, loadLabels } from '../lib/views';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fgovernance', 303);
+const internal = user.role !== 'viewer_counterpart';
+const params = Astro.url.searchParams;
+const status = params.get('status');
+const filter = {
+  reform: /^RA[0-9]$/.test(params.get('reform') ?? '') ? params.get('reform') : null,
+  status: status === 'open' || status === 'implemented' || status === 'closed' || status === 'cancelled' || status === 'all' ? status : 'open',
+};
+
+type Decision = {
+  decision_id: string;
+  decision_date: string;
+  decision_type: string;
+  decision_body: string | null;
+  decision_maker: string | null;
+  governance_tier: number | null;
+  summary: string;
+  reason: string | null;
+  follow_up_action: string | null;
+  owner: string | null;
+  follow_up_due: string | null;
+  status: string;
+  overdue: boolean;
+  reforms: string[];
+};
+type Adaptation = {
+  adaptation_id: string;
+  trigger_event: string;
+  trigger_type: string | null;
+  original_plan: string | null;
+  change_requested: string;
+  change_approved: boolean | null;
+  approval_date: string | null;
+  approved_by: string | null;
+  rationale: string | null;
+  follow_up_action: string | null;
+  links: string[];
+};
+type Raci = { raci_id: string; reform_id: string | null; activity: string; responsible: string | null; accountable: string | null; consulted: string | null; informed: string | null; approval_gate: string | null; review_forum: string | null };
+
+const data = internal
+  ? await asUser(user.claims, async (db) => {
+      const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
+      const reformClause = (table: string, key: string) =>
+        `($1::text is null or exists (select 1 from ${table} l where l.${key} = x.${key} and l.object_type = 'reform' and l.object_id = $1))`;
+      const decisions = await db.query<Decision>(
+        `select x.decision_id, x.decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
+                coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
+                x.status = 'open' and x.follow_up_due < current_date as overdue,
+                coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
+           from decisions x left join people p on p.person_id = x.follow_up_owner_person_id
+          where ${reformClause('decision_links', 'decision_id')} and ($2 = 'all' or x.status = $2)
+          order by x.decision_date desc, x.decision_id`,
+        [filter.reform, filter.status],
+      );
+      const actions = await db.query<{ action_id: string; source_type: string; source_id: string | null; description: string; owner: string | null; due_date: string | null; status: string; overdue: boolean }>(
+        `select a.action_id, a.source_type, a.source_id, a.description, p.full_name as owner, a.due_date, a.status, a.status = 'open' and a.due_date < current_date as overdue
+           from actions a left join people p on p.person_id = a.owner_person_id
+          order by a.status, a.due_date nulls last, a.action_id`,
+      );
+      const adaptations = await db.query<Adaptation>(
+        `select x.adaptation_id, x.trigger_event, x.trigger_type, x.original_plan, x.change_requested, x.change_approved, x.approval_date, x.approved_by, x.rationale, x.follow_up_action,
+                coalesce((select array_agg(l.object_id order by l.object_id) from adaptation_links l where l.adaptation_id = x.adaptation_id), '{}') as links
+           from adaptations x
+          where ${reformClause('adaptation_links', 'adaptation_id')}
+          order by x.adaptation_id`,
+        [filter.reform],
+      );
+      const raci = await db.query<Raci>(
+        `select raci_id, reform_id, activity, responsible, accountable, consulted, informed, approval_gate, review_forum
+           from governance_raci where ($1::text is null or reform_id = $1 or reform_id is null) order by reform_id nulls first, raci_id`,
+        [filter.reform],
+      );
+      const reviews = await db.query<{ review_type: string; review_date: string; title: string | null; governance_tier: number | null }>(
+        'select review_type, review_date, title, governance_tier from reviews where review_date >= current_date - 31 order by review_date',
+      );
+      return {
+        reforms: reforms.rows.map((r) => r.reform_id),
+        decisions: decisions.rows,
+        actions: actions.rows,
+        adaptations: adaptations.rows,
+        raci: raci.rows,
+        reviews: reviews.rows,
+        asOf: await dataAsOf(db),
+        label: await loadLabels(db, ['decision_type', 'decision_status', 'action_status', 'action_source'], lang),
+      };
+    })
+  : null;
+const packs = data ? (await listPacks(user.claims)).slice(0, 5) : [];
+const tier = (n: number | null) => (n ? t(lang, `reviews.tier_${n}` as MessageKey) : t(lang, 'reviews.tier_unset'));
+const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
+---
+
+<Base title={t(lang, 'governance.title')}>
+  <h1>{t(lang, 'governance.title')}</h1>
+  <p class="question">{t(lang, 'governance.question')}</p>
+  {
+    !data ? (
+      <p class="notice">{t(lang, 'governance.not_allowed')}</p>
+    ) : (
+      <>
+        <DataAsOf value={data.asOf} />
+        <form method="get" class="filters">
+          <div>
+            <label for="reform">{t(lang, 'views.filter_reform')}</label>
+            <select id="reform" name="reform">
+              <option value="">{t(lang, 'views.all')}</option>
+              {data.reforms.map((r) => <option value={r} selected={filter.reform === r}>{r}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="status">{t(lang, 'governance.decision_status')}</label>
+            <select id="status" name="status">
+              {['open', 'implemented', 'closed', 'cancelled'].map((s) => <option value={s} selected={filter.status === s}>{data.label('decision_status', s)}</option>)}
+              <option value="all" selected={filter.status === 'all'}>{t(lang, 'views.all')}</option>
+            </select>
+          </div>
+          <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+        </form>
+
+        <section>
+          <h2>{t(lang, 'governance.decisions', { n: data.decisions.length })}</h2>
+          <p class="muted">{t(lang, 'reviews.tiers')}</p>
+          {data.decisions.length === 0 ? (
+            <p>{t(lang, 'governance.decisions_none')}</p>
+          ) : (
+            <div class="table-wrap">
+              <table class="data-table" data-testid="decisions">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(lang, 'reviews.decision')}</th>
+                    <th scope="col">{t(lang, 'governance.type')}</th>
+                    <th scope="col">{t(lang, 'governance.who_decided')}</th>
+                    <th scope="col">{t(lang, 'reviews.follow_up')}</th>
+                    <th scope="col">{t(lang, 'reviews.due')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.decisions.map((d) => (
+                    <tr data-decision={d.decision_id}>
+                      <th scope="row">
+                        {d.decision_id} <span class="muted">{formatDate(d.decision_date, lang)}</span>
+                        <br />
+                        <span class="normal">{d.summary}</span>
+                        {d.reason && <span class="muted normal"> {t(lang, 'governance.because', { reason: d.reason })}</span>}
+                        <br />
+                        <span class="muted normal">{d.reforms.join(', ') || t(lang, 'reviews.programme_wide')}</span>
+                        {d.status !== 'open' && (
+                          <>
+                            {' '}
+                            <span class="badge">{data.label('decision_status', d.status)}</span>
+                          </>
+                        )}
+                      </th>
+                      <td>{data.label('decision_type', d.decision_type)}</td>
+                      <td>
+                        {[d.decision_maker, d.decision_body].filter(Boolean).join(', ')}
+                        <br />
+                        <span class="muted">{tier(d.governance_tier)}</span>
+                      </td>
+                      <td>
+                        {d.follow_up_action ?? t(lang, 'reviews.none')}
+                        {d.owner && (
+                          <>
+                            <br />
+                            <span class="muted">{d.owner}</span>
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        {d.follow_up_due ? formatDate(d.follow_up_due, lang) : t(lang, 'reviews.none')}
+                        {d.overdue && (
+                          <>
+                            {' '}
+                            <span class="badge overdue" data-testid="follow-up-overdue">{t(lang, 'reviews.overdue')}</span>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section>
+          <h2>{t(lang, 'reviews.actions')}</h2>
+          {data.actions.length === 0 ? (
+            <p>{t(lang, 'reviews.actions_none')}</p>
+          ) : (
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(lang, 'reviews.action')}</th>
+                    <th scope="col">{t(lang, 'governance.from')}</th>
+                    <th scope="col">{t(lang, 'reviews.owner')}</th>
+                    <th scope="col">{t(lang, 'reviews.due')}</th>
+                    <th scope="col">{t(lang, 'reviews.status')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.actions.map((a) => (
+                    <tr>
+                      <th scope="row">
+                        {a.action_id} <span class="normal">{a.description}</span>
+                      </th>
+                      <td>
+                        {data.label('action_source', a.source_type)} {a.source_id}
+                      </td>
+                      <td>{a.owner ?? t(lang, 'dq.no_owner')}</td>
+                      <td>
+                        {a.due_date ? formatDate(a.due_date, lang) : t(lang, 'reviews.none')}
+                        {a.overdue && (
+                          <>
+                            {' '}
+                            <span class="badge overdue">{t(lang, 'reviews.overdue')}</span>
+                          </>
+                        )}
+                      </td>
+                      <td>{data.label('action_status', a.status)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section>
+          <h2>{t(lang, 'governance.adaptations')}</h2>
+          {data.adaptations.length === 0 ? (
+            <p>{t(lang, 'governance.adaptations_none')}</p>
+          ) : (
+            <ul class="cards" data-testid="adaptations">
+              {data.adaptations.map((a) => (
+                <li>
+                  <p>
+                    <strong>{a.adaptation_id}</strong> {a.trigger_event}
+                    {a.trigger_type && <span class="muted"> ({t(lang, `governance.trigger_${a.trigger_type}` as MessageKey)})</span>}
+                  </p>
+                  {a.original_plan && <p class="muted">{t(lang, 'governance.original_plan', { text: a.original_plan })}</p>}
+                  <p>{t(lang, 'governance.change', { text: a.change_requested })}</p>
+                  <p>
+                    <span class:list={['badge', { overdue: a.change_approved === false }]}>
+                      {a.change_approved === true ? t(lang, 'governance.approved') : a.change_approved === false ? t(lang, 'governance.not_approved') : t(lang, 'governance.pending')}
+                    </span>
+                    {a.change_approved === true && (a.approved_by || a.approval_date) && (
+                      <span class="muted">
+                        {' '}
+                        {t(lang, 'governance.approved_by', { by: a.approved_by ?? '', date: a.approval_date ? formatDate(a.approval_date, lang) : '' })}
+                      </span>
+                    )}
+                  </p>
+                  {a.rationale && <p class="muted">{t(lang, 'governance.rationale', { text: a.rationale })}</p>}
+                  {a.follow_up_action && <p>{t(lang, 'governance.follow_up', { text: a.follow_up_action })}</p>}
+                  {a.links.length > 0 && <p class="muted">{t(lang, 'governance.links', { items: a.links.join(', ') })}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section>
+          <h2>{t(lang, 'governance.raci')}</h2>
+          <p class="muted">{t(lang, 'governance.raci_note')}</p>
+          {data.raci.length === 0 ? (
+            <p>{t(lang, 'governance.raci_none')}</p>
+          ) : (
+            raciReforms.map((reform) => (
+              <>
+                <h3>{reform ?? t(lang, 'reviews.programme_wide')}</h3>
+                <div class="table-wrap">
+                  <table class="data-table" data-testid="raci">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t(lang, 'governance.activity')}</th>
+                        <th scope="col">{t(lang, 'governance.responsible')}</th>
+                        <th scope="col">{t(lang, 'governance.accountable')}</th>
+                        <th scope="col">{t(lang, 'governance.consulted')}</th>
+                        <th scope="col">{t(lang, 'governance.informed')}</th>
+                        <th scope="col">{t(lang, 'governance.forum')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.raci
+                        .filter((r) => r.reform_id === reform)
+                        .map((r) => (
+                          <tr>
+                            <th scope="row" class="normal">
+                              {r.activity}
+                            </th>
+                            <td>{r.responsible}</td>
+                            <td>{r.accountable}</td>
+                            <td>{r.consulted}</td>
+                            <td>{r.informed}</td>
+                            <td>{[r.review_forum, r.approval_gate].filter(Boolean).join(', ')}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ))
+          )}
+        </section>
+
+        <section>
+          <h2>{t(lang, 'governance.calendar')}</h2>
+          {data.reviews.length === 0 ? (
+            <p>{t(lang, 'governance.calendar_none')}</p>
+          ) : (
+            <ul>
+              {data.reviews.map((r) => (
+                <li>
+                  {formatDate(r.review_date, lang)}: {r.title ?? t(lang, `reviews.type_${r.review_type}` as MessageKey)}
+                </li>
+              ))}
+            </ul>
+          )}
+          <h3>{t(lang, 'governance.packs')}</h3>
+          {packs.length === 0 ? (
+            <p>{t(lang, 'reviews.none_yet')}</p>
+          ) : (
+            <ul>
+              {packs.map((p) => (
+                <li>
+                  <a href={`/reviews/${p.packId}`}>
+                    {reviewTypeLabel(lang, p.reviewType)}, {formatDate(p.reviewDate, lang)}
+                  </a>{' '}
+                  <span class="muted">{t(lang, 'governance.pack_version', { version: p.version })}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p>
+            <a href="/reviews">{t(lang, 'governance.all_packs')}</a>
+          </p>
+        </section>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  section {
+    margin-top: var(--space-8);
+  }
+  .question {
+    font-size: var(--text-lg);
+  }
+  .normal {
+    font-weight: var(--weight-normal);
+  }
+  .overdue {
+    border-color: var(--color-rag-red);
+    color: var(--color-rag-red);
+  }
+  .cards {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+  .cards li {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .cards p {
+    margin: 0 0 var(--space-2);
+  }
+</style>

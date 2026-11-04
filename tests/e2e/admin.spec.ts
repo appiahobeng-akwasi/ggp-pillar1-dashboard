@@ -48,6 +48,7 @@ test('a rejected upload and its fixed retry both appear on the data quality page
   const admin = await createAccount('dqadmin', { role: 'programme_admin' });
   const adminPage = await newPage(browser);
   await signInAdmin(adminPage, admin);
+  await adminPage.getByRole('link', { name: 'Admin', exact: true }).click();
   await adminPage.getByRole('link', { name: 'Data quality', exact: true }).click();
   // By account, not name: earlier runs left other people called "E2E dqlead".
   const leadId = (await query<{ user_id: string }>('select user_id from app_users where email = $1', [lead]))[0]!.user_id;
@@ -66,7 +67,8 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   const admin = await createAccount('useradmin', { role: 'programme_admin' });
   const adminPage = await newPage(browser);
   await signInAdmin(adminPage, admin);
-  await adminPage.getByRole('link', { name: 'Users', exact: true }).click();
+  await adminPage.getByRole('link', { name: 'Admin', exact: true }).click();
+  await adminPage.getByRole('link', { name: 'Users and access', exact: true }).click();
   await adminPage.getByRole('link', { name: 'Add a user' }).click();
   // Programme admins are not offered the super administrator role.
   await expect(adminPage.getByLabel('Role').locator('option[value="super_admin"]')).toHaveCount(0);
@@ -90,7 +92,7 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   const userPage = await newPage(browser);
   await signIn(userPage, email);
   await expect(userPage.getByRole('link', { name: 'My account' })).toBeVisible();
-  await expect(userPage.getByRole('link', { name: 'Users', exact: true })).toHaveCount(0);
+  await expect(userPage.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
 
   await adminPage.goto(userUrl);
   await adminPage.getByRole('button', { name: 'Turn off account' }).click();

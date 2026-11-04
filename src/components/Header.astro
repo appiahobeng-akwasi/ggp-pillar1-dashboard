@@ -9,6 +9,9 @@ const { lang, user } = Astro.locals;
 const APPROVER_ROLES = ['super_admin', 'programme_admin', 'reform_lead', 'merl_officer'];
 // Viewers never send updates, so they have no data quality record.
 const VIEWER_ROLES = ['viewer_internal', 'viewer_counterpart'];
+// Counterparts see Executive, Portfolio and Pathway only (spec 01 section 3, decision 59).
+const internal = user ? user.role !== 'viewer_counterpart' : false;
+const isAdmin = user ? user.role === 'programme_admin' || user.role === 'super_admin' : false;
 // What is waiting for this person, for the counts in the header.
 const counts =
   user && !needsMfa(user)
@@ -51,27 +54,33 @@ const counts =
   </div>
   {
     user && !needsMfa(user) && (
-      <nav class="container main-nav" aria-label={t(lang, 'app.name')}>
-        <a href="/executive">{t(lang, 'nav.executive')}</a>
-        <a href="/pathway">{t(lang, 'nav.pathway')}</a>
-        <a href="/my-items">{t(lang, 'nav.my_items')}</a>
-        {APPROVER_ROLES.includes(user.role) && (
-          <a href="/approvals" data-testid="nav-approvals">
-            {counts.approvals > 0 ? t(lang, 'approvals.nav_count', { n: counts.approvals }) : t(lang, 'nav.approvals')}
-          </a>
-        )}
-        {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
-        {(user.role === 'programme_admin' || user.role === 'super_admin') && <a href="/on-behalf">{t(lang, 'nav.on_behalf')}</a>}
-        {user.role !== 'viewer_counterpart' && <a href="/reviews">{t(lang, 'nav.reviews')}</a>}
-        {!VIEWER_ROLES.includes(user.role) && <a href="/my-data-quality">{t(lang, 'nav.my_data_quality')}</a>}
-        {(user.role === 'programme_admin' || user.role === 'super_admin') && (
-          <>
-            <a href="/admin/data-quality">{t(lang, 'nav.data_quality')}</a>
-            <a href="/admin/users">{t(lang, 'nav.users')}</a>
-            <a href="/admin/jobs">{t(lang, 'nav.jobs')}</a>
-          </>
-        )}
-      </nav>
+      <>
+        <nav class="container main-nav" aria-label={t(lang, 'nav.views_label')} data-testid="nav-views">
+          <a href="/executive">{t(lang, 'nav.executive')}</a>
+          <a href="/portfolio">{t(lang, 'nav.portfolio')}</a>
+          <a href="/pathway">{t(lang, 'nav.pathway')}</a>
+          {internal && (
+            <>
+              <a href="/risks">{t(lang, 'nav.risks')}</a>
+              <a href="/merl">{t(lang, 'nav.merl')}</a>
+              <a href="/governance">{t(lang, 'nav.governance')}</a>
+            </>
+          )}
+        </nav>
+        <nav class="container main-nav work-nav" aria-label={t(lang, 'nav.work_label')} data-testid="nav-work">
+          <a href="/my-items">{t(lang, 'nav.my_items')}</a>
+          {APPROVER_ROLES.includes(user.role) && (
+            <a href="/approvals" data-testid="nav-approvals">
+              {counts.approvals > 0 ? t(lang, 'approvals.nav_count', { n: counts.approvals }) : t(lang, 'nav.approvals')}
+            </a>
+          )}
+          {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
+          {isAdmin && <a href="/on-behalf">{t(lang, 'nav.on_behalf')}</a>}
+          {internal && <a href="/reviews">{t(lang, 'nav.reviews')}</a>}
+          {!VIEWER_ROLES.includes(user.role) && <a href="/my-data-quality">{t(lang, 'nav.my_data_quality')}</a>}
+          {isAdmin && <a href="/admin">{t(lang, 'nav.admin')}</a>}
+        </nav>
+      </>
     )
   }
 </header>
@@ -96,6 +105,13 @@ const counts =
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-4);
     padding-bottom: var(--space-2);
+  }
+
+  /* The six views first; the work row is smaller, so a phone shows both without much scrolling. */
+  .work-nav {
+    font-size: var(--text-sm);
+    padding-top: var(--space-1);
+    border-top: 1px solid var(--color-border);
   }
 
   .brand {

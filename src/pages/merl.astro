@@ -1,0 +1,320 @@
+---
+// MERL view (spec 01 section 8): what are we achieving and learning? Indicators with baseline,
+// Year 1 target, life-of-programme target only once confirmed (CLAUDE.md), the latest approved
+// value with confidence, proxy flag and evidence; breakdowns by gender, province and CSA adoption;
+// the learning log. Internal users only (spec 01 section 3).
+import DataAsOf from '../components/DataAsOf.astro';
+import Sparkline from '../components/Sparkline.astro';
+import Base from '../layouts/Base.astro';
+import { formatDate, formatNumber, t, type MessageKey } from '../i18n';
+import { asUser } from '../lib/server-db';
+import { dataAsOf, loadLabels } from '../lib/views';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fmerl', 303);
+const internal = user.role !== 'viewer_counterpart';
+const params = Astro.url.searchParams;
+const filter = {
+  reform: /^RA[0-9]$/.test(params.get('reform') ?? '') ? params.get('reform') : null,
+  level: ['output', 'outcome', 'process', 'readiness', 'uptake'].includes(params.get('level') ?? '') ? params.get('level') : null,
+};
+
+type Indicator = {
+  indicator_code: string;
+  name_en: string;
+  name_fr: string | null;
+  result_level: string;
+  unit: string | null;
+  baseline: string | null;
+  target_y1: string | null;
+  target_y1_text: string | null;
+  target_lop: string | null;
+  target_lop_confirmed: boolean;
+  reforms: string[];
+  history: { periodEnd: string; value: number | null; confidence: string | null; isProxy: boolean; evidence: number }[];
+};
+type Fact = { metric: string; dimension_type: string; province: string | null; sex: string | null; value_low: string | null; value_high: string | null; unit: string | null; reference: string | null };
+type Learning = { learning_date: string | null; theme: string; key_learning: string; implication: string | null; owner_text: string | null; next_action_date: string | null };
+
+const data = internal
+  ? await asUser(user.claims, async (db) => {
+      const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
+      // Approved values only, programme totals (no reform), oldest first for the trend.
+      const indicators = await db.query<Indicator>(
+        `select i.indicator_code, i.name_en, i.name_fr, i.result_level, i.unit, i.baseline, i.target_y1, i.target_y1_text, i.target_lop, i.target_lop_confirmed,
+                coalesce((select array_agg(l.reform_id order by l.reform_id) from indicator_reform_links l where l.indicator_code = i.indicator_code), '{}') as reforms,
+                coalesce((select json_agg(json_build_object('periodEnd', v.period_end, 'value', v.value, 'confidence', v.confidence, 'isProxy', v.is_proxy,
+                                                            'evidence', (select count(*) from evidence_links e where e.object_type = 'indicator_value' and e.object_id = v.value_id::text))
+                                          order by v.period_end, v.created_at)
+                            from indicator_values v
+                           where v.indicator_code = i.indicator_code and v.approval_status = 'approved'
+                             and (v.reform_id is not distinct from $1::text)), '[]') as history
+           from indicators i
+          where i.is_active
+            and ($1::text is null or exists (select 1 from indicator_reform_links l where l.indicator_code = i.indicator_code and l.reform_id = $1))
+            and ($2::text is null or i.result_level = $2)
+          order by i.indicator_code`,
+        [filter.reform, filter.level],
+      );
+      const facts = await db.query<Fact>(
+        'select metric, dimension_type, province, sex, value_low, value_high, unit, reference from disaggregation_facts order by dimension_type, metric, province nulls first, sex',
+      );
+      const learning = await db.query<Learning>(
+        'select learning_date, theme, key_learning, implication, owner_text, next_action_date from learning_log order by learning_date desc nulls last, theme',
+      );
+      return {
+        reforms: reforms.rows.map((r) => r.reform_id),
+        indicators: indicators.rows,
+        facts: facts.rows,
+        learning: learning.rows,
+        asOf: await dataAsOf(db),
+        label: await loadLabels(db, ['confidence'], lang),
+      };
+    })
+  : null;
+
+const num = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? null : Number(v));
+const show = (v: number | null, unit: string | null) => (v === null ? t(lang, 'reviews.none') : `${formatNumber(v, lang)}${unit === '%' ? '%' : ''}`);
+const tryT = (key: string, fallback: string) => {
+  try {
+    return t(lang, key as MessageKey);
+  } catch {
+    return fallback;
+  }
+};
+// Breakdowns grouped by what they break down (gender, CSA adoption ...), then by metric.
+const groups = [...new Set((data?.facts ?? []).map((f) => f.dimension_type))].map((dimension) => ({
+  dimension,
+  metrics: [...new Set(data!.facts.filter((f) => f.dimension_type === dimension).map((f) => f.metric))].map((metric) => ({
+    metric,
+    rows: data!.facts.filter((f) => f.dimension_type === dimension && f.metric === metric),
+  })),
+}));
+const isPercent = (unit: string | null) => unit !== null && unit.includes('%');
+const range = (f: Fact) => {
+  const low = num(f.value_low);
+  const high = num(f.value_high);
+  if (low === null && high === null) return t(lang, 'reviews.none');
+  const pct = isPercent(f.unit) ? '%' : '';
+  return low !== null && high !== null && low !== high
+    ? t(lang, 'merl.range', { low: `${formatNumber(low, lang)}${pct}`, high: `${formatNumber(high, lang)}${pct}` })
+    : `${formatNumber((low ?? high)!, lang)}${pct}`;
+};
+---
+
+<Base title={t(lang, 'merl.title')}>
+  <h1>{t(lang, 'merl.title')}</h1>
+  <p class="question">{t(lang, 'merl.question')}</p>
+  {
+    !data ? (
+      <p class="notice">{t(lang, 'merl.not_allowed')}</p>
+    ) : (
+      <>
+        <DataAsOf value={data.asOf} />
+        <form method="get" class="filters">
+          <div>
+            <label for="reform">{t(lang, 'views.filter_reform')}</label>
+            <select id="reform" name="reform">
+              <option value="">{t(lang, 'merl.programme_totals')}</option>
+              {data.reforms.map((r) => <option value={r} selected={filter.reform === r}>{r}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="level">{t(lang, 'merl.level')}</label>
+            <select id="level" name="level">
+              <option value="">{t(lang, 'views.all')}</option>
+              {['outcome', 'output'].map((l) => <option value={l} selected={filter.level === l}>{t(lang, `merl.level_${l}` as MessageKey)}</option>)}
+            </select>
+          </div>
+          <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+        </form>
+
+        <section>
+          <h2>{t(lang, 'merl.indicators')}</h2>
+          <p class="muted">{t(lang, filter.reform ? 'merl.values_for_reform' : 'merl.values_programme', { reform: filter.reform ?? '' })}</p>
+          {data.indicators.length === 0 ? (
+            <p>{t(lang, 'merl.indicators_none')}</p>
+          ) : (
+            <div class="table-wrap">
+              <table class="data-table" data-testid="indicators">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(lang, 'reviews.indicator')}</th>
+                    <th scope="col">{t(lang, 'merl.baseline')}</th>
+                    <th scope="col">{t(lang, 'reviews.target_y1')}</th>
+                    <th scope="col">{t(lang, 'reviews.target_lop')}</th>
+                    <th scope="col">{t(lang, 'merl.latest')}</th>
+                    <th scope="col">{t(lang, 'merl.trend')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.indicators.map((i) => {
+                    const latest = i.history[i.history.length - 1];
+                    const points = i.history.filter((h) => h.value !== null).map((h) => ({ periodEnd: h.periodEnd, value: Number(h.value) }));
+                    return (
+                      <tr data-indicator={i.indicator_code}>
+                        <th scope="row">
+                          {i.indicator_code} <span class="normal">{lang === 'fr' && i.name_fr ? i.name_fr : i.name_en}</span>
+                          <br />
+                          <span class="muted">
+                            {t(lang, `merl.level_${i.result_level}` as MessageKey)}
+                            {i.reforms.length > 0 && <> · {i.reforms.join(', ')}</>}
+                            {i.unit && <> · {tryT(`merl.unit_${i.unit}`, i.unit)}</>}
+                          </span>
+                        </th>
+                        <td>{i.baseline ?? t(lang, 'reviews.none')}</td>
+                        <td>{num(i.target_y1) !== null ? show(num(i.target_y1), i.unit) : (i.target_y1_text ?? t(lang, 'reviews.none'))}</td>
+                        <td data-testid="lop">{i.target_lop_confirmed && num(i.target_lop) !== null ? show(num(i.target_lop), i.unit) : t(lang, 'reviews.target_lop_unconfirmed')}</td>
+                        <td>
+                          {latest ? (
+                            <>
+                              <strong>{show(num(latest.value), i.unit)}</strong>
+                              <span class="muted"> {formatDate(latest.periodEnd.slice(0, 10), lang)}</span>
+                              <br />
+                              <span class="muted">
+                                {latest.confidence ? data.label('confidence', latest.confidence) : t(lang, 'merl.confidence_unrated')}
+                                {latest.isProxy && <> · <span class="badge">{t(lang, 'merl.proxy')}</span></>}
+                                {' · '}
+                                {t(lang, 'merl.evidence', { n: latest.evidence })}
+                              </span>
+                            </>
+                          ) : (
+                            <span class="muted">{t(lang, 'merl.no_value')}</span>
+                          )}
+                        </td>
+                        <td>
+                          {points.length > 1 ? (
+                            <Sparkline values={points} label={t(lang, 'merl.trend_label', { values: points.map((p) => show(p.value, i.unit)).join(', ') })} />
+                          ) : (
+                            <span class="muted">{t(lang, 'merl.trend_needs_two')}</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section>
+          <h2>{t(lang, 'merl.breakdowns')}</h2>
+          {groups.length === 0 ? (
+            <p>{t(lang, 'merl.breakdowns_none')}</p>
+          ) : (
+            groups.map((g) => (
+              <details class="group" open={g.dimension !== 'csa_adoption'} data-dimension={g.dimension}>
+                <summary>
+                  <h3>{tryT(`merl.dimension_${g.dimension}`, g.dimension)}</h3>
+                </summary>
+                {g.metrics.map((m) => (
+                  <div class="metric">
+                    <h4>{m.metric}</h4>
+                    <div class="table-wrap">
+                      <table class="data-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{t(lang, 'merl.where_who')}</th>
+                            <th scope="col">{t(lang, 'merl.value')}</th>
+                            <th scope="col">{t(lang, 'merl.source')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {m.rows.map((f) => (
+                            <tr>
+                              <td>{[f.province, f.sex && f.sex !== 'all' ? tryT(`merl.sex_${f.sex}`, f.sex) : null].filter(Boolean).join(', ') || t(lang, 'merl.all')}</td>
+                              <td>
+                                {range(f)}
+                                {isPercent(f.unit) && num(f.value_high ?? f.value_low) !== null && (
+                                  <svg viewBox="0 0 100 8" width="100" height="8" aria-hidden="true" class="range">
+                                    <rect x="0" y="2" width="100" height="4" class="track" />
+                                    <rect x={num(f.value_low) ?? 0} y="0" width={Math.max(1.5, (num(f.value_high) ?? num(f.value_low) ?? 0) - (num(f.value_low) ?? 0))} height="8" class="fill" />
+                                  </svg>
+                                )}
+                              </td>
+                              <td class="muted">{f.reference}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+              </details>
+            ))
+          )}
+        </section>
+
+        <section>
+          <h2>{t(lang, 'merl.learning')}</h2>
+          {data.learning.length === 0 ? (
+            <p>{t(lang, 'merl.learning_none')}</p>
+          ) : (
+            <ul class="learning" data-testid="learning">
+              {data.learning.map((l) => (
+                <li>
+                  <p>
+                    <strong>{l.theme}</strong>
+                    {l.learning_date && <span class="muted"> · {formatDate(l.learning_date, lang)}</span>}
+                  </p>
+                  <p>{l.key_learning}</p>
+                  {l.implication && <p class="muted">{t(lang, 'merl.implication', { text: l.implication })}</p>}
+                  {(l.owner_text || l.next_action_date) && (
+                    <p class="muted">
+                      {l.owner_text}
+                      {l.next_action_date && <> · {t(lang, 'merl.next_action', { date: formatDate(l.next_action_date, lang) })}</>}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  section {
+    margin-top: var(--space-8);
+  }
+  .question {
+    font-size: var(--text-lg);
+  }
+  .normal {
+    font-weight: var(--weight-normal);
+  }
+  .group summary h3 {
+    display: inline;
+    font-size: var(--text-lg);
+  }
+  .group {
+    margin-top: var(--space-4);
+  }
+  .metric h4 {
+    margin: var(--space-4) 0 var(--space-1);
+  }
+  .range {
+    display: block;
+    margin-top: var(--space-1);
+  }
+  .range .track {
+    fill: var(--color-border);
+  }
+  .range .fill {
+    fill: var(--color-primary);
+  }
+  .learning {
+    list-style: none;
+    padding: 0;
+  }
+  .learning li {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .learning p {
+    margin: 0 0 var(--space-1);
+  }
+</style>

@@ -15,7 +15,8 @@ test('Run now sends a due-soon reminder by notice and by one email', async ({ br
   const admin = await createAccount('jobadmin', { role: 'programme_admin' });
   const adminPage = await (await browser.newContext()).newPage();
   await signInAdmin(adminPage, admin);
-  await adminPage.getByRole('link', { name: 'Jobs', exact: true }).click();
+  await adminPage.getByRole('link', { name: 'Admin', exact: true }).click();
+  await adminPage.getByRole('link', { name: 'Scheduled jobs', exact: true }).click();
   await expect(adminPage.getByTestId('email-status')).toContainText('Email is on');
   await adminPage.locator('button[data-job="daily"]').click();
   await expect(adminPage.getByTestId('ran')).toContainText('Daily reminders and escalations finished.');
