@@ -1,6 +1,7 @@
-// The sign-in provider's admin side: who has set up an authenticator app, and removing one when
-// a super administrator resets it (decision 45). Server only, with the secret key; the only file
-// that talks to Supabase's admin API (CLAUDE.md rule 7).
+// The sign-in provider's admin side: who has set up an authenticator app, removing one when
+// a super administrator resets it (decision 45), and one-time sign-in links (decision 88).
+// Server only, with the secret key; the only file that talks to Supabase's admin API
+// (CLAUDE.md rule 7).
 import { createClient } from '@supabase/supabase-js';
 import type { AuthAdmin } from '../auth/types';
 import { env } from '../env';
@@ -39,6 +40,14 @@ export function createSupabaseAuthAdmin(): AuthAdmin | null {
         if (removed.error) throw removed.error;
       }
       return data.factors.length;
+    },
+
+    async createSignInToken(email) {
+      // Same kind of link as the sign-in email; the before-user-created hook still refuses
+      // anyone not on the list.
+      const { data, error } = await supabase.auth.admin.generateLink({ type: 'magiclink', email });
+      if (error) return null;
+      return data.properties?.hashed_token ?? null;
     },
   };
 }

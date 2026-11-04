@@ -1,5 +1,6 @@
 // Build step 3 acceptance: sign-in by magic link, the allowlist, MFA for admins, the language
 // preference saved per user, and sign-out.
+import { spawnSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { countEmailsTo, createAccount, freshTotp, signIn, signInLinkFor, unlistedEmail } from './helpers';
 
@@ -117,4 +118,31 @@ test('going round the app to Supabase directly does not get an unlisted email a 
   expect(response.ok).toBe(false);
   await new Promise((resolve) => setTimeout(resolve, 2000));
   expect(await countEmailsTo(email)).toBe(0);
+});
+
+// npm run users:link (decision 88): a one-time link made by an admin, with no email sent.
+test('an admin-made sign-in link signs the person in once, and nobody unlisted gets one', async ({ page, browser }) => {
+  const email = await createAccount('link', { role: 'viewer_internal' });
+  const run = (address: string) => spawnSync('npx', ['tsx', 'scripts/users-link.ts', '--email', address], { encoding: 'utf8' });
+
+  const made = run(email);
+  expect(made.status, made.stderr).toBe(0);
+  const href = /https?:\/\/\S+\/auth\/confirm\?token_hash=[\w-]+&type=email/.exec(made.stdout)?.[0];
+  expect(href).toBeTruthy();
+  expect(await countEmailsTo(email)).toBe(0);
+
+  const link = new URL(href!);
+  await page.goto(link.pathname + link.search);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByTestId('account-menu')).toBeVisible();
+
+  const other = await browser.newPage();
+  await other.goto(link.pathname + link.search);
+  await other.getByRole('button', { name: 'Sign in' }).click();
+  await expect(other.getByRole('alert')).toHaveText(/expired or has already been used/);
+  await other.close();
+
+  const refused = run(unlistedEmail('link'));
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toMatch(/may not sign in/);
 });

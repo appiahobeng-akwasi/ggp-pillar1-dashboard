@@ -36,4 +36,9 @@ export interface AuthAdmin {
   withAuthenticator(authUserIds: string[]): Promise<Set<string>>;
   /** Removes every authenticator app of this identity. Returns how many were removed. */
   removeAuthenticator(authUserId: string): Promise<number>;
+  /**
+   * A one-time sign-in token for this email, without sending anything (decision 88: the admin
+   * passes the link on when email is not set up). The token hash goes in /auth/confirm.
+   */
+  createSignInToken(email: string): Promise<string | null>;
 }

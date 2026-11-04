@@ -13,7 +13,12 @@ const SUPABASE_AUTH_HOOK = join(ROOT, 'db/platform/supabase_auth_hook.sql');
 
 export type SqlFile = { kind: 'migration' | 'seed'; name: string; sql: string; checksum: string };
 
+/** Reads .env, or the file ENV_FILE names (which must exist), for example .env.hosted. */
 export function loadEnv(): void {
+  if (process.env.ENV_FILE) {
+    process.loadEnvFile(process.env.ENV_FILE);
+    return;
+  }
   try {
     process.loadEnvFile(join(ROOT, '.env'));
   } catch {

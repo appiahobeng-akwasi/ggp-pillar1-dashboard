@@ -1,9 +1,15 @@
 // Server configuration. Hosting is not decided, so everything host-specific comes from
-// environment variables (see .env.example). A local .env file is read if there is one.
-try {
-  process.loadEnvFile();
-} catch {
-  // No .env file: use the environment as it is.
+// environment variables (see .env.example). A local .env file is read if there is one;
+// ENV_FILE names another (for example .env.hosted for admin commands against the hosted
+// database), and must exist. Variables already set in the environment always win.
+if (process.env.ENV_FILE) {
+  process.loadEnvFile(process.env.ENV_FILE);
+} else {
+  try {
+    process.loadEnvFile();
+  } catch {
+    // No .env file: use the environment as it is.
+  }
 }
 
 function optional(name: string): string | undefined {
