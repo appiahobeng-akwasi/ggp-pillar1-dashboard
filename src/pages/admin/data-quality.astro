@@ -2,7 +2,10 @@
 // Admin data quality page (docs/03 sections 7 and 8, build step 11). Server-rendered, no page
 // JavaScript. Per-person figures are for admins only (spec 01 section 3); people are listed by
 // name, never ranked (docs/03 section 8.3). Admins can send a training notice (decision 43).
+import BarList from '../../components/BarList.astro';
+import DqSummary from '../../components/DqSummary.astro';
 import QualityTrend from '../../components/QualityTrend.astro';
+import ShowNumbers from '../../components/ShowNumbers.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
 import { adminReport, PAGE_SIZE, readFilter, recentMonths, ROUTES, RULE_REVIEW_PCT, sendTrainingNotice, TRAINING_WINDOW } from '../../lib/admin/data-quality';
@@ -50,6 +53,14 @@ const fixTime = (hours: number | null) =>
     : hours < 1
       ? t(lang, 'dq.minutes', { n: Math.max(1, Math.round(hours * 60)) })
       : t(lang, 'dq.hours', { n: formatNumber(hours, lang) });
+// Each rule once, with its failures added up across months and the most people it affected in a month.
+const ruleTotals = report
+  ? [...report.rules.reduce((all, r) => {
+      const seen = all.get(r.ruleId);
+      all.set(r.ruleId, { ruleId: r.ruleId, failures: (seen?.failures ?? 0) + r.failures, users: Math.max(seen?.users ?? 0, r.usersAffected) });
+      return all;
+    }, new Map<string, { ruleId: string; failures: number; users: number }>()).values()].sort((a, b) => b.failures - a.failures || a.ruleId.localeCompare(b.ruleId))
+  : [];
 const ruleName = (id: string) => {
   try {
     return t(lang, `rules.${id}` as MessageKey);
@@ -113,16 +124,11 @@ const query = (changes: Record<string, string | null>) => {
           <button class="button" type="submit">{t(lang, 'views.apply')}</button>
         </form>
 
-        <ul class="figures" data-testid="figures">
-          <li>{t(lang, 'dq.first_time_pass_rate')}<strong data-testid="pass-rate">{pct(report.headline.firstTimePassRate)}</strong></li>
-          <li>{t(lang, 'dq.average_score')}<strong>{score(report.headline.averageScore)}</strong></li>
-          <li>{t(lang, 'dq.rejects')}<strong data-testid="rejects">{report.headline.rejects}</strong></li>
-          <li>{t(lang, 'dq.attempts')}<strong data-testid="attempts">{report.headline.attempts}</strong></li>
-        </ul>
+        <DqSummary headline={report.headline} testId="figures" />
 
         <section>
           <h2>{t(lang, 'dq.trend_title')}</h2>
-          {report.trend.length === 0 ? <p>{t(lang, 'views.trend_none')}</p> : <QualityTrend points={report.trend} showPassRate />}
+          {report.trend.length === 0 ? <p>{t(lang, 'views.trend_none')}</p> : <div class="card"><QualityTrend id="admin-trend" points={report.trend} showPassRate /></div>}
         </section>
 
         <section>
@@ -191,8 +197,20 @@ const query = (changes: Record<string, string | null>) => {
           {report.rules.length === 0 ? (
             <p>{t(lang, 'dq.rules_none')}</p>
           ) : (
+            <div class="card">
+            <BarList
+              testId="rules"
+              tone="sun"
+              items={ruleTotals.map((r) => ({
+                label: `${r.ruleId} ${ruleName(r.ruleId)}`,
+                value: r.failures,
+                href: `/rules?open=${encodeURIComponent(r.ruleId)}`,
+                sub: t(lang, 'dq.rule_sub', { users: r.users }),
+              }))}
+            />
+            <ShowNumbers testId="rules-numbers">
             <div class="table-wrap">
-              <table class="data-table" data-testid="rules">
+              <table class="data-table" data-testid="rules-table">
                 <thead>
                   <tr>
                     <th scope="col">{t(lang, 'dq.month')}</th>
@@ -224,6 +242,8 @@ const query = (changes: Record<string, string | null>) => {
                   ))}
                 </tbody>
               </table>
+            </div>
+            </ShowNumbers>
             </div>
           )}
         </section>

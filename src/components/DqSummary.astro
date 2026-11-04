@@ -1,0 +1,114 @@
+---
+// The data quality headline as charts (decision 87): the average score in a ring against the
+// pass mark, the first-time pass rate as a gauge, and the attempts and returns as numbers.
+// Used on My data quality and on the admin page; the numbers keep their test ids.
+import { formatNumber, t } from '../i18n';
+import type { Headline } from '../lib/admin/data-quality';
+import { RULE_SET_V1 } from '../lib/gate/rules';
+import Ring from './Ring.astro';
+
+interface Props {
+  headline: Headline;
+  testId?: string;
+}
+const { headline, testId } = Astro.props;
+const { lang } = Astro.locals;
+const threshold = RULE_SET_V1.threshold;
+const score = headline.averageScore;
+const passed = score !== null && score >= threshold;
+---
+
+<div class="dq-summary" data-testid={testId}>
+  <div class="card dq-card">
+    <Ring
+      id="dq-score"
+      size={120}
+      gauge={{ value: score, max: 100, colour: passed ? 'emerald' : 'coral' }}
+      track="#eef1ec"
+      label={score === null ? t(lang, 'dq.none') : t(lang, 'dq.score_label', { score: formatNumber(score, lang), threshold })}
+    >
+      <span class="dq-number">{score === null ? '–' : formatNumber(score, lang)}</span>
+    </Ring>
+    <div>
+      <p class="dq-label">{t(lang, 'dq.average_score')}</p>
+      <p class:list={['dq-word', { good: score !== null && passed, below: score !== null && !passed }]}>{score === null ? t(lang, 'dq.none') : t(lang, passed ? 'dq.score_good' : 'dq.score_below')}</p>
+      <p class="dq-note">{t(lang, 'dq.pass_mark', { threshold })}</p>
+    </div>
+  </div>
+  <div class="card dq-card">
+    <Ring
+      id="dq-rate"
+      size={120}
+      gauge={{ value: headline.firstTimePassRate, max: 100, colour: 'sky' }}
+      track="#eef1ec"
+      label={headline.firstTimePassRate === null ? t(lang, 'dq.none') : t(lang, 'dq.rate_label', { pct: formatNumber(headline.firstTimePassRate, lang) })}
+    >
+      <strong class="dq-number" data-testid="pass-rate">{headline.firstTimePassRate === null ? t(lang, 'dq.none') : `${formatNumber(headline.firstTimePassRate, lang)}%`}</strong>
+    </Ring>
+    <div>
+      <p class="dq-label">{t(lang, 'dq.first_time_pass_rate')}</p>
+      <p class="dq-note">{t(lang, 'dq.rate_note')}</p>
+    </div>
+  </div>
+  <div class="card dq-card dq-counts">
+    <div>
+      <p class="dq-label">{t(lang, 'dq.attempts')}</p>
+      <strong class="dq-big" data-testid="attempts">{headline.attempts}</strong>
+    </div>
+    <div>
+      <p class="dq-label">{t(lang, 'dq.rejects')}</p>
+      <strong class:list={['dq-big', { late: headline.rejects > 0 }]} data-testid="rejects">{headline.rejects}</strong>
+    </div>
+  </div>
+</div>
+
+<style>
+  .dq-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-4);
+    margin: var(--space-4) 0 var(--space-6);
+  }
+  .dq-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .dq-card p {
+    margin: 0;
+  }
+  .dq-label {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .dq-word {
+    font-size: var(--text-xl);
+    font-weight: var(--weight-heavy);
+  }
+  .dq-word.good {
+    color: var(--color-rag-green);
+  }
+  .dq-word.below {
+    color: var(--color-rag-red);
+  }
+  .dq-card .dq-note {
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .dq-number {
+    font-size: var(--text-xl);
+    font-weight: var(--weight-heavy);
+  }
+  .dq-counts {
+    justify-content: space-around;
+  }
+  .dq-big {
+    font-size: var(--text-hero);
+    font-weight: var(--weight-heavy);
+    line-height: 1.1;
+  }
+  .dq-big.late {
+    color: var(--color-rag-red);
+  }
+</style>

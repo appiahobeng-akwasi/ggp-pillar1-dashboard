@@ -164,7 +164,18 @@
     "reason_overdue_1": "1 day or more overdue",
     "reason_overdue_7": "7 days or more overdue",
     "reason_overdue_14": "14 days or more overdue",
-    "reason_pathway_stalled": "stage not moved for two review cycles"
+    "reason_pathway_stalled": "stage not moved for two review cycles",
+    "show_numbers": "Show the numbers",
+    "hero_lead_reform": "{reform} has the most overdue items: {n}.",
+    "hero_lead_clear": "Nothing is overdue across the programme.",
+    "hero_ok_detail": "Not overdue or stale",
+    "hero_ring_label": "Open items across the programme by state: {overdue} overdue, {stale} stale, {ok} on track, out of {total}.",
+    "overdue_word": "overdue",
+    "stage_track_label": "Pathway stages for {reform}",
+    "ratings": "Ratings of open items",
+    "trend_gauge_label": "This month: average quality score {score} out of 100",
+    "trend_latest": "This month",
+    "level": "Level {n}"
   },
   "items": {
     "title": "My items",
@@ -732,7 +743,14 @@
     "my_training": "{passes} of your last {n} updates passed first time. The checks below are the ones to look at. Ask the Secretariat for help if they are unclear.",
     "my_rules_title": "Checks that stopped my updates most",
     "my_rules_none": "None of your updates failed a check in this period.",
-    "times": "{n} times"
+    "times": "{n} times",
+    "score_label": "Average quality score {score} out of 100; the pass mark is {threshold}.",
+    "score_good": "Good",
+    "score_below": "Below the pass mark",
+    "pass_mark": "Pass mark {threshold}",
+    "rate_label": "First-time pass rate {pct}%",
+    "rate_note": "Updates that passed the checks the first time",
+    "rule_sub": "Most people in one month: {users}"
   },
   "admin": {
     "not_allowed": "This page is for programme administrators.",
@@ -1103,7 +1121,9 @@
     "dependencies": "Dependencies across reforms",
     "dependencies_none": "No item waits for an item in another reform. Dependencies are added on the update card.",
     "waiting": "This item waits",
-    "waits_for": "for this item"
+    "waits_for": "for this item",
+    "gauge_label": "{reform}: proposed readiness score {score} out of 100",
+    "proposed_label": "Proposed method, not confirmed"
   },
   "risks": {
     "title": "Risks and bottlenecks",
@@ -1133,7 +1153,14 @@
     "items": "Items",
     "days_late": "days late: {n}",
     "blocker": "Blocker: {text}",
-    "more": "and {n} more"
+    "more": "and {n} more",
+    "levels_title": "Open risks by level",
+    "levels_label": "Open risks by level: {high} high, {medium} medium, {low} low.",
+    "levels_centre": "open",
+    "level_high": "High (15 and over)",
+    "level_medium": "Medium (8 to 14)",
+    "level_low": "Low (under 8)",
+    "bar_sub": "{blocked} blocked · {overdue} overdue"
   },
   "merl": {
     "title": "MERL",
@@ -1177,7 +1204,9 @@
     "learning": "Learning log",
     "learning_none": "No learning recorded yet.",
     "implication": "What it means: {text}",
-    "next_action": "next action by {date}"
+    "next_action": "next action by {date}",
+    "progress": "{pct}% of the way to the Year 1 target",
+    "no_target": "No Year 1 target yet"
   },
   "governance": {
     "title": "Governance and adaptation",
@@ -1220,7 +1249,12 @@
     "calendar_none": "No review meeting is in the calendar yet. Dates come once the reporting calendar is agreed.",
     "packs": "Latest review packs",
     "pack_version": "version {version}",
-    "all_packs": "All review packs"
+    "all_packs": "All review packs",
+    "summary_label": "Decisions and actions at a glance",
+    "ring_label": "Decisions by status: {parts}.",
+    "decisions_title": "Decisions",
+    "follow_ups_overdue": "Follow-ups overdue",
+    "follow_ups_text": "Open decisions whose follow-up date has passed."
   },
   "search": {
     "label": "Search",

@@ -28,19 +28,19 @@ Until you finish this step you cannot see any data. If a code is refused, wait f
 
 ## The six views
 
-When you sign in you land on the **Executive** view: one card per reform with its rating, current stage, and how many items are overdue, due in the next 30 days, stale, red and amber, plus open high risks and decisions pending. Below are the programme-wide milestones, escalations at levels 3 and 4, and the monthly quality score of updates. The box at the top says how recent the data is and how many items have not been confirmed for over 30 days.
+When you sign in you land on the **Executive** view. The green card at the top shows every open item in the programme as a ring: overdue, not confirmed for over 30 days, and on track, each counted once, with the reform that has the most overdue items named. Then one card per reform with its rating, how many items are overdue, its pathway as a track of eight steps, a bar of its items' ratings, and how many are due in the next 30 days, stale, open high risks and decisions pending. Below are the programme-wide milestones with their due bars, the monthly quality score as a chart with this month's score in a ring, and escalations at levels 3 and 4. The box at the top says how recent the data is and how many items have not been confirmed for over 30 days.
 
-**Pathway** shows each reform's eight stages (dates, who is responsible, evidence) and then its workstreams, deliverables, activities and milestones. Select a line to open or close it. Filter by reform, rating, status or owner and select **Apply**. Select any item to open its update card.
+**Pathway** shows each reform's eight stages, first as a track (done, current, to come) and then as cards (dates, who is responsible, evidence) and then its workstreams, deliverables, activities and milestones. Select a line to open or close it. Filter by reform, rating, status or owner and select **Apply**. Select any item to open its update card.
 
 Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stale, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 
-**Portfolio** answers "which reform is ready?". It shows each reform's readiness on six dimensions with a score, where each reform is on its pathway, how many reforms sit at each stage, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so.
+**Portfolio** answers "which reform is ready?". It shows each reform's readiness score in a ring, then its ratings on six dimensions, where each reform is on its pathway, how many reforms sit at each stage, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so.
 
-**Risks** shows two 5 by 5 heatmaps, inherent and residual: likelihood upwards, impact to the right, and the number of risks in each square. Select a square to list its risks. Below is the risk register (owner, trigger, scores, review date, with overdue reviews marked) and the items that are blocked or overdue, grouped by owner and by institution.
+**Risks** opens with a ring of open risks by level (high 15 and over, medium 8 to 14, low under 8), then two 5 by 5 heatmaps, inherent and residual: likelihood upwards, impact to the right, and the number of risks in each square. Select a square to list its risks. Below is the risk register (owner, trigger, scores, review date, with overdue reviews marked) and bars of the items that are blocked or overdue, grouped by owner and by institution. **Show the numbers** under a chart opens the exact table.
 
-**MERL** lists every indicator with its baseline, Year 1 target, life-of-programme target (shown once confirmed), the latest approved value with its confidence, proxy flag and evidence, and a small trend line once there are two values. Below are the breakdowns (gender, inclusion, climate-smart agriculture adoption by province) and the learning log. Choose a reform to see its own values instead of the programme totals.
+**MERL** lists every indicator with its baseline, Year 1 target, life-of-programme target (shown once confirmed), the latest approved value with its confidence, proxy flag and evidence, a bar showing how far the latest value has come towards the Year 1 target (only when the baseline, the target and the value are all numbers), and a small trend line once there are two values. Below are the breakdowns (gender, inclusion, climate-smart agriculture adoption by province) and the learning log. Choose a reform to see its own values instead of the programme totals.
 
-**Governance** holds the decision log (who decided, the tier, the follow-up and when it is due, with overdue follow-ups marked), follow-up actions, adaptations, who does what for each reform, and the review calendar with the latest review packs.
+**Governance** opens with a ring of decisions by status, the number of follow-ups that are overdue and a bar of follow-up actions, then the decision log (who decided, the tier, the follow-up and when it is due, with overdue follow-ups marked), follow-up actions, adaptations, who does what for each reform, and the review calendar with the latest review packs.
 
 Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
 
@@ -140,7 +140,7 @@ You get at most one reminder email a day. To stop the daily email, open **My acc
 
 ## My data quality
 
-**My data quality** in the menu shows how your own updates did in the checks: how often they passed first time, your average score, and the checks that stopped them most, with an example of each. Use it to see what to put right next time. Only you and the administrators can see these figures.
+**My data quality**, under your initials at the top right, shows how your own updates did in the checks: your average score in a ring against the pass mark of 80, how often they passed first time, and bars of the checks that stopped them most, with an example of each. Select a check to read it in plain words. Use it to see what to put right next time. Only you and the administrators can see these figures.
 
 If fewer than three of your last five updates passed first time, the page says so. Look at the checks listed and ask the Secretariat if one is unclear.
 

@@ -1,6 +1,8 @@
 ---
 // My data quality (decision 44): each person's own figures and the checks they trip most often,
 // so they can improve without waiting for training. Only their own runs, whatever their role.
+import BarList from '../components/BarList.astro';
+import DqSummary from '../components/DqSummary.astro';
 import QualityTrend from '../components/QualityTrend.astro';
 import Base from '../layouts/Base.astro';
 import { formatDateTime, formatNumber, t, type MessageKey } from '../i18n';
@@ -15,7 +17,6 @@ const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '
 const report = await ownReport(user.claims, user.userId, filter, page);
 const pages = Math.max(1, Math.ceil(report.attempts.total / PAGE_SIZE));
 
-const pct = (value: number | null) => (value === null ? t(lang, 'dq.none') : `${formatNumber(value, lang)}%`);
 const score = (value: number | null) => (value === null ? t(lang, 'dq.none') : formatNumber(value, lang));
 const ruleName = (id: string) => {
   try {
@@ -70,12 +71,7 @@ const pageLink = (n: number) => {
     )
   }
 
-  <ul class="figures">
-    <li>{t(lang, 'dq.first_time_pass_rate')}<strong data-testid="pass-rate">{pct(report.headline.firstTimePassRate)}</strong></li>
-    <li>{t(lang, 'dq.average_score')}<strong>{score(report.headline.averageScore)}</strong></li>
-    <li>{t(lang, 'dq.rejects')}<strong>{report.headline.rejects}</strong></li>
-    <li>{t(lang, 'dq.attempts')}<strong data-testid="attempts">{report.headline.attempts}</strong></li>
-  </ul>
+  <DqSummary headline={report.headline} />
 
   <section>
     <h2>{t(lang, 'dq.my_rules_title')}</h2>
@@ -83,22 +79,25 @@ const pageLink = (n: number) => {
       rules.length === 0 ? (
         <p>{t(lang, 'dq.my_rules_none')}</p>
       ) : (
-        <ul class="rules" data-testid="my-rules">
-          {rules.slice(0, 5).map((r) => (
-            <li data-rule={r.ruleId}>
-              <strong>{r.ruleId} {ruleName(r.ruleId)}</strong> ({t(lang, 'dq.times', { n: r.failures })})
-              <br />
-              <span class="muted">{t(lang, 'dq.example', { text: withoutRowPrefix(r.example) })}</span>
-            </li>
-          ))}
-        </ul>
+        <div class="card">
+          <BarList
+            testId="my-rules"
+            tone="sun"
+            items={rules.slice(0, 5).map((r) => ({
+              label: `${r.ruleId} ${ruleName(r.ruleId)}`,
+              value: r.failures,
+              href: `/rules?open=${encodeURIComponent(r.ruleId)}`,
+              sub: t(lang, 'dq.example', { text: withoutRowPrefix(r.example) }),
+            }))}
+          />
+        </div>
       )
     }
   </section>
 
   <section>
     <h2>{t(lang, 'dq.trend_title')}</h2>
-    {report.trend.length === 0 ? <p>{t(lang, 'views.trend_none')}</p> : <QualityTrend points={report.trend} showPassRate />}
+    {report.trend.length === 0 ? <p>{t(lang, 'views.trend_none')}</p> : <div class="card"><QualityTrend id="my-trend" points={report.trend} showPassRate /></div>}
   </section>
 
   <section>

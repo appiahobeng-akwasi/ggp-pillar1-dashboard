@@ -127,7 +127,12 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | Ring | Parts of a whole (items by state) with the main number in the middle | My items hero; later Executive, data quality |
 | DueBar | Days overdue (coral) or days left (emerald) on a 90-day scale, with the exact text below | My items rows, update card |
 | ReformChip | The reform's icon on its soft gradient, with its code and name | Rows, cards, update card |
-| Gauge, SplitBar, StageTrack, AreaChart | Shares, red/amber/green split, pathway stage, trends | Second group (Executive, Portfolio, MERL, Governance) |
+| Gauge (Ring with one score) | One score out of 100 filling clockwise, round ends inside its share, a full ring at 100 | Executive trend, Portfolio readiness, data quality |
+| SplitBar | Parts of a whole in one rounded bar, widths in 5% steps adding to 100, a part that is not zero always visible; legend with counts | Executive ratings, Governance actions |
+| StageTrack | The 8 pathway stages: done (emerald), current (leaf, ringed), to come | Executive, Pathway |
+| AreaChart (QualityTrend, Sparkline) | A trend: gradient line, fading fill, pass mark, latest value named; a hidden table for screen readers | Executive, MERL, data quality |
+| BarList | Ranked bars against the largest, name and number in text | Portfolio distribution, Risks bottlenecks, failing rules |
+| Show the numbers | The exact table under a chart, folded, opened on request | Risks bottlenecks, MERL breakdowns, admin data quality |
 
 Ring drawing: each part is one closed outline (its arc and round ends), shaded from light to deep along its whole length. Round ends stay inside the part's own share, so every gap between parts is the same and nothing overlaps. A part too small to see is shown as a round dot one ring-width long, taking the space from the larger parts; the exact numbers are printed beside the ring.
 

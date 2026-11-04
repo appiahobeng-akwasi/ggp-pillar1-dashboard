@@ -164,7 +164,18 @@
     "reason_overdue_1": "en retard d'au moins 1 jour",
     "reason_overdue_7": "en retard d'au moins 7 jours",
     "reason_overdue_14": "en retard d'au moins 14 jours",
-    "reason_pathway_stalled": "étape sans avancée depuis deux cycles de revue"
+    "reason_pathway_stalled": "étape sans avancée depuis deux cycles de revue",
+    "show_numbers": "Afficher les chiffres",
+    "hero_lead_reform": "{reform} compte le plus d'éléments en retard : {n}.",
+    "hero_lead_clear": "Rien n'est en retard dans le programme.",
+    "hero_ok_detail": "Ni en retard, ni non confirmés",
+    "hero_ring_label": "Éléments ouverts du programme par état : {overdue} en retard, {stale} non confirmés, {ok} dans les temps, sur {total}.",
+    "overdue_word": "en retard",
+    "stage_track_label": "Étapes du parcours pour {reform}",
+    "ratings": "Notations des éléments ouverts",
+    "trend_gauge_label": "Ce mois-ci : note de qualité moyenne {score} sur 100",
+    "trend_latest": "Ce mois-ci",
+    "level": "Niveau {n}"
   },
   "items": {
     "title": "Mes éléments",
@@ -732,7 +743,14 @@
     "my_training": "{passes} de vos {n} dernières mises à jour ont réussi au premier essai. Regardez les contrôles ci-dessous. Demandez de l'aide au Secrétariat s'ils ne sont pas clairs.",
     "my_rules_title": "Contrôles qui ont le plus bloqué mes mises à jour",
     "my_rules_none": "Aucune de vos mises à jour n'a échoué à un contrôle sur cette période.",
-    "times": "{n} fois"
+    "times": "{n} fois",
+    "score_label": "Note de qualité moyenne {score} sur 100 ; le seuil est de {threshold}.",
+    "score_good": "Bonne",
+    "score_below": "Sous le seuil",
+    "pass_mark": "Seuil {threshold}",
+    "rate_label": "Taux de réussite du premier coup {pct} %",
+    "rate_note": "Mises à jour passées du premier coup",
+    "rule_sub": "Le plus de personnes en un mois : {users}"
   },
   "admin": {
     "not_allowed": "Cette page est réservée aux administrateurs du programme.",
@@ -1103,7 +1121,9 @@
     "dependencies": "Dépendances entre réformes",
     "dependencies_none": "Aucun élément n'attend un élément d'une autre réforme. Les dépendances s'ajoutent dans la fiche de mise à jour.",
     "waiting": "Cet élément attend",
-    "waits_for": "cet élément"
+    "waits_for": "cet élément",
+    "gauge_label": "{reform} : note de maturité proposée {score} sur 100",
+    "proposed_label": "Méthode proposée, non confirmée"
   },
   "risks": {
     "title": "Risques et blocages",
@@ -1133,7 +1153,14 @@
     "items": "Éléments",
     "days_late": "jours de retard : {n}",
     "blocker": "Blocage : {text}",
-    "more": "et {n} autres"
+    "more": "et {n} autres",
+    "levels_title": "Risques ouverts par niveau",
+    "levels_label": "Risques ouverts par niveau : {high} élevés, {medium} moyens, {low} faibles.",
+    "levels_centre": "ouverts",
+    "level_high": "Élevé (15 et plus)",
+    "level_medium": "Moyen (8 à 14)",
+    "level_low": "Faible (moins de 8)",
+    "bar_sub": "{blocked} bloqués · {overdue} en retard"
   },
   "merl": {
     "title": "SEAL",
@@ -1177,7 +1204,9 @@
     "learning": "Journal des apprentissages",
     "learning_none": "Aucun apprentissage enregistré.",
     "implication": "Ce que cela signifie : {text}",
-    "next_action": "prochaine action d'ici le {date}"
+    "next_action": "prochaine action d'ici le {date}",
+    "progress": "{pct} % du chemin vers la cible de l'année 1",
+    "no_target": "Pas encore de cible pour l'année 1"
   },
   "governance": {
     "title": "Gouvernance et adaptation",
@@ -1220,7 +1249,12 @@
     "calendar_none": "Aucune réunion de revue n'est encore au calendrier. Les dates viendront une fois le calendrier de rapportage validé.",
     "packs": "Derniers dossiers de revue",
     "pack_version": "version {version}",
-    "all_packs": "Tous les dossiers de revue"
+    "all_packs": "Tous les dossiers de revue",
+    "summary_label": "Décisions et actions d'un coup d'œil",
+    "ring_label": "Décisions par statut : {parts}.",
+    "decisions_title": "Décisions",
+    "follow_ups_overdue": "Suivis en retard",
+    "follow_ups_text": "Décisions ouvertes dont la date de suivi est passée."
   },
   "search": {
     "label": "Rechercher",
