@@ -52,13 +52,19 @@ test('a rejected upload and its fixed retry both appear on the data quality page
   await adminPage.getByTestId('nav-admin').getByRole('link', { name: 'Data quality' }).click();
   // By account, not name: earlier runs left other people called "E2E dqlead".
   const leadId = (await query<{ user_id: string }>('select user_id from app_users where email = $1', [lead]))[0]!.user_id;
-  await adminPage.getByLabel('Person').selectOption(leadId);
+  await adminPage.getByLabel('Person', { exact: true }).selectOption(leadId);
   await adminPage.getByRole('button', { name: 'Apply' }).click();
+  // Decision 90: tiles and what needs attention on top, the detail one tab at a time.
+  await expect(adminPage.getByTestId('attention')).toContainText('B04');
+  const tabs = adminPage.getByRole('navigation', { name: 'Sections of the data quality page' });
+  await tabs.getByRole('link', { name: /All attempts/ }).click();
+  await expect(adminPage).toHaveURL(/user=/);
   const rows = adminPage.locator(`[data-testid="attempts-list"] tr[data-submission="${id}"]`);
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Passed');
   await expect(rows.nth(1)).toContainText('Not passed');
   await expect(rows.nth(1)).toContainText('red problems');
+  await tabs.getByRole('link', { name: /Checks/ }).click();
   await expect(adminPage.getByTestId('rules')).toContainText('B04');
   await expect(adminPage.getByTestId('pass-rate')).toHaveText('0%');
 });

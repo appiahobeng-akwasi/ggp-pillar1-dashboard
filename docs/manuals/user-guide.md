@@ -158,7 +158,7 @@ You get at most one reminder email a day. To stop the daily email, open **My acc
 
 ## My data quality
 
-**My data quality**, under your initials at the top right, shows how your own updates did in the checks: your average score in a ring against the pass mark of 80, how often they passed first time, and bars of the checks that stopped them most, with an example of each. Select a check to read it in plain words. Use it to see what to put right next time. Only you and the administrators can see these figures.
+**My data quality**, under your initials at the top right, shows how your own updates did in the checks. Four tiles give your average score against the pass mark of 80, how often your updates passed first time, your attempts and how many the checks stopped. Below, your trend sits beside bars of the checks that stopped you most, with an example of each, and then the list of your attempts. Select a check to read it in plain words. Use it to see what to put right next time. Only you and the administrators can see these figures.
 
 If fewer than three of your last five updates passed first time, the page says so. Look at the checks listed and ask the Secretariat if one is unclear.
 

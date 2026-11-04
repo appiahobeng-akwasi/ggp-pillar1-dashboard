@@ -67,4 +67,10 @@ const { message, title, icon, action, testId = 'empty-state' } = Astro.props;
   .empty .btn {
     margin-top: var(--space-2);
   }
+  /* Inside a card the card is the frame: no second border. */
+  :global(.card) .empty {
+    padding: var(--space-6) var(--space-4);
+    border: 0;
+    background: none;
+  }
 </style>

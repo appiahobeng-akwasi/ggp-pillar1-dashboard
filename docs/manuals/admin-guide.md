@@ -160,7 +160,8 @@ Changing a rule means a new rule set version, tested and approved by the Project
 
 **Data quality** in the menu (programme and super administrators). Filter by period (Kinshasa months), how the update was sent, reform and person.
 
-- **Figures:** first-time pass rate, average score, rejected attempts and attempts.
+The page opens with four tiles (average score against the pass mark, first-time pass rate, attempts and rejected attempts), then the trend beside **Needs attention**, which shows training suggested and the three checks that fail most. The detail sits in five tabs: **By person**, **Checks**, **Time to fix**, **Stale items** and **All attempts** (decision 90). The filters keep the tab you are on.
+
 - **Trend:** the last 12 months of average score (solid) and first-time pass rate (dashed).
 - **Training suggested:** people whose last five submissions passed first time less than 60% of the time, with the three checks that failed most. **Send a training notice** puts an in-app notice in their Notices naming those checks (once a day at most). Talk to them as well: the notice is a prompt, not the training.
 - **By person:** listed by name, never ranked. Do not share these figures beyond the person and the administrators (docs/03 section 8).

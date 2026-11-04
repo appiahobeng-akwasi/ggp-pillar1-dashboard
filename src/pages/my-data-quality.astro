@@ -1,8 +1,10 @@
 ---
-// My data quality (decision 44): each person's own figures and the checks they trip most often,
-// so they can improve without waiting for training. Only their own runs, whatever their role.
+// My data quality (decisions 44 and 90): each person's own figures and the checks they trip most
+// often, so they can improve without waiting for training. Only their own runs, whatever their
+// role. Four tiles, the trend beside the checks, then the attempts.
 import BarList from '../components/BarList.astro';
 import DqSummary from '../components/DqSummary.astro';
+import EmptyState from '../components/EmptyState.astro';
 import QualityTrend from '../components/QualityTrend.astro';
 import Base from '../layouts/Base.astro';
 import { formatDateTime, formatNumber, t, type MessageKey } from '../i18n';
@@ -41,8 +43,10 @@ const pageLink = (n: number) => {
 ---
 
 <Base title={t(lang, 'dq.my_title')}>
-  <h1>{t(lang, 'dq.my_title')}</h1>
-  <p>{t(lang, 'dq.my_intro')}</p>
+  <div class="page-head">
+    <h1>{t(lang, 'dq.my_title')}</h1>
+    <p>{t(lang, 'dq.my_intro')}</p>
+  </div>
 
   <form method="get" class="filters">
     <div>
@@ -60,7 +64,7 @@ const pageLink = (n: number) => {
         {ROUTES.map((r) => <option value={r} selected={filter.route === r}>{t(lang, `approvals.route_${r}` as MessageKey)}</option>)}
       </select>
     </div>
-    <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+    <button class="btn btn-secondary" type="submit">{t(lang, 'views.apply')}</button>
   </form>
 
   {
@@ -73,38 +77,39 @@ const pageLink = (n: number) => {
 
   <DqSummary headline={report.headline} />
 
-  <section>
-    <h2>{t(lang, 'dq.my_rules_title')}</h2>
-    {
-      rules.length === 0 ? (
-        <p>{t(lang, 'dq.my_rules_none')}</p>
+  <div class="overview">
+    <section class="card" aria-labelledby="my-trend-title">
+      <h2 id="my-trend-title">{t(lang, 'dq.trend_title')}</h2>
+      {report.trend.length === 0 ? (
+        <EmptyState icon="quality" title={t(lang, 'dq.trend_none_title')} message={t(lang, 'views.trend_none')} testId="trend-empty" />
       ) : (
-        <div class="card">
-          <BarList
-            testId="my-rules"
-            tone="sun"
-            items={rules.slice(0, 5).map((r) => ({
-              label: `${r.ruleId} ${ruleName(r.ruleId)}`,
-              value: r.failures,
-              href: `/rules?open=${encodeURIComponent(r.ruleId)}`,
-              sub: t(lang, 'dq.example', { text: withoutRowPrefix(r.example) }),
-            }))}
-          />
-        </div>
-      )
-    }
-  </section>
+        <QualityTrend id="my-trend" points={report.trend} showPassRate />
+      )}
+    </section>
+    <section class="card" aria-labelledby="my-rules-title">
+      <h2 id="my-rules-title">{t(lang, 'dq.my_rules_title')}</h2>
+      {rules.length === 0 ? (
+        <EmptyState icon="approvals" title={t(lang, 'dq.my_rules_none_title')} message={t(lang, 'dq.my_rules_none')} testId="my-rules-empty" />
+      ) : (
+        <BarList
+          testId="my-rules"
+          tone="sun"
+          items={rules.slice(0, 5).map((r) => ({
+            label: `${r.ruleId} ${ruleName(r.ruleId)}`,
+            value: r.failures,
+            href: `/rules?open=${encodeURIComponent(r.ruleId)}`,
+            sub: t(lang, 'dq.example', { text: withoutRowPrefix(r.example) }),
+          }))}
+        />
+      )}
+    </section>
+  </div>
 
-  <section>
-    <h2>{t(lang, 'dq.trend_title')}</h2>
-    {report.trend.length === 0 ? <p>{t(lang, 'views.trend_none')}</p> : <div class="card"><QualityTrend id="my-trend" points={report.trend} showPassRate /></div>}
-  </section>
-
-  <section>
-    <h2>{t(lang, 'dq.my_attempts_title')}</h2>
+  <section class="attempts" aria-labelledby="my-attempts-title">
+    <h2 id="my-attempts-title">{t(lang, 'dq.my_attempts_title')}</h2>
     {
       report.attempts.rows.length === 0 ? (
-        <p>{t(lang, 'dq.no_attempts')}</p>
+        <EmptyState icon="data" title={t(lang, 'dq.attempts_none_title')} message={t(lang, 'dq.no_attempts')} />
       ) : (
         <div class="table-wrap">
           <table class="data-table">
@@ -124,7 +129,9 @@ const pageLink = (n: number) => {
                   <td>{t(lang, `approvals.route_${a.route}` as MessageKey)}</td>
                   <td class="number">{a.attemptNo}</td>
                   <td class="number">{score(a.score)}</td>
-                  <td>{a.outcome === 'pass' ? t(lang, 'dq.outcome_pass') : t(lang, 'dq.outcome_reject')}</td>
+                  <td>
+                    <span class={`pill ${a.outcome === 'pass' ? 'pill-green' : 'pill-red'}`}>{a.outcome === 'pass' ? t(lang, 'dq.outcome_pass') : t(lang, 'dq.outcome_reject')}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -145,13 +152,23 @@ const pageLink = (n: number) => {
 </Base>
 
 <style>
-  section {
+  .overview {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .overview h2,
+  .attempts h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-base);
+  }
+  .attempts {
     margin-top: var(--space-8);
   }
-  .rules {
-    padding-left: var(--space-4);
-  }
-  .rules li + li {
-    margin-top: var(--space-3);
+  @media (max-width: 1023px) {
+    .overview {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
