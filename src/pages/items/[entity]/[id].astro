@@ -222,6 +222,7 @@ const context: Omit<GateContext, 'today'> & { today: string } = {
 const config = {
   entity,
   id,
+  owner: user.userId,
   lang,
   version: item.version,
   fields,

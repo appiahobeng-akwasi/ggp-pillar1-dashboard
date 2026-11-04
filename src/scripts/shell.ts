@@ -41,3 +41,16 @@ document.addEventListener('click', (event) => {
 for (const toast of document.querySelectorAll<HTMLElement>('[data-toast]')) {
   setTimeout(() => toast.classList.add('toast-gone'), 6000);
 }
+
+// Signing out also deletes unsent update drafts kept on this device (decision 91), for browsers
+// that ignore the Clear-Site-Data header on the response.
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (form instanceof HTMLFormElement && new URL(form.action, location.href).pathname === '/auth/sign-out') {
+    try {
+      indexedDB.deleteDatabase('ggp-dashboard');
+    } catch {
+      // Storage blocked: nothing was kept.
+    }
+  }
+});

@@ -13,6 +13,8 @@ import { buildUpdateRow, formValue, type DeliveryEntity } from '../lib/item-rows
 type Config = {
   entity: DeliveryEntity;
   id: string;
+  /** The signed-in account: drafts are kept per person (decision 91). */
+  owner: string;
   lang: 'en' | 'fr';
   version: string;
   fields: string[];
@@ -31,6 +33,7 @@ function fill(template: string, vars: Record<string, string | number>): string {
 
 // --- Drafts on the device ------------------------------------------------------------------
 const DB_NAME = 'ggp-dashboard';
+const DRAFT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 const STORE = 'drafts';
 
 let connection: Promise<IDBDatabase> | undefined;
@@ -68,7 +71,9 @@ async function draftStore<T>(mode: IDBTransactionMode, action: (store: IDBObject
 }
 
 function start(form: HTMLFormElement, config: Config): void {
-  const draftKey = `${config.entity}:${config.id}`;
+  const itemKey = `${config.entity}:${config.id}`;
+  // Per person and item (decision 91): another account on the same browser never sees it.
+  const draftKey = `${config.owner}:${itemKey}`;
   const status = form.querySelector<HTMLElement>('#card-status')!;
   const uploadStatus = form.querySelector<HTMLElement>('#upload-status')!;
   const pending = form.querySelector<HTMLElement>('#pending-uploads')!;
@@ -84,7 +89,7 @@ function start(form: HTMLFormElement, config: Config): void {
   // --- Live hints ------------------------------------------------------------------------
   function rowsFromForm(): GateRow[] {
     const values = Object.fromEntries(config.fields.map((field) => [field, formValue(field, control(field)?.value ?? null)]));
-    const stored = config.context.stored?.[draftKey] ?? {};
+    const stored = config.context.stored?.[itemKey] ?? {};
     const update = buildUpdateRow({ entity: config.entity, id: config.id, record: stored, version: config.version }, values, config.fields);
     // Each attached file counts as evidence linked to the item (B09). Only the item's own row
     // is shown as hints; the server checks each file's details when the update is sent.
@@ -141,7 +146,12 @@ function start(form: HTMLFormElement, config: Config): void {
     }
     const draft = (await draftStore<Draft | undefined>('readonly', (store) => store.get(draftKey))) ?? undefined;
     // A draft made against an older version of the item is dropped: the item has changed since.
+    // So is one older than two weeks.
     if (!draft || draft.version !== config.version) return;
+    if (Date.now() - draft.savedAt > DRAFT_MAX_AGE_MS) {
+      await clearDraft();
+      return;
+    }
     const unchanged = Object.entries(draft.values).every(([field, value]) => (control(field)?.value ?? '') === value);
     if (unchanged) return;
     for (const [field, value] of Object.entries(draft.values)) {

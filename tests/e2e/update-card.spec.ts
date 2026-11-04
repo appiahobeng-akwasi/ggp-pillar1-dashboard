@@ -78,6 +78,50 @@ test('unsent changes are kept on the device and come back after a reload', async
   await expect(page.getByTestId('draft-restored')).toBeVisible();
 });
 
+// Decision 91: drafts belong to one person. Signing out clears them, and another account on
+// the same browser never sees someone else's unsent words.
+test('a draft is not shown to the next person on a shared browser, and sign-out clears it', async ({ page }) => {
+  const first = await createAccount('draftfirst', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
+  const second = await createAccount('draftsecond', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
+  await prepareMilestone('MS-103', first);
+  await signIn(page, first);
+  await page.goto('/items/milestone/MS-103');
+  await page.getByLabel('Next action').fill('Private note for the director');
+  await page.waitForTimeout(800);
+  const keys = () =>
+    page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const open = indexedDB.open('ggp-dashboard', 1);
+          open.onupgradeneeded = () => open.result.createObjectStore('drafts');
+          open.onsuccess = () => {
+            const request = open.result.transaction('drafts').objectStore('drafts').getAllKeys();
+            request.onsuccess = () => {
+              resolve(request.result.map(String));
+              open.result.close();
+            };
+          };
+        }),
+    );
+  // The draft is kept under the person's account, not just the item.
+  const saved = await keys();
+  expect(saved).toHaveLength(1);
+  expect(saved[0]).toMatch(/^[0-9a-f-]{36}:milestone:MS-103$/);
+
+  // The update card is a focus page (decision 84): sign out from the normal shell.
+  await page.goto('/my-items');
+  await page.getByTestId('account-menu').locator('summary').click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/(sign-in)?(\?.*)?$/);
+  await page.goto('/sign-in');
+  expect(await keys()).toEqual([]);
+
+  await signIn(page, second);
+  await page.goto('/items/milestone/MS-103');
+  await expect(page.getByLabel('Next action')).not.toHaveValue('Private note for the director');
+  await expect(page.getByTestId('draft-restored')).toHaveCount(0);
+});
+
 test('a photo is made smaller, sent with a resumable upload, and attached as evidence', async ({ page }) => {
   const email = await createAccount('photo', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
   await prepareMilestone('MS-102', email);
