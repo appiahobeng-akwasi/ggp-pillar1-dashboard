@@ -32,8 +32,7 @@ test('Portfolio, Risks and Governance lead with their charts', async ({ page }) 
   await expect(numbers.getByRole('table')).toBeVisible();
 
   await page.goto('/governance');
-  await expect(page.getByTestId('decision-ring').getByRole('img')).toHaveAttribute('aria-label', /Decisions by status:/);
-  await expect(page.getByTestId('follow-ups-overdue')).toHaveText(/\d+/);
+  await expect(page.getByTestId('follow-ups-overdue')).toContainText(/\d+/);
 });
 
 test('MERL shows progress to the Year 1 target only when it can be worked out', async ({ page }) => {

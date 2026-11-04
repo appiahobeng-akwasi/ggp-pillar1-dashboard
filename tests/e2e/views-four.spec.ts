@@ -75,17 +75,35 @@ test('MERL: indicators with unconfirmed life-of-programme targets, breakdowns, l
   await expect(page.locator('[data-indicator="O1.1"]')).toHaveCount(0);
 });
 
-test('Governance: one row per decision, overdue follow-ups, adaptations, who does what', async ({ page }) => {
+test('Governance: tiles, one tab at a time, a decision and an adaptation in the side panel (decision 90)', async ({ page }) => {
   await signIn(page, await createAccount('gvviewer', { role: 'viewer_internal' }));
   await page.goto('/governance');
-  await expect(page.getByRole('heading', { name: 'Decision log (4)' })).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: 'Sections of the governance view' });
+  await expect(tabs.getByRole('link', { name: /Decisions/ })).toContainText('4');
+  await expect(page.getByTestId('open-decisions')).toContainText('4');
   await expect(page.locator('tr[data-decision="DC-002"]')).toHaveCount(1);
   await expect(page.locator('tr[data-decision="DC-002"]').getByTestId('follow-up-overdue')).toBeVisible();
+
+  // A decision opens with its reason and follow-up; the table keeps one line each.
+  await page.locator('tr[data-decision="DC-005"]').getByRole('link').click();
+  await expect(page.getByTestId('decision-facts')).toContainText('A first mover is needed');
+  await page.getByTestId('side-panel').getByRole('link', { name: 'Close' }).click();
+
   await page.getByLabel('Decision status').selectOption('all');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.getByRole('heading', { name: 'Decision log (6)' })).toBeVisible();
-  await expect(page.getByTestId('adaptations').locator('li')).toHaveCount(4);
-  await expect(page.getByTestId('raci').first()).toContainText('Update reform register');
+  await expect(tabs.getByRole('link', { name: /Decisions/ })).toContainText('6');
+
+  await tabs.getByRole('link', { name: /Adaptations/ }).click();
+  await expect(page.locator('[data-testid="adaptations"] tbody tr')).toHaveCount(4);
+  await page.locator('tr[data-adaptation="AD-001"]').getByRole('link').click();
+  await expect(page.getByTestId('adaptation-facts')).toContainText('Original plan');
+
+  await page.goto('/governance?tab=raci');
+  await expect(page.getByTestId('raci')).toContainText('Update reform register');
+  await page.getByRole('navigation', { name: 'Which reform' }).getByRole('link', { name: 'RA2' }).click();
+  await expect(page.getByTestId('raci')).toContainText('Approve agricultural finance reform note');
+
+  await page.goto('/governance?tab=reviews');
   await expect(page.getByText('No review meeting is in the calendar yet.')).toBeVisible();
 });
 

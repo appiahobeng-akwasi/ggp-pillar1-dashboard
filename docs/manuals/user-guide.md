@@ -50,7 +50,12 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 
 **MERL** lists every indicator with its baseline, Year 1 target, life-of-programme target (shown once confirmed), the latest approved value with its confidence, proxy flag and evidence, a bar showing how far the latest value has come towards the Year 1 target (only when the baseline, the target and the value are all numbers), and a small trend line once there are two values. Below are the breakdowns (gender, inclusion, climate-smart agriculture adoption by province) and the learning log. Choose a reform to see its own values instead of the programme totals.
 
-**Governance** opens with a ring of decisions by status, the number of follow-ups that are overdue and a bar of follow-up actions, then the decision log (who decided, the tier, the follow-up and when it is due, with overdue follow-ups marked), follow-up actions, adaptations, who does what for each reform, and the review calendar with the latest review packs.
+**Governance** opens with four tiles: open decisions, follow-ups overdue, adaptations approved and the next review. Below are five tabs:
+- **Decisions**: one row per decision with its type, date and reforms, who decided, and when the follow-up is due (overdue in red). Select a decision to read why it was taken, the tier, the follow-up and its owner. Choose a decision status and select **Apply** to see implemented, closed or cancelled ones.
+- **Follow-up actions**: what was agreed, who owns it and when it is due.
+- **Adaptations**: what triggered each change and what was asked for, with its status. Select one to see the original plan, the decision and why.
+- **Who does what**: for one reform at a time (choose it with the buttons), who is responsible, accountable, consulted and informed for each activity, with its forum and gate.
+- **Reviews**: the review calendar and the latest review packs.
 
 Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
 
