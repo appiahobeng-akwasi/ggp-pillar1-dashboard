@@ -3,6 +3,9 @@
 // decision log with follow-ups (one row per decision, CLAUDE.md), follow-up actions, adaptations,
 // who does what (RACI), and the review calendar with its packs. Internal users only.
 import DataAsOf from '../components/DataAsOf.astro';
+import Icon from '../components/Icon.astro';
+import Ring from '../components/Ring.astro';
+import SplitBar from '../components/SplitBar.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { listPacks } from '../lib/reviews/pack';
@@ -66,6 +69,12 @@ const data = internal
           order by x.decision_date desc, x.decision_id`,
         [filter.reform, filter.status],
       );
+      // Decisions by status for the ring, whatever the status filter (the reform filter still applies).
+      const byStatus = await db.query<{ status: string; n: number; overdue: number }>(
+        `select x.status, count(*)::int as n, count(*) filter (where x.status = 'open' and x.follow_up_due < current_date)::int as overdue
+           from decisions x where ${reformClause('decision_links', 'decision_id')} group by x.status`,
+        [filter.reform],
+      );
       const actions = await db.query<{ action_id: string; source_type: string; source_id: string | null; description: string; owner: string | null; due_date: string | null; status: string; overdue: boolean }>(
         `select a.action_id, a.source_type, a.source_id, a.description, p.full_name as owner, a.due_date, a.status, a.status = 'open' and a.due_date < current_date as overdue
            from actions a left join people p on p.person_id = a.owner_person_id
@@ -90,6 +99,7 @@ const data = internal
       return {
         reforms: reforms.rows.map((r) => r.reform_id),
         decisions: decisions.rows,
+        byStatus: byStatus.rows,
         actions: actions.rows,
         adaptations: adaptations.rows,
         raci: raci.rows,
@@ -102,6 +112,17 @@ const data = internal
 const packs = data ? (await listPacks(user.claims)).slice(0, 5) : [];
 const tier = (n: number | null) => (n ? t(lang, `reviews.tier_${n}` as MessageKey) : t(lang, 'reviews.tier_unset'));
 const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
+const statusCount = (status: string) => data?.byStatus.find((b) => b.status === status)?.n ?? 0;
+const followUpsOverdue = (data?.byStatus ?? []).reduce((sum, b) => sum + b.overdue, 0);
+const decisionParts = [
+  { status: 'open', colour: 'sun' },
+  { status: 'implemented', colour: 'emerald' },
+  { status: 'closed', colour: 'sky' },
+  { status: 'cancelled', colour: 'coral' },
+] as const;
+const actionsOverdue = (data?.actions ?? []).filter((a) => a.overdue).length;
+const actionsOpen = (data?.actions ?? []).filter((a) => a.status === 'open' && !a.overdue).length;
+const actionsDone = (data?.actions ?? []).filter((a) => a.status === 'done').length;
 ---
 
 <Base title={t(lang, 'governance.title')}>
@@ -130,6 +151,56 @@ const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
           </div>
           <button class="button" type="submit">{t(lang, 'views.apply')}</button>
         </form>
+
+        <section class="summary" aria-label={t(lang, 'governance.summary_label')}>
+          <div class="card summary-card" data-testid="decision-ring">
+            <Ring
+              id="decision-ring"
+              size={128}
+              parts={decisionParts.map((d) => ({ value: statusCount(d.status), colour: d.colour }))}
+              track="#eef1ec"
+              label={t(lang, 'governance.ring_label', {
+                parts: decisionParts.map((d) => `${data.label('decision_status', d.status)} ${statusCount(d.status)}`).join(', '),
+              })}
+            >
+              <span class="ring-number">{statusCount('open')}</span>
+              <span class="ring-of">{data.label('decision_status', 'open')}</span>
+            </Ring>
+            <div>
+              <h2>{t(lang, 'governance.decisions_title')}</h2>
+              <ul class="keys">
+                {decisionParts.map((d) => (
+                  <li>
+                    <span class={`key key-${d.colour}`} aria-hidden="true" />
+                    {data.label('decision_status', d.status)} <strong>{statusCount(d.status)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div class="card summary-card stack-card">
+            <p class="label">{t(lang, 'governance.follow_ups_overdue')}</p>
+            <p class:list={['big', { late: followUpsOverdue > 0 }]} data-testid="follow-ups-overdue">
+              {followUpsOverdue}
+            </p>
+            <p class="muted small">{t(lang, 'governance.follow_ups_text')}</p>
+          </div>
+          <div class="card summary-card stack-card">
+            <p class="label">{t(lang, 'reviews.actions')}</p>
+            {data.actions.length === 0 ? (
+              <p class="muted small">{t(lang, 'reviews.actions_none')}</p>
+            ) : (
+            <SplitBar
+              label={t(lang, 'reviews.actions')}
+              parts={[
+                { tone: 'red', label: t(lang, 'reviews.overdue'), value: actionsOverdue },
+                { tone: 'amber', label: data.label('action_status', 'open'), value: actionsOpen },
+                { tone: 'green', label: data.label('action_status', 'done'), value: actionsDone },
+              ]}
+            />
+            )}
+          </div>
+        </section>
 
         <section>
           <h2>{t(lang, 'governance.decisions', { n: data.decisions.length })}</h2>
@@ -248,7 +319,7 @@ const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
           ) : (
             <ul class="cards" data-testid="adaptations">
               {data.adaptations.map((a) => (
-                <li>
+                <li class="card">
                   <p>
                     <strong>{a.adaptation_id}</strong> {a.trigger_event}
                     {a.trigger_type && <span class="muted"> ({t(lang, `governance.trigger_${a.trigger_type}` as MessageKey)})</span>}
@@ -324,13 +395,17 @@ const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
           {data.reviews.length === 0 ? (
             <p>{t(lang, 'governance.calendar_none')}</p>
           ) : (
-            <ul>
+            <ol class="timeline" data-testid="calendar">
               {data.reviews.map((r) => (
                 <li>
-                  {formatDate(r.review_date, lang)}: {r.title ?? t(lang, `reviews.type_${r.review_type}` as MessageKey)}
+                  <span class="when">
+                    <Icon name="calendar" />
+                    {formatDate(r.review_date, lang)}
+                  </span>
+                  <span>{r.title ?? t(lang, `reviews.type_${r.review_type}` as MessageKey)}</span>
                 </li>
               ))}
-            </ul>
+            </ol>
           )}
           <h3>{t(lang, 'governance.packs')}</h3>
           {packs.length === 0 ? (
@@ -377,11 +452,98 @@ const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
     gap: var(--space-4);
     grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
   }
-  .cards li {
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-4);
+  }
+  .summary-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .summary-card h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-base);
+  }
+  .stack-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+  .stack-card p {
+    margin: 0;
+  }
+  .label {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .big {
+    font-size: var(--text-hero);
+    font-weight: var(--weight-heavy);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .big.late {
+    color: var(--color-rag-red);
+  }
+  .small {
+    font-size: var(--text-sm);
+  }
+  .ring-number {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-heavy);
+    line-height: 1;
+  }
+  .ring-of {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .keys {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+  .keys li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .key {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+  }
+  .key-sun { background: var(--gradient-sun); }
+  .key-emerald { background: var(--gradient-emerald); }
+  .key-sky { background: var(--gradient-sky); }
+  .key-coral { background: var(--gradient-coral); }
+  .timeline {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+    padding: 0;
+    list-style: none;
+  }
+  .timeline li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface) var(--gradient-card);
+    box-shadow: var(--shadow-card);
+  }
+  .when {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 9rem;
+    font-weight: var(--weight-bold);
+    color: var(--color-accent);
   }
   .cards p {
     margin: 0 0 var(--space-2);

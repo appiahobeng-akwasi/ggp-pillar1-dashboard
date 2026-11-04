@@ -43,6 +43,14 @@
   --color-ra3: #1f7d52;
   --color-programme: #5b636e;
 
+  /* Risk heatmap cells with risks in them, light to deep; the count in --color-text passes 4.5:1 on both. */
+  --color-heat-high-a: #ffc2ae;
+  --color-heat-high-b: #ff9b7a;
+  --color-heat-medium-a: #ffe3a1;
+  --color-heat-medium-b: #ffd66e;
+  --color-heat-low-a: #e5ebe6;
+  --color-heat-low-b: #cfd8d1;
+
   /* Notices */
   --color-notice-bg: #fff8db;
   --color-notice-border: #e3c75a;

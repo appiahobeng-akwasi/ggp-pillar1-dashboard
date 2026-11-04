@@ -22,9 +22,21 @@ const levels = [1, 2, 3, 4, 5];
 const band = (l: number, i: number) => (l * i >= 15 ? 'high' : l * i >= 8 ? 'medium' : 'low');
 ---
 
-<figure class="heatmap" data-testid={testId}>
+<figure class="heatmap card" data-testid={testId}>
   <figcaption>{title}</figcaption>
   <svg viewBox={`0 0 ${LEFT + CELL * 5 + 4} ${TOP + CELL * 5 + 34}`} width="100%" role="img" aria-label={title}>
+    <defs>
+      {
+        (['high', 'medium', 'low'] as const).flatMap((b) =>
+          (['on', 'off'] as const).map((state) => (
+            <linearGradient id={`${testId}-${b}-${state}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" class={`stop-${b}-${state}-a`} />
+              <stop offset="1" class={`stop-${b}-${state}-b`} />
+            </linearGradient>
+          )),
+        )
+      }
+    </defs>
     {
       levels.map((l) =>
         levels.map((i) => {
@@ -33,7 +45,7 @@ const band = (l: number, i: number) => (l * i >= 15 ? 'high' : l * i >= 8 ? 'med
           const y = TOP + (5 - l) * CELL;
           return (
             <a href={href(l, i)} aria-label={t(lang, 'risks.cell_label', { n, likelihood: l, impact: i })}>
-              <rect x={x} y={y} width={CELL - 2} height={CELL - 2} class:list={['cell', `band-${band(l, i)}`, { empty: n === 0 }]} />
+              <rect x={x} y={y} width={CELL - 3} height={CELL - 3} rx="8" class="cell" fill={`url(#${testId}-${band(l, i)}-${n > 0 ? 'on' : 'off'})`} />
               {n > 0 && (
                 <text x={x + CELL / 2 - 1} y={y + CELL / 2 + 4} text-anchor="middle" class="count">
                   {n}
@@ -77,27 +89,27 @@ const band = (l: number, i: number) => (l * i >= 15 ? 'high' : l * i >= 8 ? 'med
 <style>
   .heatmap {
     margin: 0;
-    max-width: 18rem;
   }
   figcaption {
     font-weight: var(--weight-bold);
     margin-bottom: var(--space-1);
   }
   .cell {
-    stroke: var(--color-surface);
+    stroke: none;
   }
-  .band-high {
-    fill: var(--color-rag-red-bg);
-  }
-  .band-medium {
-    fill: var(--color-notice-bg);
-  }
-  .band-low {
-    fill: var(--color-border);
-  }
-  .cell.empty {
-    opacity: 0.55;
-  }
+  /* Band colours from tokens (tokens.css): soft when empty, stronger where there are risks. */
+  .stop-high-on-a { stop-color: var(--color-heat-high-a); }
+  .stop-high-on-b { stop-color: var(--color-heat-high-b); }
+  .stop-medium-on-a { stop-color: var(--color-heat-medium-a); }
+  .stop-medium-on-b { stop-color: var(--color-heat-medium-b); }
+  .stop-low-on-a { stop-color: var(--color-heat-low-a); }
+  .stop-low-on-b { stop-color: var(--color-heat-low-b); }
+  .stop-high-off-a { stop-color: #fff2ee; }
+  .stop-high-off-b { stop-color: #fde2da; }
+  .stop-medium-off-a { stop-color: #fff8e8; }
+  .stop-medium-off-b { stop-color: #ffeac4; }
+  .stop-low-off-a { stop-color: #f3f4f5; }
+  .stop-low-off-b { stop-color: #e4e7ea; }
   .count {
     font-size: 15px;
     font-weight: bold;

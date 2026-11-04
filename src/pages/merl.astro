@@ -4,9 +4,11 @@
 // value with confidence, proxy flag and evidence; breakdowns by gender, province and CSA adoption;
 // the learning log. Internal users only (spec 01 section 3).
 import DataAsOf from '../components/DataAsOf.astro';
+import ShowNumbers from '../components/ShowNumbers.astro';
 import Sparkline from '../components/Sparkline.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, formatNumber, t, type MessageKey } from '../i18n';
+import { progressToTarget } from '../lib/charts';
 import { asUser } from '../lib/server-db';
 import { dataAsOf, loadLabels } from '../lib/views';
 
@@ -73,7 +75,12 @@ const data = internal
     })
   : null;
 
-const num = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? null : Number(v));
+// A stored value as a number, or null when it is blank or text such as "TBC".
+const num = (v: string | number | null | undefined) => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
 const show = (v: number | null, unit: string | null) => (v === null ? t(lang, 'reviews.none') : `${formatNumber(v, lang)}${unit === '%' ? '%' : ''}`);
 const tryT = (key: string, fallback: string) => {
   try {
@@ -151,6 +158,9 @@ const range = (f: Fact) => {
                   {data.indicators.map((i) => {
                     const latest = i.history[i.history.length - 1];
                     const points = i.history.filter((h) => h.value !== null).map((h) => ({ periodEnd: h.periodEnd, value: Number(h.value) }));
+                    // Year 1 only: life-of-programme targets are unconfirmed (CLAUDE.md).
+                    const progress = progressToTarget(num(i.baseline), num(i.target_y1), latest ? num(latest.value) : null);
+                    const step = progress === null ? 0 : Math.round(progress * 20) * 5;
                     return (
                       <tr data-indicator={i.indicator_code}>
                         <th scope="row">
@@ -181,10 +191,20 @@ const range = (f: Fact) => {
                           ) : (
                             <span class="muted">{t(lang, 'merl.no_value')}</span>
                           )}
+                          {progress !== null ? (
+                            <span class="progress" data-testid="progress">
+                              <span class="progress-track" aria-hidden="true">
+                                <span class={`progress-fill w-${step}`} />
+                              </span>
+                              <span class="progress-text">{t(lang, 'merl.progress', { pct: Math.round(progress * 100) })}</span>
+                            </span>
+                          ) : (
+                            num(i.target_y1) === null && <span class="muted progress-text">{t(lang, 'merl.no_target')}</span>
+                          )}
                         </td>
                         <td>
                           {points.length > 1 ? (
-                            <Sparkline values={points} label={t(lang, 'merl.trend_label', { values: points.map((p) => show(p.value, i.unit)).join(', ') })} />
+                            <Sparkline id={`spark-${i.indicator_code}`} values={points} label={t(lang, 'merl.trend_label', { values: points.map((p) => show(p.value, i.unit)).join(', ') })} />
                           ) : (
                             <span class="muted">{t(lang, 'merl.trend_needs_two')}</span>
                           )}
@@ -209,36 +229,51 @@ const range = (f: Fact) => {
                   <h3>{tryT(`merl.dimension_${g.dimension}`, g.dimension)}</h3>
                 </summary>
                 {g.metrics.map((m) => (
-                  <div class="metric">
+                  <div class="metric card">
                     <h4>{m.metric}</h4>
-                    <div class="table-wrap">
-                      <table class="data-table">
-                        <thead>
-                          <tr>
-                            <th scope="col">{t(lang, 'merl.where_who')}</th>
-                            <th scope="col">{t(lang, 'merl.value')}</th>
-                            <th scope="col">{t(lang, 'merl.source')}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {m.rows.map((f) => (
+                    <ul class="ranges">
+                      {m.rows.map((f) => {
+                        const low = num(f.value_low);
+                        const high = num(f.value_high) ?? low;
+                        const scale = isPercent(f.unit) ? 100 : Math.max(1, ...m.rows.map((r) => num(r.value_high) ?? num(r.value_low) ?? 0));
+                        const from = low === null ? 0 : (low / scale) * 100;
+                        const to = high === null ? from : (high / scale) * 100;
+                        return (
+                          <li>
+                            <span class="range-label">{[f.province, f.sex && f.sex !== 'all' ? tryT(`merl.sex_${f.sex}`, f.sex) : null].filter(Boolean).join(', ') || t(lang, 'merl.all')}</span>
+                            <span class="range-value">{range(f)}</span>
+                            {low !== null && (
+                              <svg viewBox="0 0 100 10" preserveAspectRatio="none" class="range" aria-hidden="true">
+                                <rect x="0" y="3" width="100" height="4" rx="2" class="track" />
+                                <rect x={Math.min(from, 98.5)} y="0" width={Math.max(1.5, to - from)} height="10" rx="2" class="fill" />
+                              </svg>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <ShowNumbers>
+                      <div class="table-wrap">
+                        <table class="data-table">
+                          <thead>
                             <tr>
-                              <td>{[f.province, f.sex && f.sex !== 'all' ? tryT(`merl.sex_${f.sex}`, f.sex) : null].filter(Boolean).join(', ') || t(lang, 'merl.all')}</td>
-                              <td>
-                                {range(f)}
-                                {isPercent(f.unit) && num(f.value_high ?? f.value_low) !== null && (
-                                  <svg viewBox="0 0 100 8" width="100" height="8" aria-hidden="true" class="range">
-                                    <rect x="0" y="2" width="100" height="4" class="track" />
-                                    <rect x={num(f.value_low) ?? 0} y="0" width={Math.max(1.5, (num(f.value_high) ?? num(f.value_low) ?? 0) - (num(f.value_low) ?? 0))} height="8" class="fill" />
-                                  </svg>
-                                )}
-                              </td>
-                              <td class="muted">{f.reference}</td>
+                              <th scope="col">{t(lang, 'merl.where_who')}</th>
+                              <th scope="col">{t(lang, 'merl.value')}</th>
+                              <th scope="col">{t(lang, 'merl.source')}</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody>
+                            {m.rows.map((f) => (
+                              <tr>
+                                <td>{[f.province, f.sex && f.sex !== 'all' ? tryT(`merl.sex_${f.sex}`, f.sex) : null].filter(Boolean).join(', ') || t(lang, 'merl.all')}</td>
+                                <td>{range(f)}</td>
+                                <td class="muted">{f.reference}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </ShowNumbers>
                   </div>
                 ))}
               </details>
@@ -253,7 +288,7 @@ const range = (f: Fact) => {
           ) : (
             <ul class="learning" data-testid="learning">
               {data.learning.map((l) => (
-                <li>
+                <li class="card">
                   <p>
                     <strong>{l.theme}</strong>
                     {l.learning_date && <span class="muted"> · {formatDate(l.learning_date, lang)}</span>}
@@ -293,26 +328,80 @@ const range = (f: Fact) => {
   .group {
     margin-top: var(--space-4);
   }
+  .metric {
+    margin-top: var(--space-3);
+  }
   .metric h4 {
-    margin: var(--space-4) 0 var(--space-1);
+    margin: 0 0 var(--space-3);
+  }
+  .ranges {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 767px) {
+    .ranges li {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .ranges .range {
+      grid-column: 1 / -1;
+    }
+  }
+  .ranges li {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 7rem) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: center;
+    font-size: var(--text-md);
+  }
+  .range-value {
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
   }
   .range {
     display: block;
-    margin-top: var(--space-1);
+    width: 100%;
+    height: 0.625rem;
   }
   .range .track {
-    fill: var(--color-border);
+    fill: var(--color-surface-hover);
   }
   .range .fill {
-    fill: var(--color-accent);
+    fill: #00a57a;
+  }
+  .progress {
+    display: grid;
+    gap: 2px;
+    margin-top: var(--space-2);
+    min-width: 9rem;
+  }
+  .progress-track {
+    position: relative;
+    display: block;
+    height: 0.45rem;
+    border-radius: var(--radius-round);
+    background: var(--color-surface-hover);
+    overflow: hidden;
+  }
+  .progress-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: var(--radius-round);
+    background: var(--gradient-emerald);
+  }
+  .progress-text {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
   .learning {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: var(--space-3);
     list-style: none;
     padding: 0;
-  }
-  .learning li {
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--color-border);
   }
   .learning p {
     margin: 0 0 var(--space-1);

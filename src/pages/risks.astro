@@ -2,8 +2,11 @@
 // Risk and bottleneck view (spec 01 section 8): what could stop delivery? Two 5 x 5 heatmaps
 // (inherent and residual), the risk list with owner, trigger and review date, and blocked or
 // overdue items grouped by owner and by institution. Internal users only (spec 01 section 3).
+import BarList from '../components/BarList.astro';
 import DataAsOf from '../components/DataAsOf.astro';
 import RiskHeatmap from '../components/RiskHeatmap.astro';
+import Ring from '../components/Ring.astro';
+import ShowNumbers from '../components/ShowNumbers.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t } from '../i18n';
 import { asUser } from '../lib/server-db';
@@ -125,6 +128,14 @@ const link = (changes: Record<string, string | null>) => {
   return `/risks?${p.toString()}#risk-list`;
 };
 const total = data?.list[0]?.total ?? 0;
+// Risks by level, from the same inherent scores and bands as the heatmap (15 and over high).
+const levels = { high: 0, medium: 0, low: 0 };
+for (const g of data?.grid ?? []) {
+  if (g.kind !== 'inherent') continue;
+  const score = g.l * g.i;
+  levels[score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low'] += g.n;
+}
+const levelTotal = levels.high + levels.medium + levels.low;
 const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 ---
 
@@ -161,6 +172,28 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
         </form>
 
         <section class="maps">
+          <div class="card level-card" data-testid="risk-levels">
+            <h2>{t(lang, 'risks.levels_title')}</h2>
+            <Ring
+              id="risk-levels-ring"
+              size={150}
+              parts={[
+                { value: levels.high, colour: 'coral' },
+                { value: levels.medium, colour: 'sun' },
+                { value: levels.low, colour: 'leaf' },
+              ]}
+              track="#eef1ec"
+              label={t(lang, 'risks.levels_label', { high: levels.high, medium: levels.medium, low: levels.low })}
+            >
+              <span class="ring-number">{levelTotal}</span>
+              <span class="ring-of">{t(lang, 'risks.levels_centre')}</span>
+            </Ring>
+            <ul class="level-keys">
+              <li><span class="dot dot-overdue" aria-hidden="true" /> {t(lang, 'risks.level_high')} <strong>{levels.high}</strong></li>
+              <li><span class="dot dot-stale" aria-hidden="true" /> {t(lang, 'risks.level_medium')} <strong>{levels.medium}</strong></li>
+              <li><span class="dot dot-ok" aria-hidden="true" /> {t(lang, 'risks.level_low')} <strong>{levels.low}</strong></li>
+            </ul>
+          </div>
           <RiskHeatmap counts={matrix('inherent')} title={t(lang, 'risks.inherent')} href={(l, i) => link({ cell: `inherent-${l}-${i}` })} testId="heatmap-inherent" />
           <RiskHeatmap counts={matrix('residual')} title={t(lang, 'risks.residual')} href={(l, i) => link({ cell: `residual-${l}-${i}` })} testId="heatmap-residual" />
         </section>
@@ -240,8 +273,18 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
               {groups.length === 0 ? (
                 <p>{t(lang, 'risks.no_bottlenecks')}</p>
               ) : (
+                <div class="card">
+                <BarList
+                  testId={`bottlenecks-${by}`}
+                  items={groups.map((g) => ({
+                    label: g.group_name ?? t(lang, by === 'owner' ? 'dq.no_owner' : 'risks.no_institution'),
+                    value: g.blocked + g.overdue,
+                    sub: t(lang, 'risks.bar_sub', { blocked: g.blocked, overdue: g.overdue }),
+                  }))}
+                />
+                <ShowNumbers testId={`bottlenecks-${by}-numbers`}>
                 <div class="table-wrap">
-                  <table class="data-table" data-testid={`bottlenecks-${by}`}>
+                  <table class="data-table" data-testid={`bottlenecks-${by}-table`}>
                     <thead>
                       <tr>
                         <th scope="col">{t(lang, by === 'owner' ? 'reviews.owner' : 'admin.institution')}</th>
@@ -273,6 +316,8 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
                     </tbody>
                   </table>
                 </div>
+                </ShowNumbers>
+                </div>
               )}
             </section>
           );
@@ -290,9 +335,44 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     font-size: var(--text-lg);
   }
   .maps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .level-card {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+  }
+  .level-card h2 {
+    margin: 0;
+    font-size: var(--text-base);
+    justify-self: start;
+  }
+  .ring-number {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-heavy);
+    line-height: 1;
+  }
+  .ring-of {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .level-keys {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-8);
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+  .level-keys li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
   }
   .inline {
     display: flex;
