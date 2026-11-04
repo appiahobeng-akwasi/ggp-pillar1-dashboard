@@ -80,6 +80,18 @@ Whichever is chosen: daily database backups kept 30 days, weekly export of datab
 - Central error logging and an alert on failed cron jobs.
 - DMARC at quarantine or reject for the sending domain.
 
+## 6a. What the chosen host must provide
+
+Built into the app (build step 14): security headers and content policy, rate limits, error logging with alerts, backup and restore scripts, a health check (`/healthz`) and a load test. The host must still provide:
+
+- **HTTPS** with a valid certificate, redirecting plain HTTP. HSTS is sent once the app is served over HTTPS.
+- **Daily database backups kept 30 days**, plus a weekly `npm run backup` copied to a second place under programme control (spec 01 section 11), and a restore tested before go-live (SOP: backup and restore).
+- **A scheduler** for the four jobs (admin guide section 12).
+- **An email provider** with SPF, DKIM and DMARC at quarantine or reject for the sending domain (open question 28).
+- **Log collection** of the app's output (one JSON line per error), and an uptime check on `/healthz`.
+- Behind a proxy or load balancer: `TRUST_PROXY=true`. Size `DATABASE_POOL_SIZE` (default 10 per copy) to the database's connection limit.
+- The PostgreSQL client tools (`pg_dump`, `pg_restore`) at the database's version, for backups.
+
 ## 7. Low-bandwidth design rules
 
 - Server-render every view; hydrate only interactive islands.

@@ -58,7 +58,7 @@ The schema is plain Postgres 15+. To point the app at a hosted or self-hosted da
 1. Create an empty Postgres 15+ database on the new host.
 2. Set `DATABASE_URL` to its connection string (in `.env` locally, or in the host's environment settings).
 3. Run `npm run db:migrate`. It applies all migrations and the seed.
-4. To move existing data, use `pg_dump` from the old host and `pg_restore` into the new one instead of step 3. A full backup and restore procedure will be added before go-live (D6, D9).
+4. To move existing data, run `npm run backup` against the old host and `npm run restore -- <folder> --to <new database>` instead of step 3 (section 14, and the SOP [Backup and restore](sops/backup-and-restore.md)).
 
 No code changes are needed. Supabase-specific code (sign-in, and file storage later) stays in `src/lib/platform/`.
 
@@ -262,7 +262,17 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 - **Who sees packs:** every internal user. Government counterparts do not, because packs hold risks and decisions.
 - **After the meeting:** enter the decisions taken and their follow-up actions through **Bulk upload** (the Decisions and Actions sheets). They go through the checks and approval like any other update, and the next pack tracks them.
 
-## 14. Tests
+## 14. Security and operations
+
+- **Headers and content policy** (decision 62): every response carries them. If a page breaks after a change because the browser refused something, the browser console says "Content Security Policy"; the automated tests check the main pages for this.
+- **Rate limits** (decision 63): too many tries in a short while get a "Too many tries" page in the person's language, and a line in the server log. Reading pages is never limited. Behind a proxy or load balancer set `TRUST_PROXY=true`, or everyone shares one limit.
+- **Errors** (decision 64): **Admin**, then **Errors**. A person who saw "Something went wrong" can quote the reference (E-7K2Q9X); search for it. Super administrators get a notice and an email when a job fails or errors pile up, at most once an hour.
+- **Health** (decision 66): `/healthz` answers `{"status":"ok"}` when the database and file storage answer, and 503 when either is down. Point the host's uptime check at it.
+- **Backups** (decision 65): `npm run backup` (add `--out <folder>` for a second place) and `npm run restore -- <folder> --to <database url>`. They use `pg_dump` and `pg_restore` at the database's version; on a laptop with the local stack they use the ones inside its database container. Backups hold real data: keep them private, never in the repository. Follow the SOP [Backup and restore](sops/backup-and-restore.md).
+- **Load test** (decision 67): `npm run load-test -- --url <address>` against a test system (it adds load-test accounts). It passes when 95% of requests are served within 1.5 seconds and under 1% fail.
+- **Settings**: `DATABASE_POOL_SIZE`, `TRUST_PROXY`, `RATE_LIMIT_IP_EXEMPT` (leave empty on a real server), and never `ENABLE_TEST_ROUTES` outside tests. See `.env.example`.
+
+## 15. Tests
 
 | Command | What it checks |
 |---|---|
@@ -271,6 +281,6 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
-| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages, runs the daily job to send a reminder email, and prepares, reads, prints and downloads a review pack. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
+| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages, runs the daily job to send a reminder email, prepares, reads, prints and downloads a review pack, checks the security headers and content policy, the error page, the sign-in limit and the health check. CI also runs a backup and restore round trip, a 15-second load test and a dependency audit. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.
