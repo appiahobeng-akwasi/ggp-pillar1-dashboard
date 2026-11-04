@@ -719,7 +719,10 @@
     "too_many_title": "Too many tries",
     "too_many_body": "You have tried this too many times in a short while. Wait {minutes} minutes, then try again.",
     "alert_subject": "Pillar 1 dashboard: errors need attention",
-    "alert_body": "There were {n} server errors or failed jobs in the last hour. Open the Errors page to see them."
+    "alert_body": "There were {n} server errors or failed jobs in the last hour. Open the Errors page to see them.",
+    "too_large_title": "That was too large to send",
+    "too_large_body": "The form or file you sent is larger than the dashboard accepts. Files can be up to 10 MB. Go back and try a smaller one.",
+    "length_required_body": "Your browser did not say how much it was sending, so nothing was accepted. Go back and try again."
   },
   "dq": {
     "admin_title": "Data quality",

@@ -79,3 +79,12 @@ test('the health check says the database and storage answer, and nothing more', 
   expect(await response.json()).toEqual({ status: 'ok', database: 'ok', storage: 'ok' });
   expect(response.headers()['x-content-type-options']).toBe('nosniff');
 });
+
+// Decision 91: a form body larger than the server accepts is refused before it is read.
+test('an oversized form post is refused with 413 before anything is parsed; a normal one works', async ({ request }) => {
+  const big = await request.post('/api/lang', { form: { lang: 'fr', padding: 'x'.repeat(70 * 1024) } });
+  expect(big.status()).toBe(413);
+  expect(await big.text()).toContain('larger than the dashboard accepts');
+  const normal = await request.post('/api/lang', { form: { lang: 'fr', return_to: '/sign-in' }, maxRedirects: 0 });
+  expect([302, 303]).toContain(normal.status());
+});

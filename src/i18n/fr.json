@@ -719,7 +719,10 @@
     "too_many_title": "Trop de tentatives",
     "too_many_body": "Vous avez essayé trop de fois en peu de temps. Attendez {minutes} minutes, puis réessayez.",
     "alert_subject": "Tableau de bord du Pilier 1 : des erreurs demandent votre attention",
-    "alert_body": "Il y a eu {n} erreurs du serveur ou tâches en échec au cours de la dernière heure. Ouvrez la page Erreurs pour les voir."
+    "alert_body": "Il y a eu {n} erreurs du serveur ou tâches en échec au cours de la dernière heure. Ouvrez la page Erreurs pour les voir.",
+    "too_large_title": "Envoi trop volumineux",
+    "too_large_body": "Le formulaire ou le fichier envoyé dépasse la taille acceptée par le tableau de bord. Les fichiers peuvent faire jusqu'à 10 Mo. Revenez en arrière et essayez un fichier plus petit.",
+    "length_required_body": "Votre navigateur n'a pas indiqué la taille de l'envoi, donc rien n'a été accepté. Revenez en arrière et réessayez."
   },
   "dq": {
     "admin_title": "Qualité des données",
