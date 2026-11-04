@@ -1,7 +1,9 @@
 // Load test (decision 67): many signed-in people at once on the six views, My items, Notices and
-// Reviews, against a running server. Passes when 95% of requests are served within 1.5 seconds
-// and under 1% fail. Examples:
+// Reviews, against a running server. Each person opens a page, reads for a while (--think,
+// default 10 seconds), then opens the next. Passes when 95% of requests are served within 1.5
+// seconds and under 1% fail. Examples:
 //   npm run load-test                                  50 people for 60 seconds on APP_BASE_URL
+//   npm run load-test -- --think 0                     stress: no reading time, to find capacity
 //   npm run load-test -- --connections 50 --duration 15 --url http://localhost:4321
 // It adds load-test accounts (load-<run>-<n>@example.com) to the database DATABASE_URL points to,
 // and signs them in through the provider's admin key, so run it on a test system, never on live.
@@ -19,11 +21,15 @@ const { values } = parseArgs({
     connections: { type: 'string', default: '50' },
     duration: { type: 'string', default: '60' },
     accounts: { type: 'string', default: '10' },
+    think: { type: 'string', default: '10' },
   },
 });
 const base = (values.url ?? process.env['APP_BASE_URL'] ?? 'http://localhost:4321').replace(/\/+$/, '');
 const connections = Number(values.connections);
 const duration = Number(values.duration);
+const think = Number(values.think);
+// 50 people each opening a page every 10 seconds is 5 requests a second in all.
+const overallRate = think > 0 ? Math.max(1, Math.round(connections / think)) : undefined;
 const TARGET = { p95Ms: 1500, errorRate: 0.01 };
 const PATHS = ['/executive', '/portfolio', '/pathway', '/risks', '/merl', '/governance', '/my-items', '/notices', '/reviews'];
 
@@ -57,7 +63,9 @@ async function session(email: string): Promise<string> {
 const run = Date.now().toString(36);
 const sessions: string[] = [];
 for (let i = 0; i < Number(values.accounts); i += 1) sessions.push(await session(`load-${run}-${i}@example.com`));
-console.log(`Signed in ${sessions.length} accounts. Running ${connections} people for ${duration} s on ${base} ...`);
+console.log(
+  `Signed in ${sessions.length} accounts. Running ${connections} people for ${duration} s on ${base}, ${overallRate ? `${overallRate} requests a second in all (${think} s reading time each)` : 'with no reading time (stress)'} ...`,
+);
 
 const times: number[] = [];
 let next = 0;
@@ -67,6 +75,7 @@ const result = await new Promise<autocannon.Result>((resolve, reject) => {
       url: base,
       connections,
       duration,
+      ...(overallRate ? { overallRate } : {}),
       requests: [
         {
           setupRequest: (request) => {

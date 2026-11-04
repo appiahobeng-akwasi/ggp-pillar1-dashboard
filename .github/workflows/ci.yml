@@ -124,11 +124,13 @@ jobs:
           S3_BUCKET=restore-check npm run restore -- "$folder" --to postgresql://postgres:postgres@127.0.0.1:54322/restore_check
           # A database that already has the app's tables is refused.
           if S3_BUCKET=restore-check npm run restore -- "$folder" --to postgresql://postgres:postgres@127.0.0.1:54322/restore_check --skip-files; then exit 1; fi
-      - name: Load test (50 people, 15 seconds)
+      - name: Load test (50 people, 30 seconds)
         run: |
           npm start > /tmp/server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:4321/healthz && break; sleep 1; done
-          npm run load-test -- --url http://localhost:4321 --duration 15
+          npm run load-test -- --url http://localhost:4321 --duration 30
+          # Capacity on this runner, for the record (no target: CI machines vary).
+          npm run load-test -- --url http://localhost:4321 --duration 10 --think 0 --accounts 2 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

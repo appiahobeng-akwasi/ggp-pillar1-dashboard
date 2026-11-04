@@ -269,7 +269,7 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 - **Errors** (decision 64): **Admin**, then **Errors**. A person who saw "Something went wrong" can quote the reference (E-7K2Q9X); search for it. Super administrators get a notice and an email when a job fails or errors pile up, at most once an hour.
 - **Health** (decision 66): `/healthz` answers `{"status":"ok"}` when the database and file storage answer, and 503 when either is down. Point the host's uptime check at it.
 - **Backups** (decision 65): `npm run backup` (add `--out <folder>` for a second place) and `npm run restore -- <folder> --to <database url>`. They use `pg_dump` and `pg_restore` at the database's version; on a laptop with the local stack they use the ones inside its database container. Backups hold real data: keep them private, never in the repository. Follow the SOP [Backup and restore](sops/backup-and-restore.md).
-- **Load test** (decision 67): `npm run load-test -- --url <address>` against a test system (it adds load-test accounts). It passes when 95% of requests are served within 1.5 seconds and under 1% fail.
+- **Load test** (decision 67): `npm run load-test -- --url <address>` against a test system (it adds load-test accounts). It plays 50 people each opening a page every 10 seconds, and passes when 95% of requests are served within 1.5 seconds and under 1% fail. `--think 0` removes the reading time, to find how many requests a second the server can take. Run it on the chosen host before go-live.
 - **Settings**: `DATABASE_POOL_SIZE`, `TRUST_PROXY`, `RATE_LIMIT_IP_EXEMPT` (leave empty on a real server), and never `ENABLE_TEST_ROUTES` outside tests. See `.env.example`.
 
 ## 15. Tests
