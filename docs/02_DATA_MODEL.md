@@ -102,3 +102,5 @@ Labels in English and French live in `lookup_values`. Mapping applied to source 
 ## 8. Snapshots
 
 At each month end and quarter end a job freezes one row per reform in `reform_status_snapshots` from `v_reform_summary`. Trend charts read snapshots, not live data. Source snapshots from July and August 2026 are kept for history only; the August rows contradict the pathway tracker and must not be displayed as fact.
+
+The month-end job (`job_month_end`, migration 0015) writes these rows and never overwrites one. Every scheduled run is logged in `job_runs`. Reminders are rows in `notification_log` with the day the job raised them (`for_date`) and their details (`detail`); emails sent are logged there too, as `email_sent`.

@@ -195,7 +195,7 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - Only programme admins (and super_admin) can enter updates for someone else (decision 30). The database enforces this: other roles cannot create on-behalf submissions, and approval refuses per-row reporters in their uploads.
 - Each on-behalf entry records the person, how and when it was received, an optional note and an optional file showing the instruction (decisions 31 and 32). The audit log records the person for every change.
 - In bulk uploads by the Secretariat, each row's reported_by_email becomes that row's person (decision 33): the audit log, the scope check (B11) and four-eyes all work per row.
-- The person is sent a notice (`entered_on_behalf`) when the entry passes the gate. Emails go out once the scheduled jobs exist (build step 12).
+- The person is sent a notice (`entered_on_behalf`) when the entry passes the gate.
 - Items show "Last updated …, entered by A for B" from the audit log, through `item_last_update()`, for internal users only.
 
 ## 11. Views and sample data
@@ -214,7 +214,40 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
   npm run sample:remove
   ```
 
-## 12. Tests
+## 12. Scheduled jobs and email
+
+Four jobs keep reminders, escalations and snapshots going (spec 01 section 10, decisions 47 to 52). **Jobs** in the menu shows when each last ran, what it did and any failure, with **Run now**.
+
+| Job | When (Kinshasa) | What it does |
+|---|---|---|
+| `nightly` | Every night, 02:00 | Stale reminders (over 30 days, then weekly); flags pathway stages that have not moved for two monthly reviews (60 days while none is recorded); resolves escalations whose item is done or re-planned |
+| `daily` | Every day, 07:00 | Due in 3 days; escalations at 1, 7 and 14 days overdue (the owner and one step up hear at each step); risk reviews overdue; the follow-up list of reminders for owners without an account; then one email per person |
+| `weekly` | Mondays, 07:00 | A summary for each owner (their open items, overdue and stale first) and for admins (each reform, new escalations, updates waiting, training suggested) |
+| `month_end` | The 1st, 01:00 | Freezes one snapshot per reform for the month just ended. Never overwritten |
+
+Running a job twice in a day sends nothing twice, and two copies never run together. A failed run keeps nothing it did and records the error.
+
+**Starting them on a server**, either way (hosting is not decided, so both work anywhere):
+
+1. System cron, with the times in UTC:
+
+   ```
+   0 1 * * *  cd /srv/dashboard && npm run jobs -- nightly
+   0 6 * * *  cd /srv/dashboard && npm run jobs -- daily
+   0 6 * * 1  cd /srv/dashboard && npm run jobs -- weekly
+   0 0 1 * *  cd /srv/dashboard && npm run jobs -- month_end
+   ```
+
+   The command exits with 1 if the job failed, so cron can alert.
+2. A hosting platform's scheduler: `POST /api/jobs/<nightly|daily|weekly|month_end>` with the header `Authorization: Bearer <JOBS_SECRET>`. It answers 500 on failure. Without `JOBS_SECRET` set, the address is closed.
+
+To catch up a missed day: `npm run jobs -- daily --date 2026-11-03`, or `?date=2026-11-03` on the address.
+
+**Email.** Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM` (see `.env.example`). Locally these point at Mailpit, which catches every email at http://127.0.0.1:54324; nothing is really sent. The provider for the hosted system is open question 28. Without `SMTP_HOST`, everything appears in Notices only and the Jobs page says email is off. Each person can turn off the daily email under **My account**.
+
+Owners without an account cannot read notices, so their reminders go on the Secretariat's daily follow-up list (decision 49). If a job fails, follow the SOP [When a scheduled job fails](sops/when-a-scheduled-job-fails.md).
+
+## 13. Tests
 
 | Command | What it checks |
 |---|---|
@@ -223,6 +256,6 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
-| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
+| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages, and runs the daily job to send a reminder email. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.

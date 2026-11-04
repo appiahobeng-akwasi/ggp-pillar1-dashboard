@@ -5,6 +5,7 @@ One file per procedure, written as each feature lands.
 Written:
 
 - [Onboarding a new user](onboarding-a-new-user.md)
+- [When a scheduled job fails](when-a-scheduled-job-fails.md)
 
 Planned:
 

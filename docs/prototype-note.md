@@ -16,19 +16,19 @@ A working prototype of the reform-delivery dashboard. It runs today on a laptop 
 - **Approval** by a second person, with current and proposed values side by side, the quality score and the evidence. Nothing reaches the dashboard without it, and every change is in the audit log.
 - **Executive and Pathway views**, which load in about 4 seconds on a phone over a slow 3G connection.
 - **Data quality page** for administrators: first-time pass rates, the checks that fail most, time to fix, stale items by owner and every attempt, with training suggestions. Everyone sees their own figures.
+- **Reminders and escalations** every day, a summary every Monday and a frozen snapshot each month end, run by scheduled jobs. Overdue items climb the escalation ladder at 1, 7 and 14 days; owners without an account go on the Secretariat's follow-up list.
 - **Users and access** for administrators: add people, set roles and reforms, turn accounts off, and reset a lost authenticator app. Every change is in the audit log.
 
 ## What is prototype, or not built yet
 
-- No hosting, backups or email sending. Notices appear in the app only.
+- No hosting or backups. Reminder emails work but are caught by a test mailbox; a real email provider is still to be chosen.
 - Four views are still to come: Portfolio, Risk and bottleneck, MERL, and Governance and adaptation.
-- No reminders, escalations, digests or monthly snapshots yet (they need the scheduled jobs).
 - The French text was written during the build and needs a check by a French speaker.
 - If RA1's real workstreams are not provided in time, RA1 shows a sample structure, marked "Sample" on every screen.
 
 ## How it has been checked
 
-Every change runs about 480 automated checks: every data quality rule passes and fails as it should; each role sees only what it may; the full path from update to approval to audit; and a real browser goes through sign-in, updates, uploads and approvals, including on a slow connection and without JavaScript, and an administrator managing users.
+Every change runs about 510 automated checks: every data quality rule passes and fails as it should; each role sees only what it may; the full path from update to approval to audit; and a real browser goes through sign-in, updates, uploads and approvals, including on a slow connection and without JavaScript, and an administrator managing users.
 
 ## Decisions needed
 
@@ -43,5 +43,6 @@ Every change runs about 480 automated checks: every data quality rule passes and
 | Who approves for each reform (reform lead, Secretariat, Programme Director) | Mike | Before UAT |
 | Whether bulk uploads may leave the ID blank on new items, as the template says (the rules do not yet allow it) | Mike | Before bulk loading |
 | Sign-in is by email link, not Google, so no Google Cloud account is needed: confirm | Mike | 13 Nov |
+| Which email provider sends reminders from the hosted system, from which address, on whose account | Mike | Before UAT |
 
 The full list is in `docs/07_DECISIONS_AND_OPEN_QUESTIONS.md`.

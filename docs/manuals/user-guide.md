@@ -87,7 +87,17 @@ Super administrators approve only in an emergency, by ticking break-glass and gi
 
 ## Notices
 
-**Notices** at the top of the page shows how many you have not read. You get a notice when your update is approved or returned (with the note), when an update is waiting for your approval, and when an administrator suggests training on the checks you trip most often. Opening the page marks them read. Email notices come later.
+**Notices** at the top of the page shows how many you have not read. You get a notice when your update is approved or returned (with the note), when an update is waiting for your approval, and when an administrator suggests training on the checks you trip most often.
+
+Reminders also come as notices, and by email if your administrator has turned email on:
+
+- an item is due in 3 days;
+- an item is 1, 7 or 14 days overdue (you, and the person one step up, hear at each step);
+- an item has not been confirmed for 30 days (then weekly until you update it or confirm nothing changed);
+- a risk you own is past its review date;
+- every Monday, a summary of your open items.
+
+You get at most one reminder email a day. To stop the daily email, open **My account** and untick *Send me a daily email*. The notices and the Monday summary still come. Opening the page marks them read. Email notices come later.
 
 ## My data quality
 

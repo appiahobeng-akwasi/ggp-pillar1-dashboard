@@ -50,6 +50,12 @@
 | 44 | 4 Nov 2026 | Everyone who sends updates has a My data quality page with their own figures only; viewers do not, as they send nothing | Akwasi | Spec 01 section 3; build step 11 |
 | 45 | 4 Nov 2026 | A super administrator resets a lost authenticator app from the users page, never their own, and the reset is recorded. It uses the sign-in provider's admin key (`SUPABASE_SECRET_KEY`), held on the server only; without it, resets and the authenticator column are unavailable | Akwasi | Build step 11 |
 | 46 | 4 Nov 2026 | Data quality months are Kinshasa months. Each check has a short name in English and French in the language files, for the data quality pages and notices; what the check does stays in the rule set | Akwasi | Build step 11 |
+| 47 | 4 Nov 2026 | Four scheduled jobs, each a database function of the day it runs for: nightly (staleness, stalled stages, resolving escalations whose item moved) at 02:00 Kinshasa; daily (reminders and escalations, then email) and the Monday digest at 07:00 Kinshasa; month-end snapshot on the 1st at 01:00 Kinshasa for the month just ended. Snapshots are never overwritten | Akwasi | Spec 01 section 10; docs/02 section 8; build step 12 |
+| 48 | 4 Nov 2026 | Reminders go out at each step of the ladder, not every day: due in 3 days (once per due date); 1, 7 and 14 days overdue (owner and one step up: the workstream owner, else the reform leads, or programme admins for programme-wide items); stale after 30 days, then weekly; risk review overdue, weekly. An item already past several steps goes straight to its level. One email a day per person bundles them | Akwasi | Build step 12 |
+| 49 | 4 Nov 2026 | Reminders for owners without an account go on a daily follow-up list for programme admins, who enter the updates through For someone else | Akwasi | Build step 12 |
+| 50 | 4 Nov 2026 | Jobs are started by `npm run jobs` (system cron) or `POST /api/jobs/<name>` with a shared secret (a platform's cron), never by pg_cron, so they work on any host. Each run is logged in `job_runs`; a lock stops two copies running together; repeating a run sends nothing twice. Admins can run a job from the Jobs page | Akwasi | Build step 12; hosting not decided |
+| 51 | 4 Nov 2026 | Email goes through an SMTP adapter (Mailpit locally, so nothing real is sent). Each person can turn off the daily email in My account; notices and the Monday digest stay. Nodemailer 10.3.1 is used: earlier versions have known security flaws | Akwasi | Build step 12 |
+| 52 | 4 Nov 2026 | Trigger P (pathway stalled): a stage in progress across two recorded monthly Pillar 1 reviews, or for 60 days while no review is recorded. It raises a level 2 escalation, flagged on the Pathway view. Escalation reasons are stored as codes and shown in the reader's language | Akwasi | Spec 01 section 10; build step 12 |
 
 ## Open questions (owner, needed by)
 
@@ -82,6 +88,7 @@
 | 25 | Spec 01 section 5.1 lets a bulk upload leave the ID blank on new workstreams, deliverables, activities and actions; rule B01 allows a blank ID on the web form only. The gate follows B01 (CLAUDE.md: the rule set is the single source of truth). Confirm, or change B01 in rule set 1.0.1 | Mike | Before build step 7 |
 | 26 | Rule B05 accepts dates from 1 Jan 2026 only, so evidence dated 2025 (for example the diagnostics) is rejected. Widen the range for evidence dates in rule set 1.0.1? | Mike | Before build step 6 |
 | 27 | Named owners for every open milestone, stage and risk, so they can be added as people before the data refresh (B08) | Reform leads | 12 Nov (RA1) |
+| 28 | Which transactional email provider sends reminders and digests from the hosted system, from which address and domain, and on whose account | Mike | Before UAT |
 
 ## Risks to the assignment
 
