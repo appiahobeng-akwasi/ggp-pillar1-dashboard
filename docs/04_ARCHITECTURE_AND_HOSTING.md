@@ -126,7 +126,7 @@ Uploads go in 1 MB pieces, under Vercel's 4.5 MB limit for one request.
    - writes `.env.hosted` (git-ignored) with the session pooler address and a new backup passphrase;
    - sends the secrets to Vercel (Sensitive, Production; the app gets the transaction pooler) and to GitHub (Actions secrets), with your signed-in Vercel and GitHub tools. It never prints a secret, and running it again replaces what it set.
 
-   Keep the database password and the `BACKUP_PASSPHRASE` line in the password manager. Connections are encrypted (`sslmode=no-verify` for Node, sent to `pg_dump` as `sslmode=require`) but do not check Supabase's certificate. For production, download Supabase's certificate and verify it.
+   Keep the database password and the `BACKUP_PASSPHRASE` line in the password manager. Connections are encrypted and verified (decision 91): the address uses `sslmode=verify-full`, and `DATABASE_SSL_CA` holds Supabase's public root certificate (`db/platform/supabase-root-2021.crt`, SHA-256 `80:70:25:AD:…:CA:FA`), so the app and the backup check the certificate and the host name. `hosted:setup` sets both on Vercel and GitHub. Running it again asks for nothing when the saved password and storage key still work.
 2. **Schema and seed.** From the project folder:
    - `ENV_FILE=.env.hosted npm run db:migrate` applies every migration and the seed, plus the platform grants and the sign-in hook function. `db:reset` refuses remote databases on purpose.
    - `ENV_FILE=.env.hosted npm run storage:setup` creates the `dashboard-files` bucket.
