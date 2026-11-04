@@ -26,7 +26,7 @@ If you are a programme administrator or super administrator, you also need an au
 
 Until you finish this step you cannot see any data. If a code is refused, wait for the next one (codes change every 30 seconds) and check that your phone sets its time automatically. Lost your phone? Ask a super administrator to reset your authenticator app; you set up a new one at your next sign-in.
 
-## The Executive and Pathway views
+## The six views
 
 When you sign in you land on the **Executive** view: one card per reform with its rating, current stage, and how many items are overdue, due in the next 30 days, stale, red and amber, plus open high risks and decisions pending. Below are the programme-wide milestones, escalations at levels 3 and 4, and the monthly quality score of updates. The box at the top says how recent the data is and how many items have not been confirmed for over 30 days.
 
@@ -34,7 +34,17 @@ When you sign in you land on the **Executive** view: one card per reform with it
 
 Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stale, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 
-Government counterparts see their own reform only, without risks or decisions.
+**Portfolio** answers "which reform is ready?". It shows each reform's readiness on six dimensions with a score, where each reform is on its pathway, how many reforms sit at each stage, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so.
+
+**Risks** shows two 5 by 5 heatmaps, inherent and residual: likelihood upwards, impact to the right, and the number of risks in each square. Select a square to list its risks. Below is the risk register (owner, trigger, scores, review date, with overdue reviews marked) and the items that are blocked or overdue, grouped by owner and by institution.
+
+**MERL** lists every indicator with its baseline, Year 1 target, life-of-programme target (shown once confirmed), the latest approved value with its confidence, proxy flag and evidence, and a small trend line once there are two values. Below are the breakdowns (gender, inclusion, climate-smart agriculture adoption by province) and the learning log. Choose a reform to see its own values instead of the programme totals.
+
+**Governance** holds the decision log (who decided, the tier, the follow-up and when it is due, with overdue follow-ups marked), follow-up actions, adaptations, who does what for each reform, and the review calendar with the latest review packs.
+
+Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
+
+The menu has two rows: the six views first, then your work (My items, Approvals, Bulk upload, Reviews, My data quality). Administrators find their pages under **Admin**.
 
 ## My items
 
@@ -160,6 +170,3 @@ At the top right of every page there is a switch: **EN | FR**.
 
 Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshasa time.
 
-## Coming next
-
-The Portfolio, Risk and bottleneck, MERL, and Governance and adaptation views. Each will get a section here when it is built.

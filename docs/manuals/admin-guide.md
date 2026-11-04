@@ -200,7 +200,10 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 
 ## 11. Views and sample data
 
-- The Executive and Pathway views read the same database views (`v_reform_summary`, `v_delivery_flags`) through row-level security, so numbers match everywhere. They are rendered on the server with no page JavaScript; an automated test checks each loads within 8 seconds and under 150 KB on a phone over Slow 3G (decision 41).
+- All six views (Executive, Portfolio, Pathway, Risks, MERL, Governance) read the same tables and database views (`v_reform_summary`, `v_delivery_flags`, `v_readiness`) through row-level security, so numbers match everywhere. They are rendered on the server with no page JavaScript; an automated test checks each loads within 8 seconds and under 150 KB on a phone over Slow 3G (decision 41).
+- The readiness score on Portfolio comes from `readiness_score_v1()` (migration 0017), the proposed method, labelled as not yet agreed (decision 58). When Mike agrees a method, change the function in a new migration and the label in the language files.
+- Risks, MERL and Governance are for internal users only; counterparts see Portfolio's stages for their reforms (decision 59).
+- **Admin** in the menu opens a hub with Data quality, Users and access, People without accounts and Scheduled jobs (decision 60).
 - The quality trend (`quality_trend()`) is an average across everyone, never per person.
 - **Sample RA1 structure (decision 39).** If the real RA1 structure is not available for a demo:
 
