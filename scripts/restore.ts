@@ -49,15 +49,16 @@ const check = await connect(target);
 let problems: string[];
 try {
   await applyPlatformGrants(check, (line) => console.log(line));
-  if (!values['keep-sign-in']) {
-    // As the server (no signed-in person), so the account guards allow it.
-    await check.query('update app_users set auth_user_id = null where auth_user_id is not null');
-    console.log('Sign-in links cleared: people link again by email at their next sign-in.');
-  }
+  // Compare first: clearing sign-in links below is itself recorded in the audit log.
   const counts = await tableCounts(check);
   problems = Object.entries(manifest.tables)
     .filter(([table, n]) => counts[table] !== n)
     .map(([table, n]) => `${table}: ${counts[table] ?? 'missing'} rows, the backup had ${n}`);
+  if (!values['keep-sign-in']) {
+    // As the server (no signed-in person), so the account guards allow it.
+    const cleared = await check.query('update app_users set auth_user_id = null where auth_user_id is not null');
+    console.log(`Sign-in links cleared (${cleared.rowCount}): people link again by email at their next sign-in.`);
+  }
 } finally {
   await check.end();
 }
