@@ -150,7 +150,10 @@ const title = !review
                     <ul>
                       {review.quality.points.map((p) => (
                         <li class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>
-                          {withoutRowPrefix(lang === 'fr' ? p.messageFr : p.messageEn)} <span class="rule-id">{p.ruleId}</span>
+                          {withoutRowPrefix(lang === 'fr' ? p.messageFr : p.messageEn)}{' '}
+                          <a class="rule-id" href={`/rules?open=${encodeURIComponent(p.ruleId)}`} title={t(lang, 'rules_ref.rule', { id: p.ruleId })}>
+                            {p.ruleId}
+                          </a>
                         </li>
                       ))}
                     </ul>

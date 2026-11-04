@@ -4,6 +4,7 @@
 // Cells can be fixed here; saving checks the file again as the next attempt.
 import manifest from '../../../templates/template_manifest.v1.json';
 import StatCard from '../../components/StatCard.astro';
+import Icon from '../../components/Icon.astro';
 import Base from '../../layouts/Base.astro';
 import { t, type MessageKey } from '../../i18n';
 import { columnForField } from '../../lib/bulk/map';
@@ -69,11 +70,18 @@ for (const f of shownFindings) {
   byRow.set(key, [...(byRow.get(key) ?? []), { ...f, column: columnForField(f.sheet, f.field) }]);
 }
 const red = shownFindings.filter((f) => f.severity === 'error' && f.tier !== 'file').length;
+// Rows to fix: any row with a red finding; per sheet for the tab counts (decision 86).
+const rowLevel = (key: string) => {
+  const found = byRow.get(key) ?? [];
+  return found.some((f) => f.severity === 'error') ? 'red' : found.length > 0 ? 'amber' : 'ok';
+};
+const rowsToFix = [...byRow.keys()].filter((key) => rowLevel(key) === 'red');
 const amber = shownFindings.filter((f) => f.severity === 'warning').length;
 
 const templateSheets = manifest.sheets as Record<string, string[]>;
 const sheetNames = Object.keys(templateSheets).filter((name) => rows.some((r) => r.ref?.sheet === name));
 const sheetsWithProblems = sheetNames.filter((name) => rows.some((r) => r.ref?.sheet === name && byRow.has(`${name}|${r.ref?.row}`)));
+const toFixOn = (name: string) => rowsToFix.filter((key) => key.startsWith(`${name}|`)).length;
 const requested = Astro.url.searchParams.get('sheet');
 const sheet = requested && sheetNames.includes(requested) ? requested : (sheetsWithProblems[0] ?? sheetNames[0] ?? null);
 const showAll = Astro.url.searchParams.get('all') === '1';
@@ -100,7 +108,8 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
   </div>
 
   <div class:list={['summary', run?.outcome === 'pass' ? 'notice passed' : 'error']} role="status" data-testid="summary">
-    <p>
+    <p class="summary-head">
+      <Icon name={run?.outcome === 'pass' ? 'check_circle' : 'warning'} />
       {
         run?.outcome === 'pass' && submission.status !== 'rejected_by_gate'
           ? t(lang, 'bulk.passed')
@@ -111,6 +120,13 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
     </p>
     {run?.quality_score != null && <p data-testid="score">{t(lang, 'card.score', { score: Number(run.quality_score) })}</p>}
     {fileFindings.length === 0 && <p>{t(lang, 'bulk.summary', { rows: rows.length, red, amber })}</p>}
+    {rowsToFix.length > 0 && (
+      <p>
+        <a class="btn btn-secondary" href="#rows" data-testid="fix-rows">
+          {t(lang, 'bulk.fix_rows', { n: rowsToFix.length })}
+        </a>
+      </p>
+    )}
     {submission.review_note && <p>{t(lang, 'card.returned', { note: submission.review_note })}</p>}
   </div>
 
@@ -161,7 +177,19 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
           {sheetNames.map((name) => (
             <a href={link({ sheet: name })} aria-current={name === sheet ? 'page' : undefined}>
               {name}
-              {sheetsWithProblems.includes(name) && ' •'}
+              {toFixOn(name) > 0 ? (
+                <span class="tab-pill bad">
+                  {toFixOn(name)}
+                  <span class="visually-hidden"> {t(lang, 'bulk.rows_to_fix')}</span>
+                </span>
+              ) : (
+                !sheetsWithProblems.includes(name) && (
+                  <span class="tab-ok" title={t(lang, 'bulk.sheet_ok')}>
+                    <Icon name="check_circle" />
+                    <span class="visually-hidden">{t(lang, 'bulk.sheet_ok')}</span>
+                  </span>
+                )
+              )}
             </a>
           ))}
         </nav>
@@ -174,7 +202,7 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
         {pageRows.length === 0 ? (
           <p>{t(lang, 'bulk.no_rows')}</p>
         ) : (
-          <form method="post">
+          <form method="post" id="rows">
             <div class="grid-wrap">
               <table class="grid">
                 <thead>
@@ -191,7 +219,12 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
                     const problems = byRow.get(`${sheet}|${row.ref?.row}`) ?? [];
                     return (
                       <tr>
-                        <th scope="row">{row.ref?.row}</th>
+                        <th scope="row" class={`row-${rowLevel(`${sheet}|${row.ref?.row}`)}`}>
+                          <span class="row-state" aria-hidden="true">
+                            <Icon name={rowLevel(`${sheet}|${row.ref?.row}`) === 'ok' ? 'check_circle' : 'warning'} />
+                          </span>
+                          {row.ref?.row}
+                        </th>
                         {columns.map((column) => {
                           const here = problems.filter((p) => p.column === column);
                           const level = here.some((p) => p.severity === 'error') ? 'red' : here.length > 0 ? 'amber' : null;
@@ -221,7 +254,10 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
                           {problems.map((p) => (
                             <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>
                               {p.column && <strong>{p.column}: </strong>}
-                              {message(p)}
+                              {message(p)}{' '}
+                              <a class="rule-link" href={`/rules?open=${encodeURIComponent(p.rule_id)}`} title={t(lang, 'rules_ref.rule', { id: p.rule_id })}>
+                                {p.rule_id}
+                              </a>
                             </p>
                           ))}
                           {row.ignored && <p class="hint">{t(lang, 'bulk.ignored_note', { columns: row.ignored.join(', ') })}</p>}
@@ -257,6 +293,40 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
   .crumb {
     font-size: var(--text-sm);
     margin-bottom: var(--space-2);
+  }
+  .summary-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--weight-bold);
+  }
+  .tab-pill.bad {
+    background: var(--color-danger) var(--gradient-danger);
+    color: #ffffff;
+  }
+  .tab-ok {
+    display: inline-flex;
+    margin-left: var(--space-1);
+    color: var(--color-rag-green);
+    vertical-align: middle;
+  }
+  .row-state {
+    display: inline-flex;
+    margin-right: var(--space-1);
+    vertical-align: middle;
+  }
+  .row-red .row-state {
+    color: var(--color-rag-red);
+  }
+  .row-amber .row-state {
+    color: var(--color-rag-amber);
+  }
+  .row-ok .row-state {
+    color: var(--color-rag-green);
+  }
+  .rule-link {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
   .summary {
     margin-bottom: var(--space-4);

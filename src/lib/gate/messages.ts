@@ -18,6 +18,17 @@ export function withoutRowPrefix(message: string): string {
   return stripped.charAt(0).toUpperCase() + stripped.slice(1);
 }
 
+/**
+ * A rule's message in general form, for the rules reference (decision 85): without the row it is
+ * about, and with each placeholder ("{value}", {field}) shown as a bracketed word such as [value].
+ */
+export function generalMessage(template: string, words: Record<string, string>): string {
+  const general = template
+    .replace(/^(Row \{row\}: |Ligne \{row\} : )/, '')
+    .replace(/"?\{(\w+)\}"?/g, (_match, name: string) => words[name] ?? '…');
+  return general.charAt(0).toUpperCase() + general.slice(1);
+}
+
 /** A value as it appears in a message or a finding. */
 export function shown(value: unknown): string {
   if (value === null || value === undefined) return '';
