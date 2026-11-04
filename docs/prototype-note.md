@@ -15,19 +15,20 @@ A working prototype of the reform-delivery dashboard. It runs today on a laptop 
 - **Entering updates for someone else**, with how and when they were received; items then show "entered by A for B".
 - **Approval** by a second person, with current and proposed values side by side, the quality score and the evidence. Nothing reaches the dashboard without it, and every change is in the audit log.
 - **Executive and Pathway views**, which load in about 4 seconds on a phone over a slow 3G connection.
+- **Data quality page** for administrators: first-time pass rates, the checks that fail most, time to fix, stale items by owner and every attempt, with training suggestions. Everyone sees their own figures.
+- **Users and access** for administrators: add people, set roles and reforms, turn accounts off, and reset a lost authenticator app. Every change is in the audit log.
 
 ## What is prototype, or not built yet
 
 - No hosting, backups or email sending. Notices appear in the app only.
 - Four views are still to come: Portfolio, Risk and bottleneck, MERL, and Governance and adaptation.
 - No reminders, escalations, digests or monthly snapshots yet (they need the scheduled jobs).
-- No data quality page or users page for administrators yet.
 - The French text was written during the build and needs a check by a French speaker.
 - If RA1's real workstreams are not provided in time, RA1 shows a sample structure, marked "Sample" on every screen.
 
 ## How it has been checked
 
-Every change runs about 440 automated checks: every data quality rule passes and fails as it should; each role sees only what it may; the full path from update to approval to audit; and a real browser goes through sign-in, updates, uploads and approvals, including on a slow connection and without JavaScript.
+Every change runs about 480 automated checks: every data quality rule passes and fails as it should; each role sees only what it may; the full path from update to approval to audit; and a real browser goes through sign-in, updates, uploads and approvals, including on a slow connection and without JavaScript, and an administrator managing users.
 
 ## Decisions needed
 

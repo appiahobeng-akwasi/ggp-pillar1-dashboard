@@ -45,6 +45,11 @@
 | 39 | 3 Nov 2026 | A sample RA1 structure is prepared, flagged is_sample and shown as "Sample" on every screen, with placeholder names; loaded only if the real structure has not arrived by 7 Nov, and removed with one command | Akwasi | Build plan section 2; CLAUDE.md rule 11 |
 | 40 | 3 Nov 2026 | Signed-in people land on the Executive view | Akwasi | Build step 10 |
 | 41 | 3 Nov 2026 | Slow 3G budget, checked by an automated test on a phone-sized screen: each view at most 150 KB transferred, usable within 8 seconds, no page JavaScript | Akwasi | Spec 01 section 13.3; docs/04 section 7 |
+| 42 | 4 Nov 2026 | Changes to users, roles, reforms and people are direct admin actions recorded in the audit log, not submissions through the gate. CLAUDE.md rule 2 covers delivery data; these are access and reference tables. The database enforces the guards: nobody changes their own role or turns off their own account, only a super administrator creates or changes a super administrator, accounts are turned off and never deleted, the sign-in link is never set by hand, and there is always one active super administrator | Akwasi | Build step 11; flagged as a reading of CLAUDE.md rule 2 |
+| 43 | 4 Nov 2026 | Training is suggested when fewer than 60% of a person's last five submissions passed first time, naming the three checks that failed most in them. An admin can send an in-app `training_suggested` notice naming those checks, at most once a day per person. The how-to text for each check comes with D6 and D7 | Akwasi | docs/03 section 8; build step 11 |
+| 44 | 4 Nov 2026 | Everyone who sends updates has a My data quality page with their own figures only; viewers do not, as they send nothing | Akwasi | Spec 01 section 3; build step 11 |
+| 45 | 4 Nov 2026 | A super administrator resets a lost authenticator app from the users page, never their own, and the reset is recorded. It uses the sign-in provider's admin key (`SUPABASE_SECRET_KEY`), held on the server only; without it, resets and the authenticator column are unavailable | Akwasi | Build step 11 |
+| 46 | 4 Nov 2026 | Data quality months are Kinshasa months. Each check has a short name in English and French in the language files, for the data quality pages and notices; what the check does stays in the rule set | Akwasi | Build step 11 |
 
 ## Open questions (owner, needed by)
 

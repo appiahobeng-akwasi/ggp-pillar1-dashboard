@@ -24,7 +24,7 @@ If you are a programme administrator or super administrator, you also need an au
 - **First sign-in:** select **Start set-up**, scan the code with the app (or type in the key shown), then enter the 6-digit code the app shows.
 - **Every sign-in after that:** enter the newest 6-digit code from the app.
 
-Until you finish this step you cannot see any data. If a code is refused, wait for the next one (codes change every 30 seconds) and check that your phone sets its time automatically.
+Until you finish this step you cannot see any data. If a code is refused, wait for the next one (codes change every 30 seconds) and check that your phone sets its time automatically. Lost your phone? Ask a super administrator to reset your authenticator app; you set up a new one at your next sign-in.
 
 ## The Executive and Pathway views
 
@@ -87,7 +87,13 @@ Super administrators approve only in an emergency, by ticking break-glass and gi
 
 ## Notices
 
-**Notices** at the top of the page shows how many you have not read. You get a notice when your update is approved or returned (with the note), and when an update is waiting for your approval. Opening the page marks them read. Email notices come later.
+**Notices** at the top of the page shows how many you have not read. You get a notice when your update is approved or returned (with the note), when an update is waiting for your approval, and when an administrator suggests training on the checks you trip most often. Opening the page marks them read. Email notices come later.
+
+## My data quality
+
+**My data quality** in the menu shows how your own updates did in the checks: how often they passed first time, your average score, and the checks that stopped them most, with an example of each. Use it to see what to put right next time. Only you and the administrators can see these figures.
+
+If fewer than three of your last five updates passed first time, the page says so. Look at the checks listed and ask the Secretariat if one is unclear.
 
 ## Entering an update for someone else
 

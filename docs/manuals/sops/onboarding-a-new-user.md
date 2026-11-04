@@ -10,15 +10,9 @@ Who does it: a programme administrator or the super_admin. Takes 5 minutes.
 
 ## Steps
 
-1. Open a terminal in the project folder, with `DATABASE_URL` pointing at the right database.
-2. Run, with their details:
-
-   ```bash
-   npm run users:add -- --email name@gmail.com --name "Full Name" --role contributor --scope RA1
-   ```
-
-   For a reform lead who approves for RA1: `--role reform_lead --scope RA1:approve`. Add `--language fr` for a French speaker.
-3. Check the message says "Added ... They can now sign in with a magic link."
+1. Sign in and open **Users**, then **Add a user**.
+2. Enter their full name and email, choose their role and language, and tick their reforms: *Works on*, and *Approves for* if they approve updates for that reform.
+3. Select **Add a user**. Check the page says "Account added".
 4. Tell the person, in their language:
    - go to the dashboard address and select "Sign in";
    - enter their email address and press the button;
@@ -26,21 +20,28 @@ Who does it: a programme administrator or the super_admin. Takes 5 minutes.
    - the link works once and expires after one hour;
    - administrators: have an authenticator app on their phone ready (Google Authenticator or Microsoft Authenticator).
 
-## Someone who owns items but will not sign in
-
-Add them as a person only, so they can be chosen as an owner:
+No access to the app yet (a new database)? Use the command line instead:
 
 ```bash
-npm run people:add -- --name "Full Name" --institution MINAGRI --role-title "Their job title"
+npm run users:add -- --email name@gmail.com --name "Full Name" --role contributor --scope RA1
 ```
 
-Give them an email address (`--email`) if they will be named as owner or reporter in bulk uploads. Their updates are entered by the Secretariat through **For someone else**.
+For a reform lead who approves for RA1: `--role reform_lead --scope RA1:approve`. Add `--language fr` for a French speaker.
+
+## Someone who owns items but will not sign in
+
+Open **Users**, then **People without accounts**, then **Add a person**. Give them an email address if they will be named as owner or reporter in bulk uploads. Their updates are entered by the Secretariat through **For someone else**. If they later need to sign in, open them and select **Give access**.
+
+## When someone leaves
+
+Open them under **Users** and select **Turn off account**. Nothing they did is deleted. Reassign their open items to a new owner.
 
 ## If it goes wrong
 
 | Problem | What to do |
 |---|---|
-| "already has an account" | The person is already listed. Nothing to do, or change their role in the database until the users page exists (build step 11). |
+| "already in use" | The person is already listed. Search for them under **Users** or **People without accounts** and edit them there. |
 | They get no email | Check the address for typing errors. Ask them to look in spam, wait one minute and ask again. |
 | "This email address is not registered" | They used a different address from the one you added. Add that address, or ask them to use the listed one. |
-| An administrator lost their phone | Not yet possible in the app. Ask the super_admin to remove their authenticator in Supabase (Authentication, Users), then they set it up again at next sign-in. |
+| An administrator lost their phone | A super administrator opens them under **Users** and selects **Reset authenticator app**. They set up a new one at their next sign-in. |
+| "You cannot change your own role" | Ask another administrator to make the change. |

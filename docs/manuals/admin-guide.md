@@ -71,7 +71,7 @@ People sign in with a one-time link sent to their email address. Any email servi
 - **Only listed people can sign in.** The list is the `app_users` table. Someone not on it sees the same "check your email" message as everyone else, so the form cannot be used to find out who is registered, but no email is sent. Supabase itself also refuses to create a sign-in for an unlisted email (the sign-in hook).
 - **The link works once and expires after one hour.** It can be opened on a different device from the one that asked for it (decision 18). Opening it shows a "Sign in" button; the link is only used when the button is pressed, so email security scanners cannot use it up first.
 - **Asking twice too quickly is refused.** Supabase allows one link per address per second locally and per 60 seconds on a hosted project. The person sees "Wait a minute, then try again".
-- **MFA for admins.** super_admin and programme_admin must set up an authenticator app on first sign-in and enter a code at every sign-in. Until they do, the database gives them no access at all (decision 17), not just a blocked page.
+- **MFA for admins.** super_admin and programme_admin must set up an authenticator app on first sign-in and enter a code at every sign-in. Until they do, the database gives them no access at all (decision 17), not just a blocked page. A super administrator resets a lost app on the users page (section 5).
 - **Language.** The EN | FR choice of a signed-in person is saved to their profile and follows them to any device.
 - **Sessions** are kept in secure cookies that page scripts cannot read. The browser never talks to Supabase directly.
 
@@ -79,29 +79,35 @@ The sign-in email is sent by Supabase in both languages. Its text comes from `sr
 
 For a hosted Supabase project, set its Site URL to the app's address, add `<app address>/auth/confirm` to the allowed redirect URLs, upload `supabase/templates/sign_in.html` as the magic link and confirm signup templates, enable TOTP MFA, point the "before user created" hook at `public.hook_before_user_created`, and set up an email provider (SMTP). Supabase's built-in email service is for testing only.
 
-## 5. Adding people
+## 5. Users and access
 
-Use the SOP [Onboarding a new user](sops/onboarding-a-new-user.md). In short:
+**Users** in the menu (programme and super administrators). Use the SOP [Onboarding a new user](sops/onboarding-a-new-user.md).
+
+- **Add a user:** name, email, role, language and reforms. For each reform, tick *Works on*, and *Approves for* if a reform lead approves for it. Administrators cover every reform without ticking. The person can sign in as soon as you save.
+- **Edit:** open the person from the list. Changing the email unlinks the old address, so only the new one can sign in.
+- **Turn off an account** when someone leaves. They are signed out at their next click. Nothing they did is deleted, and you can turn the account on again.
+- **Reset an authenticator app** (super administrators only): when an administrator loses their phone. They set up a new app at their next sign-in.
+- **Changes to this account** at the bottom lists every change, who made it and when (from the audit log).
+
+The database refuses, whatever page or tool is used (decision 42):
+
+| Code | Refusal |
+|---|---|
+| U01 | Changing your own role or turning off your own account. Ask another administrator. |
+| U02 | A programme administrator creating or changing a super administrator. |
+| U03 | Setting the sign-in link by hand. It is set when the person signs in. |
+| U04 | Deleting an account. Turn it off instead. |
+| U05 | Leaving no active super administrator. Add another one first. |
+
+The authenticator column and resets need `SUPABASE_SECRET_KEY` on the server (see `.env.example`). Without it, they show as unknown and resets are refused with a clear message.
+
+The command line still works, for example to add the first super administrator on a new database:
 
 ```bash
 npm run users:add -- --email name@gmail.com --name "Full Name" --role reform_lead --scope RA1:approve
 ```
 
-| Option | Meaning |
-|---|---|
-| `--role` | super_admin, programme_admin, reform_lead, contributor, merl_officer, viewer_internal or viewer_counterpart |
-| `--scope RA1` | A reform the person works on. Repeat for more than one. Add `:approve` to let a reform lead approve for it |
-| `--language fr` | Their starting language (they can change it in the header) |
-
-The command runs against whatever database `DATABASE_URL` points to, including a hosted one. A users page in the app comes in build step 11.
-
-**Owners who will not sign in** (for example a ministry director named as owner of a milestone) are added as people only, without an account (decision 24):
-
-```bash
-npm run people:add -- --name "Full Name" --institution MINAGRI --role-title "Director of Land Affairs"
-```
-
-They can then be chosen as owner on the update card. Every open item needs an owner who is a person (rule B08), so add the owners named in the seed before the data refresh.
+**People without accounts** (owners who will not sign in, decision 24): **Users**, then **People without accounts**. Add them with a name, and an email if bulk uploads will name them. Untick *Active* when they leave: they stay on the items they owned. **Give access** on their page turns them into a user. `npm run people:add` does the same from the command line. Every open item needs an owner who is a person (rule B08), so add the owners named in the seed before the data refresh.
 
 ## 6. Approvals
 
@@ -146,9 +152,24 @@ Every submission goes through the gate before anyone can approve it (docs/03). T
 - **Auto-fixes are saved** into the submission, so approval applies exactly what passed.
 - **The database rule set is authoritative.** The server refuses to run if the current rule set has a rule the code does not implement, or the other way round.
 - **Staleness (Q23)** does not count at the gate (decision 20).
-- **Owners (B08):** open items need an owner who is a person in the system. Add owners with the SOP for new users; people who will not sign in can be added as people without an account (a page for this comes with the users admin, build step 11).
+- **Owners (B08):** open items need an owner who is a person in the system. Add owners on the users page; people who will not sign in go under **People without accounts** (section 5).
 
-Changing a rule means a new rule set version, tested and approved by the Project Lead (docs/03 section 9). Every rule has a passing and a failing example in `tests/dq/fixtures/`; add or update them with any change.
+Changing a rule means a new rule set version, tested and approved by the Project Lead (docs/03 section 9). Every rule has a passing and a failing example in `tests/dq/fixtures/`; add or update them with any change. A new rule also needs a short name in `src/i18n/en.json` and `fr.json` under `rules` (a test checks this).
+
+### The data quality page
+
+**Data quality** in the menu (programme and super administrators). Filter by period (Kinshasa months), how the update was sent, reform and person.
+
+- **Figures:** first-time pass rate, average score, rejected attempts and attempts.
+- **Trend:** the last 12 months of average score (solid) and first-time pass rate (dashed).
+- **Training suggested:** people whose last five submissions passed first time less than 60% of the time, with the three checks that failed most. **Send a training notice** puts an in-app notice in their Notices naming those checks (once a day at most). Talk to them as well: the notice is a prompt, not the training.
+- **By person:** listed by name, never ranked. Do not share these figures beyond the person and the administrators (docs/03 section 8).
+- **Checks that fail most, by month:** with an example message. A check marked *Review this check first* failed for more than 30% of the people who sent updates that month: fix the wording, the template or the form before training anyone, and log the decision.
+- **Time to fix:** updates checked, fixed after a rejection, not passed yet, the median hours to fix and the average attempts.
+- **Stale items by owner:** open items not confirmed for over 30 days. The owner's name opens the Pathway view filtered to them.
+- **All attempts:** every gate attempt, passed or not. Bulk upload attempts open the upload.
+
+Everyone else sees only their own figures, under **My data quality**.
 
 ## 8. Evidence files
 
@@ -198,10 +219,10 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 | Command | What it checks |
 |---|---|
 | `npm test` | Unit tests, including every data quality rule's passing and failing example (no database needed) |
-| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role, and the approval chain. Run `npm run db:reset` first. |
+| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role, the approval chain, the account guards and the data quality figures. Run `npm run db:reset` first. |
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
-| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, and checks the views on Slow 3G. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
+| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.
