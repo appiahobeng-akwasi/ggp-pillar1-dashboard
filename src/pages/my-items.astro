@@ -5,7 +5,10 @@
 // waiting, on track; each item counted once), and a stat row filters the table; selecting an item opens it in the side
 // panel (decision 69), from where Update opens the full update card. Read through row-level
 // security as the signed-in person; 50 per page.
+import ActivityList from '../components/ActivityList.astro';
 import DueBar from '../components/DueBar.astro';
+import Icon from '../components/Icon.astro';
+import ObjectIcon from '../components/ObjectIcon.astro';
 import EmptyState from '../components/EmptyState.astro';
 import HeroLeaves from '../components/HeroLeaves.astro';
 import RagPill from '../components/RagPill.astro';
@@ -16,9 +19,11 @@ import SidePanel from '../components/SidePanel.astro';
 import StatCard from '../components/StatCard.astro';
 import StatusPill from '../components/StatusPill.astro';
 import Base from '../layouts/Base.astro';
-import { formatDate, t, type MessageKey } from '../i18n';
+import { DISPLAY_TIME_ZONE, formatDate, t, type MessageKey } from '../i18n';
+import { loadQueue } from '../lib/approvals';
+import { accessFor } from '../lib/shell';
 import { BULK_ROLES } from '../lib/bulk/roles';
-import { isDeliveryEntity, loadEvidence, loadItem, loadLatestSubmission, type DeliveryEntity } from '../lib/items';
+import { isDeliveryEntity, loadActivity, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type DeliveryEntity } from '../lib/items';
 import { asUser } from '../lib/server-db';
 import { dataAsOf } from '../lib/views';
 
@@ -36,6 +41,7 @@ const show = (SHOWS as readonly string[]).includes(params.get('show') ?? '') ? (
 const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
 const openMatch = /^([a-z]+)\/([A-Za-z0-9-]+)$/.exec(params.get('open') ?? '');
 const open = openMatch && isDeliveryEntity(openMatch[1]!) ? { entity: openMatch[1] as DeliveryEntity, id: openMatch[2]! } : null;
+const panelTab = params.get('panel') === 'activity' ? 'activity' : 'overview';
 
 type Row = {
   object_type: string;
@@ -98,6 +104,20 @@ const data = await asUser(user.claims, async (db) => {
        from scoped`,
     [tab, noOwnerOnly],
   );
+  // Needs your action (decision 86): your updates that were returned, or that the checks stopped,
+  // and not yet sent again. The oldest one of each kind is where the button goes.
+  const mine = await db.query<{ status: string; n: number; submission_id: string; route: string; entity: string | null; item_id: string | null }>(
+    `select distinct on (s.status) s.status, count(*) over (partition by s.status)::int as n, s.submission_id, s.route,
+            r.entity, r.id as item_id
+       from submissions s
+       left join lateral (select e ->> 'entity' as entity, e ->> 'id' as id
+                            from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, k)
+                           where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
+                           order by k limit 1) r on true
+      where s.submitted_by = (select (me()).user_id) and s.status in ('returned', 'rejected_by_gate')
+        and not exists (select 1 from submissions n where n.previous_submission_id = s.submission_id)
+      order by s.status, s.created_at`,
+  );
   // The count on each tab: open items you own, and (for leads and admins) in your reforms.
   const tabCounts = await db.query<{ mine: number; reforms: number | null }>(
     `select count(*) filter (where owner_person_id = (select (me()).person_id))::int as mine,
@@ -122,20 +142,70 @@ const data = await asUser(user.claims, async (db) => {
   if (open) {
     const item = await loadItem(db, open.entity, open.id);
     if (item) {
-      const [evidence, latest, last] = await Promise.all([
+      const [evidence, latest, last, reforms] = await Promise.all([
         loadEvidence(db, open.entity, open.id),
         loadLatestSubmission(db, open.entity, open.id),
         db.query<{ changed_at: string; entered_by: string | null; entered_for: string | null }>('select changed_at::text, entered_by, entered_for from item_last_update($1, $2)', [
           open.entity,
           open.id,
         ]),
+        db.query<{ reforms: string[] }>('select my_reform_ids() as reforms'),
       ]);
-      panel = { item, evidence, latest, last: last.rows[0] ?? null };
+      const activityAllowed = mayReadActivity(user, item, reforms.rows[0]?.reforms ?? []);
+      const activity = activityAllowed && panelTab === 'activity' ? await loadActivity(db, open.entity, open.id) : [];
+      panel = { item, evidence, latest, last: last.rows[0] ?? null, activityAllowed, activity };
     }
   }
-  return { rows: items.rows, stats: stats.rows[0]!, tabCounts: tabCounts.rows[0]!, first: first.rows[0] ?? null, labels: lookups.rows, panel, asOf: await dataAsOf(db) };
+  return { rows: items.rows, mine: mine.rows, stats: stats.rows[0]!, tabCounts: tabCounts.rows[0]!, first: first.rows[0] ?? null, labels: lookups.rows, panel, asOf: await dataAsOf(db) };
 });
 
+// Updates waiting for this person's approval, for the Needs your action block.
+const queue = accessFor(user.role).approver ? await loadQueue(user) : [];
+const waitingUpdates = queue.filter((q) => !q.isConfirmation);
+const waitingConfirmations = queue.filter((q) => q.isConfirmation);
+const daysSince = (iso: string) => Math.floor((Date.now() - Date.parse(iso.replace(' ', 'T'))) / 86_400_000);
+const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: DISPLAY_TIME_ZONE }).format(new Date()));
+const greeting = t(lang, hour < 12 ? 'items.greet_morning' : hour < 17 ? 'items.greet_afternoon' : 'items.greet_evening', { name: user.name.split(/\s+/)[0] ?? '' });
+const fixHref = (m: { route: string; submission_id: string; entity: string | null; item_id: string | null }) =>
+  m.route === 'bulk_upload' ? `/uploads/${m.submission_id}` : m.entity && m.item_id ? `/items/${m.entity}/${m.item_id}` : '/my-items';
+type Action = { kind: string; icon: string; title: string; text: string; href: string; button: string; testId: string };
+const actions: Action[] = [
+  ...(waitingUpdates.length > 0
+    ? [
+        {
+          kind: 'approve',
+          icon: 'milestone',
+          title: t(lang, 'items.action_waiting', { n: waitingUpdates.length }),
+          text: daysSince(waitingUpdates[0]!.createdAt) > 0 ? t(lang, 'approvals.overview_oldest', { days: daysSince(waitingUpdates[0]!.createdAt) }) : t(lang, 'approvals.overview_today'),
+          href: `/approvals/${waitingUpdates[0]!.submissionId}`,
+          button: t(lang, 'items.action_review'),
+          testId: 'action-approvals',
+        },
+      ]
+    : []),
+  ...(waitingConfirmations.length > 0
+    ? [
+        {
+          kind: 'confirm',
+          icon: 'confirmation',
+          title: t(lang, 'items.action_confirmations', { n: waitingConfirmations.length }),
+          text: t(lang, 'approvals.overview_confirmations_text'),
+          href: '/approvals?show=confirmations',
+          button: t(lang, 'approvals.approve_together'),
+          testId: 'action-confirmations',
+        },
+      ]
+    : []),
+  ...data.mine.map((m) => ({
+    kind: m.status,
+    icon: m.status === 'returned' ? 'returned' : 'rule',
+    title: t(lang, m.status === 'returned' ? 'items.action_returned' : 'items.action_stopped', { n: m.n }),
+    text: t(lang, m.status === 'returned' ? 'items.action_returned_text' : 'items.action_stopped_text'),
+    href: fixHref(m),
+    button: t(lang, 'items.action_fix'),
+    testId: m.status === 'returned' ? 'action-returned' : 'action-stopped',
+  })),
+];
 const hasNext = data.rows.length > PAGE_SIZE;
 const shown = data.rows.slice(0, PAGE_SIZE);
 const label = (list: string, code: string) => {
@@ -184,6 +254,7 @@ const parts = [
 
 <Base title={t(lang, 'items.title')} action={BULK_ROLES.includes(user.role) ? { href: '/uploads/new', label: t(lang, 'items.action_upload') } : undefined}>
   <div class="page-head">
+    <p class="greeting" data-testid="greeting">{greeting}</p>
     <h1>{t(lang, 'items.title')}</h1>
     <p>{t(lang, tab === 'mine' ? 'items.intro_mine' : 'items.intro_reforms')}</p>
     <p class="as-of" data-testid="as-of">
@@ -234,6 +305,28 @@ const parts = [
             ))}
           </ul>
         </div>
+      </section>
+    )
+  }
+
+  {
+    actions.length > 0 && (
+      <section class="needs" aria-labelledby="needs-title" data-testid="needs-action">
+        <h2 id="needs-title">{t(lang, 'items.needs_title')}</h2>
+        <ul>
+          {actions.map((a) => (
+            <li data-testid={a.testId}>
+              <a href={a.href}>
+                <ObjectIcon kind={a.icon} />
+                <span class="needs-text">
+                  <strong>{a.title}</strong>
+                  <span class="sub">{a.text}</span>
+                </span>
+                <span class="btn btn-secondary">{a.button}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
     )
   }
@@ -299,7 +392,7 @@ const parts = [
                       <span class={`item-reform reform-text-${row.reform_id?.toLowerCase() ?? 'programme'}`} aria-hidden="true">
                         {reformLabel(row.reform_id, row.reform_name_en, row.reform_name_fr)}
                       </span>
-                      <a class="row-link" href={link({ open: `${row.object_type}/${row.object_id}` })}>
+                      <a class="row-link" href={link({ open: `${row.object_type}/${row.object_id}`, panel: null })}>
                         {row.name}
                       </a>
                       {row.is_sample && <SampleBadge />}
@@ -375,8 +468,39 @@ const parts = [
   }
   {
     panel && (
-      <SidePanel title={String(record['name'] ?? panel.item.id)} closeHref={link({ open: null })}>
+      <SidePanel title={String(record['name'] ?? panel.item.id)} closeHref={link({ open: null, panel: null })}>
+        <details class="menu panel-menu" data-menu slot="actions" data-testid="panel-actions">
+          <summary class="btn btn-secondary">
+            {t(lang, 'items.actions')} <Icon name="chevron_down" />
+          </summary>
+          <div class="menu-panel">
+            <a class="menu-row" href={`/items/${panel.item.entity}/${panel.item.id}`}>
+              <span class="menu-icon" aria-hidden="true">
+                <Icon name="file" />
+              </span>
+              <span class="menu-row-title">{t(lang, 'items.action_full')}</span>
+            </a>
+            {['super_admin', 'programme_admin'].includes(user.role) && (
+              <a class="menu-row" href="/on-behalf">
+                <span class="menu-icon" aria-hidden="true">
+                  <Icon name="someone" />
+                </span>
+                <span class="menu-row-title">{t(lang, 'items.action_on_behalf')}</span>
+              </a>
+            )}
+            {panel.item.reformId && (
+              <a class="menu-row" href={`/pathway?reform=${panel.item.reformId}`}>
+                <span class="menu-icon" aria-hidden="true">
+                  <Icon name="pathway" />
+                </span>
+                <span class="menu-row-title">{t(lang, 'items.action_pathway')}</span>
+              </a>
+            )}
+          </div>
+        </details>
+
         <p class="panel-type">
+          <ObjectIcon kind={panel.item.entity} size="sm" />
           {t(lang, `items.type_${panel.item.entity}` as MessageKey)} · {panel.item.id}
           {record['is_sample'] === true && <SampleBadge />}
         </p>
@@ -385,76 +509,125 @@ const parts = [
           <RagPill rag={panel.item.rag} label={label('rag', panel.item.rag)} />
           {panel.latest?.status === 'proposed' && <span class="pill pill-accent">{t(lang, 'items.pending_proposed')}</span>}
         </div>
-        <dl class="facts">
-          <dt>{t(lang, 'card.reform')}</dt>
-          <dd>
-            <ReformChip reformId={panel.item.reformId} label={panel.item.reformId ?? t(lang, 'items.programme_wide')} />
-          </dd>
-          <dt>{t(lang, 'card.due')}</dt>
-          <dd class="tabular">
-            <DueBar daysOverdue={panel.item.daysOverdue} daysToDue={panel.item.daysToDue} hasDueDate={Boolean(record[dueOf(panel.item.entity)])} />
-            {record[dueOf(panel.item.entity)] ? formatDate(String(record[dueOf(panel.item.entity)]), lang) : t(lang, 'items.none')}
-            {panel.item.daysOverdue > 0 && <span class="late">{t(lang, 'items.overdue', { days: panel.item.daysOverdue })}</span>}
-          </dd>
-          <dt>{t(lang, 'card.owner')}</dt>
-          <dd>{panel.item.ownerName ?? <span class="late">{t(lang, 'items.no_owner')}</span>}</dd>
-          <dt>{t(lang, 'card.last_confirmed')}</dt>
-          <dd class="tabular">
-            {record['last_confirmed_at'] ? formatDate(String(record['last_confirmed_at']), lang) : t(lang, 'items.never')}
-            {panel.item.isStale && <span class="sub stale">{t(lang, 'items.stale')}</span>}
-          </dd>
-          {record['next_action'] && (
-            <>
-              <dt>{t(lang, 'card.next_action')}</dt>
-              <dd>{String(record['next_action'])}</dd>
-            </>
-          )}
-          {record['blocker'] && (
-            <>
-              <dt>{t(lang, 'card.blocker')}</dt>
-              <dd>{String(record['blocker'])}</dd>
-            </>
-          )}
-        </dl>
 
-        <div class="panel-actions">
-          <a class="btn" href={`/items/${panel.item.entity}/${panel.item.id}`} data-testid="panel-update">
-            {t(lang, 'items.panel_update')}
-          </a>
-          {tab === 'mine' && panel.latest?.status !== 'proposed' && (
-            <form method="post" action={`/items/${panel.item.entity}/${panel.item.id}`}>
-              <input type="hidden" name="action" value="confirm" />
-              <input type="hidden" name="base_updated_at" value={panel.item.version} />
-              <button class="btn btn-secondary" type="submit">
-                {t(lang, 'card.nothing_changed')}
-              </button>
-            </form>
-          )}
-        </div>
-
-        <h3>{t(lang, 'evidence.title')}</h3>
-        {panel.evidence.length === 0 ? (
-          <p class="muted">{t(lang, 'evidence.none')}</p>
-        ) : (
-          <ul class="evidence">
-            {panel.evidence.map((e) => (
-              <li>
-                {e.hasFile ? <a href={`/evidence/${e.evidenceId}`}>{e.title}</a> : e.title}{' '}
-                <span class="pill pill-grey">{label('validation_status', e.validationStatus)}</span>
-              </li>
-            ))}
-          </ul>
+        {panel.activityAllowed && (
+          <nav class="tabs panel-tabs" aria-label={t(lang, 'items.panel_tabs')}>
+            <a href={link({ panel: null })} aria-current={panelTab === 'overview' ? 'page' : undefined}>
+              {t(lang, 'items.panel_overview')}
+            </a>
+            <a href={link({ panel: 'activity' })} aria-current={panelTab === 'activity' ? 'page' : undefined} data-testid="tab-activity">
+              {t(lang, 'items.panel_activity')}
+            </a>
+          </nav>
         )}
 
-        <h3>{t(lang, 'items.history')}</h3>
-        {panel.last?.entered_by ? (
-          <p class="muted" data-testid="panel-history">
-            {panel.last.entered_for
-              ? t(lang, 'onbehalf.last_update_for', { date: formatDate(panel.last.changed_at, lang), by: panel.last.entered_by, for: panel.last.entered_for })
-              : t(lang, 'onbehalf.last_update', { date: formatDate(panel.last.changed_at, lang), by: panel.last.entered_by })}
-          </p>
+        {panelTab === 'activity' && panel.activityAllowed ? (
+          <ActivityList events={panel.activity} />
         ) : (
-          <p class="muted">{t(lang, 'items.history_none')}</p>
+          <>
+            {(() => {
+              const warning =
+                panel.latest?.status === 'returned'
+                  ? t(lang, 'items.warn_returned')
+                  : panel.latest?.status === 'proposed'
+                    ? t(lang, 'items.warn_pending')
+                    : panel.item.daysOverdue > 0
+                      ? t(lang, 'items.warn_overdue', { days: panel.item.daysOverdue })
+                      : panel.item.isStale
+                        ? t(lang, 'items.warn_stale')
+                        : null;
+              const tone = panel.latest?.status === 'proposed' ? 'info' : 'warn';
+              return (
+                warning && (
+                  <p class={`panel-warning tone-${tone}`} data-testid="panel-warning">
+                    <Icon name={tone === 'info' ? 'clock' : 'warning'} />
+                    {warning}
+                  </p>
+                )
+              );
+            })()}
+
+            <div class="due-block">
+              <span class="due-label">{t(lang, 'card.due')}</span>
+              <span class="due-date tabular">{record[dueOf(panel.item.entity)] ? formatDate(String(record[dueOf(panel.item.entity)]), lang) : t(lang, 'items.none')}</span>
+              <DueBar daysOverdue={panel.item.daysOverdue} daysToDue={panel.item.daysToDue} hasDueDate={Boolean(record[dueOf(panel.item.entity)])} />
+              {panel.item.daysOverdue > 0 ? (
+                <span class="late">{t(lang, 'items.overdue', { days: panel.item.daysOverdue })}</span>
+              ) : (
+                panel.item.daysToDue !== null && <span class="sub">{t(lang, 'items.days_left', { days: panel.item.daysToDue })}</span>
+              )}
+            </div>
+
+            <dl class="facts">
+              <dt>{t(lang, 'card.reform')}</dt>
+              <dd>
+                <ReformChip reformId={panel.item.reformId} label={panel.item.reformId ?? t(lang, 'items.programme_wide')} />
+              </dd>
+              <dt>{t(lang, 'card.owner')}</dt>
+              <dd>{panel.item.ownerName ?? <span class="late">{t(lang, 'items.no_owner')}</span>}</dd>
+              <dt>{t(lang, 'card.last_confirmed')}</dt>
+              <dd class="tabular">
+                {record['last_confirmed_at'] ? formatDate(String(record['last_confirmed_at']), lang) : t(lang, 'items.never')}
+                {panel.item.isStale && <span class="sub stale">{t(lang, 'items.stale')}</span>}
+              </dd>
+              {record['next_action'] && (
+                <>
+                  <dt>{t(lang, 'card.next_action')}</dt>
+                  <dd>{String(record['next_action'])}</dd>
+                </>
+              )}
+              {record['blocker'] && (
+                <>
+                  <dt>{t(lang, 'card.blocker')}</dt>
+                  <dd>{String(record['blocker'])}</dd>
+                </>
+              )}
+            </dl>
+
+            <div class="panel-actions">
+              <a class="btn" href={`/items/${panel.item.entity}/${panel.item.id}`} data-testid="panel-update">
+                {t(lang, 'items.panel_update')}
+              </a>
+              {tab === 'mine' && panel.latest?.status !== 'proposed' && (
+                <form method="post" action={`/items/${panel.item.entity}/${panel.item.id}`}>
+                  <input type="hidden" name="action" value="confirm" />
+                  <input type="hidden" name="base_updated_at" value={panel.item.version} />
+                  <button class="btn btn-secondary" type="submit">
+                    {t(lang, 'card.nothing_changed')}
+                  </button>
+                </form>
+              )}
+            </div>
+
+            <details class="attached" open={panel.evidence.length > 0 && panel.evidence.length <= 3}>
+              <summary>
+                <ObjectIcon kind="evidence" size="sm" />
+                {t(lang, 'items.attached', { n: panel.evidence.length })}
+              </summary>
+              {panel.evidence.length === 0 ? (
+                <p class="muted">{t(lang, 'evidence.none')}</p>
+              ) : (
+                <ul class="evidence">
+                  {panel.evidence.map((e) => (
+                    <li>
+                      {e.hasFile ? <a href={`/evidence/${e.evidenceId}`}>{e.title}</a> : e.title}{' '}
+                      <span class="pill pill-grey">{label('validation_status', e.validationStatus)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+
+            {panel.last?.entered_by ? (
+              <p class="muted last-update" data-testid="panel-history">
+                {panel.last.entered_for
+                  ? t(lang, 'onbehalf.last_update_for', { date: formatDate(panel.last.changed_at, lang), by: panel.last.entered_by, for: panel.last.entered_for })
+                  : t(lang, 'onbehalf.last_update', { date: formatDate(panel.last.changed_at, lang), by: panel.last.entered_by })}
+              </p>
+            ) : (
+              <p class="muted last-update">{t(lang, 'items.history_none')}</p>
+            )}
+          </>
         )}
       </SidePanel>
     )
@@ -462,6 +635,54 @@ const parts = [
 </Base>
 
 <style>
+  .greeting {
+    margin: 0 0 var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+  }
+  .needs {
+    margin-bottom: var(--space-6);
+  }
+  .needs h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+  }
+  .needs ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--space-2);
+  }
+  .needs a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface) var(--gradient-card);
+    box-shadow: var(--shadow-card);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .needs a:hover {
+    outline: 2px solid var(--color-accent-soft);
+  }
+  .needs-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .needs-text .sub {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  @media (max-width: 767px) {
+    .needs a {
+      flex-wrap: wrap;
+    }
+  }
   .inline {
     display: inline-flex;
     align-items: center;
@@ -473,9 +694,71 @@ const parts = [
     color: var(--color-rag-amber);
   }
   .panel-type {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     margin-bottom: var(--space-2);
+  }
+  .panel-menu .menu-panel {
+    width: 18rem;
+  }
+  .panel-menu summary {
+    list-style: none;
+  }
+  .panel-menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .panel-tabs {
+    margin-bottom: var(--space-4);
+  }
+  .panel-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-md);
+  }
+  .tone-warn {
+    background: var(--color-rag-amber-bg) var(--gradient-amber-soft);
+    color: var(--color-rag-amber);
+  }
+  .tone-info {
+    background: var(--color-rag-blue-bg) var(--gradient-blue-soft);
+    color: var(--color-rag-blue);
+  }
+  .due-block {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-hover);
+  }
+  .due-label {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .due-date {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-heavy);
+    letter-spacing: -0.02em;
+  }
+  .attached {
+    margin-top: var(--space-4);
+  }
+  .attached summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--weight-bold);
+    cursor: pointer;
+  }
+  .last-update {
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
   }
   .panel-pills {
     display: flex;
@@ -485,7 +768,7 @@ const parts = [
   }
   .facts {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-2) var(--space-4);
     margin: 0 0 var(--space-4);
     font-size: var(--text-md);
@@ -493,8 +776,13 @@ const parts = [
   .facts dt {
     color: var(--color-text-muted);
   }
+  .facts .sub {
+    display: block;
+    font-size: var(--text-sm);
+  }
   .facts dd {
     margin: 0;
+    overflow-wrap: anywhere;
   }
   .panel-actions {
     display: flex;

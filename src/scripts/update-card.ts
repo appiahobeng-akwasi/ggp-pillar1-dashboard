@@ -96,6 +96,7 @@ function start(form: HTMLFormElement, config: Config): void {
 
   function showProblems(problems: Problem[]): void {
     for (const box of form.querySelectorAll<HTMLElement>('[data-hint-for]')) box.replaceChildren();
+    const states = new Map<string, string>();
     for (const problem of problems) {
       if (problem.row !== null && problem.row !== 1) continue;
       const box = form.querySelector<HTMLElement>(`[data-hint-for="${problem.field ?? ''}"]`) ?? form.querySelector<HTMLElement>('[data-hint-for="_live"]');
@@ -103,7 +104,12 @@ function start(form: HTMLFormElement, config: Config): void {
       line.className = problem.severity === 'error' ? 'hint-error' : 'hint-warning';
       line.textContent = problem.message;
       box?.append(line);
+      // A problem inside a folded section opens it, so no hint is hidden.
+      box?.closest('details')?.setAttribute('open', '');
+      if (problem.field && states.get(problem.field) !== 'error') states.set(problem.field, problem.severity === 'error' ? 'error' : 'warning');
     }
+    // The tick and cross chips at the top of the card follow the same findings.
+    for (const chip of form.querySelectorAll<HTMLElement>('[data-chip-for]')) chip.dataset['state'] = states.get(chip.dataset['chipFor'] ?? '') ?? 'ok';
   }
 
   function liveCheck(): void {

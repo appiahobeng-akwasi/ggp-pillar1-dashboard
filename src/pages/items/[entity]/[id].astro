@@ -2,7 +2,10 @@
 // The update card (docs/01 section 5.1). Works as a plain HTML form; the browser script adds
 // live hints, drafts on the device, retries and resumable uploads. Every change becomes a
 // submission that goes through the gate, then approval (CLAUDE.md rule 2).
+import ActivityList from '../../../components/ActivityList.astro';
 import DueBar from '../../../components/DueBar.astro';
+import Icon from '../../../components/Icon.astro';
+import ObjectIcon from '../../../components/ObjectIcon.astro';
 import RagPill from '../../../components/RagPill.astro';
 import ReformChip from '../../../components/ReformChip.astro';
 import StatusPill from '../../../components/StatusPill.astro';
@@ -15,7 +18,7 @@ import { isIsoDate, kinshasaToday } from '../../../lib/gate/dates';
 import { SCHEMA_LISTS } from '../../../lib/gate/entities';
 import type { GateContext, GateRow } from '../../../lib/gate/types';
 import { buildUpdateRow, cardFields, evidenceRow, formValue, isDeliveryEntity } from '../../../lib/item-rows';
-import { loadChoices, loadEvidence, loadItem, loadLatestSubmission, type LatestSubmission } from '../../../lib/items';
+import { loadActivity, loadChoices, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type LatestSubmission } from '../../../lib/items';
 import { asUser } from '../../../lib/server-db';
 import { loadUploads, ON_BEHALF_CHANNELS, receiveFormFile, sendUpdate, type OnBehalf } from '../../../lib/updates';
 
@@ -41,7 +44,9 @@ const loaded = await asUser(user.claims, async (db) => {
     'select changed_at::text, entered_by, entered_for from item_last_update($1, $2)',
     [entity, id],
   );
-  return { item, choices, evidence, latest, myReforms: scope.rows[0]?.reforms ?? [], evidenceTypes: evidenceTypes.rows, ragLabel: rag.rows[0], lastUpdate: lastUpdate.rows[0] ?? null };
+  const myReforms = scope.rows[0]?.reforms ?? [];
+  const activity = mayReadActivity(user, item, myReforms) ? await loadActivity(db, entity, id) : null;
+  return { item, choices, evidence, latest, myReforms, evidenceTypes: evidenceTypes.rows, ragLabel: rag.rows[0], lastUpdate: lastUpdate.rows[0] ?? null, activity };
 });
 if (!loaded) return new Response(null, { status: 404 });
 const { item, choices, evidence, myReforms, evidenceTypes } = loaded;
@@ -185,6 +190,15 @@ const sent = Astro.url.searchParams.get('sent') === '1';
 const awaiting = latest?.status === 'proposed';
 const problemsFor = (field: string) => problems.filter((p) => p.field === field && (p.row === null || p.row === 1));
 const otherProblems = problems.filter((p) => p.field === null || !fields.includes(p.field) || (p.row !== null && p.row !== 1));
+// The card's fields in three folding sections (decision 84); every field is in exactly one.
+const SECTIONS = [
+  { key: 'card.section_status', fields: ['owner_person_id', 'status', 'progress_pct', 'forecast_date', 'actual_date'], evidence: false },
+  { key: 'card.section_next', fields: ['next_action', 'blocker', 'comments'], evidence: false },
+  { key: 'card.section_evidence', fields: ['evidence_confidence'], evidence: true },
+] as const;
+const sections = SECTIONS.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => fields.includes(f)) }));
+const chipState = (field: string) => (problemsFor(field).some((p) => p.severity === 'error') ? 'error' : problemsFor(field).length > 0 ? 'warning' : 'ok');
+const closeHref = `/my-items?open=${entity}/${id}`;
 const value = (field: string) => {
   const v = formValues[field];
   return v === null || v === undefined ? '' : String(v);
@@ -245,10 +259,11 @@ const ragLabel = loaded.ragLabel ? (lang === 'fr' ? loaded.ragLabel.label_fr : l
 const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'card.owner' : `card.${field}`) as MessageKey);
 ---
 
-<Base title={String(record['name'] ?? id)} action={canSubmit ? { href: '#update-card', label: t(lang, 'card.title') } : undefined}>
+<Base title={String(record['name'] ?? id)} focus={{ closeHref }}>
   <div class="reading">
-  <p class="crumb"><a href="/my-items">{t(lang, 'items.title')}</a> / {t(lang, `items.type_${entity}` as MessageKey)} {id}</p>
-  <div class="page-head">
+  <p class="crumb"><a href={closeHref}><Icon name="arrow_left" /> {t(lang, 'items.title')}</a></p>
+  <div class="page-head focus-head">
+    <p class="item-type"><ObjectIcon kind={entity} size="sm" /> {t(lang, `items.type_${entity}` as MessageKey)} · {id}</p>
     <h1>{String(record['name'] ?? id)}{record['is_sample'] === true && <SampleBadge />}</h1>
     <div class="pills">
       <StatusPill status={String(record['status'] ?? '')} label={label('delivery_status', String(record['status'] ?? ''))} />
@@ -298,6 +313,16 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
       </p>
     )
   }
+  {
+    loaded.activity && (
+      <details class="card activity-card" data-testid="card-activity">
+        <summary>
+          <Icon name="clock" /> {t(lang, 'items.panel_activity')}
+        </summary>
+        <ActivityList events={loaded.activity} />
+      </details>
+    )
+  }
   {sent && <Toast testId="sent" message={onBehalfPerson ? t(lang, 'onbehalf.sent_for', { name: onBehalfPerson.full_name }) : t(lang, 'card.sent')} />}
   {onBehalfProblem && <p class="error" role="alert" data-testid="on-behalf-problem">{t(lang, `onbehalf.${onBehalfProblem}`)}</p>}
   {awaiting && !sent && <p class="notice" role="status">{t(lang, 'card.awaiting')}</p>}
@@ -336,6 +361,15 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
           )}
         </div>
         <input type="hidden" name="base_updated_at" value={item.version} />
+        <ul class="check-chips" aria-label={t(lang, 'card.checks_label')}>
+          {fields.map((field) => (
+            <li data-chip-for={field} data-state={chipState(field)}>
+              <span class="chip-ok" aria-hidden="true"><Icon name="check_circle" /></span>
+              <span class="chip-bad" aria-hidden="true"><Icon name="warning" /></span>
+              {fieldLabel(field)}
+            </li>
+          ))}
+        </ul>
         {onBehalfPerson && (
           <fieldset class="stack on-behalf">
             <legend>{t(lang, 'onbehalf.mode_note', { name: onBehalfPerson.full_name })}</legend>
@@ -370,75 +404,81 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
         )}
         <input type="hidden" name="submission_id" value={submissionId ?? ''} />
 
-        {fields.map((field) => (
-          <div class="field" data-field={field}>
-            <label for={`f-${field}`}>{fieldLabel(field)}</label>
-            {field === 'status' || field === 'evidence_confidence' ? (
-              <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
-                {field === 'evidence_confidence' && <option value="">{t(lang, 'card.choose')}</option>}
-                {choices.lists
-                  .filter((l) => l.list_name === (field === 'status' ? 'delivery_status' : 'confidence'))
-                  .map((l) => (
-                    <option value={l.code} selected={value(field) === l.code}>
-                      {label(l.list_name, l.code)}
-                    </option>
+        {sections.map((sec) => (
+          <details class="section" open data-section={sec.key}>
+            <summary>{t(lang, sec.key as MessageKey)}</summary>
+            {sec.fields.map((field) => (
+              <div class="field" data-field={field}>
+                <label for={`f-${field}`}>{fieldLabel(field)}</label>
+                {field === 'status' || field === 'evidence_confidence' ? (
+                  <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
+                    {field === 'evidence_confidence' && <option value="">{t(lang, 'card.choose')}</option>}
+                    {choices.lists
+                      .filter((l) => l.list_name === (field === 'status' ? 'delivery_status' : 'confidence'))
+                      .map((l) => (
+                        <option value={l.code} selected={value(field) === l.code}>
+                          {label(l.list_name, l.code)}
+                        </option>
+                      ))}
+                  </select>
+                ) : field === 'owner_person_id' ? (
+                  <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
+                    <option value="">{t(lang, 'card.owner_none')}</option>
+                    {choices.people.map((p) => (
+                      <option value={p.person_id} selected={value(field) === p.person_id}>
+                        {p.full_name}
+                      </option>
+                    ))}
+                  </select>
+                ) : field.endsWith('_date') ? (
+                  <input id={`f-${field}`} name={field} type="date" value={value(field)} aria-describedby={`h-${field}`} />
+                ) : field === 'progress_pct' ? (
+                  <input id={`f-${field}`} name={field} type="number" inputmode="numeric" min="0" max="100" step="1" value={value(field)} aria-describedby={`h-${field}`} />
+                ) : (
+                  <textarea id={`f-${field}`} name={field} rows="2" maxlength="2000" aria-describedby={`h-${field}`}>{value(field)}</textarea>
+                )}
+                <div class="hints" id={`h-${field}`} data-hint-for={field}>
+                  {problemsFor(field).map((p) => (
+                    <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
                   ))}
-              </select>
-            ) : field === 'owner_person_id' ? (
-              <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
-                <option value="">{t(lang, 'card.owner_none')}</option>
-                {choices.people.map((p) => (
-                  <option value={p.person_id} selected={value(field) === p.person_id}>
-                    {p.full_name}
-                  </option>
-                ))}
-              </select>
-            ) : field.endsWith('_date') ? (
-              <input id={`f-${field}`} name={field} type="date" value={value(field)} aria-describedby={`h-${field}`} />
-            ) : field === 'progress_pct' ? (
-              <input id={`f-${field}`} name={field} type="number" inputmode="numeric" min="0" max="100" step="1" value={value(field)} aria-describedby={`h-${field}`} />
-            ) : (
-              <textarea id={`f-${field}`} name={field} rows="2" maxlength="2000" aria-describedby={`h-${field}`}>{value(field)}</textarea>
-            )}
-            <div class="hints" id={`h-${field}`} data-hint-for={field}>
-              {problemsFor(field).map((p) => (
-                <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        <fieldset class="stack" id="evidence-uploads">
-          <legend>{t(lang, 'evidence.add')}</legend>
-          <p class="hint">{t(lang, 'evidence.add_hint')}</p>
-          <div id="pending-uploads" class="stack">
-            {pendingUploads.map((u) => (
-              <div class="upload" data-upload-id={u.uploadId}>
-                <input type="hidden" name="evidence_upload_id" value={u.uploadId} />
-                <p>
-                  <a href={`/evidence/uploads/${u.uploadId}`}>{u.fileName}</a>
-                </p>
-                <label for={`t-${u.uploadId}`}>{t(lang, 'evidence.add_title')}</label>
-                <input id={`t-${u.uploadId}`} type="text" name={`evidence_title_${u.uploadId}`} value={u.title} />
-                <label for={`y-${u.uploadId}`}>{t(lang, 'evidence.type')}</label>
-                <select id={`y-${u.uploadId}`} name={`evidence_type_${u.uploadId}`}>
-                  {evidenceTypes.map((e) => (
-                    <option value={e.code} selected={u.evidenceType === e.code}>
-                      {lang === 'fr' ? e.label_fr : e.label_en}
-                    </option>
-                  ))}
-                </select>
-                <label for={`d-${u.uploadId}`}>{t(lang, 'evidence.date')}</label>
-                <input id={`d-${u.uploadId}`} type="date" name={`evidence_date_${u.uploadId}`} value={u.evidenceDate} />
-                <label for={`s-${u.uploadId}`}>{t(lang, 'evidence.source')}</label>
-                <input id={`s-${u.uploadId}`} type="text" name={`evidence_source_${u.uploadId}`} value={u.source} />
+                </div>
               </div>
             ))}
-          </div>
-          <label for="evidence-file" class="visually-hidden">{t(lang, 'evidence.add')}</label>
-          <input id="evidence-file" type="file" name="evidence_file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,image/*" capture="environment" />
-          <div id="upload-status" role="status" aria-live="polite"></div>
-        </fieldset>
+            {sec.evidence && (
+            <fieldset class="stack" id="evidence-uploads">
+              <legend>{t(lang, 'evidence.add')}</legend>
+              <p class="hint">{t(lang, 'evidence.add_hint')}</p>
+              <div id="pending-uploads" class="stack">
+                {pendingUploads.map((u) => (
+                  <div class="upload" data-upload-id={u.uploadId}>
+                    <input type="hidden" name="evidence_upload_id" value={u.uploadId} />
+                    <p>
+                      <a href={`/evidence/uploads/${u.uploadId}`}>{u.fileName}</a>
+                    </p>
+                    <label for={`t-${u.uploadId}`}>{t(lang, 'evidence.add_title')}</label>
+                    <input id={`t-${u.uploadId}`} type="text" name={`evidence_title_${u.uploadId}`} value={u.title} />
+                    <label for={`y-${u.uploadId}`}>{t(lang, 'evidence.type')}</label>
+                    <select id={`y-${u.uploadId}`} name={`evidence_type_${u.uploadId}`}>
+                      {evidenceTypes.map((e) => (
+                        <option value={e.code} selected={u.evidenceType === e.code}>
+                          {lang === 'fr' ? e.label_fr : e.label_en}
+                        </option>
+                      ))}
+                    </select>
+                    <label for={`d-${u.uploadId}`}>{t(lang, 'evidence.date')}</label>
+                    <input id={`d-${u.uploadId}`} type="date" name={`evidence_date_${u.uploadId}`} value={u.evidenceDate} />
+                    <label for={`s-${u.uploadId}`}>{t(lang, 'evidence.source')}</label>
+                    <input id={`s-${u.uploadId}`} type="text" name={`evidence_source_${u.uploadId}`} value={u.source} />
+                  </div>
+                ))}
+              </div>
+              <label for="evidence-file" class="visually-hidden">{t(lang, 'evidence.add')}</label>
+              <input id="evidence-file" type="file" name="evidence_file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,image/*" capture="environment" />
+              <div id="upload-status" role="status" aria-live="polite"></div>
+            </fieldset>
+            )}
+          </details>
+        ))}
 
         {otherProblems.length > 0 && (
           <div class="hints" data-hint-for="_other">
@@ -469,6 +509,99 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
 </script>
 
 <style>
+  .crumb a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .focus-head h1 {
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .item-type {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .activity-card {
+    margin: var(--space-4) 0;
+  }
+  .activity-card summary,
+  .section > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--weight-bold);
+    cursor: pointer;
+  }
+  .activity-card[open] summary {
+    margin-bottom: var(--space-4);
+  }
+  /* Tick and cross chips: one per field, following the checks as you type. */
+  .check-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .check-chips li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.125rem var(--space-3) 0.125rem var(--space-2);
+    border-radius: var(--radius-round);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .check-chips li[data-state='ok'] {
+    background: var(--color-rag-green-bg) var(--gradient-green-soft);
+    color: var(--color-rag-green);
+  }
+  .check-chips li[data-state='warning'] {
+    background: var(--color-rag-amber-bg) var(--gradient-amber-soft);
+    color: var(--color-rag-amber);
+  }
+  .check-chips li[data-state='error'] {
+    background: var(--color-rag-red-bg) var(--gradient-red-soft);
+    color: var(--color-rag-red);
+  }
+  .check-chips li[data-state='ok'] .chip-bad,
+  .check-chips li:not([data-state='ok']) .chip-ok {
+    display: none;
+  }
+  .chip-ok,
+  .chip-bad {
+    display: inline-flex;
+  }
+  .section {
+    padding: var(--space-4) 0 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .section > summary {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-3);
+  }
+  .section > summary::after {
+    content: '';
+    margin-left: auto;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid var(--color-text-muted);
+    border-bottom: 2px solid var(--color-text-muted);
+    transform: rotate(45deg);
+  }
+  .section[open] > summary::after {
+    transform: rotate(-135deg);
+  }
+  .section > .field + .field {
+    margin-top: var(--space-4);
+  }
   .crumb {
     font-size: var(--text-sm);
     color: var(--color-text-muted);

@@ -17,6 +17,7 @@ const { lang } = Astro.locals;
 <aside class="panel" aria-labelledby="panel-title" data-testid="side-panel">
   <header class="panel-head">
     <h2 id="panel-title">{title}</h2>
+    <slot name="actions" />
     <a class="btn btn-ghost panel-close" href={closeHref} data-panel-close aria-label={t(lang, 'panel.close')}>
       <Icon name="close" />
     </a>
@@ -56,6 +57,7 @@ const { lang } = Astro.locals;
     border-bottom: 1px solid var(--color-border);
   }
   .panel-head h2 {
+    flex: 1;
     margin: 0;
     font-size: var(--text-lg);
   }

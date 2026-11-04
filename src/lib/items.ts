@@ -111,3 +111,22 @@ export async function loadLatestSubmission(db: pg.PoolClient, entity: DeliveryEn
   };
 }
 
+
+/** One step in an item's activity (decision 81): sent, approved or returned, by whom, when. */
+export type ActivityEvent = { at: string; event: 'sent' | 'approved' | 'returned'; actor: string | null; forPerson: string | null; note: string | null; route: string };
+
+/** The item's activity, newest first. The database returns rows only to the item's owner, the leads of its reform and admins. */
+export async function loadActivity(db: pg.PoolClient, entity: DeliveryEntity, id: string): Promise<ActivityEvent[]> {
+  const { rows } = await db.query<{ at: string; event: ActivityEvent['event']; actor: string | null; for_person: string | null; note: string | null; route: string }>(
+    'select at::text, event, actor, for_person, note, route from item_activity($1, $2)',
+    [entity, id],
+  );
+  return rows.map((r) => ({ at: r.at, event: r.event, actor: r.actor, forPerson: r.for_person, note: r.note, route: r.route }));
+}
+
+/** Whether to offer the Activity tab: the same people the database shows it to (decision 81). */
+export function mayReadActivity(user: { role: string; personId: string }, item: { reformId: string | null; record: Record<string, unknown> }, myReforms: string[]): boolean {
+  if (user.role === 'super_admin' || user.role === 'programme_admin') return true;
+  if (item.record['owner_person_id'] === user.personId) return true;
+  return user.role === 'reform_lead' && item.reformId !== null && myReforms.includes(item.reformId);
+}
