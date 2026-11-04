@@ -16,9 +16,11 @@ const isAdmin = user ? user.role === 'programme_admin' || user.role === 'super_a
 const counts =
   user && !needsMfa(user)
     ? await asUser(user.claims, async (db) => {
+        // Only approvers see the approvals link, so only they pay for counting.
         const { rows } = await db.query<{ approvals: number; unread: number }>(
-          `select (select count(*)::int from approvable_submissions()) as approvals,
+          `select case when $1 then (select count(*)::int from approvable_submissions()) else 0 end as approvals,
                   (select count(*)::int from notification_log where person_id = (me()).person_id and channel = 'in_app' and read_at is null) as unread`,
+          [APPROVER_ROLES.includes(user.role)],
         );
         return rows[0] ?? { approvals: 0, unread: 0 };
       })

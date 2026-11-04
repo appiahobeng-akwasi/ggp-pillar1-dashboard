@@ -32,8 +32,8 @@ export async function asUser<T>(claims: AuthClaims, fn: (db: pg.PoolClient) => P
   const db = await getPool().connect();
   try {
     await db.query('begin');
-    await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
-    await db.query('set local role authenticated');
+    // Claims and role in one round trip (setting 'role' locally is the same as SET LOCAL ROLE).
+    await db.query("select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)", [JSON.stringify(claims)]);
     const result = await fn(db);
     await db.query('commit');
     return result;
