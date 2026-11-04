@@ -180,8 +180,8 @@
     "show_numbers": "Show the numbers",
     "hero_lead_reform": "{reform} has the most overdue items: {n}.",
     "hero_lead_clear": "Nothing is overdue across the programme.",
-    "hero_ok_detail": "Not overdue or stale",
-    "hero_ring_label": "Open items across the programme by state: {overdue} overdue, {stale} stale, {ok} on track, out of {total}.",
+    "hero_ok_detail": "Their rating can still be amber or red",
+    "hero_ring_label": "Open items across the programme by state: {overdue} overdue, {stale} stale, {ok} neither overdue nor stale, out of {total}.",
     "overdue_word": "overdue",
     "stage_track_label": "Pathway stages for {reform}",
     "ratings": "Ratings of open items",
@@ -222,7 +222,16 @@
     "pw_key_done": "Complete",
     "pw_key_current": "In progress",
     "pw_key_todo": "Not started",
-    "pw_escalation_value": "Needed: {to}"
+    "pw_escalation_value": "Needed: {to}",
+    "as_of_risks": "Risk register last changed on {date}.",
+    "as_of_risks_none": "No open risk is recorded yet.",
+    "as_of_merl": "Latest approved indicator value: period ending {period}, approved on {date}.",
+    "as_of_merl_none": "No indicator value has been approved yet.",
+    "as_of_governance": "Decision log last changed on {date}.",
+    "as_of_governance_none": "No decision or adaptation is recorded yet.",
+    "as_of_portfolio": "Readiness last assessed on {date}.",
+    "as_of_portfolio_none": "No readiness assessment is recorded yet.",
+    "hero_ok_label": "Not overdue or stale"
   },
   "items": {
     "title": "My items",
@@ -285,11 +294,11 @@
     "hero_lead_stale": "Start by confirming {name}. It has not been confirmed for over 30 days.",
     "hero_lead_clear": "Confirm your items each month, or update them when something changes.",
     "hero_ring_of": "of {total}",
-    "hero_ring_label": "Open items by state: {overdue} overdue, {stale} stale, {waiting} waiting for approval, {ok} on track, out of {total}.",
+    "hero_ring_label": "Open items by state: {overdue} overdue, {stale} stale, {waiting} waiting for approval, {ok} up to date, out of {total}.",
     "hero_overdue_detail": "Past their due date",
     "hero_stale_detail": "Not confirmed for 30 days, and not overdue",
     "hero_waiting_detail": "Sent, not yet approved",
-    "hero_ok": "On track",
+    "hero_ok": "Up to date",
     "hero_ok_detail": "Not overdue, stale or waiting",
     "actions": "Actions",
     "action_full": "Open the full update card",
@@ -1059,7 +1068,11 @@
     "digest_escalations": "New escalations this week: {n}",
     "digest_approvals": "Updates waiting for approval: {n}",
     "digest_training": "People with training suggested: {n}",
-    "email_footer": "Green Growth Programme, DRC. Pillar 1 Policy Reform Dashboard. You can turn off the daily email under My account."
+    "email_footer": "Green Growth Programme, DRC. Pillar 1 Policy Reform Dashboard. You can turn off the daily email under My account.",
+    "status_partial": "Finished, some emails not sent",
+    "count_emails_retried": "emails sent on a second try: {n}",
+    "count_emails_retry_failed": "emails still failing: {n}",
+    "ran_partial": "{job} finished, but some emails were not sent. They are tried again on the next daily run."
   },
   "reviews": {
     "title": "Review packs",
@@ -1296,10 +1309,10 @@
     "no_target": "No Year 1 target yet",
     "summary_label": "Indicators at a glance",
     "for_reform": "Linked to {reform}",
-    "with_value": "With an approved value",
+    "with_value": "With an approved number",
     "target_reached": "Year 1 target reached",
     "target_reached_context": "Where progress can be worked out",
-    "waiting": "Waiting for a value",
+    "waiting": "Waiting for a number",
     "tabs_label": "Sections of the MERL view",
     "col_code": "Code",
     "col_progress": "Progress",
@@ -1315,7 +1328,8 @@
     "reforms": "Reforms",
     "fact_means": "What it means",
     "fact_date": "Recorded",
-    "not_found": "That was not found. It may be outside your filters."
+    "not_found": "That was not found. It may be outside your filters.",
+    "without_number": "{n} more approved without a number (TBC, N/A or empty)"
   },
   "governance": {
     "title": "Governance and adaptation",

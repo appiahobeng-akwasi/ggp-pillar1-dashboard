@@ -49,6 +49,7 @@ describe('sqlFiles()', () => {
       'migration:0019_policies_check_once_per_query.sql',
       'migration:0020_item_activity.sql',
       'migration:0021_security_review_fixes.sql',
+      'migration:0022_email_retries.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });

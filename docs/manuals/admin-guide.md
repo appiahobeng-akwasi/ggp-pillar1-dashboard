@@ -232,6 +232,8 @@ Four jobs keep reminders, escalations and snapshots going (spec 01 section 10, d
 
 Running a job twice in a day sends nothing twice, and two copies never run together. A failed run keeps nothing it did and records the error.
 
+If some emails could not be sent, the run ends as **Partial**: everything else it did is kept, the Jobs page says how many emails failed, and the command and the GitHub run end in failure so someone looks. The daily job tries each failed email again on the next two days, up to three attempts in all, and the Jobs page counts the retries. An email that was sent is never sent again (decision 92).
+
 **Starting them on a server**, either way (hosting is not decided, so both work anywhere):
 
 1. System cron, with the times in UTC:
@@ -243,7 +245,7 @@ Running a job twice in a day sends nothing twice, and two copies never run toget
    0 0 1 * *  cd /srv/dashboard && npm run jobs -- month_end
    ```
 
-   The command exits with 1 if the job failed, so cron can alert.
+   The command exits with 1 if the job failed or was partial, so cron can alert.
 2. A hosting platform's scheduler: `POST /api/jobs/<nightly|daily|weekly|month_end>` with the header `Authorization: Bearer <JOBS_SECRET>`. It answers 500 on failure. Without `JOBS_SECRET` set, the address is closed.
 3. On the hosted trial (decision 88), GitHub Actions does this for you: the **Scheduled jobs** workflow calls the address at the times above. To run one by hand or catch up a day, open the repository's **Actions** tab, choose **Scheduled jobs**, then **Run workflow**. A failed run turns red and GitHub emails the repository owner. GitHub may start a run up to about 30 minutes late.
 

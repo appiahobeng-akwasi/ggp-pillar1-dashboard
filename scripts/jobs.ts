@@ -17,7 +17,8 @@ if (!isJob(job) || (values.date !== undefined && !isRunDate(values.date))) {
 try {
   const result = await runJob(job, { date: values.date, triggeredBy: 'schedule', mailer: createMailer() });
   console.log(`${result.job} for ${result.runFor}: ${result.status} ${JSON.stringify(result.counts)}${result.error ? ` (${result.error})` : ''}`);
-  process.exitCode = result.status === 'failed' ? 1 : 0;
+  // Partly failed (some emails not sent, decision 92) also exits 1, so the scheduler alerts.
+  process.exitCode = result.status === 'failed' || result.status === 'partial' ? 1 : 0;
 } finally {
   await closePool();
 }

@@ -78,3 +78,8 @@ jobs:
           echo "### $job: HTTP $status" >> "$GITHUB_STEP_SUMMARY"
           cat response.json >> "$GITHUB_STEP_SUMMARY" || true
           [ "$status" = "200" ]
+          # Decision 92: a job whose emails partly failed turns this run red, so GitHub tells you.
+          if grep -q '"status":"partial"' response.json; then
+            echo "The job finished but some emails were not sent. They are tried again on the next run." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

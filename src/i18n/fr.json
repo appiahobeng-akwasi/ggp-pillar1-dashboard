@@ -180,8 +180,8 @@
     "show_numbers": "Afficher les chiffres",
     "hero_lead_reform": "{reform} compte le plus d'éléments en retard : {n}.",
     "hero_lead_clear": "Rien n'est en retard dans le programme.",
-    "hero_ok_detail": "Ni en retard, ni non confirmés",
-    "hero_ring_label": "Éléments ouverts du programme par état : {overdue} en retard, {stale} non confirmés, {ok} dans les temps, sur {total}.",
+    "hero_ok_detail": "Leur évaluation peut rester orange ou rouge",
+    "hero_ring_label": "Éléments ouverts du programme par état : {overdue} en retard, {stale} non confirmés, {ok} ni en retard ni non confirmés, sur {total}.",
     "overdue_word": "en retard",
     "stage_track_label": "Étapes du parcours pour {reform}",
     "ratings": "Notations des éléments ouverts",
@@ -222,7 +222,16 @@
     "pw_key_done": "Terminé",
     "pw_key_current": "En cours",
     "pw_key_todo": "Non démarré",
-    "pw_escalation_value": "Nécessaire : {to}"
+    "pw_escalation_value": "Nécessaire : {to}",
+    "as_of_risks": "Registre des risques modifié pour la dernière fois le {date}.",
+    "as_of_risks_none": "Aucun risque ouvert n'est encore enregistré.",
+    "as_of_merl": "Dernière valeur d'indicateur approuvée : période se terminant le {period}, approuvée le {date}.",
+    "as_of_merl_none": "Aucune valeur d'indicateur n'a encore été approuvée.",
+    "as_of_governance": "Journal des décisions modifié pour la dernière fois le {date}.",
+    "as_of_governance_none": "Aucune décision ni adaptation n'est encore enregistrée.",
+    "as_of_portfolio": "Maturité évaluée pour la dernière fois le {date}.",
+    "as_of_portfolio_none": "Aucune évaluation de maturité n'est encore enregistrée.",
+    "hero_ok_label": "Ni en retard ni non confirmés"
   },
   "items": {
     "title": "Mes éléments",
@@ -285,11 +294,11 @@
     "hero_lead_stale": "Commencez par confirmer {name}. Il n'a pas été confirmé depuis plus de 30 jours.",
     "hero_lead_clear": "Confirmez vos éléments chaque mois, ou mettez-les à jour quand quelque chose change.",
     "hero_ring_of": "sur {total}",
-    "hero_ring_label": "Éléments ouverts par état : {overdue} en retard, {stale} non confirmés, {waiting} en attente d'approbation, {ok} dans les temps, sur {total}.",
+    "hero_ring_label": "Éléments ouverts par état : {overdue} en retard, {stale} non confirmés, {waiting} en attente d'approbation, {ok} à jour, sur {total}.",
     "hero_overdue_detail": "Date d'échéance dépassée",
     "hero_stale_detail": "Non confirmés depuis 30 jours, et pas en retard",
     "hero_waiting_detail": "Envoyés, pas encore approuvés",
-    "hero_ok": "Dans les temps",
+    "hero_ok": "À jour",
     "hero_ok_detail": "Ni en retard, ni non confirmés, ni en attente",
     "actions": "Actions",
     "action_full": "Ouvrir la fiche de mise à jour",
@@ -1059,7 +1068,11 @@
     "digest_escalations": "Nouvelles escalades cette semaine : {n}",
     "digest_approvals": "Mises à jour en attente d'approbation : {n}",
     "digest_training": "Personnes pour qui une formation est suggérée : {n}",
-    "email_footer": "Programme de croissance verte, RDC. Tableau de bord des réformes du Pilier 1. Vous pouvez désactiver l'e-mail quotidien dans Mon compte."
+    "email_footer": "Programme de croissance verte, RDC. Tableau de bord des réformes du Pilier 1. Vous pouvez désactiver l'e-mail quotidien dans Mon compte.",
+    "status_partial": "Terminé, certains e-mails non envoyés",
+    "count_emails_retried": "e-mails envoyés au deuxième essai : {n}",
+    "count_emails_retry_failed": "e-mails toujours en échec : {n}",
+    "ran_partial": "{job} terminé, mais certains e-mails n'ont pas été envoyés. Ils seront renvoyés au prochain passage quotidien."
   },
   "reviews": {
     "title": "Dossiers de revue",
@@ -1296,10 +1309,10 @@
     "no_target": "Pas encore de cible pour l'année 1",
     "summary_label": "Les indicateurs en un coup d'œil",
     "for_reform": "Liés à {reform}",
-    "with_value": "Avec une valeur approuvée",
+    "with_value": "Avec un nombre approuvé",
     "target_reached": "Cible de l'année 1 atteinte",
     "target_reached_context": "Quand la progression peut être calculée",
-    "waiting": "En attente d'une valeur",
+    "waiting": "En attente d'un nombre",
     "tabs_label": "Sections de la vue SEAL",
     "col_code": "Code",
     "col_progress": "Progression",
@@ -1315,7 +1328,8 @@
     "reforms": "Réformes",
     "fact_means": "Ce que cela signifie",
     "fact_date": "Enregistré le",
-    "not_found": "Introuvable. C'est peut-être hors de vos filtres."
+    "not_found": "Introuvable. C'est peut-être hors de vos filtres.",
+    "without_number": "{n} autres approuvés sans nombre (À confirmer, N/A ou vide)"
   },
   "governance": {
     "title": "Gouvernance et adaptation",

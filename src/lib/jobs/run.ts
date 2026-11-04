@@ -29,7 +29,10 @@ export function isRunDate(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 }
 
-export type JobResult = { jobRunId: string; job: JobName; runFor: string; status: 'succeeded' | 'failed' | 'skipped'; counts: Record<string, number>; error?: string };
+export type JobResult = { jobRunId: string; job: JobName; runFor: string; status: 'succeeded' | 'partial' | 'failed' | 'skipped'; counts: Record<string, number>; error?: string };
+
+/** Tries an email gets in all, one per run, before it is left as failed (decision 92). */
+export const MAX_EMAIL_ATTEMPTS = 3;
 
 type Options = { date?: string | undefined; triggeredBy: 'schedule' | 'admin'; userId?: string | null; mailer: Mailer | null };
 
@@ -59,9 +62,13 @@ export async function runJob(job: JobName, options: Options): Promise<JobResult>
       return { jobRunId, job, runFor, status: 'skipped', counts: {} };
     }
     const sent = job === 'daily' ? await sendDailyEmails(runFor, options.mailer) : job === 'weekly' ? await sendDigests(runFor, options.mailer) : {};
-    const all = { ...counts, ...sent };
-    await finish('succeeded', all);
-    return { jobRunId, job, runFor, status: 'succeeded', counts: all };
+    // Each daily run also tries again the emails that failed on the last two days (decision 92).
+    const retried = job === 'daily' ? await retryFailedEmails(runFor, options.mailer) : {};
+    const all: Record<string, number> = { ...counts, ...sent, ...retried };
+    // Decision 92: the job's own work is done, but if some emails were not sent it says so.
+    const status = (all['emails_failed'] ?? 0) + (all['emails_retry_failed'] ?? 0) > 0 ? 'partial' : 'succeeded';
+    await finish(status, all);
+    return { jobRunId, job, runFor, status, counts: all };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await finish('failed', {}, message.slice(0, 1000));
@@ -71,15 +78,22 @@ export async function runJob(job: JobName, options: Options): Promise<JobResult>
   }
 }
 
-type Recipient = { personId: string; name: string; email: string; lang: Lang };
+export type Recipient = { personId: string; name: string; email: string; lang: Lang };
 
 /** Sends one email and logs it, once per person per day and kind (the unique index holds it). */
-async function sendOnce(recipient: Recipient, kind: 'daily' | 'weekly', runFor: string, build: () => { subject: string; text: string; html: string }, mailer: Mailer): Promise<'sent' | 'failed' | 'already'> {
+/**
+ * Sends one person's email for one day, at most once. A failed send is claimed again by a later
+ * run (each run is one more try) until MAX_EMAIL_ATTEMPTS; a sent one never is (decision 92).
+ */
+export async function sendOnce(recipient: Recipient, kind: 'daily' | 'weekly', runFor: string, build: () => { subject: string; text: string; html: string }, mailer: Mailer): Promise<'sent' | 'failed' | 'already'> {
   const claimed = await inServerTransaction(async (db) => {
     const { rowCount } = await db.query(
       `insert into notification_log (kind, person_id, channel, object_type, object_id, status, for_date)
-       values ('email_sent', $1, 'email', $2, $3, 'queued', $4::date) on conflict do nothing`,
-      [recipient.personId, kind, runFor, runFor],
+       values ('email_sent', $1, 'email', $2, $3, 'queued', $4::date)
+       on conflict (kind, person_id, object_type, object_id, coalesce(for_date, (sent_at at time zone 'UTC')::date))
+       do update set status = 'queued', attempts = notification_log.attempts + 1
+        where notification_log.status = 'failed' and notification_log.attempts < $5`,
+      [recipient.personId, kind, runFor, runFor, MAX_EMAIL_ATTEMPTS],
     );
     return (rowCount ?? 0) > 0;
   });
@@ -150,7 +164,8 @@ async function dailyRecipients(db: pg.ClientBase, runFor: string): Promise<Map<s
 }
 
 /** Daily: one email per person bundling the day's reminders; admins also get the follow-up list. */
-async function sendDailyEmails(runFor: string, mailer: Mailer | null): Promise<Record<string, number>> {
+/** The day's reminder email to each person; `only` limits it to some people (a retry). */
+async function sendDailyEmails(runFor: string, mailer: Mailer | null, only?: Set<string>): Promise<Record<string, number>> {
   if (!mailer) return { emails_disabled: 1 };
   const { recipients, followUps } = await inServerTransaction(async (db) => {
     const recipients = await dailyRecipients(db, runFor);
@@ -166,6 +181,7 @@ async function sendDailyEmails(runFor: string, mailer: Mailer | null): Promise<R
   });
   const counts = { emails_sent: 0, emails_failed: 0 };
   for (const r of recipients.values()) {
+    if (only && !only.has(r.personId)) continue;
     const followUpsForThem = r.followUp ? followUps : [];
     if (r.reminders.length === 0 && followUpsForThem.length === 0) continue;
     const result = await sendOnce(r, 'daily', runFor, () => dailyEmail(r.lang, { name: r.name, reminders: r.reminders, followUps: followUpsForThem, baseUrl: env.appBaseUrl }), mailer);
@@ -175,8 +191,39 @@ async function sendDailyEmails(runFor: string, mailer: Mailer | null): Promise<R
   return counts;
 }
 
+/** Days back a daily run looks for failed emails to try again (decision 92). */
+export const RETRY_DAYS = 2;
+
+/**
+ * Tries again the daily and weekly emails that failed on the last RETRY_DAYS days, rebuilt for
+ * their own day. Only failed ones: an email that was sent, or never tried, is left alone.
+ */
+async function retryFailedEmails(runFor: string, mailer: Mailer | null): Promise<Record<string, number>> {
+  if (!mailer) return {};
+  const failed = await inServerTransaction(async (db) =>
+    (
+      await db.query<{ object_type: 'daily' | 'weekly'; for_date: string; people: string[] }>(
+        `select object_type, for_date::text, array_agg(person_id::text) as people
+           from notification_log
+          where kind = 'email_sent' and status = 'failed' and attempts < $3
+            and object_type in ('daily', 'weekly') and for_date >= $1::date - $2::int and for_date < $1::date
+          group by object_type, for_date order by for_date`,
+        [runFor, RETRY_DAYS, MAX_EMAIL_ATTEMPTS],
+      )
+    ).rows,
+  );
+  const counts = { emails_retried: 0, emails_retry_failed: 0 };
+  for (const f of failed) {
+    const people = new Set(f.people);
+    const result = f.object_type === 'daily' ? await sendDailyEmails(f.for_date, mailer, people) : await sendDigests(f.for_date, mailer, people);
+    counts.emails_retried += result['emails_sent'] ?? 0;
+    counts.emails_retry_failed += result['emails_failed'] ?? 0;
+  }
+  return counts;
+}
+
 /** Monday: each person's open items, and for admins the portfolio. */
-async function sendDigests(runFor: string, mailer: Mailer | null): Promise<Record<string, number>> {
+async function sendDigests(runFor: string, mailer: Mailer | null, only?: Set<string>): Promise<Record<string, number>> {
   if (!mailer) return { emails_disabled: 1 };
   const data = await inServerTransaction(async (db) => {
     const recipients = await db.query<{ person_id: string; full_name: string; email: string; lang: Lang; is_admin: boolean }>(
@@ -213,6 +260,7 @@ async function sendDigests(runFor: string, mailer: Mailer | null): Promise<Recor
   });
   const counts = { emails_sent: 0, emails_failed: 0 };
   for (const r of data.recipients) {
+    if (only && !only.has(r.person_id)) continue;
     const theirs: DigestItem[] = data.items
       .filter((i) => i.owner_person_id === r.person_id)
       .map((i) => ({ objectType: i.object_type, objectId: i.object_id, name: i.name, dueDate: i.due_date, daysOverdue: i.days_overdue, daysSinceUpdate: i.days_since_update }));
