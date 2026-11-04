@@ -109,3 +109,9 @@ export async function inServerTransaction<T>(fn: (db: pg.PoolClient) => Promise<
     db.release();
   }
 }
+
+/** Closes the pool, for commands that must exit when done (npm run jobs). */
+export async function closePool(): Promise<void> {
+  await pool?.end();
+  pool = undefined;
+}

@@ -2,18 +2,24 @@
 // In-app notices (spec 01 section 10, decision 36). Opening the page marks them read.
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
+import { itemPath, reminderText } from '../lib/jobs/messages';
 import { asUser } from '../lib/server-db';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fnotices', 303);
 
-type Notice = { kind: string; sent_at: string; read_at: string | null; object_type: string | null; object_id: string | null; route: string | null; review_note: string | null; first_entity: string | null; first_id: string | null };
+type Notice = { kind: string; sent_at: string; read_at: string | null; object_type: string | null; object_id: string | null; detail: Record<string, unknown> | null; name: string | null; name_fr: string | null; reform_id: string | null; route: string | null; review_note: string | null; first_entity: string | null; first_id: string | null };
 const notices = await asUser(user.claims, async (db) => {
   const { rows } = await db.query<Notice>(
-    `select n.kind, n.sent_at::text, n.read_at::text, n.object_type, n.object_id, s.route, s.review_note,
+    `select n.kind, n.sent_at::text, n.read_at::text, n.object_type, n.object_id, n.detail, s.route, s.review_note,
+            coalesce(i.name, k.description, ps.label_en) as name, ps.label_fr as name_fr, coalesce(i.reform_id, st.reform_id) as reform_id,
             s.payload -> 'rows' -> 0 ->> 'entity' as first_entity, s.payload -> 'rows' -> 0 ->> 'id' as first_id
        from notification_log n
        left join submissions s on n.object_type = 'submission' and s.submission_id::text = n.object_id
+       left join v_delivery_items i on i.object_type = n.object_type and i.object_id = n.object_id
+       left join risks k on n.object_type = 'risk' and k.risk_id = n.object_id
+       left join reform_stages st on n.object_type = 'reform_stage' and st.stage_record_id = n.object_id
+       left join pathway_stages ps on ps.code = st.stage
       where n.person_id = (me()).person_id and n.channel = 'in_app'
       order by n.sent_at desc limit 100`,
   );
@@ -28,8 +34,13 @@ const ruleName = (id: string) => {
     return id;
   }
 };
+const JOB_KINDS = ['due_soon', 'overdue', 'escalation', 'stale_item', 'risk_review', 'pathway_stalled', 'follow_up_list'];
 const text = (n: Notice) =>
-  n.kind === 'training_suggested'
+  JOB_KINDS.includes(n.kind)
+    ? reminderText(lang, { kind: n.kind, objectType: n.object_type ?? '', objectId: n.object_id ?? '', name: n.name, nameFr: n.name_fr, detail: n.detail })
+    : n.kind === 'weekly_digest'
+      ? t(lang, 'notices.weekly_digest')
+      : n.kind === 'training_suggested'
     ? t(lang, 'notices.training', { rules: (n.object_id ?? '').split(',').filter(Boolean).map(ruleName).join('; ') })
     : n.kind === 'submission_approved'
     ? t(lang, 'notices.approved')
@@ -44,6 +55,9 @@ const text = (n: Notice) =>
           : t(lang, 'notices.other');
 const link = (n: Notice): string | null => {
   if (n.kind === 'training_suggested') return '/my-data-quality';
+  if (n.kind === 'follow_up_list') return '/on-behalf';
+  if (n.kind === 'weekly_digest') return '/my-items';
+  if (JOB_KINDS.includes(n.kind)) return itemPath({ objectType: n.object_type ?? '', objectId: n.object_id ?? '' }, n.reform_id);
   if (!n.object_id) return null;
   if (n.kind === 'approval_needed') return `/approvals/${n.object_id}`;
   if (n.route === 'bulk_upload') return `/uploads/${n.object_id}`;

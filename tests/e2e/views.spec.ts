@@ -12,7 +12,7 @@ test('the Executive view: a card per reform, programme-wide milestones apart, da
   await expect(page.locator('[data-reform="RA1"]')).toContainText('Open high risks');
   await expect(page.getByTestId('as-of')).toContainText('items have not been confirmed for over 30 days');
   await expect(page.getByRole('heading', { name: 'Programme-wide milestones' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Escalations at levels 3 and 4' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Escalations at level 3 (Programme Director's list)" })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Quality score of updates, by month' })).toBeVisible();
   await page.locator('[data-reform="RA2"]').getByRole('link', { name: 'See the pathway' }).click();
   await expect(page).toHaveURL(/\/pathway\?reform=RA2$/);

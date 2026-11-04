@@ -56,6 +56,14 @@ const ragLabel = (code: string) => {
   const l = data.labels.find((x) => x.code === code);
   return l ? (lang === 'fr' ? l.label_fr : l.label_en) : code;
 };
+// Escalations raised by the scheduled jobs carry a code (migration 0015); older ones, plain text.
+const reasonText = (reason: string) => {
+  try {
+    return t(lang, `views.reason_${reason}` as MessageKey);
+  } catch {
+    return reason;
+  }
+};
 const internal = data.reforms.some((r) => r.risks_high !== null);
 const DELIVERY = ['workstream', 'deliverable', 'activity', 'milestone'];
 const typeLabel = (type: string) => (DELIVERY.includes(type) ? t(lang, `items.type_${type}` as MessageKey) : type);
@@ -130,7 +138,7 @@ const typeLabel = (type: string) => (DELIVERY.includes(type) ? t(lang, `items.ty
         ) : (
           <ul class="plain">
             {data.escalations.map((e) => (
-              <li>{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: e.reason })}</li>
+              <li>{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: reasonText(e.reason) })}</li>
             ))}
           </ul>
         )}

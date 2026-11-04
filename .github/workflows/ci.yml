@@ -70,7 +70,7 @@ jobs:
         run: npm run db:migrate
 
   e2e:
-    name: End to end on local Supabase (sign-in, update card, uploads)
+    name: End to end on local Supabase (sign-in, update card, uploads, jobs)
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
@@ -79,6 +79,11 @@ jobs:
       S3_ENDPOINT: http://127.0.0.1:54321/storage/v1/s3
       S3_REGION: local
       S3_BUCKET: dashboard-files
+      # Mailpit in the local stack catches reminder emails; nothing is really sent.
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: 54325
+      # A throwaway value for the test run only.
+      JOBS_SECRET: ci-only-jobs-secret
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

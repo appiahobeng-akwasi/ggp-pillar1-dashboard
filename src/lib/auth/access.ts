@@ -3,6 +3,8 @@
 const PUBLIC_PATHS = new Set(['/', '/sign-in', '/auth/confirm', '/auth/sent', '/auth/sign-out', '/api/lang', '/404']);
 
 export function isPublicPath(path: string): boolean {
+  // Schedulers call /api/jobs/<name> with a shared secret, not a session (decision 50).
+  if (path.startsWith('/api/jobs/')) return true;
   return PUBLIC_PATHS.has(path.length > 1 ? path.replace(/\/+$/, '') : path);
 }
 

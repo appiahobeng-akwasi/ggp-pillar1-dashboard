@@ -36,6 +36,26 @@ export const env = {
   get supabaseSecretKey(): string | undefined {
     return optional('SUPABASE_SECRET_KEY');
   },
+  /**
+   * Outgoing email by SMTP (Mailpit locally; a transactional provider when hosted). Without
+   * SMTP_HOST, reminders and digests are notices in the app only.
+   */
+  get smtp(): { host: string; port: number; secure: boolean; user: string | undefined; pass: string | undefined; from: string } | null {
+    const host = optional('SMTP_HOST');
+    if (!host) return null;
+    return {
+      host,
+      port: Number(optional('SMTP_PORT') ?? '587'),
+      secure: optional('SMTP_SECURE') === 'true',
+      user: optional('SMTP_USER'),
+      pass: optional('SMTP_PASS'),
+      from: optional('EMAIL_FROM') ?? 'Pillar 1 dashboard <no-reply@localhost>',
+    };
+  },
+  /** Shared secret a scheduler sends to POST /api/jobs/<name>. Without it, that address is closed. */
+  get jobsSecret(): string | undefined {
+    return optional('JOBS_SECRET');
+  },
   /** S3-compatible file storage (Supabase Storage today; MinIO or AWS later). */
   get s3(): { endpoint: string; publicEndpoint: string; region: string; accessKeyId: string; secretAccessKey: string; bucket: string; forcePathStyle: boolean } {
     const endpoint = required('S3_ENDPOINT');
