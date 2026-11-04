@@ -62,6 +62,7 @@ const counts =
         )}
         {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
         {(user.role === 'programme_admin' || user.role === 'super_admin') && <a href="/on-behalf">{t(lang, 'nav.on_behalf')}</a>}
+        {user.role !== 'viewer_counterpart' && <a href="/reviews">{t(lang, 'nav.reviews')}</a>}
         {!VIEWER_ROLES.includes(user.role) && <a href="/my-data-quality">{t(lang, 'nav.my_data_quality')}</a>}
         {(user.role === 'programme_admin' || user.role === 'super_admin') && (
           <>
