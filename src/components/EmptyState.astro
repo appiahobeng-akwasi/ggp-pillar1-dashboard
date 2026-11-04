@@ -1,0 +1,27 @@
+---
+// Nothing to show: one sentence and the next action (docs/08 section 3).
+interface Props {
+  message: string;
+  action?: { href: string; label: string } | undefined;
+}
+const { message, action } = Astro.props;
+---
+
+<div class="empty" data-testid="empty-state">
+  <p>{message}</p>
+  {action && <a class="btn btn-secondary" href={action.href}>{action.label}</a>}
+</div>
+
+<style>
+  .empty {
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+    background: var(--color-surface);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+  }
+  .empty p {
+    margin-bottom: var(--space-3);
+  }
+</style>

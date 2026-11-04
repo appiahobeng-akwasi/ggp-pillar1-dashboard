@@ -44,11 +44,17 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 
 Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
 
-The menu has two rows: the six views first, then your work (My items, Approvals, Bulk upload, Reviews, My data quality). Administrators find their pages under **Admin**.
+**Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews, My data quality), the six **Views**, and for administrators **Admin**. Your language (EN | FR), My account and Sign out are at the bottom. On a phone, tap **Menu** at the top; My items and Approvals are always one tap away.
+
+**Search** is at the top of every page: type an ID such as MS-104 or part of a name. Press Ctrl + K (Cmd + K on a Mac) or / to jump to it.
 
 ## My items
 
-Select **My items** at the top of the page. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you.
+Select **My items** in the menu. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you.
+
+The four boxes at the top count your items that are overdue, due in the next 30 days, stale, and waiting for approval. Select a box to show only those items; select it again, or **Clear filter**, to show them all.
+
+Select an item to open it in a panel on the right, without leaving the list. The panel shows its dates, owner, next action, evidence and last update. **Update this item** opens the full update card; **Nothing changed** confirms it is still accurate. Close the panel with the cross or the Esc key.
 
 Reform leads and administrators also have a **My reforms** tab with every open item in their reforms. Tick **Show only items with no owner** to find items that still need someone responsible.
 

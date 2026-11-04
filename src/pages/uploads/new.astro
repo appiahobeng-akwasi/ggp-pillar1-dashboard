@@ -38,33 +38,67 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
 ---
 
 <Base title={t(lang, 'bulk.title')}>
-  <p><a href="/uploads">{t(lang, 'bulk.back')}</a></p>
-  <h1>{t(lang, 'bulk.title')}</h1>
-  {
-    !allowed ? (
-      <p class="notice">{t(lang, 'bulk.not_allowed')}</p>
-    ) : (
-      <div class="narrow stack">
-        <p>{t(lang, 'bulk.intro')}</p>
-        <p>
-          <a href={templateUrl} download="Bulk_Upload_Template_v1.0.0.xlsx">
-            {t(lang, 'bulk.download_template', { version: manifest.version })}
-          </a>
-        </p>
-        {tooBig && <p class="error" role="alert">{t(lang, 'evidence.bad_size')}</p>}
-        <form method="post" enctype="multipart/form-data" class="stack" id="bulk-form" data-strings={JSON.stringify(strings)}>
-          <input type="hidden" name="previous" value={previous ?? ''} />
-          <div>
-            <label for="file">{t(lang, 'bulk.choose_file')}</label>
-            <input id="file" name="file" type="file" accept=".xlsx,.csv" required />
-          </div>
-          <button class="button" type="submit">{t(lang, 'bulk.upload')}</button>
-          <div id="bulk-status" role="status" aria-live="polite"></div>
-        </form>
-      </div>
-    )
-  }
+  <div class="reading">
+    <p class="crumb"><a href="/uploads">{t(lang, 'bulk.back')}</a></p>
+    <div class="page-head">
+      <h1>{t(lang, 'bulk.title')}</h1>
+      {allowed && <p>{t(lang, 'bulk.intro')}</p>}
+    </div>
+    {
+      !allowed ? (
+        <p class="notice">{t(lang, 'bulk.not_allowed')}</p>
+      ) : (
+        <div class="card stack">
+          <p class="template">
+            <a class="btn btn-secondary" href={templateUrl} download="Bulk_Upload_Template_v1.0.0.xlsx">
+              {t(lang, 'bulk.download_template', { version: manifest.version })}
+            </a>
+          </p>
+          {tooBig && (
+            <p class="error" role="alert">
+              {t(lang, 'evidence.bad_size')}
+            </p>
+          )}
+          <form method="post" enctype="multipart/form-data" class="stack" id="bulk-form" data-strings={JSON.stringify(strings)}>
+            <input type="hidden" name="previous" value={previous ?? ''} />
+            <div class="drop">
+              <label for="file">{t(lang, 'bulk.choose_file')}</label>
+              <input id="file" name="file" type="file" accept=".xlsx,.csv" required />
+            </div>
+            <button class="btn" type="submit">
+              {t(lang, 'bulk.upload')}
+            </button>
+            <div id="bulk-status" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      )
+    }
+  </div>
 </Base>
+
+<style>
+  .crumb {
+    font-size: var(--text-sm);
+    margin-bottom: var(--space-2);
+  }
+  .template {
+    margin: 0;
+  }
+  .drop {
+    padding: var(--space-6) var(--space-4);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-canvas);
+    text-align: center;
+  }
+  .drop label {
+    margin-bottom: var(--space-3);
+  }
+  #bulk-status {
+    font-size: var(--text-md);
+    color: var(--color-text-muted);
+  }
+</style>
 
 <script>
   import '../../scripts/bulk-upload';

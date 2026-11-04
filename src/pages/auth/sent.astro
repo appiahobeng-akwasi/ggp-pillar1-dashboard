@@ -8,7 +8,7 @@ if (!email) return Astro.redirect('/sign-in', 303);
 ---
 
 <Base title={t(lang, 'auth.sent_title')}>
-  <div class="narrow stack">
+  <div class="card stack auth-card">
     <h1>{t(lang, 'auth.sent_title')}</h1>
     <p>{t(lang, 'auth.sent_body', { email })}</p>
     <p>{t(lang, 'auth.sent_spam')}</p>

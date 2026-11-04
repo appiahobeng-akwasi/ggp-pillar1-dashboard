@@ -84,10 +84,12 @@ test('counterparts see Portfolio stages only; the other three views are closed t
   }
 });
 
-test('the menu: six views, then work; admin pages behind Admin', async ({ page }) => {
+test('the sidebar: work, the six views, admin; Admin opens the hub', async ({ page }) => {
   await signInAdmin(page, await createAccount('navadmin', { role: 'programme_admin' }));
   await expect(page.getByTestId('nav-views').getByRole('link')).toHaveCount(6);
-  await expect(page.getByTestId('nav-work').getByRole('link', { name: 'Data quality', exact: true })).toHaveCount(0);
-  await page.getByTestId('nav-work').getByRole('link', { name: 'Admin' }).click();
-  for (const name of ['Data quality', 'Users and access', 'People without accounts', 'Scheduled jobs']) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const name of ['My items', 'Approvals', 'Bulk upload', 'For someone else', 'Reviews', 'My data quality']) await expect(page.getByTestId('nav-work').getByRole('link', { name })).toBeVisible();
+  for (const name of ['Data quality', 'People and access', 'Jobs', 'Errors']) await expect(page.getByTestId('nav-admin').getByRole('link', { name, exact: true })).toBeVisible();
+  await page.getByTestId('nav-admin').getByRole('link', { name: 'Admin', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Admin', level: 1 })).toBeVisible();
+  for (const name of ['Users and access', 'People without accounts', 'Scheduled jobs']) await expect(page.getByRole('main').getByRole('link', { name, exact: true })).toBeVisible();
 });

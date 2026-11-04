@@ -28,7 +28,7 @@ if (Astro.request.method === 'POST') {
 ---
 
 <Base title={t(lang, 'auth.confirm_title')}>
-  <div class="narrow stack">
+  <div class="card stack auth-card">
     <h1>{t(lang, 'auth.confirm_title')}</h1>
     {
       problem ? (

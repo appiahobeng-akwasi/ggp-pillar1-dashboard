@@ -32,6 +32,8 @@ if (form && input && status) {
       },
       onSuccess: async () => {
         status.textContent = strings['checking'] ?? '';
+        // Skeleton rows while the server reads and checks the workbook (docs/08: no spinners).
+        for (let i = 0; i < 3; i++) status.append(Object.assign(document.createElement('span'), { className: 'skeleton' }));
         const response = await fetch('/api/bulk/receive', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },

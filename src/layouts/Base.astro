@@ -1,14 +1,26 @@
 ---
+// The app shell (docs/08 section 2): left sidebar, top bar with search and the page's primary
+// action, then the page. Signed-out pages, and admins who have not finished the authenticator
+// step, get a plain centred page instead (no menu: there is nothing they may open yet).
 import '../styles/global.css';
-import Header from '../components/Header.astro';
+import LanguageSwitch from '../components/LanguageSwitch.astro';
+import Sidebar from '../components/Sidebar.astro';
+import TopBar from '../components/TopBar.astro';
 import { t } from '../i18n';
+import { needsMfa } from '../lib/auth/access';
+import { accessFor, shellCounts } from '../lib/shell';
 
 interface Props {
   title: string;
+  /** The page's main action, shown on the right of the top bar ("Upload", "Send update"). */
+  action?: { href: string; label: string } | undefined;
 }
 
-const { title } = Astro.props;
-const { lang } = Astro.locals;
+const { title, action } = Astro.props;
+const { lang, user } = Astro.locals;
+const shell = user && !needsMfa(user);
+const access = user ? accessFor(user.role) : null;
+const counts = shell && access ? await shellCounts(user.claims, access) : { approvals: 0, unread: 0 };
 ---
 
 <!doctype html>
@@ -20,22 +32,126 @@ const { lang } = Astro.locals;
   </head>
   <body>
     <a class="skip-link" href="#main">{t(lang, 'nav.skip_to_content')}</a>
-    <Header />
-    <main id="main" class="container">
-      <slot />
-    </main>
-    <footer class="container site-footer">
-      <p>{t(lang, 'app.programme')}</p>
-    </footer>
+    {
+      shell && access ? (
+        <div class="shell">
+          <Sidebar access={access} approvals={counts.approvals} />
+          <div class="main">
+            <TopBar access={access} unread={counts.unread} approvals={counts.approvals} action={action} />
+            <main id="main" class="content">
+              <slot />
+            </main>
+            <footer class="site-footer">
+              <p>{t(lang, 'app.programme')}</p>
+            </footer>
+          </div>
+        </div>
+      ) : (
+        <div class="plain">
+          <header class="plain-top">
+            <a class="plain-brand" href="/">
+              {t(lang, 'app.name')} <span class="badge">{t(lang, 'app.prototype_badge')}</span>
+            </a>
+            <div class="plain-tools">
+              {!user && Astro.url.pathname !== '/sign-in' && (
+                <a class="btn btn-secondary" href="/sign-in">
+                  {t(lang, 'auth.sign_in')}
+                </a>
+              )}
+              {user && (
+                <form method="post" action="/auth/sign-out">
+                  <button class="btn btn-secondary" type="submit">
+                    {t(lang, 'auth.sign_out')}
+                  </button>
+                </form>
+              )}
+              <LanguageSwitch />
+            </div>
+          </header>
+          <main id="main" class="plain-main">
+            <slot />
+          </main>
+          <footer class="site-footer">
+            <p>{t(lang, 'app.programme')}</p>
+          </footer>
+        </div>
+      )
+    }
+    <script>
+      import '../scripts/shell';
+    </script>
   </body>
 </html>
 
 <style>
+  .shell {
+    display: flex;
+    min-height: 100vh;
+  }
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-bg);
+  }
+  .content {
+    flex: 1;
+    width: 100%;
+    max-width: 90rem;
+    padding: var(--space-6) var(--space-8) var(--space-8);
+  }
   .site-footer {
-    margin-top: var(--space-8);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
+    padding: var(--space-4) var(--space-8);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+  }
+  .site-footer p {
+    margin: 0;
+  }
+  .plain {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .plain-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-6);
+  }
+  .plain-brand {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text);
+    font-weight: var(--weight-bold);
+    text-decoration: none;
+  }
+  .plain-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .plain-main {
+    flex: 1;
+    width: 100%;
+    max-width: 28rem;
+    margin: var(--space-8) auto;
+    padding: 0 var(--space-4);
+  }
+  @media (max-width: 767px) {
+    .content {
+      padding: var(--space-4);
+    }
+    .site-footer {
+      padding: var(--space-4);
+    }
+    .plain-main {
+      margin-top: var(--space-4);
+    }
   }
 </style>

@@ -3,6 +3,8 @@
 // live hints, drafts on the device, retries and resumable uploads. Every change becomes a
 // submission that goes through the gate, then approval (CLAUDE.md rule 2).
 import RagPill from '../../../components/RagPill.astro';
+import StatusPill from '../../../components/StatusPill.astro';
+import Toast from '../../../components/Toast.astro';
 import SampleBadge from '../../../components/SampleBadge.astro';
 import Base from '../../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../../i18n';
@@ -241,25 +243,47 @@ const ragLabel = loaded.ragLabel ? (lang === 'fr' ? loaded.ragLabel.label_fr : l
 const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'card.owner' : `card.${field}`) as MessageKey);
 ---
 
-<Base title={String(record['name'] ?? id)}>
-  <p><a href="/my-items">{t(lang, 'items.title')}</a></p>
-  <h1>{String(record['name'] ?? id)}{record['is_sample'] === true && <SampleBadge />}</h1>
-  <dl class="facts">
-    <dt>{t(lang, 'items.col_item')}</dt>
-    <dd>{t(lang, `items.type_${entity}` as MessageKey)} · {id}</dd>
-    <dt>{t(lang, 'card.reform')}</dt>
-    <dd>{item.reformId ?? t(lang, 'items.programme_wide')}</dd>
-    <dt>{t(lang, 'card.due')}</dt>
-    <dd>{record[dueField] ? formatDate(String(record[dueField]), lang) : ''}{item.daysOverdue > 0 && <span class="warn"> · {t(lang, 'items.overdue', { days: item.daysOverdue })}</span>}</dd>
-    <dt>{t(lang, 'card.rag')}</dt>
-    <dd><RagPill rag={item.rag} label={ragLabel} /></dd>
-    <dt>{t(lang, 'card.owner')}</dt>
-    <dd>{item.ownerName ?? <span class="warn">{t(lang, 'items.no_owner')}</span>}</dd>
-    <dt>{t(lang, 'card.last_confirmed')}</dt>
-    <dd>
-      {record['last_confirmed_at'] ? formatDate(String(record['last_confirmed_at']), lang) : t(lang, 'items.never')}
-      {item.isStale && <span class="warn"> · {t(lang, 'items.stale')}</span>}
-    </dd>
+<Base title={String(record['name'] ?? id)} action={canSubmit ? { href: '#update-card', label: t(lang, 'card.title') } : undefined}>
+  <div class="reading">
+  <p class="crumb"><a href="/my-items">{t(lang, 'items.title')}</a> / {t(lang, `items.type_${entity}` as MessageKey)} {id}</p>
+  <div class="page-head">
+    <h1>{String(record['name'] ?? id)}{record['is_sample'] === true && <SampleBadge />}</h1>
+    <div class="pills">
+      <StatusPill status={String(record['status'] ?? '')} label={label('delivery_status', String(record['status'] ?? ''))} />
+      <RagPill rag={item.rag} label={ragLabel} />
+    </div>
+  </div>
+  <dl class="facts card">
+    <div>
+      <dt>{t(lang, 'items.col_item')}</dt>
+      <dd>{t(lang, `items.type_${entity}` as MessageKey)} · {id}</dd>
+    </div>
+    <div>
+      <dt>{t(lang, 'card.reform')}</dt>
+      <dd>{item.reformId ?? t(lang, 'items.programme_wide')}</dd>
+    </div>
+    <div>
+      <dt>{t(lang, 'card.due')}</dt>
+      <dd class="tabular">
+        {record[dueField] ? formatDate(String(record[dueField]), lang) : ''}
+        {item.daysOverdue > 0 && <span class="late">{t(lang, 'items.overdue', { days: item.daysOverdue })}</span>}
+      </dd>
+    </div>
+    <div>
+      <dt>{t(lang, 'card.rag')}</dt>
+      <dd><RagPill rag={item.rag} label={ragLabel} /></dd>
+    </div>
+    <div>
+      <dt>{t(lang, 'card.owner')}</dt>
+      <dd>{item.ownerName ?? <span class="late">{t(lang, 'items.no_owner')}</span>}</dd>
+    </div>
+    <div>
+      <dt>{t(lang, 'card.last_confirmed')}</dt>
+      <dd class="tabular">
+        {record['last_confirmed_at'] ? formatDate(String(record['last_confirmed_at']), lang) : t(lang, 'items.never')}
+        {item.isStale && <span class="sub-stale">{t(lang, 'items.stale')}</span>}
+      </dd>
+    </div>
   </dl>
 
   {
@@ -271,14 +295,14 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
       </p>
     )
   }
-  {sent && <p class="notice" role="status" data-testid="sent">{onBehalfPerson ? t(lang, 'onbehalf.sent_for', { name: onBehalfPerson.full_name }) : t(lang, 'card.sent')}</p>}
+  {sent && <Toast testId="sent" message={onBehalfPerson ? t(lang, 'onbehalf.sent_for', { name: onBehalfPerson.full_name }) : t(lang, 'card.sent')} />}
   {onBehalfProblem && <p class="error" role="alert" data-testid="on-behalf-problem">{t(lang, `onbehalf.${onBehalfProblem}`)}</p>}
   {awaiting && !sent && <p class="notice" role="status">{t(lang, 'card.awaiting')}</p>}
   {latest?.status === 'returned' && latest.reviewNote && <p class="error" role="alert">{t(lang, 'card.returned', { note: latest.reviewNote })}</p>}
   {notice === 'no_changes' && <p class="notice" role="status" data-testid="no-changes">{t(lang, 'card.no_changes')}</p>}
   {uploadProblem && <p class="error" role="alert">{uploadProblem}</p>}
 
-  <section aria-labelledby="evidence-heading">
+  <section aria-labelledby="evidence-heading" class="evidence">
     <h2 id="evidence-heading">{t(lang, 'evidence.title')}</h2>
     {
       evidence.length === 0 ? (
@@ -432,6 +456,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
       <p class="notice">{t(lang, 'card.not_allowed')}</p>
     )
   }
+  </div>
 
   <script type="application/json" id="card-config" set:html={configJson} />
 </Base>
@@ -441,68 +466,88 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
 </script>
 
 <style>
+  .crumb {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-2);
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
   .facts {
     display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--space-1) var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-3) var(--space-6);
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-md);
   }
   dt {
-    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
   dd {
     margin: 0;
   }
-  .warn {
-    color: var(--color-rag-red);
-  }
-  .card {
-    max-width: 40rem;
-    margin-top: var(--space-6);
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-  }
-  select,
-  textarea,
-  input[type='date'],
-  input[type='number'] {
-    font: inherit;
-    width: 100%;
-    min-height: 2.75rem;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg);
-    color: var(--color-text);
-  }
-  fieldset {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-  }
-  .hint {
-    color: var(--color-text-muted);
+  .sub-stale {
+    display: block;
+    color: var(--color-rag-amber);
     font-size: var(--text-sm);
   }
+  .evidence ul {
+    padding-left: var(--space-4);
+    font-size: var(--text-md);
+  }
+  #update-card {
+    margin-top: var(--space-6);
+    padding: var(--space-6);
+  }
+  #update-card h2 {
+    margin-top: 0;
+  }
+  #card-status:empty {
+    display: none;
+  }
+  #card-status {
+    font-size: var(--text-md);
+    color: var(--color-text-muted);
+  }
+  #card-status.error {
+    color: var(--color-text);
+  }
   .actions {
+    position: sticky;
+    bottom: 0;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
+    margin: var(--space-6) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+    padding: var(--space-4) var(--space-6);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
   }
   .on-behalf {
-    border-color: var(--color-primary);
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
   }
   .upload {
     padding: var(--space-3);
-    border: 1px dashed var(--color-border);
+    border: 1px dashed var(--color-border-strong);
     border-radius: var(--radius-sm);
   }
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  #evidence-uploads {
+    background: var(--color-canvas);
+  }
+  @media (max-width: 767px) {
+    #update-card {
+      padding: var(--space-4);
+    }
+    .actions {
+      margin: var(--space-4) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+      padding: var(--space-3) var(--space-4);
+    }
   }
 </style>

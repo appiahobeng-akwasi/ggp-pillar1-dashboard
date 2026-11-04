@@ -2,7 +2,8 @@
   "app": {
     "name": "Pillar 1 Policy Reform Dashboard",
     "programme": "Green Growth Programme, DRC",
-    "prototype_badge": "Prototype"
+    "prototype_badge": "Prototype",
+    "short_name": "GGP Pillar 1"
   },
   "nav": {
     "skip_to_content": "Skip to main content",
@@ -26,7 +27,13 @@
     "governance": "Governance",
     "admin": "Admin",
     "views_label": "Views",
-    "work_label": "Work"
+    "work_label": "Work",
+    "people_access": "People and access",
+    "errors": "Errors",
+    "menu": "Menu",
+    "open_menu": "Open the menu",
+    "close_menu": "Close the menu",
+    "quick_label": "Quick links"
   },
   "language": {
     "label": "Language",
@@ -187,7 +194,29 @@
     "type_workstream": "Workstream",
     "type_deliverable": "Deliverable",
     "type_activity": "Activity",
-    "type_milestone": "Milestone"
+    "type_milestone": "Milestone",
+    "action_upload": "Upload a workbook",
+    "intro_mine": "Open items you own. Overdue first, then stale, then by due date.",
+    "intro_reforms": "Open items in your reforms, including items with no owner yet.",
+    "stale_total": "{n} items not confirmed for over 30 days",
+    "stats_label": "Summary",
+    "stat_overdue": "Overdue",
+    "stat_overdue_context": "Past their due date",
+    "stat_due30": "Due in 30 days",
+    "stat_due30_context": "Coming up",
+    "stat_stale": "Stale",
+    "stat_stale_context": "Not confirmed for 30 days",
+    "stat_waiting": "Waiting for approval",
+    "stat_waiting_context": "Sent, not yet approved",
+    "clear_filter": "Clear filter: {filter}",
+    "empty_filtered": "No item matches this filter.",
+    "show_all": "Show all items",
+    "panel_missing_title": "Item not found",
+    "panel_missing": "This item does not exist or you cannot see it.",
+    "none": "None",
+    "panel_update": "Update this item",
+    "history": "History",
+    "history_none": "No update recorded through the dashboard yet."
   },
   "card": {
     "title": "Update this item",
@@ -326,7 +355,14 @@
     "csv_severity": "Type",
     "csv_message": "What to fix",
     "severity_error": "Must be fixed",
-    "severity_warning": "Lowers the score"
+    "severity_warning": "Lowers the score",
+    "stat_rows": "Rows",
+    "stat_red": "Red cells",
+    "stat_red_context": "Must be fixed before it can pass",
+    "stat_amber": "Amber cells",
+    "stat_amber_context": "Lower the quality score",
+    "stat_score": "Quality score",
+    "stat_score_context": "80 or more to pass"
   },
   "approvals": {
     "title": "Approvals",
@@ -1100,5 +1136,23 @@
     "packs": "Latest review packs",
     "pack_version": "version {version}",
     "all_packs": "All review packs"
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "Search items, risks, decisions",
+    "shortcut": "Ctrl K",
+    "title": "Search",
+    "intro": "Find an item, risk, decision or indicator by its ID or name.",
+    "results_for": "Results for “{q}”: {n}",
+    "too_short": "Type at least two letters or digits.",
+    "none": "Nothing matches “{q}”. Check the spelling, or search by ID, for example MS-104.",
+    "col_what": "Name",
+    "col_kind": "Type",
+    "kind_risk": "Risk",
+    "kind_decision": "Decision",
+    "kind_indicator": "Indicator"
+  },
+  "panel": {
+    "close": "Close"
   }
 }

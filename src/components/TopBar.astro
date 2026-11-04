@@ -1,0 +1,154 @@
+---
+// Top bar of the main area (docs/08 section 2): search (Ctrl or Cmd + K, or /) and the page's
+// primary action on the right, with Notices. On phones it also has the Menu button and the two
+// places people go most: My items and Approvals.
+import { t } from '../i18n';
+import type { Access } from '../lib/shell';
+import Icon from './Icon.astro';
+
+interface Props {
+  access: Access;
+  unread: number;
+  approvals: number;
+  action?: { href: string; label: string } | undefined;
+}
+const { access, unread, approvals, action } = Astro.props;
+const { lang } = Astro.locals;
+const q = Astro.url.pathname === '/search' ? (Astro.url.searchParams.get('q') ?? '') : '';
+---
+
+<header class="topbar">
+  <a class="menu-button" href="#menu" aria-label={t(lang, 'nav.open_menu')}>
+    <Icon name="menu" />
+    <span class="menu-text">{t(lang, 'nav.menu')}</span>
+  </a>
+  <nav class="quick" aria-label={t(lang, 'nav.quick_label')}>
+    <a href="/my-items">{t(lang, 'nav.my_items')}</a>
+    {access.approver && <a href="/approvals">{approvals > 0 ? t(lang, 'approvals.nav_count', { n: approvals }) : t(lang, 'nav.approvals')}</a>}
+  </nav>
+  <form class="search" method="get" action="/search" role="search">
+    <label for="site-search" class="visually-hidden">{t(lang, 'search.label')}</label>
+    <Icon name="search" />
+    <input id="site-search" name="q" type="search" value={q} placeholder={t(lang, 'search.placeholder')} accesskey="k" autocomplete="off" maxlength="100" />
+    <kbd class="shortcut" aria-hidden="true">{t(lang, 'search.shortcut')}</kbd>
+  </form>
+  <div class="tools">
+    <a class="notices btn btn-ghost" href="/notices" data-testid="nav-notices" title={t(lang, 'nav.notices')}>
+      <Icon name="bell" />
+      <span>{unread > 0 ? t(lang, 'nav.notices_unread', { n: unread }) : t(lang, 'nav.notices')}</span>
+    </a>
+    {
+      action && (
+        <a class="btn primary-action" href={action.href} data-testid="primary-action">
+          {action.label}
+        </a>
+      )
+    }
+  </div>
+</header>
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 3.5rem;
+    padding: var(--space-2) var(--space-8);
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .menu-button,
+  .quick {
+    display: none;
+  }
+  .search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    max-width: 28rem;
+    color: var(--color-text-muted);
+  }
+  .search :global(.icon) {
+    position: absolute;
+    left: var(--space-3);
+  }
+  .search input {
+    padding-left: 2.25rem;
+    padding-right: 3.5rem;
+    background: var(--color-canvas);
+    border-color: var(--color-border);
+  }
+  .shortcut {
+    position: absolute;
+    right: var(--space-2);
+    padding: 0 var(--space-1);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface);
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: auto;
+  }
+  .notices {
+    font-size: var(--text-md);
+  }
+
+  @media (max-width: 767px) {
+    .topbar {
+      flex-wrap: wrap;
+      padding: var(--space-2) var(--space-4);
+      gap: var(--space-2);
+    }
+    .menu-button {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      min-height: var(--control-height);
+      padding: 0 var(--space-2);
+      color: var(--color-text);
+      font-size: var(--text-md);
+      font-weight: var(--weight-medium);
+      text-decoration: none;
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-sm);
+    }
+    .quick {
+      display: flex;
+      gap: var(--space-3);
+      font-size: var(--text-md);
+      font-weight: var(--weight-medium);
+    }
+    .quick a {
+      color: var(--color-text);
+    }
+    .tools {
+      margin-left: auto;
+    }
+    .notices span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .search {
+      order: 10;
+      flex-basis: 100%;
+      max-width: none;
+    }
+    .shortcut,
+    .primary-action {
+      display: none;
+    }
+  }
+</style>

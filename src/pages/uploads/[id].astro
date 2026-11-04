@@ -3,6 +3,7 @@
 // blocking problems and amber for scored ones, with the message in the person's language.
 // Cells can be fixed here; saving checks the file again as the next attempt.
 import manifest from '../../../templates/template_manifest.v1.json';
+import StatCard from '../../components/StatCard.astro';
 import Base from '../../layouts/Base.astro';
 import { t, type MessageKey } from '../../i18n';
 import { columnForField } from '../../lib/bulk/map';
@@ -93,10 +94,12 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
 ---
 
 <Base title={submission.file_name}>
-  <p><a href="/uploads">{t(lang, 'bulk.back')}</a></p>
-  <h1>{submission.file_name}</h1>
+  <p class="crumb"><a href="/uploads">{t(lang, 'bulk.back')}</a></p>
+  <div class="page-head">
+    <h1>{submission.file_name}</h1>
+  </div>
 
-  <div class:list={['summary', run?.outcome === 'pass' ? 'notice' : 'error']} role="status" data-testid="summary">
+  <div class:list={['summary', run?.outcome === 'pass' ? 'notice passed' : 'error']} role="status" data-testid="summary">
     <p>
       {
         run?.outcome === 'pass' && submission.status !== 'rejected_by_gate'
@@ -111,6 +114,17 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
     {submission.review_note && <p>{t(lang, 'card.returned', { note: submission.review_note })}</p>}
   </div>
 
+  {
+    fileFindings.length === 0 && (
+      <ul class="stats" aria-label={t(lang, 'items.stats_label')}>
+        <StatCard label={t(lang, 'bulk.stat_rows')} value={rows.length} />
+        <StatCard label={t(lang, 'bulk.stat_red')} value={red} tone={red > 0 ? 'red' : 'default'} context={t(lang, 'bulk.stat_red_context')} />
+        <StatCard label={t(lang, 'bulk.stat_amber')} value={amber} tone={amber > 0 ? 'amber' : 'default'} context={t(lang, 'bulk.stat_amber_context')} />
+        <StatCard label={t(lang, 'bulk.stat_score')} value={run?.quality_score != null ? Number(run.quality_score) : t(lang, 'items.none')} context={t(lang, 'bulk.stat_score_context')} />
+      </ul>
+    )
+  }
+
   {reportedByRecordedOnly && <p class="hint">{t(lang, 'onbehalf.reported_by_recorded')}</p>}
 
   {
@@ -124,8 +138,20 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
   }
 
   <p class="links">
-    {shownFindings.length > 0 && <a href={`/uploads/${id}/gaps.csv`} download>{t(lang, 'bulk.gaps_csv')}</a>}
-    {EDITABLE.includes(submission.status) && <a href={`/uploads/new?previous=${id}`}>{t(lang, 'bulk.upload_corrected')}</a>}
+    {
+      shownFindings.length > 0 && (
+        <a class="btn btn-secondary" href={`/uploads/${id}/gaps.csv`} download>
+          {t(lang, 'bulk.gaps_csv')}
+        </a>
+      )
+    }
+    {
+      EDITABLE.includes(submission.status) && (
+        <a class="btn btn-ghost" href={`/uploads/new?previous=${id}`}>
+          {t(lang, 'bulk.upload_corrected')}
+        </a>
+      )
+    }
   </p>
 
   {
@@ -228,43 +254,77 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
 </Base>
 
 <style>
+  .crumb {
+    font-size: var(--text-sm);
+    margin-bottom: var(--space-2);
+  }
+  .summary {
+    margin-bottom: var(--space-4);
+  }
+  .summary p:last-child {
+    margin-bottom: 0;
+  }
+  .passed {
+    border-color: #b9dcc3;
+    background: var(--color-rag-green-bg);
+  }
   .links,
   .filter,
-  .tabs,
   .pager {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-4);
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .filter {
+    font-size: var(--text-md);
+  }
+  .filter a[aria-current='true'] {
+    color: var(--color-text);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
   }
   .tabs {
-    border-bottom: 1px solid var(--color-border);
-    margin: var(--space-4) 0;
-  }
-  .tabs a[aria-current='page'],
-  .filter a[aria-current='true'] {
-    font-weight: var(--weight-bold);
+    margin-top: var(--space-6);
   }
   .grid-wrap {
     overflow-x: auto;
     max-width: 100%;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
   }
   .grid {
     border-collapse: collapse;
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
   }
   .grid th,
   .grid td {
-    border: 1px solid var(--color-border);
-    padding: var(--space-1);
+    border-bottom: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
+    padding: var(--space-1) var(--space-2);
     vertical-align: top;
     text-align: left;
   }
+  .grid thead th {
+    position: sticky;
+    top: 0;
+    background: var(--color-surface);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+  .grid tbody th {
+    color: var(--color-text-muted);
+    font-weight: var(--weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
   .grid input {
-    font: inherit;
     min-width: 8rem;
-    width: 100%;
-    padding: var(--space-1);
-    border: 1px solid var(--color-border);
+    min-height: 2rem;
+    padding: var(--space-1) var(--space-2);
+    border-color: var(--color-border);
     background: transparent;
   }
   .cell-red {
@@ -277,17 +337,5 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
   }
   .problems {
     min-width: 18rem;
-  }
-  .hint {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 </style>

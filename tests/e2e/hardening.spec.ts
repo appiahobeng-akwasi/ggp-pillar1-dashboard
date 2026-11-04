@@ -48,8 +48,8 @@ test('a server error shows a reference, and the Errors page has it without perso
   expect(reference).toBeTruthy();
   expect(body).not.toContain('alice@example.com');
 
-  await page.goto('/admin');
-  await page.getByRole('link', { name: 'Errors', exact: true }).click();
+  await page.goto('/executive');
+  await page.getByTestId('nav-admin').getByRole('link', { name: 'Errors' }).click();
   await page.getByLabel('Reference').fill(reference!);
   await page.getByRole('button', { name: 'Apply' }).click();
   const row = page.locator(`tr[data-reference="${reference}"]`);

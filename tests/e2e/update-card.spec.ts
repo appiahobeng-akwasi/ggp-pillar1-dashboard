@@ -21,7 +21,9 @@ test('an owner finds their item, is told what to fix next to each field, fixes i
 
   await page.getByRole('link', { name: 'My items' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'MS-008' })).toContainText('days overdue');
+  // The row opens the side panel; Update opens the full card (decision 69).
   await page.getByRole('link', { name }).click();
+  await page.getByTestId('panel-update').click();
 
   // The seeded milestone is overdue but still says "on track": sending only a next action is refused.
   await page.getByLabel('Next action').fill('Send the draft decree to the minister');

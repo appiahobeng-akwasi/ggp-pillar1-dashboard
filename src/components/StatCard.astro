@@ -1,0 +1,68 @@
+---
+// A summary number at the top of a page (docs/08 section 3). As a link it filters the table
+// below; the selected one is marked.
+interface Props {
+  label: string;
+  value: number | string;
+  context?: string;
+  href?: string;
+  selected?: boolean;
+  tone?: 'red' | 'amber' | 'default';
+  testId?: string;
+}
+const { label, value, context, href, selected = false, tone = 'default', testId } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<li class="stat-item">
+  <Tag class:list={['stat', `tone-${tone}`, { selected }]} href={href} aria-current={selected ? 'true' : undefined} data-testid={testId}>
+    <span class="stat-label">{label}</span>
+    <span class="stat-value">{value}</span>
+    {context && <span class="stat-context">{context}</span>}
+  </Tag>
+</li>
+
+<style>
+  .stat-item {
+    list-style: none;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 100%;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  a.stat:hover {
+    border-color: var(--color-border-strong);
+  }
+  .stat.selected {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+  .stat-label {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .stat-value {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .tone-red .stat-value {
+    color: var(--color-rag-red);
+  }
+  .tone-amber .stat-value {
+    color: var(--color-rag-amber);
+  }
+  .stat-context {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>

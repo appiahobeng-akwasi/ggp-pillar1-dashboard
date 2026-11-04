@@ -72,7 +72,7 @@ test('a government counterpart sees their reform only, without risks or decision
 
 test.describe('on a phone over Slow 3G (decision 41)', () => {
   for (const path of ['/executive', '/pathway', '/portfolio', '/risks', '/merl', '/governance']) {
-    test(`${path} is usable within 8 seconds, under 150 KB, with no page JavaScript`, async ({ browser }) => {
+    test(`${path} is usable within 8 seconds, under 150 KB, with only the shared shortcut script`, async ({ browser }) => {
       const viewer = await createAccount(`3g${path.slice(1, 4)}`, { role: 'viewer_internal' });
       const signInContext = await browser.newContext();
       await signIn(await signInContext.newPage(), viewer);
@@ -95,13 +95,16 @@ test.describe('on a phone over Slow 3G (decision 41)', () => {
         return {
           loadMs: nav.loadEventEnd - nav.startTime,
           bytes: nav.transferSize + resources.reduce((sum, r) => sum + r.transferSize, 0),
-          scripts: resources.filter((r) => r.initiatorType === 'script').length + document.scripts.length,
+          // The one shared script (decision 70): module scripts the page loads, and their size.
+          scripts: [...document.scripts].filter((s) => s.type !== 'application/json').length,
+          scriptBytes: resources.filter((r) => r.initiatorType === 'script').reduce((sum, r) => sum + r.transferSize, 0),
         };
       });
-      console.log(`${path} on Slow 3G: ${Math.round(measured.loadMs)} ms, ${Math.round(measured.bytes / 1024)} KB, ${measured.scripts} scripts`);
+      console.log(`${path} on Slow 3G: ${Math.round(measured.loadMs)} ms, ${Math.round(measured.bytes / 1024)} KB, ${measured.scripts} script (${measured.scriptBytes} bytes)`);
       expect(measured.loadMs).toBeLessThan(8000);
       expect(measured.bytes).toBeLessThan(150 * 1024);
-      expect(measured.scripts).toBe(0);
+      expect(measured.scripts).toBeLessThanOrEqual(1);
+      expect(measured.scriptBytes).toBeLessThan(2 * 1024);
       await context.close();
     });
   }

@@ -1,5 +1,9 @@
 @import './tokens.css';
 
+/* Shared styles (docs/08_DESIGN_SYSTEM.md): quiet surfaces, thin borders instead of shadows,
+   black primary actions, dense tables. Class names that pages already use are kept, so every
+   page takes the new look; new pages use the component classes below. */
+
 *,
 *::before,
 *::after {
@@ -12,16 +16,52 @@ body {
   font-size: var(--text-base);
   line-height: var(--leading);
   color: var(--color-text);
-  background: var(--color-bg);
+  background: var(--color-canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+h1 {
+  font-size: var(--text-2xl);
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: var(--text-lg);
+  margin-top: var(--space-8);
+}
+
+h3 {
+  font-size: var(--text-base);
+  margin-top: var(--space-6);
+}
+
+p {
+  margin: 0 0 var(--space-3);
 }
 
 a {
   color: var(--color-link);
+  text-underline-offset: 2px;
 }
 
 :focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
+}
+
+time,
+.number,
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 .container {
@@ -38,27 +78,96 @@ a {
   background: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  z-index: 10;
+  z-index: 50;
 }
 
 .skip-link:focus {
   top: var(--space-2);
 }
 
-.badge {
-  display: inline-block;
-  padding: 0 var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-radius: var(--radius-sm);
-  background: var(--color-notice-bg);
-  border: 1px solid var(--color-notice-border);
-  color: var(--color-text);
+.muted {
+  color: var(--color-text-muted);
 }
 
-/* Forms */
+/* Text for screen readers only, such as the data table behind a chart. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+   Buttons: primary (black), secondary (white with border), ghost, danger.
+   .button and .button-quiet are the older names for primary and secondary.
+   --------------------------------------------------------------------------- */
+.button,
+.btn {
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover,
+.btn:hover {
+  background: #2b2e2b;
+}
+
+.button-quiet,
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.button-quiet:hover,
+.btn-secondary:hover {
+  background: var(--color-surface-hover);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text);
+  border-color: transparent;
+}
+
+.btn-ghost:hover {
+  background: var(--color-surface-hover);
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.btn-danger:hover {
+  background: #8f1c13;
+}
+
+.button:disabled,
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------------------
+   Forms: input, select, date, textarea, checkbox.
+   --------------------------------------------------------------------------- */
 .stack > * + * {
   margin-top: var(--space-4);
 }
@@ -67,59 +176,82 @@ a {
   max-width: 32rem;
 }
 
-label {
+label,
+legend {
   display: block;
-  font-weight: var(--weight-bold);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
   margin-bottom: var(--space-1);
 }
 
 input[type='email'],
-input[type='text'] {
+input[type='text'],
+input[type='search'],
+input[type='date'],
+input[type='number'],
+input[type='url'],
+select,
+textarea {
   font: inherit;
+  font-size: var(--text-md);
   width: 100%;
-  min-height: 2.75rem;
+  min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 
-.button {
+.filters select,
+.filters input[type='search'],
+.filters input[type='date'] {
+  width: auto;
+}
+
+textarea {
+  min-height: 5rem;
+  line-height: var(--leading);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-faint);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0;
+  border-color: var(--color-focus);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-accent);
+}
+
+input[type='file'] {
   font: inherit;
-  display: inline-block;
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-sm);
-  background: var(--color-primary);
-  color: var(--color-primary-contrast);
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-  cursor: pointer;
+  font-size: var(--text-md);
 }
 
-.button-quiet {
-  background: transparent;
-  color: var(--color-primary);
-}
-
-.error {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-rag-red);
+fieldset {
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-rag-red-bg);
-  color: var(--color-text);
-}
-
-.notice {
   padding: var(--space-3) var(--space-4);
-  background: var(--color-notice-bg);
-  border: 1px solid var(--color-notice-border);
-  border-radius: var(--radius-md);
+  margin: 0;
 }
 
-/* Gate messages next to a field: red blocks sending, amber lowers the quality score. */
+/* Field help and the gate's messages next to a field: red blocks sending, amber lowers the score. */
+.hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
 .hint-error,
 .hint-warning {
   margin: var(--space-1) 0 0;
@@ -138,7 +270,90 @@ input[type='text'] {
   color: var(--color-rag-amber);
 }
 
-/* Admin and data quality pages: filters, figures and wide tables. */
+/* ---------------------------------------------------------------------------
+   Messages: notice (information), error (something to fix).
+   --------------------------------------------------------------------------- */
+.error,
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-md);
+}
+
+.error {
+  border: 1px solid #f3c1bc;
+  background: var(--color-rag-red-bg);
+  color: var(--color-text);
+}
+
+.notice {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+/* ---------------------------------------------------------------------------
+   Pills and badges: tinted background, darker text, no border, always a text label.
+   --------------------------------------------------------------------------- */
+.pill,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.0625rem var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.5;
+  white-space: nowrap;
+  background: var(--color-rag-grey-bg);
+  color: var(--color-text);
+  border: 0;
+}
+
+.pill-green { background: var(--color-rag-green-bg); color: var(--color-rag-green); }
+.pill-amber { background: var(--color-rag-amber-bg); color: var(--color-rag-amber); }
+.pill-red { background: var(--color-rag-red-bg); color: var(--color-rag-red); }
+.pill-grey { background: var(--color-rag-grey-bg); color: var(--color-rag-grey); }
+.pill-blue { background: var(--color-rag-blue-bg); color: var(--color-rag-blue); }
+.pill-accent { background: var(--color-accent-soft); color: var(--color-accent); }
+
+/* ---------------------------------------------------------------------------
+   Page pattern (docs/08 section 3): title row, stat row, filter bar, table.
+   --------------------------------------------------------------------------- */
+.page-head {
+  margin-bottom: var(--space-6);
+}
+
+.page-head h1 {
+  margin-bottom: var(--space-1);
+}
+
+.page-head p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.page-head .as-of {
+  font-size: var(--text-sm);
+  margin-top: var(--space-1);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 767px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -147,17 +362,7 @@ input[type='text'] {
   margin: var(--space-4) 0;
 }
 
-select,
-input[type='search'] {
-  font: inherit;
-  min-height: 2.75rem;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
+/* Older figure boxes on the admin pages take the stat card look. */
 .figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
@@ -168,34 +373,93 @@ input[type='search'] {
 }
 
 .figures li {
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .figures strong {
   display: block;
-  font-size: var(--text-lg);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
 }
 
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-4);
+}
+
+.tabs a {
+  padding: var(--space-2) 0;
+  margin-bottom: -1px;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.tabs a[aria-current='page'] {
+  color: var(--color-text);
+  border-bottom-color: var(--color-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Table: sticky header, 40 px rows, hover tint, right-aligned numbers.
+   --------------------------------------------------------------------------- */
 .table-wrap {
   overflow-x: auto;
   max-width: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .data-table {
   border-collapse: collapse;
   width: 100%;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .data-table th,
 .data-table td {
   text-align: left;
   padding: var(--space-2) var(--space-3);
+  height: var(--row-height);
   border-bottom: 1px solid var(--color-border);
-  vertical-align: top;
+  vertical-align: middle;
+}
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  /* docs/08 asks for the faint grey; it is 3.3:1, under the 4.5:1 rule, so the muted grey. */
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.data-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.data-table tbody tr:hover {
+  background: var(--color-surface-hover);
+}
+
+.data-table tbody tr[aria-selected='true'] {
+  background: var(--color-accent-soft);
 }
 
 .data-table td.number,
@@ -204,22 +468,106 @@ input[type='search'] {
   font-variant-numeric: tabular-nums;
 }
 
+.data-table .sub {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.late {
+  display: block;
+  color: var(--color-rag-red);
+  font-size: var(--text-sm);
+}
+
+/* The whole row opens the side panel; the link in the first cell is the real target. */
+.row-link {
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.row-link:hover {
+  text-decoration: underline;
+}
+
 .pager {
   display: flex;
+  align-items: center;
   gap: var(--space-4);
   margin-top: var(--space-4);
+  font-size: var(--text-md);
 }
 
-.muted {
+/* Avatar: initials, never a photo. */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border);
+  font-size: 0.625rem;
+  font-weight: var(--weight-bold);
   color: var(--color-text-muted);
+  vertical-align: middle;
 }
 
-/* Text for screen readers only, such as the data table behind a chart. */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+/* Card: a quiet white box with a thin border. */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+/* Reading pages (item detail, forms) are capped at 720 px; tables use the full width. */
+.reading {
+  max-width: var(--reading-max);
+}
+
+/* Skeleton rows: shown while something loads in the browser, instead of a spinner. */
+.skeleton {
+  display: block;
+  height: 0.75rem;
+  margin: var(--space-2) 0;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--color-surface-hover), var(--color-border), var(--color-surface-hover));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Sign-in and the authenticator step: one centred card on the plain page. */
+.auth-card {
+  padding: var(--space-8);
+}
+
+.auth-card h1 {
+  font-size: var(--text-lg);
+}
+
+.auth-card .button,
+.auth-card .btn {
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .auth-card {
+    padding: var(--space-6) var(--space-4);
+  }
 }

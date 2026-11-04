@@ -37,7 +37,7 @@ const showCodeForm = !settingUp || enrolment !== null || factorId !== null;
 ---
 
 <Base title={t(lang, settingUp ? 'mfa.setup_title' : 'mfa.verify_title')}>
-  <div class="narrow stack">
+  <div class="card stack auth-card">
     <h1>{t(lang, settingUp ? 'mfa.setup_title' : 'mfa.verify_title')}</h1>
     {error && <p class="error" role="alert">{t(lang, error === 'code_wrong' ? 'mfa.code_wrong' : 'mfa.failed')}</p>}
     {settingUp && <p>{t(lang, 'mfa.setup_intro')}</p>}

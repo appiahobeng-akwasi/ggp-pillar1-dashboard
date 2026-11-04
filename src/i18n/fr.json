@@ -2,7 +2,8 @@
   "app": {
     "name": "Tableau de bord des réformes du Pilier 1",
     "programme": "Programme de croissance verte, RDC",
-    "prototype_badge": "Prototype"
+    "prototype_badge": "Prototype",
+    "short_name": "GGP Pilier 1"
   },
   "nav": {
     "skip_to_content": "Aller au contenu principal",
@@ -26,7 +27,13 @@
     "governance": "Gouvernance",
     "admin": "Administration",
     "views_label": "Vues",
-    "work_label": "Travail"
+    "work_label": "Travail",
+    "people_access": "Personnes et accès",
+    "errors": "Erreurs",
+    "menu": "Menu",
+    "open_menu": "Ouvrir le menu",
+    "close_menu": "Fermer le menu",
+    "quick_label": "Accès rapide"
   },
   "language": {
     "label": "Langue",
@@ -187,7 +194,29 @@
     "type_workstream": "Axe de travail",
     "type_deliverable": "Livrable",
     "type_activity": "Activité",
-    "type_milestone": "Jalon"
+    "type_milestone": "Jalon",
+    "action_upload": "Importer un classeur",
+    "intro_mine": "Les éléments ouverts dont vous êtes responsable. En retard d'abord, puis non confirmés, puis par échéance.",
+    "intro_reforms": "Les éléments ouverts de vos réformes, y compris ceux sans responsable.",
+    "stale_total": "{n} éléments non confirmés depuis plus de 30 jours",
+    "stats_label": "Résumé",
+    "stat_overdue": "En retard",
+    "stat_overdue_context": "Échéance dépassée",
+    "stat_due30": "Échéance sous 30 jours",
+    "stat_due30_context": "À venir",
+    "stat_stale": "Non confirmés",
+    "stat_stale_context": "Pas confirmés depuis 30 jours",
+    "stat_waiting": "En attente d'approbation",
+    "stat_waiting_context": "Envoyés, pas encore approuvés",
+    "clear_filter": "Effacer le filtre : {filter}",
+    "empty_filtered": "Aucun élément ne correspond à ce filtre.",
+    "show_all": "Afficher tous les éléments",
+    "panel_missing_title": "Élément introuvable",
+    "panel_missing": "Cet élément n'existe pas ou vous ne pouvez pas le voir.",
+    "none": "Aucune",
+    "panel_update": "Mettre à jour cet élément",
+    "history": "Historique",
+    "history_none": "Aucune mise à jour enregistrée par le tableau de bord pour le moment."
   },
   "card": {
     "title": "Mettre à jour cet élément",
@@ -326,7 +355,14 @@
     "csv_severity": "Type",
     "csv_message": "À corriger",
     "severity_error": "À corriger obligatoirement",
-    "severity_warning": "Réduit le score"
+    "severity_warning": "Réduit le score",
+    "stat_rows": "Lignes",
+    "stat_red": "Cellules rouges",
+    "stat_red_context": "À corriger avant de pouvoir passer",
+    "stat_amber": "Cellules orange",
+    "stat_amber_context": "Font baisser le score de qualité",
+    "stat_score": "Score de qualité",
+    "stat_score_context": "80 ou plus pour passer"
   },
   "approvals": {
     "title": "Approbations",
@@ -1100,5 +1136,23 @@
     "packs": "Derniers dossiers de revue",
     "pack_version": "version {version}",
     "all_packs": "Tous les dossiers de revue"
+  },
+  "search": {
+    "label": "Rechercher",
+    "placeholder": "Rechercher éléments, risques, décisions",
+    "shortcut": "Ctrl K",
+    "title": "Recherche",
+    "intro": "Trouvez un élément, un risque, une décision ou un indicateur par son identifiant ou son nom.",
+    "results_for": "Résultats pour « {q} » : {n}",
+    "too_short": "Saisissez au moins deux lettres ou chiffres.",
+    "none": "Rien ne correspond à « {q} ». Vérifiez l'orthographe, ou cherchez par identifiant, par exemple MS-104.",
+    "col_what": "Nom",
+    "col_kind": "Type",
+    "kind_risk": "Risque",
+    "kind_decision": "Décision",
+    "kind_indicator": "Indicateur"
+  },
+  "panel": {
+    "close": "Fermer"
   }
 }

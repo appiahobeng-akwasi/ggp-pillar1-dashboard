@@ -48,8 +48,7 @@ test('a rejected upload and its fixed retry both appear on the data quality page
   const admin = await createAccount('dqadmin', { role: 'programme_admin' });
   const adminPage = await newPage(browser);
   await signInAdmin(adminPage, admin);
-  await adminPage.getByRole('link', { name: 'Admin', exact: true }).click();
-  await adminPage.getByRole('link', { name: 'Data quality', exact: true }).click();
+  await adminPage.getByTestId('nav-admin').getByRole('link', { name: 'Data quality' }).click();
   // By account, not name: earlier runs left other people called "E2E dqlead".
   const leadId = (await query<{ user_id: string }>('select user_id from app_users where email = $1', [lead]))[0]!.user_id;
   await adminPage.getByLabel('Person').selectOption(leadId);
