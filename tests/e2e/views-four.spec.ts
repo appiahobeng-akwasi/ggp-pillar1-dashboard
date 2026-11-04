@@ -19,21 +19,44 @@ test('Portfolio: readiness with the proposed score, stages and the distribution'
   await expect(page.locator('.tracks > li')).toHaveCount(1);
 });
 
-test('Risks: two heatmaps, a cell lists its risks, overdue reviews, bottlenecks by owner', async ({ page }) => {
+test('Risks: level tiles, the register with its side panel, one heatmap at a time, bottlenecks (decision 90)', async ({ page }) => {
   await signIn(page, await createAccount('rkviewer', { role: 'viewer_internal' }));
   await page.goto('/risks');
-  await expect(page.getByTestId('heatmap-inherent')).toBeVisible();
-  await expect(page.getByTestId('heatmap-residual')).toBeVisible();
-  const all = await page.locator('[data-testid="risk-list"] tbody tr').count();
+  for (const id of ['level-high', 'level-medium', 'level-low', 'reviews-overdue']) await expect(page.getByTestId(id)).toContainText(/\d+/);
+  const rows = page.locator('[data-testid="risk-list"] tbody tr');
+  const all = await rows.count();
   expect(all).toBeGreaterThan(5);
-  // RK-001 is inherent likelihood 5, impact 5.
+
+  // A risk opens in the side panel with the detail the register leaves out.
+  await page.locator('tr[data-risk="RK-001"]').getByRole('link').click();
+  await expect(page).toHaveURL(/risk=RK-001/);
+  await expect(page.getByTestId('risk-facts')).toContainText('25 (likelihood 5 × impact 5)');
+  await expect(page.getByTestId('risk-facts')).toContainText('Mitigation');
+  await page.getByTestId('side-panel').getByRole('link', { name: 'Close' }).click();
+  await expect(page).not.toHaveURL(/risk=/);
+
+  // The heatmap tab shows one map at a time; a square lists its risks in the register.
+  const tabs = page.getByRole('navigation', { name: 'Sections of the risk view' });
+  await tabs.getByRole('link', { name: /Heatmap/ }).click();
+  await expect(page.getByTestId('heatmap-inherent')).toBeVisible();
+  await expect(page.getByTestId('heatmap-residual')).toHaveCount(0);
+  await page.getByRole('navigation', { name: 'Which heatmap' }).getByRole('link', { name: 'Residual risk' }).click();
+  await expect(page.getByTestId('heatmap-residual')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Which heatmap' }).getByRole('link', { name: 'Inherent risk' }).click();
   await page.getByTestId('heatmap-inherent').getByRole('link', { name: /likelihood 5 and impact 5/ }).click();
+  await expect(page).toHaveURL(/tab=register/);
   await expect(page.locator('[data-testid="risk-list"] tbody tr[data-risk="RK-001"]')).toBeVisible();
-  expect(await page.locator('[data-testid="risk-list"] tbody tr').count()).toBeLessThan(all);
+  expect(await rows.count()).toBeLessThan(all);
   await page.getByRole('link', { name: 'Show all' }).click();
-  await page.getByLabel('Review overdue only').check();
-  await page.getByRole('button', { name: 'Apply' }).click();
+
+  // The overdue tile filters the register, and the filters keep the tab.
+  await page.getByTestId('reviews-overdue').click();
   await expect(page.locator('[data-testid="risk-list"] tbody tr').first().getByTestId('review-overdue')).toBeVisible();
+  await page.getByLabel('Status', { exact: true }).selectOption('all');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page).toHaveURL(/tab=register/);
+
+  await tabs.getByRole('link', { name: /Bottlenecks/ }).click();
   await expect(page.getByTestId('bottlenecks-owner')).toBeVisible();
   await expect(page.getByTestId('bottlenecks-institution')).toContainText('No institution recorded');
 });

@@ -1,12 +1,17 @@
 ---
-// Risk and bottleneck view (spec 01 section 8): what could stop delivery? Two 5 x 5 heatmaps
-// (inherent and residual), the risk list with owner, trigger and review date, and blocked or
-// overdue items grouped by owner and by institution. Internal users only (spec 01 section 3).
+// Risk and bottleneck view (spec 01 section 8, decision 90): what could stop delivery? Tiles for
+// the open risks by level and the overdue reviews, then three tabs: the register (one quiet row
+// per risk, the rest in the side panel), the 5 x 5 heatmap (inherent or residual), and blocked
+// or overdue items by owner and by institution. Internal users only (spec 01 section 3).
 import BarList from '../components/BarList.astro';
 import DataAsOf from '../components/DataAsOf.astro';
+import EmptyState from '../components/EmptyState.astro';
+import LinkTabs from '../components/LinkTabs.astro';
+import ReformChip from '../components/ReformChip.astro';
 import RiskHeatmap from '../components/RiskHeatmap.astro';
-import Ring from '../components/Ring.astro';
 import ShowNumbers from '../components/ShowNumbers.astro';
+import SidePanel from '../components/SidePanel.astro';
+import StatCard from '../components/StatCard.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t } from '../i18n';
 import { asUser } from '../lib/server-db';
@@ -28,6 +33,11 @@ const filter = {
   cell: cell ? { kind: cell[1] as 'inherent' | 'residual', likelihood: Number(cell[2]), impact: Number(cell[3]) } : null,
   page: Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1),
 };
+const TABS = ['register', 'heatmap', 'bottlenecks'] as const;
+type Tab = (typeof TABS)[number];
+const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'register';
+const map = params.get('map') === 'residual' ? 'residual' : 'inherent';
+const openRiskId = /^RK-[\w-]+$/.test(params.get('risk') ?? '') ? params.get('risk') : null;
 
 type Risk = {
   risk_id: string;
@@ -101,7 +111,27 @@ const data = internal
             [filter.reform],
           )
         ).rows;
+      const overdue = await db.query<{ n: number }>(
+        `select count(*)::int as n from risks k
+          where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
+            and k.status <> 'closed' and k.review_date < current_date`,
+        [filter.reform],
+      );
+      // The risk in the side panel, wherever it sits in the list.
+      const open = openRiskId
+        ? await db.query<Risk>(
+            `select k.risk_id, k.category, k.description, k.likelihood, k.impact, k.inherent_score, k.residual_likelihood, k.residual_impact, k.residual_score,
+                    k.trigger, k.mitigation, coalesce(p.full_name, k.owner_text) as owner, k.review_date,
+                    coalesce(k.status <> 'closed' and k.review_date < current_date, false) as review_overdue, k.status,
+                    coalesce((select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform'), '{}') as reforms,
+                    1 as total
+               from risks k left join people p on p.person_id = k.owner_person_id where k.risk_id = $1`,
+            [openRiskId],
+          )
+        : null;
       return {
+        reviewsOverdue: overdue.rows[0]?.n ?? 0,
+        openRisk: open?.rows[0] ?? null,
         reforms: reforms.rows.map((r) => r.reform_id),
         grid: grid.rows,
         list: list.rows,
@@ -121,12 +151,17 @@ const matrix = (kind: string) => {
 const link = (changes: Record<string, string | null>) => {
   const p = new URLSearchParams(params);
   p.delete('page');
+  if (!('risk' in changes)) p.delete('risk');
   for (const [k, v] of Object.entries(changes)) {
     if (v === null) p.delete(k);
     else p.set(k, v);
   }
-  return `/risks?${p.toString()}#risk-list`;
+  const query = p.toString();
+  return `/risks${query ? `?${query}` : ''}`;
 };
+const level = (score: number | null) => (score === null ? 'none' : score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low');
+const scoreDetail = (score: number | null, l: number | null, i: number | null) =>
+  score === null ? t(lang, 'risks.not_scored') : l !== null && i !== null ? t(lang, 'risks.score_detail', { score, likelihood: l, impact: i }) : String(score);
 const total = data?.list[0]?.total ?? 0;
 // Risks by level, from the same inherent scores and bands as the heatmap (15 and over high).
 const levels = { high: 0, medium: 0, low: 0 };
@@ -135,13 +170,14 @@ for (const g of data?.grid ?? []) {
   const score = g.l * g.i;
   levels[score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low'] += g.n;
 }
-const levelTotal = levels.high + levels.medium + levels.low;
 const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 ---
 
 <Base title={t(lang, 'risks.title')}>
-  <h1>{t(lang, 'risks.title')}</h1>
-  <p class="question">{t(lang, 'risks.question')}</p>
+  <div class="page-head">
+    <h1>{t(lang, 'risks.title')}</h1>
+    <p>{t(lang, 'risks.question')}</p>
+  </div>
   {
     !data ? (
       <p class="notice">{t(lang, 'risks.not_allowed')}</p>
@@ -149,6 +185,8 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       <>
         <DataAsOf value={data.asOf} />
         <form method="get" class="filters">
+          <input type="hidden" name="tab" value={tab} />
+          {tab === 'heatmap' && <input type="hidden" name="map" value={map} />}
           <div>
             <label for="reform">{t(lang, 'views.filter_reform')}</label>
             <select id="reform" name="reform">
@@ -168,212 +206,222 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
             <input type="checkbox" name="overdue" value="1" checked={filter.overdue} />
             {t(lang, 'risks.overdue_only')}
           </label>
-          <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+          <button class="btn btn-secondary" type="submit">{t(lang, 'views.apply')}</button>
         </form>
 
-        <section class="maps">
-          <div class="card level-card" data-testid="risk-levels">
-            <h2>{t(lang, 'risks.levels_title')}</h2>
-            <Ring
-              id="risk-levels-ring"
-              size={150}
-              parts={[
-                { value: levels.high, colour: 'coral' },
-                { value: levels.medium, colour: 'sun' },
-                { value: levels.low, colour: 'leaf' },
-              ]}
-              track="#eef1ec"
-              label={t(lang, 'risks.levels_label', { high: levels.high, medium: levels.medium, low: levels.low })}
-            >
-              <span class="ring-number">{levelTotal}</span>
-              <span class="ring-of">{t(lang, 'risks.levels_centre')}</span>
-            </Ring>
-            <ul class="level-keys">
-              <li><span class="dot dot-overdue" aria-hidden="true" /> {t(lang, 'risks.level_high')} <strong>{levels.high}</strong></li>
-              <li><span class="dot dot-stale" aria-hidden="true" /> {t(lang, 'risks.level_medium')} <strong>{levels.medium}</strong></li>
-              <li><span class="dot dot-ok" aria-hidden="true" /> {t(lang, 'risks.level_low')} <strong>{levels.low}</strong></li>
-            </ul>
-          </div>
-          <RiskHeatmap counts={matrix('inherent')} title={t(lang, 'risks.inherent')} href={(l, i) => link({ cell: `inherent-${l}-${i}` })} testId="heatmap-inherent" />
-          <RiskHeatmap counts={matrix('residual')} title={t(lang, 'risks.residual')} href={(l, i) => link({ cell: `residual-${l}-${i}` })} testId="heatmap-residual" />
-        </section>
+        <ul class="stats" data-testid="risk-levels" aria-label={t(lang, 'risks.levels_label', { high: levels.high, medium: levels.medium, low: levels.low })}>
+          <StatCard label={t(lang, 'risks.level_high')} value={levels.high} dot="red" testId="level-high" />
+          <StatCard label={t(lang, 'risks.level_medium')} value={levels.medium} dot="amber" testId="level-medium" />
+          <StatCard label={t(lang, 'risks.level_low')} value={levels.low} dot="green" testId="level-low" />
+          <StatCard
+            label={t(lang, 'risks.reviews_overdue')}
+            value={data.reviewsOverdue}
+            tone={data.reviewsOverdue > 0 ? 'red' : 'default'}
+            href={link({ tab: 'register', overdue: filter.overdue ? null : '1', cell: null })}
+            selected={filter.overdue}
+            testId="reviews-overdue"
+          />
+        </ul>
 
-        <section id="risk-list">
-          <h2>{t(lang, 'risks.list')}</h2>
-          {filter.cell && (
-            <p class="notice">
-              {t(lang, filter.cell.kind === 'inherent' ? 'risks.cell_filter_inherent' : 'risks.cell_filter_residual', { likelihood: filter.cell.likelihood, impact: filter.cell.impact })}{' '}
-              <a href={link({ cell: null })}>{t(lang, 'risks.clear_cell')}</a>
-            </p>
-          )}
-          <p class="muted">{t(lang, 'admin.count', { n: total })}</p>
-          {data.list.length === 0 ? (
-            <p>{t(lang, 'risks.none')}</p>
-          ) : (
-            <div class="table-wrap">
-              <table class="data-table" data-testid="risk-list">
-                <thead>
-                  <tr>
-                    <th scope="col">{t(lang, 'reviews.risk')}</th>
-                    <th scope="col">{t(lang, 'risks.category')}</th>
-                    <th scope="col" class="number">{t(lang, 'reviews.scores')}</th>
-                    <th scope="col">{t(lang, 'risks.trigger')}</th>
-                    <th scope="col">{t(lang, 'reviews.owner')}</th>
-                    <th scope="col">{t(lang, 'reviews.review_due')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.list.map((k) => (
-                    <tr data-risk={k.risk_id}>
-                      <th scope="row">
-                        {k.risk_id} <span class="normal">{k.description}</span>
-                        {k.reforms.length > 0 && <span class="muted"> ({k.reforms.join(', ')})</span>}
-                        {k.status !== 'open' && (
-                          <>
-                            {' '}
-                            <span class="badge">{data.label('risk_status', k.status)}</span>
-                          </>
-                        )}
-                      </th>
-                      <td>{data.label('risk_category', k.category)}</td>
-                      <td class="number">
-                        {k.inherent_score ?? '?'} / {k.residual_score ?? '?'}
-                      </td>
-                      <td>{k.trigger ?? <span class="muted">{t(lang, 'risks.no_trigger')}</span>}</td>
-                      <td>{k.owner ?? t(lang, 'dq.no_owner')}</td>
-                      <td>
-                        {k.review_date ? formatDate(k.review_date, lang) : t(lang, 'reviews.none')}
-                        {k.review_overdue && (
-                          <>
-                            {' '}
-                            <span class="badge overdue" data-testid="review-overdue">{t(lang, 'reviews.overdue')}</span>
-                          </>
-                        )}
-                      </td>
+        <LinkTabs
+          label={t(lang, 'risks.tabs_label')}
+          current={tab}
+          tabs={[
+            { key: 'register', label: t(lang, 'risks.tab_register'), count: total, href: link({ tab: 'register', map: null }) },
+            { key: 'heatmap', label: t(lang, 'risks.tab_heatmap'), href: link({ tab: 'heatmap' }) },
+            { key: 'bottlenecks', label: t(lang, 'risks.tab_bottlenecks'), count: data.byOwner.reduce((n, g) => n + g.blocked + g.overdue, 0), href: link({ tab: 'bottlenecks', map: null }) },
+          ]}
+        />
+
+        {tab === 'register' && (
+          <section id="risk-list" aria-label={t(lang, 'risks.list')}>
+            {filter.cell && (
+              <p class="notice">
+                {t(lang, filter.cell.kind === 'inherent' ? 'risks.cell_filter_inherent' : 'risks.cell_filter_residual', { likelihood: filter.cell.likelihood, impact: filter.cell.impact })}{' '}
+                <a href={link({ cell: null })}>{t(lang, 'risks.clear_cell')}</a>
+              </p>
+            )}
+            {data.list.length === 0 ? (
+              <EmptyState icon="risks" title={t(lang, 'risks.none_title')} message={t(lang, 'risks.none')} />
+            ) : (
+              <div class="table-wrap">
+                <table class="data-table register" data-testid="risk-list">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-id">{t(lang, 'risks.col_id')}</th>
+                      <th scope="col">{t(lang, 'reviews.risk')}</th>
+                      <th scope="col" class="col-score">{t(lang, 'risks.col_score')}</th>
+                      <th scope="col" class="col-owner">{t(lang, 'reviews.owner')}</th>
+                      <th scope="col" class="col-review">{t(lang, 'reviews.review_due')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {pages > 1 && (
-            <nav class="pager">
-              {filter.page > 1 && <a href={`${link({ page: String(filter.page - 1) })}`}>{t(lang, 'items.previous')}</a>}
-              <span>{t(lang, 'items.page', { n: filter.page })}</span>
-              {filter.page < pages && <a href={`${link({ page: String(filter.page + 1) })}`}>{t(lang, 'items.next')}</a>}
-            </nav>
-          )}
-        </section>
-
-        {(['owner', 'institution'] as const).map((by) => {
-          const groups = by === 'owner' ? data.byOwner : data.byInstitution;
-          return (
-            <section>
-              <h2>{t(lang, by === 'owner' ? 'risks.by_owner' : 'risks.by_institution')}</h2>
-              {groups.length === 0 ? (
-                <p>{t(lang, 'risks.no_bottlenecks')}</p>
-              ) : (
-                <div class="card">
-                <BarList
-                  testId={`bottlenecks-${by}`}
-                  items={groups.map((g) => ({
-                    label: g.group_name ?? t(lang, by === 'owner' ? 'dq.no_owner' : 'risks.no_institution'),
-                    value: g.blocked + g.overdue,
-                    sub: t(lang, 'risks.bar_sub', { blocked: g.blocked, overdue: g.overdue }),
-                  }))}
-                />
-                <ShowNumbers testId={`bottlenecks-${by}-numbers`}>
-                <div class="table-wrap">
-                  <table class="data-table" data-testid={`bottlenecks-${by}-table`}>
-                    <thead>
-                      <tr>
-                        <th scope="col">{t(lang, by === 'owner' ? 'reviews.owner' : 'admin.institution')}</th>
-                        <th scope="col" class="number">{t(lang, 'risks.blocked')}</th>
-                        <th scope="col" class="number">{t(lang, 'views.overdue')}</th>
-                        <th scope="col">{t(lang, 'risks.items')}</th>
+                  </thead>
+                  <tbody>
+                    {data.list.map((k) => (
+                      <tr data-risk={k.risk_id} aria-current={openRiskId === k.risk_id ? 'true' : undefined}>
+                        <td class="col-id">{k.risk_id}</td>
+                        <th scope="row" class="risk-cell">
+                          <a class="risk-link" href={link({ risk: k.risk_id })}>{k.description}</a>
+                          <span class="risk-sub">
+                            {data.label('risk_category', k.category)}
+                            {k.reforms.length > 0 && <> · {k.reforms.join(', ')}</>}
+                            {k.status !== 'open' && (
+                              <>
+                                {' '}
+                                <span class="badge">{data.label('risk_status', k.status)}</span>
+                              </>
+                            )}
+                          </span>
+                        </th>
+                        <td class="col-score">
+                          <span class={`score score-${level(k.inherent_score)}`}>{k.inherent_score ?? '?'}</span>
+                          <span class="score-arrow" aria-hidden="true">→</span>
+                          <span class="score-residual">{k.residual_score ?? '?'}</span>
+                          <span class="visually-hidden">{t(lang, 'risks.score_sr', { inherent: k.inherent_score ?? '?', residual: k.residual_score ?? '?' })}</span>
+                        </td>
+                        <td class="col-owner">{k.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</td>
+                        <td class="col-review">
+                          {k.review_date ? formatDate(k.review_date, lang) : <span class="muted">{t(lang, 'risks.not_set')}</span>}
+                          {k.review_overdue && (
+                            <span class="late" data-testid="review-overdue">
+                              {t(lang, 'reviews.overdue')}
+                            </span>
+                          )}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {groups.map((g) => (
-                        <tr>
-                          <th scope="row">{g.group_name ?? t(lang, by === 'owner' ? 'dq.no_owner' : 'risks.no_institution')}</th>
-                          <td class="number">{g.blocked}</td>
-                          <td class="number">{g.overdue}</td>
-                          <td>
-                            <ul class="items">
-                              {g.items.slice(0, 5).map((i) => (
-                                <li>
-                                  <a href={`/items/${i.type}/${i.id}`}>{i.id}</a> {i.name}
-                                  {i.days > 0 && <span class="muted"> ({t(lang, 'risks.days_late', { n: i.days })})</span>}
-                                  {i.blocker && <span class="muted"> {t(lang, 'risks.blocker', { text: i.blocker })}</span>}
-                                </li>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {pages > 1 && (
+              <nav class="pager">
+                {filter.page > 1 && <a href={`${link({ page: String(filter.page - 1) })}`}>{t(lang, 'items.previous')}</a>}
+                <span>{t(lang, 'items.page', { n: filter.page })}</span>
+                {filter.page < pages && <a href={`${link({ page: String(filter.page + 1) })}`}>{t(lang, 'items.next')}</a>}
+              </nav>
+            )}
+          </section>
+        )}
+
+        {tab === 'heatmap' && (
+          <section class="heat" aria-label={t(lang, 'risks.tab_heatmap')}>
+            <nav class="seg" aria-label={t(lang, 'risks.map_label')}>
+              <a href={link({ map: null })} aria-current={map === 'inherent' ? 'page' : undefined}>{t(lang, 'risks.inherent')}</a>
+              <a href={link({ map: 'residual' })} aria-current={map === 'residual' ? 'page' : undefined}>{t(lang, 'risks.residual')}</a>
+            </nav>
+            <div class="heat-map">
+              <RiskHeatmap
+                counts={matrix(map)}
+                title={t(lang, map === 'inherent' ? 'risks.inherent' : 'risks.residual')}
+                href={(l, i) => link({ tab: 'register', map: null, cell: `${map}-${l}-${i}` })}
+                testId={`heatmap-${map}`}
+              />
+            </div>
+          </section>
+        )}
+
+        {tab === 'bottlenecks' && (
+          <div class="bottlenecks">
+            {(['owner', 'institution'] as const).map((by) => {
+              const groups = by === 'owner' ? data.byOwner : data.byInstitution;
+              return (
+                <section class="card bottleneck-card" aria-labelledby={`by-${by}`}>
+                  <h2 id={`by-${by}`}>{t(lang, by === 'owner' ? 'risks.by_owner' : 'risks.by_institution')}</h2>
+                  {groups.length === 0 ? (
+                    <EmptyState icon="approvals" title={t(lang, 'risks.no_bottlenecks_title')} message={t(lang, 'risks.no_bottlenecks')} />
+                  ) : (
+                    <>
+                      <BarList
+                        testId={`bottlenecks-${by}`}
+                        items={groups.map((g) => ({
+                          label: g.group_name ?? t(lang, by === 'owner' ? 'dq.no_owner' : 'risks.no_institution'),
+                          value: g.blocked + g.overdue,
+                          sub: t(lang, 'risks.bar_sub', { blocked: g.blocked, overdue: g.overdue }),
+                        }))}
+                      />
+                      <ShowNumbers testId={`bottlenecks-${by}-numbers`}>
+                        <div class="table-wrap">
+                          <table class="data-table" data-testid={`bottlenecks-${by}-table`}>
+                            <thead>
+                              <tr>
+                                <th scope="col">{t(lang, by === 'owner' ? 'reviews.owner' : 'admin.institution')}</th>
+                                <th scope="col" class="number">{t(lang, 'risks.blocked')}</th>
+                                <th scope="col" class="number">{t(lang, 'views.overdue')}</th>
+                                <th scope="col">{t(lang, 'risks.items')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {groups.map((g) => (
+                                <tr>
+                                  <th scope="row">{g.group_name ?? t(lang, by === 'owner' ? 'dq.no_owner' : 'risks.no_institution')}</th>
+                                  <td class="number">{g.blocked}</td>
+                                  <td class="number">{g.overdue}</td>
+                                  <td>
+                                    <ul class="items">
+                                      {g.items.slice(0, 5).map((i) => (
+                                        <li>
+                                          <a href={`/items/${i.type}/${i.id}`}>{i.id}</a> {i.name}
+                                          {i.days > 0 && <span class="muted"> ({t(lang, 'risks.days_late', { n: i.days })})</span>}
+                                          {i.blocker && <span class="muted"> {t(lang, 'risks.blocker', { text: i.blocker })}</span>}
+                                        </li>
+                                      ))}
+                                      {g.items.length > 5 && <li class="muted">{t(lang, 'risks.more', { n: g.items.length - 5 })}</li>}
+                                    </ul>
+                                  </td>
+                                </tr>
                               ))}
-                              {g.items.length > 5 && <li class="muted">{t(lang, 'risks.more', { n: g.items.length - 5 })}</li>}
-                            </ul>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                </ShowNumbers>
-                </div>
-              )}
-            </section>
-          );
-        })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </ShowNumbers>
+                    </>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        {openRiskId && !data.openRisk && (
+          <SidePanel title={openRiskId} closeHref={link({ risk: null })}>
+            <p>{t(lang, 'risks.not_found')}</p>
+          </SidePanel>
+        )}
+        {data.openRisk && (
+          <SidePanel title={data.openRisk.risk_id} closeHref={link({ risk: null })}>
+            <p class="panel-lead">{data.openRisk.description}</p>
+            <p class="panel-chips">
+              <span class={`score score-${level(data.openRisk.inherent_score)}`}>{data.openRisk.inherent_score ?? '?'}</span>
+              <span class="badge">{data.label('risk_status', data.openRisk.status)}</span>
+              {data.openRisk.reforms.map((r) => <ReformChip reformId={r} label={r} />)}
+            </p>
+            <dl class="panel-facts" data-testid="risk-facts">
+              <dt>{t(lang, 'risks.category')}</dt>
+              <dd>{data.label('risk_category', data.openRisk.category)}</dd>
+              <dt>{t(lang, 'risks.inherent')}</dt>
+              <dd>{scoreDetail(data.openRisk.inherent_score, data.openRisk.likelihood, data.openRisk.impact)}</dd>
+              <dt>{t(lang, 'risks.residual')}</dt>
+              <dd>{scoreDetail(data.openRisk.residual_score, data.openRisk.residual_likelihood, data.openRisk.residual_impact)}</dd>
+              <dt>{t(lang, 'risks.trigger')}</dt>
+              <dd>{data.openRisk.trigger ?? <span class="muted">{t(lang, 'risks.not_recorded')}</span>}</dd>
+              <dt>{t(lang, 'risks.mitigation')}</dt>
+              <dd>{data.openRisk.mitigation ?? <span class="muted">{t(lang, 'risks.not_recorded')}</span>}</dd>
+              <dt>{t(lang, 'reviews.owner')}</dt>
+              <dd>{data.openRisk.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</dd>
+              <dt>{t(lang, 'reviews.review_due')}</dt>
+              <dd>
+                {data.openRisk.review_date ? formatDate(data.openRisk.review_date, lang) : <span class="muted">{t(lang, 'risks.not_set')}</span>}
+                {data.openRisk.review_overdue && <span class="late">{t(lang, 'reviews.overdue')}</span>}
+              </dd>
+            </dl>
+          </SidePanel>
+        )}
       </>
     )
   }
 </Base>
 
 <style>
-  section {
-    margin-top: var(--space-8);
-  }
-  .question {
-    font-size: var(--text-lg);
-  }
-  .maps {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: var(--space-4);
-    align-items: start;
-  }
-  .level-card {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
-  }
-  .level-card h2 {
-    margin: 0;
-    font-size: var(--text-base);
-    justify-self: start;
-  }
-  .ring-number {
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-heavy);
-    line-height: 1;
-  }
-  .ring-of {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-  .level-keys {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2) var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: var(--text-sm);
-  }
-  .level-keys li {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
   .inline {
     display: flex;
     gap: var(--space-2);
@@ -381,15 +429,154 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     font-weight: var(--weight-normal);
     min-height: 2.75rem;
   }
-  .normal {
+  .register .col-id {
+    width: 5.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+  .register .col-score {
+    width: 7rem;
+    white-space: nowrap;
+  }
+  .register .col-owner {
+    width: 10rem;
+  }
+  .register .col-review {
+    width: 8.5rem;
+  }
+  .risk-cell {
     font-weight: var(--weight-normal);
   }
-  .overdue {
-    border-color: var(--color-rag-red);
+  .risk-link {
+    display: block;
+    color: var(--color-text);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+  .risk-link:hover,
+  .risk-link:focus-visible {
+    text-decoration: underline;
+  }
+  .risk-sub {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .register tr[aria-current='true'] {
+    background: var(--color-accent-soft);
+  }
+  .score {
+    display: inline-block;
+    min-width: 2rem;
+    padding: 0.05rem var(--space-2);
+    border-radius: var(--radius-round);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-high {
+    background: var(--color-rag-red-bg) var(--gradient-red-soft);
     color: var(--color-rag-red);
+  }
+  .score-medium {
+    background: var(--color-rag-amber-bg) var(--gradient-amber-soft);
+    color: var(--color-rag-amber);
+  }
+  .score-low,
+  .score-none {
+    background: var(--color-rag-grey-bg) var(--gradient-grey-soft);
+    color: var(--color-rag-grey);
+  }
+  .score-arrow,
+  .score-residual {
+    margin-left: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .late {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-rag-red);
+  }
+  .heat {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+  }
+  .heat-map {
+    width: min(100%, 26rem);
+  }
+  .seg {
+    display: flex;
+    gap: var(--space-1);
+    padding: 0.2rem;
+    border-radius: var(--radius-round);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .seg a {
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-round);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+  .seg a[aria-current='page'] {
+    background: var(--color-forest);
+    color: var(--color-primary-contrast);
+  }
+  .bottlenecks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .bottleneck-card h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-base);
   }
   .items {
     margin: 0;
     padding-left: var(--space-4);
+  }
+  .panel-lead {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    line-height: 1.4;
+  }
+  .panel-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+  }
+  .panel-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-3) var(--space-4);
+    margin: 0;
+    font-size: var(--text-md);
+  }
+  .panel-facts dt {
+    color: var(--color-text-muted);
+  }
+  .panel-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 767px) {
+    .register .col-owner {
+      display: none;
+    }
+    .register .col-id {
+      width: 4.5rem;
+    }
   }
 </style>

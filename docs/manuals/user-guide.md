@@ -43,7 +43,10 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 
 **Portfolio** answers "which reform is ready?". It shows each reform's readiness score in a ring, then its ratings on six dimensions, where each reform is on its pathway, how many reforms sit at each stage, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so.
 
-**Risks** opens with a ring of open risks by level (high 15 and over, medium 8 to 14, low under 8), then two 5 by 5 heatmaps, inherent and residual: likelihood upwards, impact to the right, and the number of risks in each square. Select a square to list its risks. Below is the risk register (owner, trigger, scores, review date, with overdue reviews marked) and bars of the items that are blocked or overdue, grouped by owner and by institution. **Show the numbers** under a chart opens the exact table.
+**Risks** opens with four tiles: open risks that are high (15 and over), medium (8 to 14) and low (under 8), and reviews overdue. Select **Reviews overdue** to list only those. Below are three tabs:
+- **Register**: one row per risk with its ID, category and reforms, the score as inherent → residual, the owner and the review date (overdue in red). Select a risk to open it on the right with its likelihood and impact, trigger, mitigation, owner and review date.
+- **Heatmap**: one 5 by 5 heatmap at a time; switch between **Inherent risk** and **Residual risk**. Likelihood rises upwards, impact to the right. Select a square to list its risks in the register.
+- **Bottlenecks**: items that are blocked or overdue, by owner and by institution. **Show the numbers** opens the exact table.
 
 **MERL** lists every indicator with its baseline, Year 1 target, life-of-programme target (shown once confirmed), the latest approved value with its confidence, proxy flag and evidence, a bar showing how far the latest value has come towards the Year 1 target (only when the baseline, the target and the value are all numbers), and a small trend line once there are two values. Below are the breakdowns (gender, inclusion, climate-smart agriculture adoption by province) and the learning log. Choose a reform to see its own values instead of the programme totals.
 

@@ -23,7 +23,8 @@ test('Portfolio, Risks and Governance lead with their charts', async ({ page }) 
   await expect(page.getByTestId('distribution').locator('li')).toHaveCount(8);
 
   await page.goto('/risks');
-  await expect(page.getByTestId('risk-levels').getByRole('img')).toHaveAttribute('aria-label', /Open risks by level: \d+ high, \d+ medium, \d+ low\./);
+  await expect(page.getByTestId('risk-levels')).toHaveAttribute('aria-label', /Open risks by level: \d+ high, \d+ medium, \d+ low\./);
+  await page.goto('/risks?tab=bottlenecks');
   // The bottleneck table is behind "Show the numbers" and opens on request.
   const numbers = page.getByTestId('bottlenecks-owner-numbers');
   await expect(numbers.getByRole('table')).toBeHidden();
