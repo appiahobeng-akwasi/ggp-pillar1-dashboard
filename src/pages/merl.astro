@@ -633,11 +633,29 @@ const range = (f: Fact) => {
     .quiet .col-owner {
       display: none;
     }
+    /* Fixed columns so the table fits the screen: the indicator takes what is left. */
+    .quiet {
+      table-layout: fixed;
+      width: 100%;
+    }
+    .quiet .col-id {
+      width: 3.25rem;
+    }
     .quiet .col-latest {
-      width: 7rem;
+      width: 6.25rem;
     }
     .quiet .col-progress {
-      width: 6rem;
+      width: 3.5rem;
+    }
+    .quiet th,
+    .quiet td {
+      overflow-wrap: anywhere;
+    }
+    .progress {
+      grid-template-columns: auto;
+    }
+    .progress-track {
+      display: none;
     }
     .ranges li {
       grid-template-columns: minmax(0, 1fr) auto;
