@@ -8,11 +8,20 @@ export function poolerHosts(region: string): string[] {
 
 /**
  * A Supabase pooler address. Port 5432 is the session pooler (admin commands, backups),
- * 6543 the transaction pooler (the app on Vercel). Encrypted; see sslForLibpq for pg_dump.
+ * 6543 the transaction pooler (the app on Vercel). Always encrypted; verified (decision 91)
+ * means the certificate and host name are checked against DATABASE_SSL_CA.
  */
-export function poolerUrl(opts: { ref: string; password: string; host: string; port: 5432 | 6543 }): string {
+export function poolerUrl(opts: { ref: string; password: string; host: string; port: 5432 | 6543; verified?: boolean }): string {
   if (!/^[a-z0-9]+$/.test(opts.ref)) throw new Error('A project ref has only lower-case letters and digits.');
-  return `postgresql://postgres.${opts.ref}:${encodeURIComponent(opts.password)}@${opts.host}:${opts.port}/postgres?sslmode=no-verify`;
+  const mode = opts.verified === false ? 'no-verify' : 'verify-full';
+  return `postgresql://postgres.${opts.ref}:${encodeURIComponent(opts.password)}@${opts.host}:${opts.port}/postgres?sslmode=${mode}`;
+}
+
+/** The same address with a different TLS mode (an address saved before decision 91 becomes verified). */
+export function withSslMode(url: string, mode: 'verify-full' | 'no-verify'): string {
+  const parsed = new URL(url);
+  parsed.searchParams.set('sslmode', mode);
+  return parsed.toString();
 }
 
 /** The same address on the transaction pooler (port 6543). */
@@ -90,6 +99,7 @@ export function readEnvFile(text: string): Record<string, string> {
 export function vercelSecrets(env: Record<string, string>): [string, string][] {
   return [
     ['DATABASE_URL', transactionPoolerUrl(need(env, 'DATABASE_URL'))],
+    ['DATABASE_SSL_CA', need(env, 'DATABASE_SSL_CA')],
     ['SUPABASE_SECRET_KEY', need(env, 'SUPABASE_SECRET_KEY')],
     ['S3_ACCESS_KEY_ID', need(env, 'S3_ACCESS_KEY_ID')],
     ['S3_SECRET_ACCESS_KEY', need(env, 'S3_SECRET_ACCESS_KEY')],
@@ -102,6 +112,7 @@ export function githubSecrets(env: Record<string, string>): [string, string][] {
   return [
     ['JOBS_SECRET', need(env, 'JOBS_SECRET')],
     ['BACKUP_DATABASE_URL', need(env, 'DATABASE_URL')],
+    ['DATABASE_SSL_CA', need(env, 'DATABASE_SSL_CA')],
     ['S3_ENDPOINT', need(env, 'S3_ENDPOINT')],
     ['S3_REGION', need(env, 'S3_REGION')],
     ['S3_ACCESS_KEY_ID', need(env, 'S3_ACCESS_KEY_ID')],

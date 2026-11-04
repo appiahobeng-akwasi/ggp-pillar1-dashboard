@@ -6,6 +6,7 @@
 # Still copy one backup a month to a second place under programme control.
 #
 # Set up once, as repository secrets (never commit these):
+#   DATABASE_SSL_CA         Supabase's root certificate in base64 (hosted:setup sets it)
 #   BACKUP_DATABASE_URL     the Supabase session pooler address (port 5432), not the direct one:
 #                           GitHub's runners have no IPv6
 #   S3_ENDPOINT, S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY   as in the app
@@ -32,6 +33,8 @@ jobs:
     timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      # Root certificate the database must chain to (decision 91): the backup verifies it.
+      DATABASE_SSL_CA: ${{ secrets.DATABASE_SSL_CA }}
       S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
       S3_REGION: ${{ secrets.S3_REGION }}
       S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}

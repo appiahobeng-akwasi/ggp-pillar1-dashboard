@@ -26,6 +26,10 @@ export const env = {
   get databaseUrl(): string {
     return required('DATABASE_URL');
   },
+  /** Root certificate the database's certificate must chain to (PEM or base64 PEM, decision 91). */
+  get databaseSslCa(): string | undefined {
+    return optional('DATABASE_SSL_CA');
+  },
   /** Database connections each copy of the app keeps open (default 10). */
   get databasePoolSize(): number {
     const n = Number(optional('DATABASE_POOL_SIZE') ?? '10');

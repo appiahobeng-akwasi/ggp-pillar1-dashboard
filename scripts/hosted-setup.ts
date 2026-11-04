@@ -4,15 +4,17 @@
 // one straight away. It fetches the Supabase secret key itself (Supabase command-line tool),
 // writes .env.hosted (git-ignored), then sends the secrets to Vercel (Sensitive) and to GitHub
 // (Actions secrets) with your signed-in Vercel and GitHub tools. It never prints a secret.
-// Safe to run again: it replaces what it set before.
+// Safe to run again: values already saved that still work are kept, so a second run asks for
+// nothing. Database connections are verified against Supabase's root certificate (decision 91).
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ListBucketsCommand, S3Client } from '@aws-sdk/client-s3';
 import pg from 'pg';
+import { decodeCa, pgConnection } from '../src/lib/db-ssl';
 import { ROOT } from './lib/db';
-import { cleanPasted, githubSecrets, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, updateEnvFile, vercelSecrets } from './lib/hosted';
+import { cleanPasted, githubSecrets, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, updateEnvFile, vercelSecrets, withSslMode } from './lib/hosted';
 
 const PROJECT_REF = 'cndckebrjjqzwwxuzafv';
 const REGION = 'eu-west-2';
@@ -20,6 +22,8 @@ const VERCEL_PROJECT = 'ggp-pillar1-dashboard';
 const VERCEL_SCOPE = 'akwasi-appiahs-projects-f9505fd0';
 const ENV_PATH = join(ROOT, '.env.hosted');
 const DASHBOARD = `https://supabase.com/dashboard/project/${PROJECT_REF}`;
+// Supabase's public root certificate, committed with the code (decision 91).
+const CA_PATH = join(ROOT, 'db', 'platform', 'supabase-root-2021.crt');
 
 if (!process.stdin.isTTY) {
   console.error('Run this yourself in a terminal window: it needs to ask you for values.');
@@ -45,6 +49,11 @@ const current = () => readEnvFile(fileText);
 
 console.log('\nHosted set-up for the Pillar 1 dashboard. Nothing you type is shown or stored anywhere but .env.hosted, Vercel and GitHub.\n');
 
+// 0. The root certificate every database connection is checked against.
+const ca = existsSync(CA_PATH) ? decodeCa(readFileSync(CA_PATH, 'utf8')) : null;
+if (!ca) fail(`The Supabase root certificate is missing at ${CA_PATH}.`);
+save({ DATABASE_SSL_CA: Buffer.from(ca, 'utf8').toString('base64') });
+
 // 1. Supabase secret key: fetched, not pasted.
 step(1, 'Supabase secret key');
 const keys = spawnSync('supabase', ['projects', 'api-keys', '--project-ref', PROJECT_REF, '-o', 'json'], { encoding: 'utf8' });
@@ -54,37 +63,50 @@ if (!(await secretKeyWorks(current()['SUPABASE_URL']!, secretKey))) fail('Supaba
 save({ SUPABASE_SECRET_KEY: secretKey });
 ok('fetched and checked.');
 
-// 2. Database password.
+// 2. Database password: kept if the saved address still works, now with a verified connection.
 step(2, 'Database password');
-console.log(`   In Supabase open ${DASHBOARD}/database/settings`);
-console.log('   Click "Reset database password", then "Generate a password". Save it in your password manager, click "Reset password", then copy it.');
-for (;;) {
-  const password = cleanPasted(await askHidden('   Paste the password and press Enter: '));
-  if (!password) continue;
-  process.stdout.write('   Checking');
-  const databaseUrl = await findPooler(password);
-  if (databaseUrl) {
-    save({ DATABASE_URL: databaseUrl });
-    break;
+const saved = current()['DATABASE_URL'];
+const savedVerified = saved ? withSslMode(saved, 'verify-full') : null;
+if (savedVerified && (await connects(savedVerified))) {
+  save({ DATABASE_URL: savedVerified });
+  console.log('   The saved password still works: nothing to paste.');
+} else {
+  console.log(`   In Supabase open ${DASHBOARD}/database/settings`);
+  console.log('   Click "Reset database password", then "Generate a password". Save it in your password manager, click "Reset password", then copy it.');
+  for (;;) {
+    const password = cleanPasted(await askHidden('   Paste the password and press Enter: '));
+    if (!password) continue;
+    process.stdout.write('   Checking');
+    const databaseUrl = await findPooler(password);
+    if (databaseUrl) {
+      save({ DATABASE_URL: databaseUrl });
+      break;
+    }
+    console.log('\n   That password did not work. A reset can take a minute to apply: wait, then paste it again.');
   }
-  console.log('\n   That password did not work. A reset can take a minute to apply: wait, then paste it again.');
 }
-ok('the database accepted it.');
+ok('the database accepted it, over a verified connection.');
 
-// 3. File storage key.
+// 3. File storage key: kept if the saved pair still works.
 step(3, 'File storage key');
-console.log(`   In Supabase open ${DASHBOARD}/storage/s3`);
-console.log('   Under "Access keys" click "New access key", describe it as "dashboard app", then copy each value when asked.');
-for (;;) {
-  const id = cleanPasted(await askHidden('   Paste the Access key ID and press Enter: '));
-  const secret = cleanPasted(await askHidden('   Paste the Secret access key and press Enter: '));
-  if (!id || !secret) continue;
-  process.stdout.write('   Checking');
-  if (await storageKeyWorks(current(), id, secret)) {
-    save({ S3_ACCESS_KEY_ID: id, S3_SECRET_ACCESS_KEY: secret });
-    break;
+const savedId = current()['S3_ACCESS_KEY_ID'];
+const savedSecret = current()['S3_SECRET_ACCESS_KEY'];
+if (savedId && savedSecret && (await storageKeyWorks(current(), savedId, savedSecret))) {
+  console.log('   The saved storage key still works: nothing to paste.');
+} else {
+  console.log(`   In Supabase open ${DASHBOARD}/storage/s3`);
+  console.log('   Under "Access keys" click "New access key", describe it as "dashboard app", then copy each value when asked.');
+  for (;;) {
+    const id = cleanPasted(await askHidden('   Paste the Access key ID and press Enter: '));
+    const secret = cleanPasted(await askHidden('   Paste the Secret access key and press Enter: '));
+    if (!id || !secret) continue;
+    process.stdout.write('   Checking');
+    if (await storageKeyWorks(current(), id, secret)) {
+      save({ S3_ACCESS_KEY_ID: id, S3_SECRET_ACCESS_KEY: secret });
+      break;
+    }
+    console.log('\n   Supabase storage did not accept that pair. Check you copied both from the same key, or make a new key, then paste again.');
   }
-  console.log('\n   Supabase storage did not accept that pair. Check you copied both from the same key, or make a new key, then paste again.');
 }
 ok('storage accepted it.');
 
@@ -118,7 +140,7 @@ for (const [name, value] of githubSecrets(current())) {
 }
 ok('done.');
 
-console.log('\nAll set. Go back to Claude and say "done": it will load the database and finish the set-up.\n');
+console.log('\nAll set. Go back to Claude and say "done".\n');
 process.exit(0);
 
 // --- helpers ---
@@ -179,21 +201,27 @@ async function secretKeyWorks(supabaseUrl: string, key: string): Promise<boolean
   }
 }
 
+/** Whether this address connects, checking the certificate and host name. */
+async function connects(url: string): Promise<boolean> {
+  const client = new pg.Client({ ...pgConnection(url, ca), connectionTimeoutMillis: 15_000 });
+  try {
+    await client.connect();
+    await client.query('select 1');
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+
 /** The session pooler address that accepts this password, or null. */
 async function findPooler(password: string): Promise<string | null> {
   for (const host of poolerHosts(REGION)) {
     process.stdout.write('.');
     const url = poolerUrl({ ref: PROJECT_REF, password, host, port: 5432 });
-    const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 15_000 });
-    try {
-      await client.connect();
-      await client.query('select 1');
-      return url;
-    } catch {
-      // Wrong password, or the project is on the other pooler host.
-    } finally {
-      await client.end().catch(() => undefined);
-    }
+    // Wrong password, or the project is on the other pooler host: try the next.
+    if (await connects(url)) return url;
   }
   return null;
 }

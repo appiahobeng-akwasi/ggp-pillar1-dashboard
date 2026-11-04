@@ -1,13 +1,18 @@
 // Helpers behind npm run hosted:setup and the hosted backups (decision 88).
 import { describe, expect, it } from 'vitest';
 import { libpqUrl } from '../../scripts/lib/backup';
-import { cleanPasted, githubSecrets, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, transactionPoolerUrl, updateEnvFile, vercelSecrets } from '../../scripts/lib/hosted';
+import { cleanPasted, githubSecrets, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, transactionPoolerUrl, updateEnvFile, vercelSecrets, withSslMode } from '../../scripts/lib/hosted';
 
 describe('pooler addresses', () => {
-  it('builds an encrypted session pooler address and escapes the password', () => {
+  it('builds a verified session pooler address and escapes the password', () => {
     const url = poolerUrl({ ref: 'abc123', password: 'p@ss:w/rd#?', host: 'aws-0-eu-west-2.pooler.supabase.com', port: 5432 });
-    expect(url).toBe('postgresql://postgres.abc123:p%40ss%3Aw%2Frd%23%3F@aws-0-eu-west-2.pooler.supabase.com:5432/postgres?sslmode=no-verify');
+    expect(url).toBe('postgresql://postgres.abc123:p%40ss%3Aw%2Frd%23%3F@aws-0-eu-west-2.pooler.supabase.com:5432/postgres?sslmode=verify-full');
     expect(decodeURIComponent(new URL(url).password)).toBe('p@ss:w/rd#?');
+  });
+
+  it('turns an address saved before decision 91 into a verified one', () => {
+    expect(withSslMode('postgresql://u:p@h:5432/postgres?sslmode=no-verify', 'verify-full')).toBe('postgresql://u:p@h:5432/postgres?sslmode=verify-full');
+    expect(poolerUrl({ ref: 'abc', password: 'x', host: 'h', port: 5432, verified: false })).toContain('sslmode=no-verify');
   });
 
   it('refuses a project ref that is not one', () => {
@@ -96,18 +101,19 @@ describe('where each secret goes', () => {
     S3_SECRET_ACCESS_KEY: 'secret',
     JOBS_SECRET: 'jobs',
     BACKUP_PASSPHRASE: 'phrase',
+    DATABASE_SSL_CA: 'cert',
   };
 
   it('Vercel gets the transaction pooler and the app secrets, not the backup passphrase', () => {
     const vercel = Object.fromEntries(vercelSecrets(env));
     expect(new URL(vercel['DATABASE_URL']!).port).toBe('6543');
-    expect(Object.keys(vercel).sort()).toEqual(['DATABASE_URL', 'JOBS_SECRET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'SUPABASE_SECRET_KEY']);
+    expect(Object.keys(vercel).sort()).toEqual(['DATABASE_SSL_CA', 'DATABASE_URL', 'JOBS_SECRET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'SUPABASE_SECRET_KEY']);
   });
 
   it('GitHub gets the session pooler for backups and what the two workflows read', () => {
     const github = Object.fromEntries(githubSecrets(env));
     expect(new URL(github['BACKUP_DATABASE_URL']!).port).toBe('5432');
-    expect(Object.keys(github).sort()).toEqual(['BACKUP_DATABASE_URL', 'BACKUP_PASSPHRASE', 'JOBS_SECRET', 'S3_ACCESS_KEY_ID', 'S3_ENDPOINT', 'S3_REGION', 'S3_SECRET_ACCESS_KEY']);
+    expect(Object.keys(github).sort()).toEqual(['BACKUP_DATABASE_URL', 'BACKUP_PASSPHRASE', 'DATABASE_SSL_CA', 'JOBS_SECRET', 'S3_ACCESS_KEY_ID', 'S3_ENDPOINT', 'S3_REGION', 'S3_SECRET_ACCESS_KEY']);
   });
 
   it('stops on an empty value instead of sending a blank secret', () => {

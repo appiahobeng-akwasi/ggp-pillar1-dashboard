@@ -11,6 +11,7 @@
 import pg from 'pg';
 import type { AuthClaims } from './auth';
 import { env } from './env';
+import { decodeCa, pgConnection } from './db-ssl';
 import { isLang, type Lang } from '../i18n';
 
 let pool: pg.Pool | undefined;
@@ -24,7 +25,7 @@ const types = {
 };
 
 function getPool(): pg.Pool {
-  pool ??= new pg.Pool({ connectionString: env.databaseUrl, max: env.databasePoolSize, types });
+  pool ??= new pg.Pool({ ...pgConnection(env.databaseUrl, decodeCa(env.databaseSslCa)), max: env.databasePoolSize, types });
   return pool;
 }
 

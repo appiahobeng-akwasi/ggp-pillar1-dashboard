@@ -6,9 +6,11 @@
 // Supabase stack only, the same tools inside its database container.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync, readFileSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type pg from 'pg';
+import { decodeCa, libpqUrl } from '../../src/lib/db-ssl';
 import { isLocalDatabase, ROOT } from './db';
 
 export const SCHEMAS = ['public', 'app_meta'];
@@ -73,13 +75,17 @@ function majorOf(path: string): number {
   return Number(/(\d+)(?:\.\d+)?/.exec(out)?.[1] ?? 0);
 }
 
-/**
- * The address as pg_dump and pg_restore (libpq) read it. Node's pg client spells "encrypt, do
- * not check the certificate" as sslmode=no-verify; libpq calls the same thing sslmode=require.
- */
-export function libpqUrl(url: string): string {
-  return url.replace(/([?&])sslmode=no-verify(?=&|$)/, '$1sslmode=require');
+/** The root certificate as a file for libpq (it reads files only), or null (decision 91). */
+function caFile(): string | null {
+  const ca = decodeCa(process.env.DATABASE_SSL_CA);
+  if (!ca) return null;
+  const dir = mkdtempSync(join(tmpdir(), 'ggp-ca-'));
+  const file = join(dir, 'root.crt');
+  writeFileSync(file, ca, { mode: 0o600 });
+  return file;
 }
+
+export { libpqUrl };
 
 /**
  * pg_dump or pg_restore for this database: installed tools if they are at least the server's
@@ -88,7 +94,7 @@ export function libpqUrl(url: string): string {
 export async function pgTool(binary: 'pg_dump' | 'pg_restore', url: string, client: pg.Client): Promise<Tool> {
   const serverMajor = Math.floor(Number((await client.query<{ v: string }>('show server_version_num')).rows[0]!.v) / 10000);
   const path = onPath(binary);
-  if (path && majorOf(path) >= serverMajor) return { how: path, run: (args, io) => runProcess(path, [...args, `--dbname=${libpqUrl(url)}`], io, process.env) };
+  if (path && majorOf(path) >= serverMajor) return { how: path, run: (args, io) => runProcess(path, [...args, `--dbname=${libpqUrl(url, caFile())}`], io, process.env) };
   const container = isLocalDatabase(url) ? localContainer() : null;
   if (!container) {
     throw new Error(`${binary} version ${serverMajor} or later was not found. Install the PostgreSQL ${serverMajor} client tools, or set PG_BIN_DIR.`);

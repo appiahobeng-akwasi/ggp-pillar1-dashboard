@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
+import { decodeCa, pgConnection } from '../../src/lib/db-ssl';
 
 export const ROOT = join(import.meta.dirname, '../..');
 const MIGRATIONS_DIR = join(ROOT, 'db/migrations');
@@ -64,7 +65,8 @@ export function sqlFiles(): SqlFile[] {
 }
 
 export async function connect(url: string): Promise<pg.Client> {
-  const client = new pg.Client({ connectionString: url });
+  // Verified against DATABASE_SSL_CA when it is set (decision 91).
+  const client = new pg.Client(pgConnection(url, decodeCa(process.env.DATABASE_SSL_CA)));
   await client.connect();
   return client;
 }
