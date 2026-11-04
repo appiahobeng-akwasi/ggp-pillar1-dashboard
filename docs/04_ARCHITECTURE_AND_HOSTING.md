@@ -133,7 +133,8 @@ Uploads go in 1 MB pieces, under Vercel's 4.5 MB limit for one request.
 3. **Supabase Auth settings.**
    - Authentication > Hooks: turn on "Before user created" as a Postgres function, `public.hook_before_user_created`. Without it, anyone could make an account (the app would still refuse them, but the account would exist).
    - URL Configuration: set Site URL to the app's address and add `<address>/auth/confirm` to the redirect URLs.
-   - Emails > Templates: paste `supabase/templates/sign_in.html` into both "Magic link" and "Confirm signup", with the subject "Your sign-in link | Votre lien de connexion". The hosted default links do not work with `/auth/confirm`.
+   - Emails > Templates: paste `supabase/templates/sign_in.html` into both "Magic link or OTP" and "Confirm sign up", with the subject "Your sign-in link | Votre lien de connexion". The hosted default links do not work with `/auth/confirm`. Supabase only unlocks the templates once custom SMTP is set (below), so do both together; until then, sign in with `npm run users:link`.
+   - Integrations > Data API > Settings: untick every exposed schema and save, which turns the Data API off. The app talks to Postgres directly and never uses it; left on, its public address can reach the app's database functions (done 4 Nov 2026).
    - Emails > SMTP settings: Resend (host `smtp.resend.com`, port 465, user `resend`, password a Resend API key, sender on the verified domain).
    - Sign In / Providers > Email: leave email sign-in on and keep the link lifetime at one hour or less.
    - Multi-factor: TOTP on (the default).
