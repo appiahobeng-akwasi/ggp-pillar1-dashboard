@@ -19,6 +19,8 @@ export type QueueItem = {
   qualityScore: number | null;
   isConfirmation: boolean;
   fileName: string | null;
+  /** The first item in the update, so the inbox can name it ("MS-008: ARTWG established"). */
+  first: { type: string; id: string; name: string | null } | null;
 };
 
 export async function loadQueue(user: User): Promise<QueueItem[]> {
@@ -35,7 +37,20 @@ export async function loadQueue(user: User): Promise<QueueItem[]> {
       quality_score: string | null;
       is_confirmation: boolean;
       file_name: string | null;
-    }>('select *, created_at::text from approvable_submissions()');
+      first_type: string | null;
+      first_id: string | null;
+      first_name: string | null;
+    }>(
+      `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id, f.name as first_name
+         from approvable_submissions() a
+         left join submissions s on s.submission_id = a.submission_id
+         left join lateral (select e ->> 'entity' as entity, e ->> 'id' as id
+                              from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, n)
+                             where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
+                             order by n limit 1) r on true
+         left join v_delivery_flags f on f.object_type = r.entity and f.object_id = r.id
+        order by a.created_at, a.submission_id`,
+    );
     return rows.map((r) => ({
       submissionId: r.submission_id,
       route: r.route,
@@ -48,6 +63,7 @@ export async function loadQueue(user: User): Promise<QueueItem[]> {
       qualityScore: r.quality_score === null ? null : Number(r.quality_score),
       isConfirmation: r.is_confirmation,
       fileName: r.file_name,
+      first: r.first_type && r.first_id ? { type: r.first_type, id: r.first_id, name: r.first_name } : null,
     }));
   });
 }
