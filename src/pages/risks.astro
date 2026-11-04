@@ -137,7 +137,7 @@ const data = internal
         list: list.rows,
         byOwner: await bottlenecks('owner'),
         byInstitution: await bottlenecks('institution'),
-        asOf: await dataAsOf(db),
+        asOf: await dataAsOf(db, 'risks'),
         label: await loadLabels(db, ['risk_category', 'risk_status'], lang),
       };
     })

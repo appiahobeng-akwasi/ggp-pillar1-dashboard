@@ -91,7 +91,7 @@ const data = internal
         indicators: indicators.rows,
         facts: facts.rows,
         learning: learning.rows,
-        asOf: await dataAsOf(db),
+        asOf: await dataAsOf(db, 'merl'),
         label: await loadLabels(db, ['confidence'], lang),
       };
     })
@@ -129,7 +129,11 @@ const progressOf = (i: Indicator) => {
 };
 const targetY1 = (i: Indicator) => (num(i.target_y1) !== null ? show(num(i.target_y1), i.unit) : (i.target_y1_text ?? null));
 const indicators = data?.indicators ?? [];
-const withValue = indicators.filter((i) => latestOf(i)).length;
+// Decision 92: a value counts only when it is a number. An approved record of "TBC", "N/A" or
+// nothing is shown apart, so the tile does not overstate what can be measured.
+const withRecord = indicators.filter((i) => latestOf(i)).length;
+const withValue = indicators.filter((i) => num(latestOf(i)?.value) !== null).length;
+const withoutNumber = withRecord - withValue;
 const reached = indicators.filter((i) => (progressOf(i) ?? 0) >= 1).length;
 const levelsShown = [...new Set(indicators.map((i) => i.result_level))];
 const openIndicator = openCode ? (indicators.find((i) => i.indicator_code === openCode) ?? null) : null;
@@ -178,7 +182,12 @@ const range = (f: Fact) => {
 
         <ul class="stats" aria-label={t(lang, 'merl.summary_label')}>
           <StatCard label={t(lang, 'merl.indicators')} value={indicators.length} context={t(lang, filter.reform ? 'merl.for_reform' : 'merl.programme_totals', { reform: filter.reform ?? '' })} testId="tile-indicators" />
-          <StatCard label={t(lang, 'merl.with_value')} value={withValue} testId="tile-with-value" />
+          <StatCard
+            label={t(lang, 'merl.with_value')}
+            value={withValue}
+            context={withoutNumber > 0 ? t(lang, 'merl.without_number', { n: withoutNumber }) : undefined}
+            testId="tile-with-value"
+          />
           <StatCard label={t(lang, 'merl.target_reached')} value={reached} context={t(lang, 'merl.target_reached_context')} testId="tile-reached" />
           <StatCard label={t(lang, 'merl.waiting')} value={indicators.length - withValue} tone={indicators.length - withValue > 0 ? 'amber' : 'default'} testId="tile-waiting" />
         </ul>

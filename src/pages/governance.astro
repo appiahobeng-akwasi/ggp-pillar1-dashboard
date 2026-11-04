@@ -137,7 +137,7 @@ const data = internal
         raci: raci.rows,
         reviews: reviews.rows,
         openDecision: openDecision?.rows[0] ?? null,
-        asOf: await dataAsOf(db),
+        asOf: await dataAsOf(db, 'governance'),
         label: await loadLabels(db, ['decision_type', 'decision_status', 'action_status', 'action_source'], lang),
       };
     })

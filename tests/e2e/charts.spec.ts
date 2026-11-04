@@ -7,7 +7,7 @@ test('Executive: a ring of open items by state, a stage track and a ratings bar 
   await signIn(page, await createAccount('chartexec', { role: 'viewer_internal' }));
   await page.goto('/executive');
   const hero = page.getByTestId('exec-hero');
-  await expect(hero.getByRole('img')).toHaveAttribute('aria-label', /Open items across the programme by state: \d+ overdue, \d+ stale, \d+ on track, out of \d+\./);
+  await expect(hero.getByRole('img')).toHaveAttribute('aria-label', /Open items across the programme by state: \d+ overdue, \d+ stale, \d+ neither overdue nor stale, out of \d+\./);
   for (const reform of ['RA1', 'RA2', 'RA3']) {
     const card = page.locator(`[data-reform="${reform}"]`);
     await expect(card.locator('.stage-track li')).toHaveCount(8);

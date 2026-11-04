@@ -1,14 +1,15 @@
 ---
 // A reform's pathway as connected steps (docs/08 v0.2 section 4): done in emerald, the current
 // stage in leaf with a ring, the rest to come. Each step names its stage for screen readers;
-// with `labels`, the current stage's name and dates show under the track.
+// with `labels`, every stage under way shows under the track with its date (a reform can be in
+// two stages at once, decision 92).
 interface Props {
   stages: { code: string; label: string; state: 'done' | 'current' | 'todo'; date?: string | null }[];
   label: string;
   labels?: boolean;
 }
 const { stages, label, labels = false } = Astro.props;
-const current = stages.find((s) => s.state === 'current');
+const current = stages.filter((s) => s.state === 'current');
 ---
 
 <div class="stage-track-wrap">
@@ -22,10 +23,15 @@ const current = stages.find((s) => s.state === 'current');
     }
   </ol>
   {
-    labels && current && (
-      <p class="stage-now">
-        <strong>{current.label}</strong>
-        {current.date && <span> · {current.date}</span>}
+    labels && current.length > 0 && (
+      <p class="stage-now" data-testid="stage-now">
+        {current.map((c, i) => (
+          <span class="stage-now-item">
+            {i > 0 && <span aria-hidden="true"> + </span>}
+            <strong>{c.label}</strong>
+            {c.date && <span> · {c.date}</span>}
+          </span>
+        ))}
       </p>
     )
   }

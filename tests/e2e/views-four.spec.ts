@@ -147,3 +147,20 @@ test('the sidebar: work, the six views, admin; Admin opens the hub', async ({ pa
   await expect(page.getByRole('heading', { name: 'Admin', level: 1 })).toBeVisible();
   for (const name of ['Users and access', 'People without accounts', 'Scheduled jobs']) await expect(page.getByRole('main').getByRole('link', { name, exact: true })).toBeVisible();
 });
+
+test('each view dates its own data (decision 92)', async ({ page }) => {
+  await signIn(page, await createAccount('asofviewer', { role: 'viewer_internal' }));
+  const expected: Array<[string, string, RegExp]> = [
+    ['/executive', 'delivery', /confirmed|Never/i],
+    ['/risks', 'risks', /Risk register last changed on|No open risk/],
+    ['/merl', 'merl', /Latest approved indicator value|No indicator value has been approved/],
+    ['/governance', 'governance', /Decision log last changed on|No decision or adaptation/],
+    ['/portfolio', 'portfolio', /Readiness last assessed on|No readiness assessment/],
+  ];
+  for (const [path, kind, text] of expected) {
+    await page.goto(path);
+    const asOf = page.getByTestId('as-of');
+    await expect(asOf).toHaveAttribute('data-kind', kind);
+    await expect(asOf).toContainText(text);
+  }
+});

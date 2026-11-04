@@ -80,7 +80,7 @@ const data = await asUser(user.claims, async (db) => {
   const items = await db.query<Row>(
     `${SCOPE}
      select object_type, object_id, reform_id, reform_name_en, reform_name_fr, name, status, due_date, rag, days_overdue, days_to_due, is_stale,
-            coalesce(last_confirmed_at, updated_at)::text as last_confirmed_at, owner_name, is_sample, pending
+            last_confirmed_at::text as last_confirmed_at, owner_name, is_sample, pending
        from scoped
       where case $3 when 'overdue' then days_overdue > 0
                     when 'due30' then days_to_due between 0 and 30

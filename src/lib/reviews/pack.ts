@@ -179,7 +179,7 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
     `${ITEM_SELECT} where f.object_type = 'milestone' and f.reform_id is null and f.status not in ('complete', 'cancelled') order by f.due_date nulls last, f.object_id`,
   );
   const asOf = await db.query<{ as_of: string | null; stale: number }>(
-    `select max(coalesce(last_confirmed_at, updated_at))::text as as_of, count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int as stale
+    `select max(last_confirmed_at)::text as as_of, count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int as stale
        from v_delivery_flags`,
   );
   const quality = await db.query<{ attempts: number; rate: string | null; score: string | null }>(

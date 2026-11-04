@@ -52,7 +52,7 @@ const data = await asUser(user.claims, async (db) => {
     stages: stages.rows,
     readiness: readiness.rows,
     dependencies: dependencies.rows,
-    asOf: await dataAsOf(db),
+    asOf: await dataAsOf(db, 'portfolio'),
     label: await loadLabels(db, ['confidence', 'delivery_status'], lang),
   };
 });

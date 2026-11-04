@@ -23,6 +23,7 @@ if (!user) return Astro.redirect('/sign-in?next=%2Fexecutive', 303);
 type Reform = {
   reform_id: string;
   name_en: string;
+  name_fr: string | null;
   stage_en: string | null;
   stage_fr: string | null;
   milestones_due_30d: number;
@@ -37,7 +38,7 @@ type Reform = {
 };
 const data = await asUser(user.claims, async (db) => {
   const reforms = await db.query<Reform>(
-    `select s.reform_id, s.name_en, ps.label_en as stage_en, ps.label_fr as stage_fr,
+    `select s.reform_id, s.name_en, (select x.name_fr from reforms x where x.reform_id = s.reform_id) as name_fr, ps.label_en as stage_en, ps.label_fr as stage_fr,
             s.milestones_due_30d::int, s.items_overdue::int, s.items_stale::int, s.items_red::int, s.items_amber::int,
             s.risks_high::int, s.decisions_open::int, s.rag,
             exists (select 1 from v_delivery_items i where i.reform_id = s.reform_id and i.is_sample) as has_sample
@@ -50,7 +51,7 @@ const data = await asUser(user.claims, async (db) => {
       order by due_date nulls last`,
   );
   const asOf = await db.query<{ as_of: string | null; stale: number }>(
-    `select max(coalesce(last_confirmed_at, updated_at))::text as as_of,
+    `select max(last_confirmed_at)::text as as_of,
             count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int as stale
        from v_delivery_flags`,
   );
@@ -109,7 +110,7 @@ const heroLead = worst && worst.items_overdue > 0 ? t(lang, 'views.hero_lead_ref
 const parts = [
   { key: 'overdue', value: ring.overdue, colour: 'coral', label: t(lang, 'items.stat_overdue'), detail: t(lang, 'items.hero_overdue_detail') },
   { key: 'stale', value: ring.stale, colour: 'sun', label: t(lang, 'items.stat_stale'), detail: t(lang, 'items.hero_stale_detail') },
-  { key: 'ok', value: ring.ok, colour: 'leaf', label: t(lang, 'items.hero_ok'), detail: t(lang, 'views.hero_ok_detail') },
+  { key: 'ok', value: ring.ok, colour: 'leaf', label: t(lang, 'views.hero_ok_label'), detail: t(lang, 'views.hero_ok_detail') },
 ] as const;
 const RAGS = ['red', 'amber', 'green', 'blue', 'grey'] as const;
 const ratingParts = (reformId: string) => RAGS.map((rag) => ({ tone: rag, label: ragLabel(rag), value: data.ratings.find((r) => r.reform_id === reformId && r.rag === rag)?.n ?? 0 }));
@@ -131,7 +132,7 @@ const lastTrend = data.trend.at(-1);
     <h1>{t(lang, 'views.executive_title')}</h1>
     <p class="question">{t(lang, 'views.executive_question')}</p>
   </div>
-  <div class="notice" data-testid="as-of">
+  <div class="notice" data-testid="as-of" data-kind="delivery">
     {data.asOf?.as_of && <p>{t(lang, 'views.data_as_of', { date: formatDate(data.asOf.as_of, lang) })}</p>}
     <p>{t(lang, 'views.stale_count', { n: data.asOf?.stale ?? 0 })} {t(lang, 'views.stale_note')}</p>
   </div>
@@ -178,7 +179,7 @@ const lastTrend = data.trend.at(-1);
             <header>
               <ReformChip reformId={r.reform_id} label={r.reform_id} compact />
               <h2>
-                {r.reform_id}: {r.name_en}
+                {r.reform_id}: {lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}
               </h2>
             </header>
             <p class="pills">
