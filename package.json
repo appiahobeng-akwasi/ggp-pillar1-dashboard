@@ -35,7 +35,6 @@
   "dependencies": {
     "@astrojs/node": "^11.1.9",
     "@astrojs/react": "^7.1.2",
-    "@astrojs/vercel": "^11.0.18",
     "@aws-sdk/client-s3": "^3.1161.0",
     "@aws-sdk/s3-request-presigner": "^3.1161.0",
     "@supabase/ssr": "^0.12.7",
@@ -52,6 +51,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/vercel": "^11.0.18",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.1",
     "@types/autocannon": "^7.12.7",

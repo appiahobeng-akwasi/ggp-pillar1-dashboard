@@ -101,7 +101,7 @@ is set by environment variables, so the same code still runs on any Node host.
 
 | Part | Where | Notes |
 |---|---|---|
-| App | Vercel Pro, functions in London (`lhr1`, `vercel.json`) | Built with `ASTRO_ADAPTER=vercel`; Vercel sets `VERCEL=1`, which picks the same adapter |
+| App | Vercel Pro, functions in London (`lhr1`, `vercel.json`) | Built with `ASTRO_ADAPTER=vercel`; Vercel sets `VERCEL=1`, which picks the same adapter. `@astrojs/vercel` is a dev dependency: it only runs at build time and bundles what the functions need |
 | Database, sign-in, files | Supabase project `ggp-pillar1-dashboard`, London (`eu-west-2`), free plan | Free plan: no daily backups, pauses after 7 days without use |
 | Scheduled jobs | GitHub Actions, `.github/workflows/scheduled-jobs.yml` | Calls `POST /api/jobs/<name>` with `JOBS_SECRET` |
 | Backups | GitHub Actions, `.github/workflows/backup.yml`, Sundays | Encrypted with `BACKUP_PASSPHRASE`, kept 30 days |
