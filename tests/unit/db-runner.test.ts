@@ -44,6 +44,7 @@ describe('sqlFiles()', () => {
       'migration:0014_users_admin_and_dq_page.sql',
       'migration:0015_scheduled_jobs.sql',
       'migration:0016_review_packs.sql',
+      'migration:0017_readiness_score.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });
