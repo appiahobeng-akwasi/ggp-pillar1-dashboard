@@ -6,7 +6,7 @@ Status: draft, updated with every feature. Prototype stage.
 
 You sign in with a link sent to your email address. There is no password.
 
-1. Go to the dashboard and select **Sign in**.
+1. Go to the dashboard. The sign-in page shows the Green Growth Programme panel on the left and the form on the right (on a phone, the panel sits above the form). Switch between English and French with **EN** and **FR** at the top.
 2. Enter your email address and select **Send me a sign-in link**. Any email service works: Gmail, Yahoo, Outlook or a work address.
 3. Open the email "Your sign-in link" and select **Sign in**. You can open it on your phone even if you asked on a laptop.
 4. On the page that opens, select **Sign in** again.
