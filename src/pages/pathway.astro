@@ -3,7 +3,10 @@
 // down reform → workstream → deliverable → activity → milestone with each item's rating, owner,
 // due date and next action. Server-rendered with <details> for the drill down (no page JavaScript).
 // Filters by link: reform, rating, status, owner.
+import DueBar from '../components/DueBar.astro';
 import RagPill from '../components/RagPill.astro';
+import ReformChip from '../components/ReformChip.astro';
+import StageTrack from '../components/StageTrack.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
@@ -29,6 +32,7 @@ type Item = {
   due_date: string | null;
   rag: string;
   days_overdue: number;
+  days_to_due: number | null;
   next_action: string | null;
   owner_person_id: string | null;
   owner_name: string | null;
@@ -50,7 +54,7 @@ const data = await asUser(user.claims, async (db) => {
       order by s.reform_id, ps.sort_order`,
   );
   const items = await db.query<Item>(
-    `select f.object_type, f.object_id, f.reform_id, f.name, f.status, f.due_date, f.rag, f.days_overdue, f.next_action,
+    `select f.object_type, f.object_id, f.reform_id, f.name, f.status, f.due_date, f.rag, f.days_overdue, f.days_to_due, f.next_action,
             f.owner_person_id::text, p.full_name as owner_name, f.workstream_id, f.deliverable_id, f.is_sample
        from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
       order by f.due_date nulls last, f.object_id`,
@@ -126,11 +130,22 @@ const programme = data.items.filter((i) => i.object_type === 'milestone' && i.re
       const anyStructure = data.items.some((i) => i.reform_id === reform.reform_id && i.object_type === 'workstream');
       return (
         <section class="reform" data-reform={reform.reform_id}>
-          <h2>
+          <h2 class="reform-title">
+            <ReformChip reformId={reform.reform_id} label={reform.reform_id} compact />
             {reform.reform_id}: {reform.name_en}
           </h2>
           {hasSample && <p class="notice">{t(lang, 'views.sample_note')}</p>}
 
+          <StageTrack
+            stages={stages.map((st) => ({
+              code: st.stage,
+              label: lang === 'fr' ? st.label_fr : st.label_en,
+              state: st.status === 'complete' ? 'done' : st.status === 'in_progress' || st.status === 'blocked' ? 'current' : 'todo',
+              date: st.status === 'in_progress' && st.entry_date ? t(lang, 'views.stage_from', { entry: formatDate(st.entry_date, lang) }) : null,
+            }))}
+            label={t(lang, 'views.stage_track_label', { reform: reform.reform_id })}
+            labels
+          />
           <h3>{t(lang, 'views.stages')}</h3>
           <ol class="track">
             {stages.map((s) => (
@@ -183,6 +198,7 @@ const programme = data.items.filter((i) => i.object_type === 'milestone' && i.re
                             <RagPill rag={x.rag} label={label('rag', x.rag)} /> {typeLabel(x.object_type)} {x.object_id}:{' '}
                             <a href={`/items/${x.object_type}/${x.object_id}`}>{x.name}</a>
                             {x.is_sample && <SampleBadge />}
+                            <DueBar daysOverdue={x.days_overdue} daysToDue={x.days_to_due} hasDueDate={x.due_date !== null} />
                             <div class="meta">
                               {x.owner_name ? t(lang, 'views.owner', { name: x.owner_name }) : t(lang, 'views.no_owner')}
                               {x.due_date && <> · {t(lang, 'views.due', { date: formatDate(x.due_date, lang) })}</>}
@@ -204,6 +220,7 @@ const programme = data.items.filter((i) => i.object_type === 'milestone' && i.re
                   <li data-item={x.object_id}>
                     <RagPill rag={x.rag} label={label('rag', x.rag)} /> {x.object_id}: <a href={`/items/milestone/${x.object_id}`}>{x.name}</a>
                     {x.is_sample && <SampleBadge />}
+                    <DueBar daysOverdue={x.days_overdue} daysToDue={x.days_to_due} hasDueDate={x.due_date !== null} />
                     <div class="meta">
                       {x.owner_name ? t(lang, 'views.owner', { name: x.owner_name }) : t(lang, 'views.no_owner')}
                       {x.due_date && <> · {t(lang, 'views.due', { date: formatDate(x.due_date, lang) })}</>}
@@ -231,6 +248,7 @@ const programme = data.items.filter((i) => i.object_type === 'milestone' && i.re
             {programme.map((x) => (
               <li data-item={x.object_id}>
                 <RagPill rag={x.rag} label={label('rag', x.rag)} /> {x.object_id}: <a href={`/items/milestone/${x.object_id}`}>{x.name}</a>
+                <DueBar daysOverdue={x.days_overdue} daysToDue={x.days_to_due} hasDueDate={x.due_date !== null} />
                 <div class="meta">
                   {x.owner_name ? t(lang, 'views.owner', { name: x.owner_name }) : t(lang, 'views.no_owner')}
                   {x.due_date && <> · {t(lang, 'views.due', { date: formatDate(x.due_date, lang) })}</>}
@@ -264,7 +282,7 @@ const programme = data.items.filter((i) => i.object_type === 'milestone' && i.re
     padding: var(--space-2);
   }
   .reform {
-    margin-top: var(--space-8);
+    margin-top: var(--space-6);
   }
   .track {
     display: grid;
@@ -273,26 +291,44 @@ const programme = data.items.filter((i) => i.object_type === 'milestone' && i.re
     list-style: none;
     padding: 0;
   }
+  .reform {
+    padding: var(--space-6);
+    border-radius: var(--radius-md);
+    background: var(--color-surface) var(--gradient-card);
+    box-shadow: var(--shadow-card);
+  }
+  .reform-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-3);
+  }
+  /* Each stage card: a gradient band on top in its status colour, its name and dates below. */
   .stage {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    border-top-width: 6px;
+    padding: var(--space-4) var(--space-3) var(--space-3);
     border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+    overflow: hidden;
   }
-  .stage-complete {
-    border-top-color: var(--color-rag-blue);
+  .stage::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 0.35rem;
+    background: var(--gradient-elapsed);
   }
-  .stage-in_progress {
-    border-top-color: var(--color-rag-green);
+  .stage-complete::before {
+    background: var(--gradient-emerald);
   }
-  .stage-blocked {
-    border-top-color: var(--color-rag-red);
+  .stage-in_progress::before {
+    background: var(--gradient-leaf);
   }
-  .stage-not_started {
-    border-top-color: var(--color-rag-grey);
+  .stage-blocked::before {
+    background: var(--gradient-coral);
   }
   .status {
     font-size: var(--text-sm);
@@ -318,6 +354,10 @@ const programme = data.items.filter((i) => i.object_type === 'milestone' && i.re
   .leaves {
     list-style: none;
     padding-left: var(--space-3);
+  }
+  .leaves :global(.due-bar) {
+    max-width: 18rem;
+    margin-top: var(--space-1);
   }
   .leaves li {
     padding: var(--space-2) 0;

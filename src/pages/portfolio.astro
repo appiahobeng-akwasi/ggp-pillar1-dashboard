@@ -4,7 +4,10 @@
 // reform, how many reforms sit at each stage, and dependencies that cross reforms. Server-rendered,
 // no page JavaScript. Counterparts see their reforms' stages only (decision 59): row-level security
 // gives them no readiness rows.
+import BarList from '../components/BarList.astro';
 import DataAsOf from '../components/DataAsOf.astro';
+import ReformChip from '../components/ReformChip.astro';
+import Ring from '../components/Ring.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
@@ -63,10 +66,8 @@ const stageIndex = (code: string | null) => data.stages.findIndex((s) => s.code 
 const reformName = (r: { name_en: string; name_fr: string | null }) => (lang === 'fr' && r.name_fr ? r.name_fr : r.name_en);
 // Stage distribution: how many of the shown reforms sit at each stage.
 const counts = data.stages.map((s) => shown.filter((r) => r.current_stage === s.code).length);
-const max = Math.max(1, ...counts);
-const BAR = { w: 320, rowH: 22 };
-// Bar widths: a sliver for any count above zero, so one reform is still visible.
-const widths = counts.map((n) => (n === 0 ? 0 : Math.max(4, (n / max) * (BAR.w - 180))));
+const distribution = data.stages.map((st, i) => ({ label: lang === 'fr' && st.label_fr ? st.label_fr : st.label_en, value: counts[i] ?? 0 }));
+const latestReadiness = data.readiness.filter((r) => !reformFilter || r.reform_id === reformFilter);
 const rating = (value: string | null) => (value ? data.label('confidence', value) : t(lang, 'portfolio.not_rated'));
 ---
 
@@ -94,6 +95,27 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
         {data.readiness.length === 0 ? (
           <p>{t(lang, 'portfolio.readiness_none')}</p>
         ) : (
+          <>
+          <ul class="gauges" data-testid="readiness-gauges">
+            {latestReadiness.map((r) => (
+              <li class="card gauge-card">
+                <Ring
+                  id={`readiness-${r.reform_id}`}
+                  size={112}
+                  gauge={{ value: r.score_proposed, max: 100, colour: 'emerald' }}
+                  track="#eef1ec"
+                  label={r.score_proposed === null ? t(lang, 'portfolio.no_score') : t(lang, 'portfolio.gauge_label', { reform: r.reform_id, score: r.score_proposed })}
+                >
+                  <span class="gauge-number">{r.score_proposed ?? '–'}</span>
+                </Ring>
+                <div>
+                  <ReformChip reformId={r.reform_id} label={r.reform_id} />
+                  <p class="gauge-note">{t(lang, 'portfolio.proposed_label')}</p>
+                  {r.overall_score_source && <p class="muted small">{t(lang, 'portfolio.source_score', { score: r.overall_score_source })}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
           <div class="table-wrap">
             <table class="data-table" data-testid="readiness">
               <thead>
@@ -138,6 +160,7 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
               </tbody>
             </table>
           </div>
+          </>
         )}
         <p class="notice method" data-testid="score-method">{t(lang, 'portfolio.method')}</p>
       </section>
@@ -172,40 +195,9 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
 
   <section>
     <h2>{t(lang, 'portfolio.distribution')}</h2>
-    <figure class="chart">
-      <svg viewBox={`0 0 ${BAR.w} ${data.stages.length * BAR.rowH}`} width="100%" role="img" aria-labelledby="dist-title">
-        <title id="dist-title">{t(lang, 'portfolio.distribution_alt')}</title>
-        {data.stages.map((s, i) => (
-          <>
-            <text x="0" y={i * BAR.rowH + 15} class="axis">
-              {lang === 'fr' && s.label_fr ? s.label_fr : s.label_en}
-            </text>
-            <rect x="150" y={i * BAR.rowH + 5} width={widths[i]} height="12" class="bar" />
-            <text x={155 + (widths[i] ?? 0)} y={i * BAR.rowH + 15} class="axis">
-              {counts[i]}
-            </text>
-          </>
-        ))}
-      </svg>
-      <div class="visually-hidden">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t(lang, 'portfolio.stage')}</th>
-              <th scope="col">{t(lang, 'portfolio.reforms_count')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.stages.map((s, i) => (
-              <tr>
-                <td>{lang === 'fr' && s.label_fr ? s.label_fr : s.label_en}</td>
-                <td>{counts[i]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </figure>
+    <div class="card">
+      <BarList items={distribution} tone="emerald" testId="distribution" />
+    </div>
   </section>
 
   <section>
@@ -276,27 +268,58 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
     margin: var(--space-1) 0 0;
     max-width: 28rem;
   }
+  .tracks > li {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface) var(--gradient-card);
+    box-shadow: var(--shadow-card);
+  }
+  .tracks > li > p {
+    margin: 0;
+  }
+  .track {
+    max-width: none;
+    margin-top: var(--space-2);
+  }
   .step {
     flex: 1;
-    height: 0.6rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-border);
+    height: 0.45rem;
+    border-radius: var(--radius-round);
+    background: var(--color-surface-hover);
   }
   .step.done {
-    background: var(--color-text-muted);
+    background: var(--gradient-emerald);
   }
   .step.current {
-    background: var(--color-accent);
+    background: var(--gradient-leaf);
+    box-shadow: 0 0 0 2px #d9f0c2;
   }
-  .chart {
-    margin: 0;
-    max-width: 30rem;
+  .gauges {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-4);
+    margin: var(--space-4) 0;
+    padding: 0;
+    list-style: none;
   }
-  .bar {
-    fill: var(--color-accent);
+  .gauge-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
   }
-  .axis {
-    font-size: 10px;
-    fill: var(--color-text);
+  .gauge-number {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-heavy);
+    letter-spacing: -0.02em;
+  }
+  .gauge-note {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-rag-amber);
+  }
+  .small {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
   }
 </style>
