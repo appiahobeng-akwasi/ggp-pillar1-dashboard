@@ -1,8 +1,8 @@
 @import './tokens.css';
 
-/* Shared styles (docs/08_DESIGN_SYSTEM.md): quiet surfaces, thin borders instead of shadows,
-   black primary actions, dense tables. Class names that pages already use are kept, so every
-   page takes the new look; new pages use the component classes below. */
+/* Shared styles (docs/08_DESIGN_SYSTEM.md v0.2): a soft canvas, white rounded cards with a light
+   shadow, green gradient actions and soft gradient pills. Class names that pages already use are
+   kept, so every page takes the new look; new pages use the component classes below. */
 
 *,
 *::before,
@@ -16,7 +16,7 @@ body {
   font-size: var(--text-base);
   line-height: var(--leading);
   color: var(--color-text);
-  background: var(--color-canvas);
+  background: var(--color-canvas) var(--gradient-canvas) fixed;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -100,7 +100,7 @@ time,
 }
 
 /* ---------------------------------------------------------------------------
-   Buttons: primary (black), secondary (white with border), ghost, danger.
+   Buttons: primary (green gradient), secondary (white), ghost, danger.
    .button and .button-quiet are the older names for primary and secondary.
    --------------------------------------------------------------------------- */
 .button,
@@ -114,9 +114,9 @@ time,
   gap: var(--space-2);
   min-height: var(--control-height);
   padding: 0 var(--space-4);
-  border: 1px solid var(--color-primary);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--color-primary);
+  background: var(--color-primary) var(--gradient-primary);
   color: var(--color-primary-contrast);
   text-decoration: none;
   white-space: nowrap;
@@ -125,19 +125,21 @@ time,
 
 .button:hover,
 .btn:hover {
-  background: #2b2e2b;
+  filter: brightness(0.92);
 }
 
 .button-quiet,
 .btn-secondary {
   background: var(--color-surface);
   color: var(--color-text);
-  border-color: var(--color-border-strong);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-card);
 }
 
 .button-quiet:hover,
 .btn-secondary:hover {
   background: var(--color-surface-hover);
+  filter: none;
 }
 
 .btn-ghost {
@@ -148,15 +150,11 @@ time,
 
 .btn-ghost:hover {
   background: var(--color-surface-hover);
+  filter: none;
 }
 
 .btn-danger {
-  background: var(--color-danger);
-  border-color: var(--color-danger);
-}
-
-.btn-danger:hover {
-  background: #8f1c13;
+  background: var(--color-danger) var(--gradient-danger);
 }
 
 .button:disabled,
@@ -241,6 +239,7 @@ input[type='file'] {
 
 fieldset {
   border: 1px solid var(--color-border);
+  background: var(--color-surface);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
   margin: 0;
@@ -299,23 +298,23 @@ fieldset {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 0.0625rem var(--space-2);
-  border-radius: var(--radius-sm);
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-round);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   line-height: 1.5;
   white-space: nowrap;
-  background: var(--color-rag-grey-bg);
+  background: var(--color-rag-grey-bg) var(--gradient-grey-soft);
   color: var(--color-text);
   border: 0;
 }
 
-.pill-green { background: var(--color-rag-green-bg); color: var(--color-rag-green); }
-.pill-amber { background: var(--color-rag-amber-bg); color: var(--color-rag-amber); }
-.pill-red { background: var(--color-rag-red-bg); color: var(--color-rag-red); }
-.pill-grey { background: var(--color-rag-grey-bg); color: var(--color-rag-grey); }
-.pill-blue { background: var(--color-rag-blue-bg); color: var(--color-rag-blue); }
-.pill-accent { background: var(--color-accent-soft); color: var(--color-accent); }
+.pill-green { background: var(--color-rag-green-bg) var(--gradient-green-soft); color: var(--color-rag-green); }
+.pill-amber { background: var(--color-rag-amber-bg) var(--gradient-amber-soft); color: var(--color-rag-amber); }
+.pill-red { background: var(--color-rag-red-bg) var(--gradient-red-soft); color: var(--color-rag-red); }
+.pill-grey { background: var(--color-rag-grey-bg) var(--gradient-grey-soft); color: var(--color-rag-grey); }
+.pill-blue { background: var(--color-rag-blue-bg) var(--gradient-blue-soft); color: var(--color-rag-blue); }
+.pill-accent { background: var(--color-accent-soft) var(--gradient-accent-soft); color: var(--color-accent); }
 
 /* ---------------------------------------------------------------------------
    Page pattern (docs/08 section 3): title row, stat row, filter bar, table.
@@ -326,6 +325,7 @@ fieldset {
 
 .page-head h1 {
   margin-bottom: var(--space-1);
+  letter-spacing: -0.02em;
 }
 
 .page-head p {
@@ -374,9 +374,9 @@ fieldset {
 
 .figures li {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-surface) var(--gradient-card);
+  box-shadow: var(--shadow-card);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
@@ -409,18 +409,18 @@ fieldset {
 
 .tabs a[aria-current='page'] {
   color: var(--color-text);
-  border-bottom-color: var(--color-text);
+  border-bottom-color: var(--color-accent);
 }
 
 /* ---------------------------------------------------------------------------
-   Table: sticky header, 40 px rows, hover tint, right-aligned numbers.
+   Table: one white rounded card, sticky header, 40 px rows, hover tint, right-aligned numbers.
    --------------------------------------------------------------------------- */
 .table-wrap {
   overflow-x: auto;
   max-width: 100%;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
 }
 
 .data-table {
@@ -459,7 +459,7 @@ fieldset {
 }
 
 .data-table tbody tr[aria-selected='true'] {
-  background: var(--color-accent-soft);
+  background: var(--color-accent-soft) var(--gradient-accent-soft);
 }
 
 .data-table td.number,
@@ -516,12 +516,12 @@ fieldset {
   vertical-align: middle;
 }
 
-/* Card: a quiet white box with a thin border. */
+/* Card: a white rounded box with a soft shadow. */
 .card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: var(--color-surface) var(--gradient-card);
   border-radius: var(--radius-md);
-  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4) var(--space-6);
 }
 
 /* Reading pages (item detail, forms) are capped at 720 px; tables use the full width. */
@@ -564,10 +564,133 @@ fieldset {
 .auth-card .button,
 .auth-card .btn {
   width: 100%;
+  min-height: 3.25rem;
+  font-size: var(--text-base);
+  box-shadow: 0 10px 26px rgb(0 85 61 / 28%);
 }
 
 @media (max-width: 767px) {
   .auth-card {
     padding: var(--space-6) var(--space-4);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Hero card (docs/08 section 3): forest gradient, the page's main number in a ring, a breakdown,
+   and leaf shapes in a column of their own, so no text ever sits on them. Text on the card uses
+   white and --color-forest-text (both pass 4.5:1 on the gradient).
+   --------------------------------------------------------------------------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 15rem;
+  gap: var(--space-6) var(--space-8);
+  align-items: center;
+  margin-bottom: var(--space-6);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-md);
+  background: var(--color-forest) var(--gradient-forest);
+  color: #ffffff;
+  box-shadow: var(--shadow-card);
+}
+
+.hero .hero-leaves {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: end;
+  width: 19rem;
+  max-width: none;
+  margin: 0 calc(-1 * var(--space-8)) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  pointer-events: none;
+}
+
+@media (max-width: 1279px) {
+  .hero {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .hero .hero-leaves {
+    display: none;
+  }
+}
+
+.hero h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+}
+
+.hero .hero-lead {
+  margin: 0 0 var(--space-3);
+  color: var(--color-forest-text);
+  font-size: var(--text-md);
+}
+
+.breakdown {
+  display: grid;
+  max-width: 34rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breakdown li {
+  display: grid;
+  grid-template-columns: 0.75rem 1fr auto;
+  gap: 0 var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+}
+
+.breakdown li:first-child {
+  border-top: 0;
+}
+
+.breakdown .part {
+  font-weight: var(--weight-bold);
+  font-size: var(--text-md);
+}
+
+.breakdown .count {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown .detail {
+  grid-column: 2 / 4;
+  color: var(--color-forest-text);
+  font-size: var(--text-sm);
+}
+
+/* A coloured dot that names a part of a chart; the text beside it carries the meaning. */
+.dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--gradient-sky);
+}
+
+.dot-overdue { background: var(--gradient-coral); }
+.dot-stale { background: var(--gradient-sun); }
+.dot-waiting { background: var(--gradient-sky); }
+.dot-ok { background: var(--gradient-leaf); }
+
+@media (max-width: 767px) {
+  .hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .hero .hero-text {
+    width: 100%;
+  }
+
+  .hero h2,
+  .hero .hero-lead {
+    text-align: center;
   }
 }

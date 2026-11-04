@@ -32,18 +32,19 @@ const Tag = href ? 'a' : 'div';
     gap: 2px;
     height: 100%;
     padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--color-surface) var(--gradient-card);
+    border: 2px solid transparent;
     border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
     color: var(--color-text);
     text-decoration: none;
   }
   a.stat:hover {
-    border-color: var(--color-border-strong);
+    border-color: var(--color-border);
   }
   .stat.selected {
     border-color: var(--color-accent);
-    background: var(--color-accent-soft);
+    background: var(--color-accent-soft) var(--gradient-accent-soft);
   }
   .stat-label {
     font-size: var(--text-sm);
@@ -51,7 +52,8 @@ const Tag = href ? 'a' : 'div';
   }
   .stat-value {
     font-size: var(--text-2xl);
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-heavy);
+    letter-spacing: -0.02em;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
   }

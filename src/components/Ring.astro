@@ -1,0 +1,71 @@
+---
+// A ring split into parts, the main number in its middle (docs/08 v0.2 section 4). Drawn by the
+// server as SVG; each part is a gradient stroke, light to deep. The label says in words what the
+// ring shows, and the page lists the parts with their numbers, so colour is never the only signal.
+import { PALETTE, ring, type RingPart } from '../lib/charts';
+
+interface Props {
+  /** Unique on the page: the gradients are named after it. */
+  id: string;
+  size: number;
+  parts: RingPart[];
+  label: string;
+  /** Colour of the empty track behind the parts. */
+  track?: string;
+}
+const { id, size, parts, label, track = 'rgb(255 255 255 / 10%)' } = Astro.props;
+const geometry = ring(size, parts);
+const { centre, radius, width, circumference } = geometry;
+---
+
+<div class="ring">
+  <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={label}>
+    <defs>
+      {
+        geometry.segments.map((s, i) => (
+          <linearGradient id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1={s.from[0]} y1={s.from[1]} x2={s.to[0]} y2={s.to[1]}>
+            <stop offset="0" stop-color={PALETTE[s.colour][0]} />
+            <stop offset="1" stop-color={PALETTE[s.colour][1]} />
+          </linearGradient>
+        ))
+      }
+    </defs>
+    <circle cx={centre} cy={centre} r={radius} fill="none" stroke={track} stroke-width={width}></circle>
+    {
+      geometry.segments.map((s, i) => (
+        <circle
+          cx={centre}
+          cy={centre}
+          r={radius}
+          fill="none"
+          stroke={`url(#${id}-${i})`}
+          stroke-width={width}
+          stroke-linecap="round"
+          stroke-dasharray={`${s.length} ${circumference}`}
+          stroke-dashoffset={-s.offset}
+          transform={`rotate(-90 ${centre} ${centre})`}
+        />
+      ))
+    }
+  </svg>
+  <div class="ring-centre" aria-hidden="true"><slot /></div>
+</div>
+
+<style>
+  /* Sized by the SVG inside, not a style attribute (the content policy allows no inline styles). */
+  .ring {
+    position: relative;
+    display: inline-block;
+    flex: none;
+  }
+  .ring svg {
+    display: block;
+  }
+  .ring-centre {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+  }
+</style>
