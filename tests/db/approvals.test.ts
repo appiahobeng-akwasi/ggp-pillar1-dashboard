@@ -2,7 +2,7 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
-import { actAs, actAsServer, count, propose, withUsers, type PayloadRow, type UserKey } from './harness';
+import { actAs, actAsServer, count, propose, recordUpload, withUsers, type PayloadRow, type UserKey } from './harness';
 
 let client: pg.Client;
 let ra1: string;
@@ -92,6 +92,7 @@ describe('what approvers may see (decisions 34 and 35)', () => {
 
   it('files open to approvers only', async () => {
     await withUsers(client, async (users) => {
+      await recordUpload(client, users.contributor_ra1, 'evidence/2026/abc.pdf');
       const id = await propose(client, users.contributor_ra1, [
         update(ra1),
         {

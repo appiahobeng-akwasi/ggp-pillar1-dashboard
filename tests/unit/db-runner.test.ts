@@ -48,6 +48,7 @@ describe('sqlFiles()', () => {
       'migration:0018_rate_limits_and_error_log.sql',
       'migration:0019_policies_check_once_per_query.sql',
       'migration:0020_item_activity.sql',
+      'migration:0021_security_review_fixes.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });

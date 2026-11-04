@@ -3,7 +3,7 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
-import { actAs, actAsServer, APPROVE, count, expectFailure, propose, withUsers, type TestUser } from './harness';
+import { actAs, actAsServer, APPROVE, count, expectFailure, propose, recordUpload, withUsers, type TestUser } from './harness';
 
 let client: pg.Client;
 let milestone: string;
@@ -78,6 +78,7 @@ describe('evidence uploads', () => {
 
   it('an attached file becomes evidence linked to the item when the update is approved', async () => {
     await withUsers(client, async (users) => {
+      await recordUpload(client, users.contributor_ra1, 'evidence/2026/ccc3.pdf');
       const id = await propose(client, users.contributor_ra1, [
         { entity: 'milestone', op: 'update', id: milestone, fields: { comments: 'Minutes attached' } },
         {

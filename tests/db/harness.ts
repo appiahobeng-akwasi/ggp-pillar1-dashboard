@@ -171,5 +171,17 @@ export async function propose(client: pg.Client, user: TestUser, rows: PayloadRo
   return id;
 }
 
+// Records a finished upload for this person, as the upload endpoint does (decision 91: a
+// submission may only name files its submitter uploaded).
+export async function recordUpload(client: pg.Client, user: TestUser, path: string): Promise<string> {
+  await actAsServer(client);
+  const { rows } = await client.query<{ upload_id: string }>(
+    `insert into evidence_uploads (uploaded_by, file_name, file_path, file_sha256, file_mime, file_bytes)
+     values ($1, $2, $3, md5($3), 'application/pdf', 10) returning upload_id`,
+    [user.userId, path.split('/').pop(), path],
+  );
+  return rows[0]!.upload_id;
+}
+
 export const APPROVE = 'select * from approve_submission($1, $2, $3)';
 export const RETURN = 'select * from return_submission($1, $2)';
