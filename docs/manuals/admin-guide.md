@@ -247,7 +247,19 @@ To catch up a missed day: `npm run jobs -- daily --date 2026-11-03`, or `?date=2
 
 Owners without an account cannot read notices, so their reminders go on the Secretariat's daily follow-up list (decision 49). If a job fails, follow the SOP [When a scheduled job fails](sops/when-a-scheduled-job-fails.md).
 
-## 13. Tests
+## 13. Review packs
+
+**Reviews** in the menu. A pack is what the Secretariat gives the monthly Pillar 1 review or the Quarterly Strategy Review (spec 01 section 8, decisions 53 to 57). Follow the SOP [Preparing a monthly review](sops/preparing-a-monthly-review.md).
+
+- **Prepare:** choose the review and its date, then **Prepare the pack**. The pack is built from the dashboard at that moment and saved as version 1. Preparing again (after late updates, say) saves version 2; version 1 stays as it was. Nobody can change or delete a pack.
+- **The four parts:** Prepare (each reform, programme-wide milestones, data as of, data quality); Review (escalations, overdue items, risk changes, high risks, indicator movements); Decide (open decisions with their tier and follow-up, and blank rows for the meeting); Track (decisions implemented and follow-up actions).
+- **Since the last review** means since the previous pack of the same type, or else one month (monthly) or three months (QSR) before the review date. The pack says which date it counted from.
+- **What counts as a change:** only changes made through the app (risk scores, decisions marked implemented) and approved indicator values. The original data load never shows as a change.
+- **Sharing:** **Print or save as PDF** opens an A4 layout; use the browser's Print and choose Save as PDF. **Download the file** gives one HTML file that opens offline in any browser and can be emailed. Both are in the reader's language: switch to FR first for a French copy.
+- **Who sees packs:** every internal user. Government counterparts do not, because packs hold risks and decisions.
+- **After the meeting:** enter the decisions taken and their follow-up actions through **Bulk upload** (the Decisions and Actions sheets). They go through the checks and approval like any other update, and the next pack tracks them.
+
+## 14. Tests
 
 | Command | What it checks |
 |---|---|
@@ -256,6 +268,6 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
-| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages, and runs the daily job to send a reminder email. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
+| `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages, runs the daily job to send a reminder email, and prepares, reads, prints and downloads a review pack. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.

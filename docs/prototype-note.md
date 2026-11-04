@@ -17,6 +17,7 @@ A working prototype of the reform-delivery dashboard. It runs today on a laptop 
 - **Executive and Pathway views**, which load in about 4 seconds on a phone over a slow 3G connection.
 - **Data quality page** for administrators: first-time pass rates, the checks that fail most, time to fix, stale items by owner and every attempt, with training suggestions. Everyone sees their own figures.
 - **Reminders and escalations** every day, a summary every Monday and a frozen snapshot each month end, run by scheduled jobs. Overdue items climb the escalation ladder at 1, 7 and 14 days; owners without an account go on the Secretariat's follow-up list.
+- **Review packs** for the monthly Pillar 1 review and the QSR, in four parts (Prepare, Review, Decide, Track), saved as fixed versions, printable to PDF and downloadable in English or French.
 - **Users and access** for administrators: add people, set roles and reforms, turn accounts off, and reset a lost authenticator app. Every change is in the audit log.
 
 ## What is prototype, or not built yet
@@ -28,7 +29,7 @@ A working prototype of the reform-delivery dashboard. It runs today on a laptop 
 
 ## How it has been checked
 
-Every change runs about 510 automated checks: every data quality rule passes and fails as it should; each role sees only what it may; the full path from update to approval to audit; and a real browser goes through sign-in, updates, uploads and approvals, including on a slow connection and without JavaScript, and an administrator managing users.
+Every change runs about 520 automated checks: every data quality rule passes and fails as it should; each role sees only what it may; the full path from update to approval to audit; and a real browser goes through sign-in, updates, uploads and approvals, including on a slow connection and without JavaScript, and an administrator managing users.
 
 ## Decisions needed
 

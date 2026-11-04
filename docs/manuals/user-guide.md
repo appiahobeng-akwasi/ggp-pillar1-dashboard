@@ -99,6 +99,10 @@ Reminders also come as notices, and by email if your administrator has turned em
 
 You get at most one reminder email a day. To stop the daily email, open **My account** and untick *Send me a daily email*. The notices and the Monday summary still come. Opening the page marks them read. Email notices come later.
 
+## Review packs
+
+**Reviews** in the menu lists the packs prepared for the monthly Pillar 1 review and the Quarterly Strategy Review. Each pack is kept exactly as it was prepared. Open one to read it in your language; **Print or save as PDF** gives a printable copy, and **Download the file** gives a copy to keep or email. Review packs are for programme staff only.
+
 ## My data quality
 
 **My data quality** in the menu shows how your own updates did in the checks: how often they passed first time, your average score, and the checks that stopped them most, with an example of each. Use it to see what to put right next time. Only you and the administrators can see these figures.
