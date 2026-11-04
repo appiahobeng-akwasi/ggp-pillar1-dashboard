@@ -1,101 +1,142 @@
-# Design system: Ramp-inspired, GGP-owned
+# Design system: "Growth"
 
-Version 0.1, 3 Nov 2026. Direction from Akwasi: the interface should feel like Ramp (the finance and expense dashboard): calm, fast, dense where it matters, and easy to scan.
+Version 0.2, 4 Nov 2026. Supersedes v0.1 (3 Nov 2026, Ramp-inspired).
 
-## 0. What "like Ramp" means here, and what it does not
+Direction from Akwasi: keep the Ramp-style workflow (sidebar, search, summary numbers, a table, a side panel), but give it the feel of a health app's summary screens (soft canvas, big rounded cards, bold numbers in rings) with an underlying theme of green growth (deep forest green, emerald, leaf shapes). Show information as charts and visuals wherever that reads better than a list. Use gradients, not flat colours.
 
-Take Ramp's **principles**, not its **brand**.
+The concept that was approved is `docs/design/concept-v0.2.html`, with screenshots beside it. It uses sample figures for illustration only.
+
+## 0. What we take, and what we do not
+
+Take the references' **principles**, not their **brands**.
 
 Do:
-- Quiet neutral surfaces, black or near-black primary actions, one accent colour used sparingly.
-- Dense, readable tables as the main working surface.
-- A short row of summary numbers at the top of each view, then the detail.
-- Click a row, a side panel opens; you never lose your place.
-- Fast search (Cmd/Ctrl + K) and keyboard shortcuts.
-- Thin 1 px borders instead of shadows; small corner radius; generous white space around groups, tight spacing inside tables.
+- A soft canvas with large white rounded cards and a light shadow.
+- One forest-green hero card at the top of a page, with the page's main number in a ring and a short sentence that says what to do next.
+- Big bold numbers, then a breakdown with a coloured dot and a count for each part ("4/6").
+- A coloured chip for each reform area, the same everywhere.
+- Charts instead of lists where a picture answers the question faster: rings, bars on a timeline, split bars, stage tracks, area charts.
+- Every colour as a two-stop gradient, light to deep.
+- The Ramp-style workflow from v0.1: sidebar, search, primary action, a table you can filter, a side panel that keeps your place.
 
 Do not:
-- Use Ramp's name, logo, wordmark, mascot, custom fonts, illustrations or its signature yellow-green accent.
-- Copy Ramp screens pixel for pixel.
+- Use any product's name, logo, icons, illustrations or screens.
+- Put text in a gradient, or put text on the bright chart gradients.
+- Show a chart without its numbers next to it.
 
-Reason: this is an FCDO-funded government programme tool. It must look like GGP's own product, and it must not look like a fintech brand.
+Reason: this is an FCDO-funded government programme tool. It must look like GGP's own product.
 
-## 1. Tokens (replace the values in src/styles/tokens.css; keep the variable names that already exist and add the new ones)
+## 1. Tokens (src/styles/tokens.css)
 
-Light theme (default):
+Existing variable names are kept; their values changed in v0.2.
+
+Neutrals:
 
 | Token | Value | Use |
 |---|---|---|
-| --color-bg | #ffffff | Page |
-| --color-canvas | #f7f7f6 | App background behind cards and the sidebar |
+| --color-bg | #ffffff | Inputs, plain surfaces |
+| --color-canvas | #f2f4f0 | App background |
 | --color-surface | #ffffff | Cards, tables, side panel |
-| --color-surface-hover | #f3f4f2 | Table row hover |
-| --color-border | #e5e6e3 | 1 px borders, table lines |
-| --color-border-strong | #cfd1cc | Inputs, focused card |
-| --color-text | #141614 | Main text |
-| --color-text-muted | #5f645f | Labels, secondary text |
-| --color-text-faint | #8a8f89 | Placeholders, table headers |
-| --color-primary | #141614 | Primary buttons (black, white text) |
-| --color-primary-contrast | #ffffff | |
-| --color-accent | #0f5c4a | GGP green: selected nav item, links, focus, small highlights only |
-| --color-accent-soft | #e7f1ed | Selected row, active filter chip |
-| --color-link | #0f5c4a | |
-| --color-focus | #0f5c4a | 2 px focus ring |
+| --color-surface-hover | #f1f4ef | Row hover |
+| --color-border | #e4e8e2 | Lines inside cards and tables |
+| --color-border-strong | #cfd6cf | Inputs |
+| --color-text | #121815 | Main text |
+| --color-text-muted | #5e6862 | Labels, secondary text |
+| --color-text-faint | #8a938d | Placeholders only (below 4.5:1) |
 
-RAG and status colours stay as they are (semantic, separate from the accent), but pills become softer: tinted background, darker text, no border, always with a text label.
+Brand and action:
+
+| Token | Value | Use |
+|---|---|---|
+| --color-forest | #0e3b30 | Hero cards, sign-in |
+| --color-forest-text | #bfe8d6 | Secondary text on forest |
+| --color-primary | #006b4d | Primary buttons (solid fallback of the gradient) |
+| --color-accent | #006b4d | Selected nav icon, links, focus |
+| --color-accent-soft | #e3f5ee | Selected row, active filter |
+
+RAG and status colours keep their meaning and their text label (pills: tinted background, darker text).
+
+Gradients (each runs light to deep at 135 degrees):
+
+| Token | Light → deep | Use |
+|---|---|---|
+| --gradient-forest | #17604d → #082a22 | Hero cards, sign-in |
+| --gradient-primary | #067f5c → #00553d | Primary buttons |
+| --gradient-danger | #d03c29 → #a8281a | Count badges, danger buttons |
+| --gradient-emerald | #4fe0ad → #008a63 | Brand, passed, done stages |
+| --gradient-leaf | #c2ec74 → #4fb548 | On track, green |
+| --gradient-sun | #ffd66e → #f0971c | Stale, amber |
+| --gradient-coral | #ff9b7a → #e0453a | Overdue, red |
+| --gradient-sky | #8db8ff → #3a68dc | Waiting, blue |
+| --gradient-elapsed | #e1e7e2 → #c9d3cc | The used part of a timeline |
+| --gradient-*-soft | pale tints | Pills, reform chips, selected rows |
+
+Chart strokes use the same pairs (src/lib/charts.ts `PALETTE`), drawn by the server as SVG gradients.
+
+Reform areas (fixed, everywhere):
+
+| Reform | Colour | Soft chip | Icon |
+|---|---|---|---|
+| RA1 Land governance | #a84d1b | #fdf3ec → #f8dcc9 | land |
+| RA2 Agricultural finance | #3a68d0 | #f1f6fe → #d8e5fb | coin |
+| RA3 Value chains | #1f7d52 | #eefaf3 → #d2efdf | sprout |
+| Programme-wide | #5b636e | #f3f4f5 → #e4e7ea | globe |
 
 Type:
-- Keep system fonts (zero download, which matters on Kinshasa mobile data): `-apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. On Mac and iPhone this renders as San Francisco, which already gives the clean Ramp feel.
-- Optional later: self-host Inter (variable, Latin + Latin Extended subset for French accents, woff2, about 100 KB, font-display: swap). Only if Mike's team wants a more uniform look across Android and Windows. Never load from Google Fonts or another CDN.
-- Scale: 12 / 13 / 14 (base for tables and forms) / 16 / 20 / 28 px. Weights 400, 500, 600 only.
-- Numbers: `font-variant-numeric: tabular-nums` everywhere digits line up (tables, stat cards, dates).
-- Table headers: 12 px, weight 500, --color-text-faint, sentence case (not uppercase).
+- System fonts, nothing to download: `-apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`.
+- Scale: 12 / 13 / 14 / 16 / 20 / 28 / 40 px. Weights 400, 500, 600, and 800 for hero numbers only.
+- `font-variant-numeric: tabular-nums` wherever digits line up.
 
 Shape and space:
-- Radius: 6 px (inputs, buttons, pills), 10 px (cards, side panel). No pill-shaped buttons.
-- Shadow: none on cards. One soft shadow only for floating layers (menus, side panel, command palette).
-- Spacing scale: 4, 8, 12, 16, 24, 32, 48 px. Table rows 40 px high (44 px on touch screens).
+- Radius: 10 px (inputs, buttons), 20 px (cards, hero, side panel), round (pills, chips, rings).
+- Shadow: one soft card shadow (`--shadow-card`); a stronger one for floating layers (`--shadow-float`).
+- Spacing scale unchanged: 4, 8, 12, 16, 24, 32, 48 px. Table rows at least 40 px (44 px on touch screens).
 
-Dark theme: not in Phase 1. Note it in the Phase 2 roadmap.
+Dark theme: not in Phase 1. The light canvas with forest hero cards reads well in bright light and prints cleanly.
 
 ## 2. Layout
 
-- **Left sidebar** (232 px, --color-canvas background, no border-heavy chrome): GGP Pillar 1 name at top in plain text, then navigation grouped as:
-  - Work: My items, Approvals (with count), Uploads
-  - Views: Executive, Portfolio, Pathway, Risks, MERL, Governance
-  - Admin (admins only): Data quality, People and access, Settings
-  - Bottom: language switch (EN | FR), account.
-  Collapsible to icons on medium screens. On phones it becomes a top bar with a menu button; My items and Approvals stay one tap away.
-- **Top bar** in the main area: page title on the left; search (Cmd/Ctrl + K) and the primary action on the right ("New update", "Upload", "Approve" depending on the page).
-- **Content width**: tables use the full width; reading pages (docs, item detail) cap at 720 px.
+- **Left sidebar** (232 px, on the canvas): sprout mark and GGP Pillar 1, then Work, Views and Admin (as v0.1). The current page sits on a white rounded card with an emerald icon. Icons only on medium screens.
+- **Top bar**: search (Ctrl/Cmd + K) on a white rounded field, Notices, and the page's primary action as a green gradient button.
+- **Phones**: a floating tab bar at the bottom with My items, Approvals (people who approve, with the count), Views and Menu. Menu opens the full sidebar. It needs no JavaScript.
+- **Content width**: tables use the full width; reading pages cap at 720 px.
 
-## 3. Page pattern (every view)
+## 3. Page pattern
 
-1. **Title row**: page name, one-line description, "Data as of 3 Nov 2026, 14:05 · 6 items stale" in muted text.
-2. **Stat row**: 3 to 5 small cards. Each: label (13 px muted), big number (28 px, tabular), one line of context ("4 more than last month", "2 over 14 days"). Click a card to filter the table below.
-3. **Filter bar**: chips for Reform, Owner, Status, RAG, Due date; a text filter; "Clear". Active chips use --color-accent-soft.
-4. **Table**: sticky header, 40 px rows, hover tint, right-aligned numbers, status and RAG as pills, owner as initials avatar + name, due date with "3 days overdue" in red text where relevant. Columns can be hidden. Pagination at 50 rows (server-side). Empty state with one sentence and the next action.
-5. **Side panel** (480 px, slides in from the right, Esc closes): item detail, the update card, evidence, history (audit trail as a simple timeline), linked risks and decisions. Deep-linkable URL so people can share it.
+1. **Title row**: page name, one line on what it is for, "Data as of …" in muted text.
+2. **Hero card** (forest gradient): the page's main number in a ring, a sentence saying what to do next, and the ring's breakdown with dots and counts.
+3. **Stat row**: small white cards that filter the table below.
+4. **Table** in one white rounded card: each row starts with the reform chip, then the name; dates are shown with a due bar; status and rating as pills.
+5. **Side panel** (480 px, from the right, Esc closes), as v0.1.
 
-## 4. Components to build or restyle
+## 4. Charts
 
-Button (primary black, secondary white with border, ghost, danger), Input, Select, Date input, Textarea, Checkbox, Pill (status, RAG, validation), Stat card, Filter chip, Table (with sticky header, sort, row select), Side panel, Command palette (search items by ID or name, jump to views), Toast ("Update submitted. Waiting for approval."), Empty state, Skeleton rows (loading), Avatar (initials), Tabs, Progress bar (thin, 4 px), Stage track (8 pathway stages as connected steps), Risk heatmap (5 x 5 SVG grid), Quality score badge (score out of 100 with pass/fail text).
+All charts are server-rendered SVG with gradient strokes, no chart library and no script. Each chart has a text alternative (`role="img"` with a label, or the numbers beside it) and never relies on colour alone.
 
-## 5. Behaviour that makes it feel like Ramp
+| Component | Shows | Where |
+|---|---|---|
+| Ring | Parts of a whole (items by state) with the main number in the middle | My items hero; later Executive, data quality |
+| DueBar | Days overdue (coral) or days left (emerald) on a 90-day scale, with the exact text below | My items rows, update card |
+| ReformChip | The reform's icon on its soft gradient, with its code and name | Rows, cards, update card |
+| Gauge, SplitBar, StageTrack, AreaChart | Shares, red/amber/green split, pathway stage, trends | Second group (Executive, Portfolio, MERL, Governance) |
 
-- Instant feedback: optimistic UI for "Nothing changed" confirmations; skeleton rows instead of spinners.
-- Keyboard: Cmd/Ctrl + K search; J / K move through table rows; Enter opens the side panel; Esc closes; "/" focuses the filter.
-- Inline editing only inside the update card in the side panel (every change still goes through the gate and approval).
-- Numbers are formatted for the reader: 1 234 (FR) / 1,234 (EN); dates 14 nov. 2026 / 14 Nov 2026; relative times ("2 days ago") with the exact time on hover.
-- Motion: 150 ms ease-out for the side panel and menus; nothing else animates; respect prefers-reduced-motion.
+DueBar scale: a full bar is 90 days or more. Overdue items fill coral by days overdue; upcoming items fill emerald by days left. Items with no due date have no bar.
+
+## 5. Behaviour
+
+As v0.1: instant feedback, Ctrl/Cmd + K and / for search, Esc closes, numbers and dates in the reader's language, 150 ms ease-out motion for the panel and menus only, and `prefers-reduced-motion` respected.
 
 ## 6. Constraints that stay in force
 
-- Low bandwidth budget from CLAUDE.md (first load under 300 KB of JS compressed; server-rendered pages; SVG charts written by hand).
-- Accessibility: contrast at least 4.5:1 for text; RAG never shown by colour alone; visible focus ring; full keyboard use.
-- EN | FR switch on every page; French strings are often 20 to 30% longer, so no fixed-width buttons or truncated labels without a tooltip.
-- No external images, fonts or scripts from third-party CDNs.
+- Low bandwidth (CLAUDE.md): server-rendered pages; hand-written SVG; no images, fonts or scripts from other sites; each view under 150 KB on Slow 3G.
+- Accessibility: text at least 4.5:1 against **both ends** of any gradient behind it; icons and chart parts that carry meaning have their text beside them; visible focus ring; full keyboard use. `tests/unit/contrast.test.ts` checks every pair.
+- English and French on every page; French is often 20 to 30% longer, so nothing has a fixed width.
 
-## 7. Acceptance check
+## 7. Rollout
 
-Show Mike two screens side by side on 13 Nov: My items and the Executive view, on a laptop and on a phone over a throttled 3G connection. Both should feel calm, load fast and make the next action obvious.
+1. First group: tokens, the shell and phone tab bar, Ring, DueBar and ReformChip, then My items, sign-in, the update card and bulk upload. All other pages take the new tokens straight away but keep their layout.
+2. Second group, after review: Executive, Portfolio, Pathway, Risks, MERL, Governance and the data quality pages, with Gauge, SplitBar, StageTrack and AreaChart.
+
+## 8. Acceptance check
+
+Show Mike My items and the Executive view on a laptop and on a phone over throttled 3G. Both should feel calm, load fast and make the next action obvious.

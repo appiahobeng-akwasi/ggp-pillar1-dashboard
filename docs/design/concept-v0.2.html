@@ -1,0 +1,491 @@
+<!doctype html>
+<!-- Design concept v0.2 "Growth" (not the app). Sample figures for illustration only, labelled.
+     Principles taken from the references, not their brands: soft canvas, big rounded cards, bold
+     numbers in rings, coloured category chips; deep forest-green hero panels with leaf shapes and
+     an emerald action colour for the green growth theme. Everything is inline SVG and CSS. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design concept v0.2: Growth</title>
+<style>
+  :root {
+    --canvas: #f2f4f0;
+    --surface: #ffffff;
+    --ink: #121815;
+    --muted: #5e6862;
+    --line: #e4e8e2;
+    --forest: #0e3b30;
+    --forest-2: #17574a;
+    --forest-3: #23705d;
+    --emerald: #00a57a;
+    --emerald-strong: #00845f;
+    --emerald-soft: #e3f5ee;
+    --leaf: #8fd14f;
+    --sun: #f2b33d;
+    --coral: #e8664a;
+    --sky: #4f86e8;
+    --red: #c2321f;
+    --red-soft: #fdebe7;
+    --amber: #9a5b00;
+    --amber-soft: #fff3dc;
+    --green: #1e7b34;
+    --green-soft: #e4f4e8;
+    --ra1: #c2622f;
+    --ra1-soft: #fbece3;
+    --ra2: #3a72d8;
+    --ra2-soft: #e8f0fd;
+    --ra3: #23885a;
+    --ra3-soft: #e2f4ea;
+    --radius-card: 22px;
+    --radius-ctl: 12px;
+    --shadow: 0 1px 2px rgb(14 59 48 / 6%), 0 8px 24px rgb(14 59 48 / 6%);
+    --font: -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    /* Gradient palette: each colour runs light to deep at 135 degrees. Text never sits on the
+       bright chart gradients; text on the action, alert, forest and soft gradients passes 4.5:1
+       at both ends (checked with a script, see the build plan). */
+    --g-forest: linear-gradient(145deg, #17604d 0%, #0e3b30 55%, #082a22 100%);
+    --g-action: linear-gradient(135deg, #067f5c, #00553d);
+    --g-alert: linear-gradient(135deg, #d03c29, #a8281a);
+    --g-emerald: linear-gradient(135deg, #4fe0ad, #008a63);
+    --g-leaf: linear-gradient(135deg, #c2ec74, #4fb548);
+    --g-sun: linear-gradient(135deg, #ffd66e, #f0971c);
+    --g-coral: linear-gradient(135deg, #ff9b7a, #e0453a);
+    --g-sky: linear-gradient(135deg, #8db8ff, #3a68dc);
+    --g-elapsed: linear-gradient(90deg, #e1e7e2, #c9d3cc);
+    --g-emerald-soft: linear-gradient(135deg, #effaf5, #d9f2e7);
+    --g-red-soft: linear-gradient(135deg, #fff2ee, #fde2da);
+    --g-amber-soft: linear-gradient(135deg, #fff8e8, #ffeac4);
+    --g-green-soft: linear-gradient(135deg, #f0faf2, #dcf2e2);
+    --g-ra1-soft: linear-gradient(135deg, #fdf3ec, #f8dcc9);
+    --g-ra2-soft: linear-gradient(135deg, #f1f6fe, #d8e5fb);
+    --g-ra3-soft: linear-gradient(135deg, #eefaf3, #d2efdf);
+    --g-canvas: linear-gradient(180deg, #f4f6f1, #edf1ea);
+    --g-sprout: linear-gradient(145deg, #1d7a60, #0b3229);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); color: var(--ink); background: #d9ddd6; -webkit-font-smoothing: antialiased; }
+  .sheet { padding: 32px; }
+  .label-concept { font: 600 13px var(--font); color: var(--forest); background: var(--emerald-soft); display: inline-block; padding: 4px 10px; border-radius: 999px; margin-bottom: 16px; }
+
+  /* ---------- Desktop frame ---------- */
+  .desk { width: 1280px; height: 840px; display: flex; background: var(--canvas); border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgb(0 0 0 / 15%); }
+  .side { width: 236px; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 700; font-size: 15px; }
+  .sprout-badge { width: 34px; height: 34px; border-radius: 11px; background: var(--forest); display: grid; place-items: center; }
+  .group p { margin: 0 0 6px; padding: 0 10px; font-size: 12px; color: var(--muted); font-weight: 500; }
+  .nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; color: var(--ink); text-decoration: none; font-size: 14px; }
+  .nav a.on { background: var(--surface); box-shadow: var(--shadow); font-weight: 600; }
+  .nav a.on svg { color: var(--emerald-strong); }
+  .nav .count { margin-left: auto; font-size: 12px; font-weight: 600; background: var(--coral); color: #fff; border-radius: 999px; padding: 0 7px; }
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 14px 28px; }
+  .search { flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 40px; border-radius: 12px; background: var(--surface); color: #8a938d; font-size: 14px; box-shadow: var(--shadow); }
+  .search kbd { margin-left: auto; font: 12px var(--font); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
+  .tools { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; background: var(--surface); display: grid; place-items: center; box-shadow: var(--shadow); position: relative; }
+  .icon-btn .dot { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); border: 2px solid #fff; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 12px; background: var(--emerald-strong); color: #fff; font-weight: 600; font-size: 14px; border: 0; }
+  .btn.ghost { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .content { padding: 4px 28px 28px; overflow: hidden; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 4px 0 18px; }
+  .card { background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow); }
+
+  /* Hero: forest green with leaf shapes */
+  .hero { position: relative; overflow: hidden; border-radius: var(--radius-card); background: var(--forest); color: #fff; display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; padding: 22px 28px; }
+  .hero .blob { position: absolute; inset: auto -60px -120px auto; width: 520px; opacity: 1; }
+  .hero h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.01em; position: relative; }
+  .hero .lead { margin: 0 0 14px; color: #bfe8d6; font-size: 14px; position: relative; }
+  .ring-wrap { position: relative; width: 168px; height: 168px; }
+  .ring-wrap .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring-wrap .big { font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .ring-wrap .small { font-size: 12px; color: #bfe8d6; margin-top: 4px; }
+  .breakdown { position: relative; display: grid; gap: 0; max-width: 520px; }
+  .breakdown .row { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid rgb(255 255 255 / 12%); }
+  .breakdown .row:first-child { border-top: 0; }
+  .breakdown .k { font-weight: 600; font-size: 15px; }
+  .breakdown .v { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .breakdown .d { grid-column: 2 / 4; color: #bfe8d6; font-size: 13px; margin-top: -4px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+  .chipcard { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .chipcard .t { font-size: 13px; color: var(--muted); }
+  .chipcard .n { font-size: 18px; font-weight: 700; }
+
+  /* Item list as cards in one panel */
+  .list-head { display: flex; align-items: baseline; justify-content: space-between; margin: 6px 4px 10px; }
+  .list-head h3 { margin: 0; font-size: 17px; }
+  .seg { display: inline-flex; background: #e6eae4; border-radius: 10px; padding: 3px; gap: 2px; font-size: 13px; }
+  .seg span { padding: 5px 12px; border-radius: 8px; color: var(--muted); }
+  .seg span.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+  .items { padding: 4px 0; }
+  .item { display: grid; grid-template-columns: 40px minmax(0, 2.2fr) 1.6fr auto auto 18px; gap: 16px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; }
+  .item.sel { background: var(--emerald-soft); }
+  .chip-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+  .cat { font-size: 12px; font-weight: 700; letter-spacing: 0.01em; }
+  .item .name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .meta { font-size: 12px; color: var(--muted); }
+  .timeline { display: grid; gap: 4px; }
+  .tl-bar { position: relative; height: 8px; border-radius: 99px; background: #e9ede7; overflow: hidden; }
+  .tl-bar i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
+  .tl-text { font-size: 12px; color: var(--muted); }
+  .tl-text b { color: var(--red); font-weight: 600; }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .p-green { background: var(--green-soft); color: var(--green); }
+  .p-red { background: var(--red-soft); color: var(--red); }
+  .p-amber { background: var(--amber-soft); color: var(--amber); }
+  .chev { color: #a5aea8; }
+
+  /* Executive */
+  .exec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+  .reform { padding: 18px 20px; display: grid; gap: 10px; }
+  .reform .head { display: flex; align-items: center; gap: 12px; }
+  .reform .big { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .reform p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .stage-track { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .stage-track i { height: 6px; border-radius: 99px; background: #e6eae4; }
+  .stage-track i.done { background: var(--emerald); }
+  .stage-track i.now { background: var(--leaf); box-shadow: 0 0 0 2px #d9f0c2; }
+  .mini { display: flex; height: 10px; border-radius: 99px; overflow: hidden; gap: 2px; }
+  .mini i { display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .dot { width: 8px; height: 8px; }
+  .lower { display: grid; grid-template-columns: 1.05fr 1.4fr; gap: 16px; margin-top: 16px; }
+  .score { padding: 18px 22px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+  .score .word { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+  .score .rows { grid-column: 1 / 3; display: grid; }
+  .score .r { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .score .r .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .trend { padding: 18px 22px; }
+  .trend h3, .score h3 { margin: 0 0 2px; font-size: 16px; }
+
+  /* ---------- Phone frames ---------- */
+  .phones { display: flex; gap: 28px; margin-top: 32px; }
+  .phone { width: 390px; height: 844px; border-radius: 44px; background: var(--canvas); overflow: hidden; position: relative; box-shadow: 0 20px 60px rgb(0 0 0 / 18%); }
+  .p-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 6px; }
+  .p-top .hi { font-size: 13px; color: var(--muted); }
+  .p-content { padding: 6px 16px 120px; display: grid; gap: 12px; }
+  .p-hero { position: relative; overflow: hidden; background: var(--forest); color: #fff; border-radius: 26px; padding: 18px; display: grid; justify-items: center; gap: 6px; }
+  .p-hero .blob { position: absolute; width: 420px; right: -150px; bottom: -150px; }
+  .p-hero h2 { margin: 6px 0 0; font-size: 19px; position: relative; text-align: center; }
+  .p-hero .lead { margin: 0; color: #bfe8d6; font-size: 13px; position: relative; text-align: center; }
+  .p-break { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .p-stat { padding: 12px 14px; }
+  .p-stat .t { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+  .p-stat .n { font-size: 26px; font-weight: 800; margin-top: 2px; }
+  .p-stat .c { font-size: 12px; color: var(--muted); }
+  .p-item { padding: 14px 16px; display: grid; grid-template-columns: 40px 1fr 14px; gap: 12px; align-items: start; }
+  .p-item .name { font-weight: 600; font-size: 15px; margin: 2px 0 8px; }
+  .tabbar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 2px; padding: 6px; border-radius: 999px; background: rgb(255 255 255 / 88%); backdrop-filter: blur(12px); box-shadow: 0 8px 30px rgb(14 59 48 / 18%); }
+  .tabbar a { display: grid; justify-items: center; gap: 2px; padding: 6px 14px; white-space: nowrap; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--ink); text-decoration: none; }
+  .tabbar a.on { background: var(--emerald-soft); color: var(--emerald-strong); }
+
+  .signin { background: var(--forest); color: #fff; }
+  .signin .art { position: relative; height: 410px; overflow: hidden; }
+  .signin .art svg { position: absolute; inset: 0; }
+  .signin .panel { position: absolute; left: 0; right: 0; bottom: 0; top: 380px; background: var(--canvas); color: var(--ink); border-radius: 32px 32px 0 0; padding: 26px 22px; display: grid; align-content: start; gap: 12px; }
+  .signin h2 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  .signin .green { color: var(--emerald-strong); font-weight: 600; font-size: 15px; margin: 0; }
+  .field { height: 52px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); display: flex; align-items: center; padding: 0 16px; color: #8a938d; font-size: 15px; }
+  .btn-big { height: 54px; border-radius: 16px; background: var(--emerald-strong); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 16px; box-shadow: 0 8px 24px rgb(0 132 95 / 30%); }
+  .fine { font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+  .fine a { color: var(--emerald-strong); font-weight: 600; text-decoration: none; }
+
+  /* ---------- Gradient layer ---------- */
+  .desk, .phone, .signin .panel { background: var(--g-canvas); }
+  .hero, .p-hero, .signin { background: var(--g-forest); }
+  .sprout-badge { background: var(--g-sprout); }
+  .btn, .btn-big { background: var(--g-action); }
+  .btn-big { box-shadow: 0 10px 26px rgb(0 85 61 / 32%); }
+  .nav .count { background: var(--g-alert); }
+  .icon-btn .dot { background: var(--g-coral); }
+  .item.sel { background: var(--g-emerald-soft); }
+  .tabbar a.on { background: var(--g-emerald-soft); color: #006b4d; }
+  .label-concept { background: var(--g-emerald-soft); }
+  .p-green { background: var(--g-green-soft); }
+  .p-red { background: var(--g-red-soft); }
+  .p-amber { background: var(--g-amber-soft); }
+  .stage-track i.done { background: var(--g-emerald); }
+  .stage-track i.now { background: var(--g-leaf); }
+  .tl-bar { background: #eef1ec; }
+  .card { background: linear-gradient(180deg, #ffffff, #fbfcfa); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <span class="label-concept">Design concept v0.2 · sample figures for illustration · not the live app</span>
+
+  <!-- ===================== Desktop: My items ===================== -->
+  <div class="desk" id="desk-myitems">
+    <aside class="side">
+      <div class="brand"><span class="sprout-badge" data-sprout></span>GGP Pillar 1</div>
+      <nav class="group nav"><p>Work</p>
+        <a class="on" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>My items</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.5l4 4 10-10"/></svg>Approvals<span class="count">6</span></a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4M5 20h14"/></svg>Bulk upload</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>Reviews</a>
+      </nav>
+      <nav class="group nav"><p>Views</p>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10m6 10V4m6 16v-7m4 7H3"/></svg>Executive</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>Portfolio</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 21c0-6 0-9 0-11m0 3c-4 0-6-3-6-6 4 0 6 2 6 6zm0 2c4 0 6-3 6-6-4 0-6 2-6 6z"/></svg>Pathway</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4l9 16H3zm0 6v4"/></svg>Risks</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19l5-6 4 3 7-9"/></svg>MERL</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M5 7h14"/></svg>Governance</a>
+      </nav>
+    </aside>
+    <div class="main">
+      <div class="top">
+        <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search items, risks, decisions<kbd>Ctrl K</kbd></div>
+        <div class="tools"><span class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zm4 4h4"/></svg><span class="dot"></span></span><span class="btn">Upload a workbook</span></div>
+      </div>
+      <div class="content">
+        <h1>My items</h1>
+        <p class="sub">Wednesday 4 November · data as of 4 Nov 2026 · 12 items not confirmed for over 30 days</p>
+
+        <section class="hero">
+          <svg class="blob" viewBox="0 0 400 300" data-blob></svg>
+          <div class="ring-wrap"><svg width="168" height="168" viewBox="0 0 168 168" data-ring='[{"v":4,"c":"#e8664a"},{"v":1,"c":"#f2b33d"},{"v":0,"c":"#4f86e8"},{"v":1,"c":"#8fd14f"}]' data-track="#17574a"></svg>
+            <div class="center"><div class="big">4</div><div class="small">of 6 need you</div></div></div>
+          <div>
+            <h2>Four items need you this week</h2>
+            <p class="lead">Start with the oldest: Pilot zoning methodology is 91 days overdue.</p>
+            <div class="breakdown">
+              <div class="row"><span class="dot" style="background:var(--g-coral)"></span><span class="k">Overdue</span><span class="v">4/6</span><span class="d">Oldest 91 days, newest 53 days</span></div>
+              <div class="row"><span class="dot" style="background:var(--g-sun)"></span><span class="k">Stale</span><span class="v">1/6</span><span class="d">Not confirmed for over 30 days</span></div>
+              <div class="row"><span class="dot" style="background:var(--g-sky)"></span><span class="k">Waiting for approval</span><span class="v">0/6</span><span class="d">Nothing waiting</span></div>
+              <div class="row"><span class="dot" style="background:var(--g-leaf)"></span><span class="k">On track</span><span class="v">1/6</span><span class="d">Next due 31 Mar 2027</span></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="list-head"><h3>Your items</h3><span class="seg"><span class="on">Owned by me</span><span>My reforms</span></span></div>
+        <div class="card items">
+          <div class="item sel"><span class="chip-ic" style="background:var(--g-ra1-soft)" data-icon="land" data-color="#c2622f"></span>
+            <div><div class="cat" style="color:var(--ra1)">RA1 · Land governance</div><div class="name">Pilot zoning methodology drafted</div><div class="meta">Milestone · MS-101</div></div>
+            <div class="timeline"><div class="tl-bar"><i style="left:0;width:62%;background:var(--g-elapsed)"></i><i style="left:62%;width:38%;background:var(--g-coral)"></i></div><div class="tl-text">Due 5 Aug 2026 · <b>91 days overdue</b></div></div>
+            <span class="pill p-green">On track</span><span class="pill p-red">Red</span><span class="chev">›</span></div>
+          <div class="item"><span class="chip-ic" style="background:var(--g-ra1-soft)" data-icon="land" data-color="#c2622f"></span>
+            <div><div class="cat" style="color:var(--ra1)">RA1 · Land governance</div><div class="name">Territorial planning consultation completed</div><div class="meta">Milestone · MS-102</div></div>
+            <div class="timeline"><div class="tl-bar"><i style="left:0;width:68%;background:var(--g-elapsed)"></i><i style="left:68%;width:32%;background:var(--g-coral)"></i></div><div class="tl-text">Due 20 Aug 2026 · <b>76 days overdue</b></div></div>
+            <span class="pill p-green">On track</span><span class="pill p-red">Red</span><span class="chev">›</span></div>
+          <div class="item"><span class="chip-ic" style="background:var(--g-ra2-soft)" data-icon="coin" data-color="#3a72d8"></span>
+            <div><div class="cat" style="color:var(--ra2)">RA2 · Agricultural finance</div><div class="name">Insurance gap note completed</div><div class="meta">Milestone · MS-105</div></div>
+            <div class="timeline"><div class="tl-bar"><i style="left:0;width:74%;background:var(--g-elapsed)"></i><i style="left:74%;width:26%;background:var(--g-coral)"></i></div><div class="tl-text">Due 8 Aug 2026 · <b>88 days overdue</b></div></div>
+            <span class="pill p-amber">Delayed</span><span class="pill p-red">Red</span><span class="chev">›</span></div>
+          <div class="item"><span class="chip-ic" style="background:var(--g-ra3-soft)" data-icon="sprout" data-color="#23885a"></span>
+            <div><div class="cat" style="color:var(--ra3)">RA3 · Value chains</div><div class="name">Market access enabler package defined</div><div class="meta">Milestone · MS-112</div></div>
+            <div class="timeline"><div class="tl-bar"><i style="left:0;width:40%;background:var(--g-emerald)"></i></div><div class="tl-text">Due 31 Mar 2027 · 147 days left</div></div>
+            <span class="pill p-green">On track</span><span class="pill p-green">Green</span><span class="chev">›</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== Desktop: Executive ===================== -->
+  <div class="desk" id="desk-exec" style="margin-top:32px">
+    <aside class="side">
+      <div class="brand"><span class="sprout-badge" data-sprout></span>GGP Pillar 1</div>
+      <nav class="group nav"><p>Views</p>
+        <a class="on" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10m6 10V4m6 16v-7m4 7H3"/></svg>Executive</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>Portfolio</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 21c0-6 0-9 0-11m0 3c-4 0-6-3-6-6 4 0 6 2 6 6zm0 2c4 0 6-3 6-6-4 0-6 2-6 6z"/></svg>Pathway</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4l9 16H3zm0 6v4"/></svg>Risks</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19l5-6 4 3 7-9"/></svg>MERL</a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M5 7h14"/></svg>Governance</a>
+      </nav>
+    </aside>
+    <div class="main">
+      <div class="top">
+        <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search items, risks, decisions<kbd>Ctrl K</kbd></div>
+        <div class="tools"><span class="btn ghost">Prepare a review pack</span></div>
+      </div>
+      <div class="content">
+        <h1>Executive</h1>
+        <p class="sub">Are we moving? Where is attention needed? · data as of 4 Nov 2026</p>
+        <div class="chips" style="margin-top:0">
+          <div class="card chipcard"><svg width="44" height="44" viewBox="0 0 44 44" data-ring='[{"v":11,"c":"#e8664a"},{"v":2,"c":"#f2b33d"},{"v":2,"c":"#8fd14f"}]' data-track="#eef1ec" data-thin></svg><div><div class="t">Programme</div><div class="n">11 items overdue</div></div></div>
+          <div class="card chipcard"><svg width="44" height="44" viewBox="0 0 44 44" data-gauge="16" data-max="24" data-color="#e8664a"></svg><div><div class="t">Escalations at level 3</div><div class="n">16 open</div></div></div>
+          <div class="card chipcard"><svg width="44" height="44" viewBox="0 0 44 44" data-gauge="96" data-max="100" data-color="#00a57a"></svg><div><div class="t">Quality of updates</div><div class="n">96 · Good</div></div></div>
+        </div>
+        <div class="exec-grid">
+          <div class="card reform"><div class="head"><span class="chip-ic" style="background:var(--g-ra1-soft)" data-icon="land" data-color="#c2622f"></span><div class="cat" style="color:var(--ra1);font-size:14px">RA1 · Land governance</div></div>
+            <div class="big">5 overdue</div><p>Technical design, stage 3 of 8. Five milestones are past due and five are not confirmed.</p>
+            <div class="stage-track"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="mini"><i style="flex:5;background:var(--g-coral)"></i><i style="flex:1;background:var(--g-sun)"></i><i style="flex:1;background:var(--g-leaf)"></i></div>
+            <div class="legend"><span><i class="dot" style="background:var(--g-coral)"></i>Red 5</span><span><i class="dot" style="background:var(--g-sun)"></i>Amber 1</span><span><i class="dot" style="background:var(--g-leaf)"></i>Green 1</span></div></div>
+          <div class="card reform"><div class="head"><span class="chip-ic" style="background:var(--g-ra2-soft)" data-icon="coin" data-color="#3a72d8"></span><div class="cat" style="color:var(--ra2);font-size:14px">RA2 · Agricultural finance</div></div>
+            <div class="big">3 overdue</div><p>Technical design, stage 3 of 8. One open high risk; one decision pending.</p>
+            <div class="stage-track"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="mini"><i style="flex:3;background:var(--g-coral)"></i><i style="flex:1;background:var(--g-sun)"></i><i style="flex:2;background:var(--g-leaf)"></i></div>
+            <div class="legend"><span><i class="dot" style="background:var(--g-coral)"></i>Red 3</span><span><i class="dot" style="background:var(--g-sun)"></i>Amber 1</span><span><i class="dot" style="background:var(--g-leaf)"></i>Green 2</span></div></div>
+          <div class="card reform"><div class="head"><span class="chip-ic" style="background:var(--g-ra3-soft)" data-icon="sprout" data-color="#23885a"></span><div class="cat" style="color:var(--ra3);font-size:14px">RA3 · Value chains</div></div>
+            <div class="big">3 overdue</div><p>Consultation, stage 4 of 8. Two open high risks; one decision pending.</p>
+            <div class="stage-track"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i></div>
+            <div class="mini"><i style="flex:3;background:var(--g-coral)"></i><i style="flex:1;background:var(--g-leaf)"></i></div>
+            <div class="legend"><span><i class="dot" style="background:var(--g-coral)"></i>Red 3</span><span><i class="dot" style="background:var(--g-leaf)"></i>Green 1</span></div></div>
+        </div>
+        <div class="lower">
+          <div class="card score"><svg width="120" height="120" viewBox="0 0 120 120" data-ring='[{"v":61,"c":"#00a57a"},{"v":39,"c":"#e8664a"}]' data-track="#eef1ec"></svg>
+            <div><h3 style="color:var(--muted);font-weight:500">Quality of updates</h3><div class="word">96 Good</div></div>
+            <div class="rows"><div class="r"><span class="dot" style="background:var(--g-emerald)"></span><span>Passed first time</span><span class="v">61%</span></div><div class="r"><span class="dot" style="background:var(--g-coral)"></span><span>Sent back by the checks</span><span class="v">39%</span></div></div></div>
+          <div class="card trend"><h3>Score of updates, by month</h3><p class="sub" style="margin:0 0 6px">Pass mark 80 · last six months</p><svg width="100%" height="170" viewBox="0 0 600 170" data-area="[0,0,0,0,88,96]" data-labels='["Jun","Jul","Aug","Sep","Oct","Nov"]'></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== Phones ===================== -->
+  <div class="phones">
+    <div class="phone" id="phone-myitems">
+      <div class="p-top"><div><div class="hi">Wednesday 4 November</div><div style="font-weight:800;font-size:26px">My items</div></div><span class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span></div>
+      <div class="p-content">
+        <section class="p-hero"><svg class="blob" viewBox="0 0 400 300" data-blob></svg>
+          <div class="ring-wrap" style="width:150px;height:150px"><svg width="150" height="150" viewBox="0 0 168 168" data-ring='[{"v":4,"c":"#e8664a"},{"v":1,"c":"#f2b33d"},{"v":0,"c":"#4f86e8"},{"v":1,"c":"#8fd14f"}]' data-track="#17574a"></svg><div class="center"><div class="big" style="font-size:40px">4</div><div class="small">of 6 need you</div></div></div>
+          <h2>Four items need you this week</h2><p class="lead">The oldest is 91 days overdue.</p></section>
+        <div class="p-break">
+          <div class="card p-stat"><div class="t"><span class="dot" style="background:var(--g-coral)"></span>Overdue</div><div class="n">4</div><div class="c">oldest 91 days</div></div>
+          <div class="card p-stat"><div class="t"><span class="dot" style="background:var(--g-sun)"></span>Stale</div><div class="n">1</div><div class="c">over 30 days</div></div>
+        </div>
+        <div class="card p-item"><span class="chip-ic" style="background:var(--g-ra1-soft)" data-icon="land" data-color="#c2622f"></span>
+          <div><div class="cat" style="color:var(--ra1)">RA1 · Land governance</div><div class="name">Pilot zoning methodology drafted</div>
+            <div class="timeline"><div class="tl-bar"><i style="left:0;width:62%;background:var(--g-elapsed)"></i><i style="left:62%;width:38%;background:var(--g-coral)"></i></div><div class="tl-text">Due 5 Aug · <b>91 days overdue</b></div></div></div><span class="chev">›</span></div>
+        <div class="card p-item"><span class="chip-ic" style="background:var(--g-ra2-soft)" data-icon="coin" data-color="#3a72d8"></span>
+          <div><div class="cat" style="color:var(--ra2)">RA2 · Agricultural finance</div><div class="name">Insurance gap note completed</div>
+            <div class="timeline"><div class="tl-bar"><i style="left:0;width:74%;background:var(--g-elapsed)"></i><i style="left:74%;width:26%;background:var(--g-coral)"></i></div><div class="tl-text">Due 8 Aug · <b>88 days overdue</b></div></div></div><span class="chev">›</span></div>
+      </div>
+      <nav class="tabbar"><a class="on" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>My items</a><a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4 4 10-10"/></svg>Approvals</a><a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10m6 10V4m6 16v-7"/></svg>Views</a><a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</a></nav>
+    </div>
+
+    <div class="phone signin" id="phone-signin">
+      <div class="art"><svg viewBox="0 0 390 410" data-signin-art></svg></div>
+      <div class="panel">
+        <h2>Pillar 1 Policy Reform Dashboard</h2>
+        <p class="green">Green Growth Programme, DRC</p>
+        <p style="margin:0;color:var(--muted);font-size:15px">Enter your email and we will send you a link to sign in. No password needed.</p>
+        <div class="field">name@example.org</div>
+        <div class="btn-big">Send me a sign-in link</div>
+        <p class="fine">EN · <a href="#">FR</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Draws the concept's rings, gauges, area chart, leaf shapes and icons from data attributes.
+// Every mark is filled with a two-stop gradient (light to deep) from the palette below.
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); parent?.appendChild(n); return n; };
+const PALETTE = {
+  '#e8664a': ['#ff9b7a', '#e0453a'], // coral: overdue, red
+  '#f2b33d': ['#ffd66e', '#f0971c'], // sun: stale, amber
+  '#8fd14f': ['#c2ec74', '#4fb548'], // leaf: on track, green
+  '#4f86e8': ['#8db8ff', '#3a68dc'], // sky: waiting
+  '#00a57a': ['#4fe0ad', '#008a63'], // emerald: brand, passed
+};
+let gid = 0;
+// A gradient in the SVG's own coordinates, from (x1,y1) to (x2,y2). Returns the fill/stroke url.
+const grad = (svg, [from, to], x1, y1, x2, y2, opacity = [1, 1]) => {
+  const defs = svg.querySelector('defs') ?? el('defs', {}, svg);
+  const id = `g${++gid}`;
+  const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1, y1, x2, y2 }, defs);
+  el('stop', { offset: 0, 'stop-color': from, 'stop-opacity': opacity[0] }, g);
+  el('stop', { offset: 1, 'stop-color': to, 'stop-opacity': opacity[1] }, g);
+  return `url(#${id})`;
+};
+const box = (svg, colours) => { const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number); return grad(svg, colours, 0, 0, w, h); };
+
+// Each ring segment runs light at its start to deep at its end (or at its middle, for arcs over half the ring).
+for (const svg of document.querySelectorAll('[data-ring]')) {
+  const size = Number(svg.getAttribute('viewBox').split(' ')[2]);
+  const thin = svg.hasAttribute('data-thin');
+  const w = thin ? size * 0.16 : size * 0.15;
+  const r = size / 2 - w / 2 - 2;
+  const c = 2 * Math.PI * r;
+  const o = size / 2;
+  const at2xy = (len) => { const a = (len / c) * 2 * Math.PI - Math.PI / 2; return [o + r * Math.cos(a), o + r * Math.sin(a)]; };
+  const segs = JSON.parse(svg.dataset.ring).filter((s) => s.v > 0);
+  const total = segs.reduce((n, s) => n + s.v, 0);
+  el('circle', { cx: o, cy: o, r, fill: 'none', stroke: svg.dataset.track, 'stroke-width': w }, svg);
+  const gap = segs.length > 1 ? Math.min(c * 0.035, w * 0.9) : 0;
+  let at = 0;
+  for (const s of segs) {
+    const len = Math.max((s.v / total) * c - gap, 1);
+    const [x1, y1] = at2xy(at);
+    const [x2, y2] = at2xy(len > c / 2 ? at + len / 2 : at + len);
+    const stroke = grad(svg, PALETTE[s.c] ?? [s.c, s.c], x1, y1, x2, y2);
+    el('circle', { cx: o, cy: o, r, fill: 'none', stroke, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-dasharray': `${len} ${c}`, 'stroke-dashoffset': -at, transform: `rotate(-90 ${o} ${o})` }, svg);
+    at += (s.v / total) * c;
+  }
+}
+
+for (const svg of document.querySelectorAll('[data-gauge]')) {
+  const size = 44, w = 6, r = size / 2 - w / 2 - 1, c = 2 * Math.PI * r;
+  const share = Number(svg.dataset.gauge) / Number(svg.dataset.max);
+  el('circle', { cx: 22, cy: 22, r, fill: 'none', stroke: '#eef1ec', 'stroke-width': w }, svg);
+  const stroke = grad(svg, PALETTE[svg.dataset.color], 22, 22 - r, 22, 22 + r);
+  el('circle', { cx: 22, cy: 22, r, fill: 'none', stroke, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-dasharray': `${share * c} ${c}`, transform: 'rotate(-90 22 22)' }, svg);
+}
+
+for (const svg of document.querySelectorAll('[data-area]')) {
+  const values = JSON.parse(svg.dataset.area), labels = JSON.parse(svg.dataset.labels);
+  const W = 600, H = 170, pad = { l: 28, r: 10, t: 10, b: 26 };
+  const x = (i) => pad.l + (i * (W - pad.l - pad.r)) / (values.length - 1);
+  const y = (v) => pad.t + ((100 - v) * (H - pad.t - pad.b)) / 100;
+  for (const v of [0, 50, 100]) { el('line', { x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v), stroke: '#e4e8e2' }, svg); el('text', { x: pad.l - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5e6862' }, svg).textContent = v; }
+  el('line', { x1: pad.l, x2: W - pad.r, y1: y(80), y2: y(80), stroke: '#f0971c', 'stroke-dasharray': '5 4' }, svg);
+  const pts = values.map((v, i) => [x(i), y(v)]).filter((_, i) => values[i] > 0);
+  const line = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px},${py}`).join(' ');
+  const fill = grad(svg, ['#4fe0ad', '#4fe0ad'], 0, y(100), 0, y(0), [0.45, 0]);
+  const stroke = grad(svg, ['#7fdc8f', '#008a63'], pts[0][0], 0, pts.at(-1)[0], 0);
+  el('path', { d: `${line} L${pts.at(-1)[0]},${y(0)} L${pts[0][0]},${y(0)} Z`, fill }, svg);
+  el('path', { d: line, fill: 'none', stroke, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, svg);
+  for (const [px, py] of pts) el('circle', { cx: px, cy: py, r: 5, fill: '#fff', stroke: '#008a63', 'stroke-width': 3 }, svg);
+  labels.forEach((l, i) => { el('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: '#5e6862' }, svg).textContent = l; });
+}
+
+// Organic leaf-and-blob shapes for the forest hero panels.
+for (const svg of document.querySelectorAll('[data-blob]')) {
+  el('path', { d: 'M60 210C20 150 60 60 150 50s180-20 220 60 0 170-90 180S100 270 60 210z', fill: grad(svg, ['#1f7560', '#123f34'], 60, 50, 330, 290) }, svg);
+  el('path', { d: 'M250 230c-10-60 20-120 80-140-10 60-30 110-80 140z', fill: grad(svg, ['#3fae85', '#1b6650'], 330, 90, 250, 230) }, svg);
+  el('path', { d: 'M250 230c40-30 90-40 130-20-40 30-90 40-130 20z', fill: grad(svg, ['#6fd3a0', '#23805f'], 380, 210, 250, 230) }, svg);
+  el('path', { d: 'M300 70l4 10 10 4-10 4-4 10-4-10-10-4 10-4z', fill: grad(svg, PALETTE['#f2b33d'], 290, 70, 314, 98) }, svg);
+  el('circle', { cx: 210, cy: 60, r: 4, fill: grad(svg, PALETTE['#8fd14f'], 206, 56, 214, 64) }, svg);
+}
+
+const ICONS = {
+  land: 'M3 18l5-9 4 6 3-4 6 7zM8 6a2 2 0 100-4 2 2 0 000 4z',
+  coin: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-13v8m-3-5h4.5a1.5 1.5 0 010 3H9',
+  sprout: 'M12 21v-9m0 3c-4 0-7-3-7-7 4 0 7 3 7 7zm0-2c4 0 7-3 7-7-4 0-7 3-7 7z',
+};
+for (const span of document.querySelectorAll('[data-icon]')) {
+  const svg = el('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: span.dataset.color, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, span);
+  el('path', { d: ICONS[span.dataset.icon] }, svg);
+}
+for (const span of document.querySelectorAll('[data-sprout]')) {
+  const svg = el('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, span);
+  svg.setAttribute('stroke', box(svg, ['#d6f58a', '#6fd3a0']));
+  el('path', { d: ICONS.sprout }, svg);
+}
+
+// Sign-in art: a forest blob with a growing sprout and a small rising chart, the programme's idea.
+for (const svg of document.querySelectorAll('[data-signin-art]')) {
+  el('path', { d: 'M30 250C-10 170 40 60 160 50s210 0 220 110-60 200-170 200S70 330 30 250z', fill: grad(svg, ['#20765f', '#113c32'], 40, 50, 330, 360) }, svg);
+  const rise = grad(svg, ['#c2ec74', '#4fe0ad'], 90, 330, 320, 200);
+  el('path', { d: 'M90 330 L150 290 L200 305 L260 240 L320 200', fill: 'none', stroke: rise, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+  for (const [cx, cy] of [[150, 290], [200, 305], [260, 240], [320, 200]]) el('circle', { cx, cy, r: 7, fill: '#0e3b30', stroke: rise, 'stroke-width': 4 }, svg);
+  el('path', { d: 'M195 300 V170', stroke: grad(svg, ['#3fae85', '#1f6e58'], 0, 170, 0, 300), 'stroke-width': 7, 'stroke-linecap': 'round' }, svg);
+  el('path', { d: 'M195 215 C150 215 125 185 125 145 C170 145 195 175 195 215z', fill: grad(svg, ['#5fc79a', '#1b7350'], 125, 145, 195, 215) }, svg);
+  el('path', { d: 'M195 190 C240 190 268 160 268 118 C222 118 195 148 195 190z', fill: grad(svg, ['#4fe0ad', '#008a63'], 268, 118, 195, 190) }, svg);
+  el('path', { d: 'M195 170 C185 140 190 115 205 95 C215 125 210 150 195 170z', fill: grad(svg, ['#d6f58a', '#6cc04a'], 205, 95, 195, 170) }, svg);
+  el('path', { d: 'M310 110l5 12 12 5-12 5-5 12-5-12-12-5 12-5z', fill: grad(svg, PALETTE['#f2b33d'], 298, 110, 327, 144) }, svg);
+  el('path', { d: 'M70 120l3 8 8 3-8 3-3 8-3-8-8-3 8-3z', fill: grad(svg, ['#c9ddff', '#7fa8f5'], 62, 120, 81, 142) }, svg);
+  el('circle', { cx: 330, cy: 300, r: 5, fill: grad(svg, PALETTE['#f2b33d'], 325, 295, 335, 305) }, svg);
+}
+</script>
+</body>
+</html>
