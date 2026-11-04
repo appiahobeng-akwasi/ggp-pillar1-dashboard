@@ -1,6 +1,6 @@
 ---
-// The app shell (docs/08 section 2): left sidebar, top bar with search and the page's primary
-// action, then the page. Signed-out pages, and admins who have not finished the authenticator
+// The app shell (docs/08 v0.2 section 2): left sidebar, top bar with search and the page's primary
+// action, then the page; on phones, a floating tab bar. Signed-out pages, and admins who have not finished the authenticator
 // step, get a plain centred page instead (no menu: there is nothing they may open yet).
 import '../styles/global.css';
 import LanguageSwitch from '../components/LanguageSwitch.astro';
@@ -93,7 +93,6 @@ const counts = shell && access ? await shellCounts(user.claims, access) : { appr
     min-width: 0;
     display: flex;
     flex-direction: column;
-    background: var(--color-bg);
   }
   .content {
     flex: 1;
@@ -148,7 +147,7 @@ const counts = shell && access ? await shellCounts(user.claims, access) : { appr
       padding: var(--space-4);
     }
     .site-footer {
-      padding: var(--space-4);
+      padding: var(--space-4) var(--space-4) calc(var(--tabbar-height) + var(--space-8));
     }
     .plain-main {
       margin-top: var(--space-4);

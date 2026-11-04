@@ -1,7 +1,8 @@
 ---
-// Left sidebar (docs/08 section 2): Work, Views and Admin, then language and account at the
-// bottom. Collapses to icons on medium screens; on phones it opens from the Menu button (a link
-// to #menu, so it needs no JavaScript) and closes with the close link or Esc.
+// Left sidebar (docs/08 v0.2 section 2): the sprout mark, then Work, Views and Admin, then
+// language and account at the bottom. The current page sits on a white card. Collapses to icons
+// on medium screens; on phones it opens from Menu in the tab bar (a link to #menu, so it needs
+// no JavaScript) and closes with the close link or Esc.
 import { t, type MessageKey } from '../i18n';
 import type { Access } from '../lib/shell';
 import Icon from './Icon.astro';
@@ -57,6 +58,14 @@ const groups = [
 <aside class="sidebar" id="menu" aria-label={t(lang, 'nav.menu')}>
   <div class="sidebar-top">
     <a class="brand" href="/executive">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
+          <defs>
+            <linearGradient id="brand-sprout" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6f58a"></stop><stop offset="1" stop-color="#6fd3a0"></stop></linearGradient>
+          </defs>
+          <path d="M12 21v-9m0 3c-4 0-7-3-7-7 4 0 7 3 7 7zm0-2c4 0 7-3 7-7-4 0-7 3-7 7z" fill="none" stroke="url(#brand-sprout)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </span>
       <span class="brand-name">{t(lang, 'app.short_name')}</span>
       <span class="badge">{t(lang, 'app.prototype_badge')}</span>
     </a>
@@ -113,8 +122,6 @@ const groups = [
     gap: var(--space-4);
     width: var(--sidebar-width);
     padding: var(--space-4) var(--space-3);
-    background: var(--color-canvas);
-    border-right: 1px solid var(--color-border);
   }
   .sidebar-top {
     display: flex;
@@ -130,7 +137,16 @@ const groups = [
     color: var(--color-text);
     text-decoration: none;
     font-weight: var(--weight-bold);
-    font-size: var(--text-md);
+    font-size: var(--text-base);
+  }
+  .brand-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: 11px;
+    background: var(--color-forest) var(--gradient-forest);
+    flex: none;
   }
   .close-menu,
   .menu-backdrop {
@@ -154,8 +170,8 @@ const groups = [
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: 2.25rem;
-    padding: var(--space-1) var(--space-2);
+    min-height: 2.5rem;
+    padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-sm);
     color: var(--color-text);
     font-size: var(--text-md);
@@ -163,13 +179,18 @@ const groups = [
   }
   .group a:not(.group-label):hover,
   .sidebar-bottom > a:hover {
-    background: var(--color-surface-hover);
+    background: rgb(255 255 255 / 60%);
   }
   .group a[aria-current='page'],
   .sidebar-bottom > a[aria-current='page'] {
-    background: var(--color-accent-soft);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    color: var(--color-text);
+    font-weight: var(--weight-bold);
+  }
+  .group a[aria-current='page'] :global(.icon),
+  .sidebar-bottom > a[aria-current='page'] :global(.icon) {
     color: var(--color-accent);
-    font-weight: var(--weight-medium);
   }
   .sidebar-bottom {
     margin-top: auto;
@@ -225,6 +246,7 @@ const groups = [
       left: 0;
       top: 0;
       width: min(18rem, 85vw);
+      background: var(--color-canvas);
       box-shadow: var(--shadow-float);
     }
     .sidebar:target {
