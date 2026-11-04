@@ -5,6 +5,7 @@ Host-specific code lives here and nowhere else (CLAUDE.md rule 7). The rest of t
 | Adapter | Today | Interface |
 |---|---|---|
 | `supabase-auth.ts` | Sign-in through Supabase Auth: magic link with a one-time token, TOTP MFA, sessions in httpOnly cookies. Server-side only | `Auth` in `src/lib/auth/types.ts`, exported from `src/lib/auth/index.ts` |
-| File storage | Supabase Storage (from build step 6) | To come |
+| `supabase-auth-admin.ts` | The provider's admin API, with `SUPABASE_SECRET_KEY`: who has an authenticator app, and resetting one. Server only | `AuthAdmin` in `src/lib/auth/types.ts` |
+| `s3-storage.ts` | Evidence and upload files in any S3-compatible store (Supabase Storage today) | `S3_*` settings in `.env.example` |
 
 Database access is not an adapter: the app uses plain Postgres through `src/lib/server-db.ts`, which works on any host.

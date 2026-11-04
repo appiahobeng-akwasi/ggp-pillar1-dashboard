@@ -67,6 +67,23 @@ export const DISPLAY_TIME_ZONE = 'Africa/Kinshasa';
  * A 'YYYY-MM-DD' string is a calendar date and is shown as is; a Date or a
  * full timestamp is converted to Kinshasa time first.
  */
+/** A number in the reader's style (72.5 or 72,5), at most one decimal. */
+export function formatNumber(value: number, lang: Lang): string {
+  return new Intl.NumberFormat(LOCALES[lang], { maximumFractionDigits: 1 }).format(value);
+}
+
+/** A date with the time, in Kinshasa time, for logs such as data quality attempts. */
+export function formatDateTime(value: Date | string, lang: Lang): string {
+  return new Intl.DateTimeFormat(LOCALES[lang], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: DISPLAY_TIME_ZONE,
+  }).format(typeof value === 'string' ? new Date(value) : value);
+}
+
 export function formatDate(value: Date | string, lang: Lang): string {
   const isCalendarDate = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
   const date = typeof value === 'string' ? new Date(isCalendarDate ? `${value}T00:00:00Z` : value) : value;

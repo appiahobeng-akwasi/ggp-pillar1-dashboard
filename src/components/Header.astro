@@ -7,6 +7,8 @@ import LanguageSwitch from './LanguageSwitch.astro';
 
 const { lang, user } = Astro.locals;
 const APPROVER_ROLES = ['super_admin', 'programme_admin', 'reform_lead', 'merl_officer'];
+// Viewers never send updates, so they have no data quality record.
+const VIEWER_ROLES = ['viewer_internal', 'viewer_counterpart'];
 // What is waiting for this person, for the counts in the header.
 const counts =
   user && !needsMfa(user)
@@ -60,6 +62,13 @@ const counts =
         )}
         {BULK_ROLES.includes(user.role) && <a href="/uploads">{t(lang, 'nav.uploads')}</a>}
         {(user.role === 'programme_admin' || user.role === 'super_admin') && <a href="/on-behalf">{t(lang, 'nav.on_behalf')}</a>}
+        {!VIEWER_ROLES.includes(user.role) && <a href="/my-data-quality">{t(lang, 'nav.my_data_quality')}</a>}
+        {(user.role === 'programme_admin' || user.role === 'super_admin') && (
+          <>
+            <a href="/admin/data-quality">{t(lang, 'nav.data_quality')}</a>
+            <a href="/admin/users">{t(lang, 'nav.users')}</a>
+          </>
+        )}
       </nav>
     )
   }

@@ -97,6 +97,7 @@ jobs:
           value() { printf '%s\n' "$status" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
           {
             echo "SUPABASE_PUBLISHABLE_KEY=$(value PUBLISHABLE_KEY)"
+            echo "SUPABASE_SECRET_KEY=$(value SECRET_KEY)"
             echo "S3_ACCESS_KEY_ID=$(value S3_PROTOCOL_ACCESS_KEY_ID)"
             echo "S3_SECRET_ACCESS_KEY=$(value S3_PROTOCOL_ACCESS_KEY_SECRET)"
           } >> "$GITHUB_ENV"

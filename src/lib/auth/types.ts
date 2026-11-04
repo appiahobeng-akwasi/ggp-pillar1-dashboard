@@ -29,3 +29,11 @@ export interface Auth {
     verify(factorId: string, code: string): Promise<boolean>;
   };
 }
+
+/** Admin actions on sign-in identities. Null from the factory when the host has no admin key. */
+export interface AuthAdmin {
+  /** Which of these sign-in identities (auth_user_id) have a confirmed authenticator app. */
+  withAuthenticator(authUserIds: string[]): Promise<Set<string>>;
+  /** Removes every authenticator app of this identity. Returns how many were removed. */
+  removeAuthenticator(authUserId: string): Promise<number>;
+}

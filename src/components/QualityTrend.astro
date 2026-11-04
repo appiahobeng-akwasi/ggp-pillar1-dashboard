@@ -1,12 +1,14 @@
 ---
 // Monthly average quality score as a small hand-drawn SVG (CLAUDE.md: no charting library), with
-// the pass mark, and the same numbers in a table for screen readers.
+// the pass mark, and the same numbers in a table for screen readers. With showPassRate, a dashed
+// second line shows the first-time pass rate (data quality page).
 import { t } from '../i18n';
 
 interface Props {
-  points: { month: string; score: number; runs: number }[];
+  points: { month: string; score: number; runs: number; passRate?: number | null }[];
+  showPassRate?: boolean;
 }
-const { points } = Astro.props;
+const { points, showPassRate = false } = Astro.props;
 const { lang } = Astro.locals;
 
 const W = 320;
@@ -15,6 +17,8 @@ const PAD = { left: 28, right: 8, top: 10, bottom: 22 };
 const x = (i: number) => PAD.left + (points.length <= 1 ? (W - PAD.left - PAD.right) / 2 : (i * (W - PAD.left - PAD.right)) / (points.length - 1));
 const y = (score: number) => PAD.top + ((100 - score) * (H - PAD.top - PAD.bottom)) / 100;
 const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(' ');
+const rated = points.map((p, i) => ({ i, rate: p.passRate })).filter((p): p is { i: number; rate: number } => typeof p.rate === 'number');
+const rateLine = rated.map((p, n) => `${n === 0 ? 'M' : 'L'}${x(p.i).toFixed(1)},${y(p.rate).toFixed(1)}`).join(' ');
 const monthLabel = (iso: string) =>
   new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 ---
@@ -31,6 +35,8 @@ const monthLabel = (iso: string) =>
     <line x1={PAD.left} x2={W - PAD.right} y1={y(80)} y2={y(80)} class="pass" />
     <text x={W - PAD.right} y={y(80) - 3} class="axis" text-anchor="end">{t(lang, 'views.pass_mark')}</text>
     {points.length > 1 && <path d={line} class="line" />}
+    {showPassRate && rated.length > 1 && <path d={rateLine} class="line rate" />}
+    {showPassRate && rated.map((p) => <rect x={x(p.i) - 2.5} y={y(p.rate) - 2.5} width="5" height="5" class="rate-dot" />)}
     {points.map((p, i) => (
       <>
         <circle cx={x(i)} cy={y(p.score)} r="3" class="dot" />
@@ -40,14 +46,27 @@ const monthLabel = (iso: string) =>
   </svg>
   <table class="visually-hidden">
     <thead>
-      <tr><th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th></tr>
+      <tr>
+        <th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th>
+        {showPassRate && <th scope="col">{t(lang, 'dq.first_time_pass_rate')}</th>}
+      </tr>
     </thead>
     <tbody>
       {points.map((p) => (
-        <tr><td>{monthLabel(p.month)}</td><td>{p.score}</td><td>{p.runs}</td></tr>
+        <tr>
+          <td>{monthLabel(p.month)}</td><td>{p.score}</td><td>{p.runs}</td>
+          {showPassRate && <td>{p.passRate ?? ''}</td>}
+        </tr>
       ))}
     </tbody>
   </table>
+  {
+    showPassRate && (
+      <figcaption class="legend">
+        <span class="key key-score"></span> {t(lang, 'views.trend_score')} <span class="key key-rate"></span> {t(lang, 'dq.first_time_pass_rate')}
+      </figcaption>
+    )
+  }
 </figure>
 
 <style>
@@ -71,6 +90,27 @@ const monthLabel = (iso: string) =>
   }
   .dot {
     fill: var(--color-primary);
+  }
+  .rate {
+    stroke: var(--color-text-muted);
+    stroke-dasharray: 5 3;
+  }
+  .rate-dot {
+    fill: var(--color-text-muted);
+  }
+  .legend {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .key {
+    display: inline-block;
+    width: 1.5rem;
+    vertical-align: middle;
+    border-top: 2px solid var(--color-primary);
+  }
+  .key-rate {
+    margin-left: var(--space-3);
+    border-top: 2px dashed var(--color-text-muted);
   }
   .axis {
     font-size: 9px;

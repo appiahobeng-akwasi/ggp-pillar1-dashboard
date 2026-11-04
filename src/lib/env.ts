@@ -29,6 +29,13 @@ export const env = {
   get supabasePublishableKey(): string {
     return required('SUPABASE_PUBLISHABLE_KEY');
   },
+  /**
+   * Secret key for the sign-in provider's admin API (server only). Needed to see who has set up an
+   * authenticator app and to reset one. Without it those two things are unavailable; nothing else is.
+   */
+  get supabaseSecretKey(): string | undefined {
+    return optional('SUPABASE_SECRET_KEY');
+  },
   /** S3-compatible file storage (Supabase Storage today; MinIO or AWS later). */
   get s3(): { endpoint: string; publicEndpoint: string; region: string; accessKeyId: string; secretAccessKey: string; bucket: string; forcePathStyle: boolean } {
     const endpoint = required('S3_ENDPOINT');
