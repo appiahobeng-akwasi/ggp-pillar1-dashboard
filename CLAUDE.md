@@ -64,6 +64,10 @@ Follow `docs/05_BUILD_PLAN.md` section 3. First milestone is the 13 Nov prototyp
 - Personal Gmail addresses are expected. Do not restrict sign-in by domain.
 - Restricted data: evidence served by short-lived signed URLs only.
 
+## Design
+
+All UI must follow `docs/08_DESIGN_SYSTEM.md` (tokens, layout, page pattern, components). Where it conflicts with a non-negotiable above (bandwidth, accessibility, French and English), the non-negotiable wins.
+
 ## Writing style for UI copy and docs
 
 Plain British English, short sentences, active voice. No em dashes. Name things the way users know them (milestone, evidence, review), not system terms. Error messages say what is wrong and how to fix it.
