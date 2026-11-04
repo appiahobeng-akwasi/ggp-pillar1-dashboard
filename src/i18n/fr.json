@@ -232,7 +232,31 @@
     "hero_stale_detail": "Non confirmés depuis 30 jours, et pas en retard",
     "hero_waiting_detail": "Envoyés, pas encore approuvés",
     "hero_ok": "Dans les temps",
-    "hero_ok_detail": "Ni en retard, ni non confirmés, ni en attente"
+    "hero_ok_detail": "Ni en retard, ni non confirmés, ni en attente",
+    "actions": "Actions",
+    "action_full": "Ouvrir la fiche de mise à jour",
+    "action_on_behalf": "Saisir une mise à jour pour quelqu'un d'autre",
+    "action_pathway": "Voir sur le parcours",
+    "panel_tabs": "À propos de cet élément",
+    "panel_overview": "Aperçu",
+    "panel_activity": "Activité",
+    "warn_returned": "Votre dernière mise à jour a été renvoyée. Ouvrez la fiche pour voir quoi corriger.",
+    "warn_pending": "Une mise à jour attend d'être approuvée.",
+    "warn_overdue": "{days} jours de retard. Envoyez une mise à jour ou une nouvelle date.",
+    "warn_stale": "Non confirmé depuis plus de 30 jours. Confirmez qu'il est toujours exact, ou envoyez une mise à jour.",
+    "attached": "Pièces jointes ({n})",
+    "greet_morning": "Bonjour, {name}",
+    "greet_afternoon": "Bon après-midi, {name}",
+    "greet_evening": "Bonsoir, {name}",
+    "needs_title": "À traiter",
+    "action_waiting": "Mises à jour en attente de votre approbation : {n}",
+    "action_review": "Examiner",
+    "action_confirmations": "Confirmations à approuver : {n}",
+    "action_returned": "Mises à jour qui vous ont été renvoyées : {n}",
+    "action_returned_text": "Une personne qui approuve demande un changement. Corrigez et renvoyez.",
+    "action_stopped": "Mises à jour arrêtées par les contrôles : {n}",
+    "action_stopped_text": "Elles n'ont pas été envoyées. Corrigez ce que les contrôles ont trouvé et renvoyez.",
+    "action_fix": "Corriger"
   },
   "card": {
     "title": "Mettre à jour cet élément",
@@ -266,7 +290,11 @@
     "offline_retry": "Pas de connexion. Nouvel essai dans {seconds} secondes…",
     "send_failed": "Échec de l'envoi. Vos modifications sont enregistrées sur cet appareil. Réessayez quand vous aurez une connexion.",
     "live_score": "Score de qualité provisoire : {score} (80 requis)",
-    "other_problems": "Autres points à corriger"
+    "other_problems": "Autres points à corriger",
+    "checks_label": "Ce que disent les contrôles pour chaque champ",
+    "section_status": "Statut et dates",
+    "section_next": "Prochaine action et blocages",
+    "section_evidence": "Preuves"
   },
   "evidence": {
     "title": "Preuves",
@@ -378,7 +406,10 @@
     "stat_amber": "Cellules orange",
     "stat_amber_context": "Font baisser le score de qualité",
     "stat_score": "Score de qualité",
-    "stat_score_context": "80 ou plus pour passer"
+    "stat_score_context": "80 ou plus pour passer",
+    "fix_rows": "Lignes à corriger : {n}. Les afficher",
+    "rows_to_fix": "lignes à corriger",
+    "sheet_ok": "Aucun problème sur cette feuille"
   },
   "approvals": {
     "title": "Approbations",
@@ -1245,5 +1276,55 @@
     "send": "Envoyer votre première mise à jour ou confirmation",
     "evidence": "Joindre votre première preuve",
     "review": "Examiner votre première mise à jour"
+  },
+  "activity": {
+    "someone": "Quelqu'un",
+    "sent": "Envoyée par {name}",
+    "sent_for": "Envoyée par {name} pour {for}",
+    "approved": "Approuvée par {name}",
+    "returned": "Renvoyée par {name}",
+    "none": "Rien n'a encore été envoyé sur cet élément par le tableau de bord."
+  },
+  "rules_ref": {
+    "title": "Les contrôles, en clair",
+    "intro": "Chaque mise à jour est contrôlée avant l'envoi. Pour l'envoyer, rien ne doit la bloquer et sa note de qualité doit être d'au moins {threshold} sur 100.",
+    "version": "Jeu de règles {version}",
+    "search": "Rechercher par numéro de règle ou par mots",
+    "find": "Rechercher",
+    "clear": "Effacer",
+    "none": "Aucune règle ne correspond.",
+    "not_found": "Il n'y a pas de règle avec ce numéro.",
+    "rule": "Règle {id}",
+    "tier_blocking": "Doit passer pour l'envoi",
+    "tier_blocking_text": "Si ce contrôle échoue, la mise à jour ne peut pas être envoyée avant d'être corrigée.",
+    "tier_scored": "Compte dans la note",
+    "tier_scored_text": "Si ce contrôle échoue, la note de qualité baisse. La mise à jour peut quand même être envoyée si la note reste au seuil ou au-dessus.",
+    "tier_file": "Contrôles du fichier",
+    "tier_file_text": "Vérifiés pour un téléversement groupé avant la lecture des lignes. Tous doivent passer.",
+    "tier_autofix": "Corrigé pour vous",
+    "tier_autofix_text": "De petites erreurs que le système corrige lui-même, en vous le signalant.",
+    "weight": "Poids {weight}",
+    "weight_label": "Poids dans la note",
+    "field": "Champ concerné",
+    "routes": "S'applique à",
+    "what_it_does": "Ce que fait la règle",
+    "panel_note": "Le seuil est de {threshold}. Les administrateurs du programme peuvent expliquer chaque contrôle.",
+    "help_link": "Tous les contrôles, en clair",
+    "words": {
+      "value": "[valeur]",
+      "field": "[champ]",
+      "sheet": "[feuille]",
+      "cell": "[cellule]",
+      "date": "[date]",
+      "example": "[exemple]",
+      "allowed": "[valeurs permises]",
+      "min": "[minimum]",
+      "max": "[maximum]",
+      "existing": "[valeur existante]",
+      "canonical": "[orthographe standard]",
+      "status": "[statut]",
+      "prev": "[valeur précédente]",
+      "row": "[ligne]"
+    }
   }
 }

@@ -232,7 +232,31 @@
     "hero_stale_detail": "Not confirmed for 30 days, and not overdue",
     "hero_waiting_detail": "Sent, not yet approved",
     "hero_ok": "On track",
-    "hero_ok_detail": "Not overdue, stale or waiting"
+    "hero_ok_detail": "Not overdue, stale or waiting",
+    "actions": "Actions",
+    "action_full": "Open the full update card",
+    "action_on_behalf": "Enter an update for someone else",
+    "action_pathway": "See it on the pathway",
+    "panel_tabs": "About this item",
+    "panel_overview": "Overview",
+    "panel_activity": "Activity",
+    "warn_returned": "Your last update was returned. Open the update card to see what to fix.",
+    "warn_pending": "An update is waiting for approval.",
+    "warn_overdue": "{days} days overdue. Send an update or a new date.",
+    "warn_stale": "Not confirmed for over 30 days. Confirm it is still accurate, or send an update.",
+    "attached": "What is attached ({n})",
+    "greet_morning": "Good morning, {name}",
+    "greet_afternoon": "Good afternoon, {name}",
+    "greet_evening": "Good evening, {name}",
+    "needs_title": "Needs your action",
+    "action_waiting": "Updates waiting for your approval: {n}",
+    "action_review": "Review",
+    "action_confirmations": "Confirmations to approve: {n}",
+    "action_returned": "Updates returned to you: {n}",
+    "action_returned_text": "An approver asked for a change. Fix it and send it again.",
+    "action_stopped": "Updates the checks stopped: {n}",
+    "action_stopped_text": "They were not sent. Fix what the checks found and send again.",
+    "action_fix": "Fix"
   },
   "card": {
     "title": "Update this item",
@@ -266,7 +290,11 @@
     "offline_retry": "No connection. Trying again in {seconds} seconds…",
     "send_failed": "Could not send. Your changes are saved on this device. Try again when you have a connection.",
     "live_score": "Quality score so far: {score} (80 needed)",
-    "other_problems": "Other points to fix"
+    "other_problems": "Other points to fix",
+    "checks_label": "What the checks say about each field",
+    "section_status": "Status and dates",
+    "section_next": "Next action and blockers",
+    "section_evidence": "Evidence"
   },
   "evidence": {
     "title": "Evidence",
@@ -378,7 +406,10 @@
     "stat_amber": "Amber cells",
     "stat_amber_context": "Lower the quality score",
     "stat_score": "Quality score",
-    "stat_score_context": "80 or more to pass"
+    "stat_score_context": "80 or more to pass",
+    "fix_rows": "Rows to fix: {n}. Show them",
+    "rows_to_fix": "rows to fix",
+    "sheet_ok": "No problems on this sheet"
   },
   "approvals": {
     "title": "Approvals",
@@ -1245,5 +1276,55 @@
     "send": "Send your first update or confirmation",
     "evidence": "Attach your first evidence",
     "review": "Review your first update"
+  },
+  "activity": {
+    "someone": "Someone",
+    "sent": "Sent by {name}",
+    "sent_for": "Sent by {name} for {for}",
+    "approved": "Approved by {name}",
+    "returned": "Returned by {name}",
+    "none": "Nothing has been sent about this item through the dashboard yet."
+  },
+  "rules_ref": {
+    "title": "The checks, in plain words",
+    "intro": "Every update is checked before it is sent. To send it, nothing may block it and its quality score must be at least {threshold} out of 100.",
+    "version": "Rule set {version}",
+    "search": "Search by rule ID or words",
+    "find": "Find",
+    "clear": "Clear",
+    "none": "No rule matches.",
+    "not_found": "There is no rule with this ID.",
+    "rule": "Rule {id}",
+    "tier_blocking": "Must pass to send",
+    "tier_blocking_text": "If this check fails, the update cannot be sent until it is fixed.",
+    "tier_scored": "Counts towards the score",
+    "tier_scored_text": "If this check fails, the quality score goes down. The update can still be sent if the score stays at the pass mark or above.",
+    "tier_file": "File checks",
+    "tier_file_text": "Checked on a bulk upload before any row is read. All must pass.",
+    "tier_autofix": "Fixed for you",
+    "tier_autofix_text": "Small slips the system corrects itself, and tells you it did.",
+    "weight": "Weight {weight}",
+    "weight_label": "Weight in the score",
+    "field": "About the field",
+    "routes": "Applies to",
+    "what_it_does": "What it does",
+    "panel_note": "The pass mark is {threshold}. Programme administrators can explain any check.",
+    "help_link": "All the checks, in plain words",
+    "words": {
+      "value": "[value]",
+      "field": "[field]",
+      "sheet": "[sheet]",
+      "cell": "[cell]",
+      "date": "[date]",
+      "example": "[example]",
+      "allowed": "[allowed values]",
+      "min": "[minimum]",
+      "max": "[maximum]",
+      "existing": "[existing value]",
+      "canonical": "[standard spelling]",
+      "status": "[status]",
+      "prev": "[previous value]",
+      "row": "[row]"
+    }
   }
 }

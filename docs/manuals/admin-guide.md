@@ -197,6 +197,7 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - In bulk uploads by the Secretariat, each row's reported_by_email becomes that row's person (decision 33): the audit log, the scope check (B11) and four-eyes all work per row.
 - The person is sent a notice (`entered_on_behalf`) when the entry passes the gate.
 - Items show "Last updated …, entered by A for B" from the audit log, through `item_last_update()`, for internal users only.
+- An item's Activity tab (sent, approved, returned, by whom, with the approver's note) comes from `item_activity()` (migration 0020). It returns rows only to the item's owner, the leads of its reform and administrators (decision 81); the tests in `tests/db/activity.test.ts` check each role.
 
 ## 11. Views and sample data
 

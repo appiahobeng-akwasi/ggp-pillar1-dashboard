@@ -64,13 +64,19 @@ Each row starts with the reform's icon: orange for RA1 land governance, blue for
 
 The four boxes at the top count your items that are overdue, due in the next 30 days, stale, and waiting for approval. Select a box to show only those items; select it again, or **Clear filter**, to show them all.
 
-Select an item to open it in a panel on the right, without leaving the list. The panel shows its dates, owner, next action, evidence and last update. **Update this item** opens the full update card; **Nothing changed** confirms it is still accurate. Close the panel with the cross or the Esc key.
+Select an item to open it in a panel on the right, without leaving the list. A coloured line at the top says if it needs something (overdue, not confirmed, returned to you, or waiting for approval). Below it are the due date with its bar, the owner, next action, blocker, what is attached and the last update. **Update this item** opens the full update card; **Nothing changed** confirms it is still accurate. **Actions** has the rest: open the full update card, enter an update for someone else (administrators), and see the item on its pathway. Close the panel with the cross or the Esc key.
+
+**Activity.** The item's owner, the leads of its reform and administrators also see an **Activity** tab: every update sent about the item, who approved or returned it and when, with the approver's note. Others see only the last update line.
+
+**Needs your action.** At the top of My items, under the greeting, a short list shows what is waiting for you, each with one button: updates waiting for your approval (oldest first), confirmations you can approve together, updates returned to you, and updates the checks stopped. It disappears when nothing is waiting.
 
 Reform leads and administrators also have a **My reforms** tab with every open item in their reforms. Tick **Show only items with no owner** to find items that still need someone responsible.
 
 ## Updating an item
 
-Open an item from My items. The update card shows its status, dates, next action, blocker, comment and evidence.
+Open an item from My items. The update card opens on its own page, without the menu, so you can concentrate: the cross at the top right (or Esc) takes you back to the item. The card shows the item's dates and, for the people who may see it, its Activity. The fields are in three sections you can fold away: **Status and dates**, **Next action and blockers**, and **Evidence**.
+
+At the top of the form, a chip for each field turns green, amber or red as you type, following the same checks as the server. A field with a problem opens its section and says what to fix next to it.
 
 1. Change what has changed. As you type, the card checks your update: red points must be fixed before it can be sent; amber points lower the quality score. You need a score of 80.
 2. Select **Send for approval**. Your update is checked again on the server. If something needs fixing, the card says what, next to each field. Fix it and send again.
@@ -164,7 +170,8 @@ For programme administrators, MERL officers and reform leads. Everyone else upda
 
 The file is checked straight away and you see a preview:
 
-- **Red cells must be fixed. Amber cells lower the quality score.** The message for each one is in the Problems column, in your language.
+- The summary says how many rows need fixing, with **Show them** to jump there. Each sheet's tab shows how many of its rows need fixing, or a tick when it has none, and each row starts with a tick or a warning sign.
+- **Red cells must be fixed. Amber cells lower the quality score.** The message for each one is in the Problems column, in your language, with the rule's number; select the number to read that check in plain words.
 - Fix cells right there and select **Save fixes and check again**, or fix your file and select **Upload a corrected file**.
 - **Download the list of problems (CSV)** gives every problem with its sheet, row and cell, to share or work through in Excel.
 - When there are no red cells and the score is 80 or more, the upload goes to the approver as one package. Nothing changes on the dashboard until it is approved.
@@ -174,6 +181,10 @@ Some template columns are not used by the dashboard: validation_status on Stage_
 **reported_by_email:** in an upload by the Secretariat, each row is recorded as entered for the person named in that column, who must be in the system and is told. Nobody named on any row can approve the file. In uploads by others, the column is recorded with the upload only.
 
 **For now, new items in an upload need an ID.** The template says to leave the ID blank on a new workstream, deliverable, activity or action, but the data quality rules do not yet allow it (open question 25).
+
+## The checks, in plain words
+
+**?** at the top of every page, then **All the checks, in plain words**, lists every check an update goes through, grouped by what it does: **Must pass to send**, **Counts towards the score** (with its weight), **File checks** for bulk uploads, and **Fixed for you**. Search by a rule's number (such as B08) or by words. A rule number anywhere in the app (in Approvals, or in a bulk upload's problems) opens that rule here.
 
 ## My account
 

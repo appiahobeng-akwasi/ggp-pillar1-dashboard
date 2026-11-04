@@ -32,6 +32,9 @@ test('upload, see what to fix, fix it in the preview, pass; the same file again 
   const id = uploadIdFrom(page.url());
 
   await expect(page.getByTestId('summary')).toContainText('has not passed yet');
+  // Rows to fix are counted, with a link down to them, and each problem links to its rule.
+  await expect(page.getByTestId('fix-rows')).toContainText('Rows to fix');
+  await expect(page.locator('.rule-link').first()).toHaveAttribute('href', /\/rules\?open=/);
   await expect(page.locator('[data-cell="status2"]')).toHaveClass(/cell-red/);
   await expect(page.locator('.problems')).toContainText('"finished" is not an accepted value for status');
   const stored = await query<{ cell: string }>(

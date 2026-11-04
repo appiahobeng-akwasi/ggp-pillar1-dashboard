@@ -80,6 +80,8 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   await senderPage.goto('/items/milestone/MS-007');
   await senderPage.getByRole('button', { name: 'Nothing changed' }).click();
   await expect(senderPage.getByTestId('sent')).toBeVisible();
+  // The update card is a focused page with no sidebar; Getting started shows on My items.
+  await senderPage.goto('/my-items');
   await expect(senderPage.getByTestId('getting-started')).toContainText('3 of 4 done');
   const update = (await pending('MS-012', sender)).submission_id;
   const confirmation = (await pending('MS-007', sender)).submission_id;
@@ -139,4 +141,60 @@ test('on a phone no page is wider than the screen', async ({ browser }) => {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
   }
+});
+
+test('the item panel: Actions, a warning line, Activity; the update card is a focused page with live chips', async ({ browser }) => {
+  const owner = await createAccount('wfowner', { role: 'programme_admin' });
+  await prepareMilestone('MS-007', owner, { next_action: 'Share the dashboard with the Secretariat', planned_date: '2027-03-31' });
+  const page = await adminPage(browser, owner);
+  await page.goto('/my-items?open=milestone/MS-007');
+  const panel = page.getByTestId('side-panel');
+  // Seeded data was last confirmed on 29 Jul 2026, so the item is stale.
+  await expect(panel.getByTestId('panel-warning')).toContainText('Not confirmed for over 30 days');
+  await panel.getByTestId('panel-actions').locator('summary').click();
+  await expect(panel.getByRole('link', { name: 'Open the full update card' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // The owner may read the Activity tab.
+  await panel.getByTestId('tab-activity').click();
+  await expect(page).toHaveURL(/panel=activity/);
+
+  // The update card is a focused page: no sidebar, a close button, and chips that follow the checks.
+  await page.goto('/items/milestone/MS-007');
+  await expect(page.getByTestId('nav-work')).toHaveCount(0);
+  await page.getByLabel('Status').selectOption('delayed');
+  await expect(page.locator('[data-chip-for="forecast_date"]')).toHaveAttribute('data-state', /error|warning/);
+  await page.getByLabel('New expected date').fill('2027-04-30');
+  await page.getByLabel('What is blocking or delaying it').fill('Waiting for the Secretariat');
+  await expect(page.locator('[data-chip-for="forecast_date"]')).toHaveAttribute('data-state', 'ok');
+  await page.locator('h1').click();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/my-items\?open=milestone\/MS-007/);
+
+  // Nothing changed from the panel, then the Activity tab shows who sent it.
+  await page.getByTestId('side-panel').getByRole('button', { name: 'Nothing changed' }).click();
+  await expect(page.getByTestId('sent')).toBeVisible();
+  await page.goto('/my-items?open=milestone/MS-007&panel=activity');
+  await expect(page.getByTestId('activity')).toContainText('Sent by E2E wfowner');
+});
+
+test('Needs your action on My items, and the rules reference', async ({ browser }) => {
+  const approver = await createAccount('wfneeds', { role: 'programme_admin' });
+  const page = await adminPage(browser, approver);
+  await page.goto('/my-items');
+  await expect(page.getByTestId('greeting')).toContainText('E2E');
+  // The previous test left a programme-wide confirmation waiting; it shows here with one button.
+  const confirmations = page.getByTestId('action-confirmations');
+  await expect(confirmations).toContainText('Confirmations to approve');
+  await confirmations.getByRole('link').click();
+  await expect(page).toHaveURL(/\/approvals\?show=confirmations/);
+  await page.getByRole('button', { name: 'Approve the selected confirmations' }).click();
+  await expect(page.getByTestId('batch-done')).toBeVisible();
+
+  // The rules reference: search, then one rule in the panel, in plain words.
+  await page.goto('/rules?q=B08');
+  await expect(page.locator('[data-rule="B08"]')).toBeVisible();
+  await page.locator('[data-rule="B08"] a').click();
+  await expect(page.getByTestId('rule-message')).not.toBeEmpty();
+  await expect(page.getByTestId('side-panel')).toContainText('Must pass to send');
 });

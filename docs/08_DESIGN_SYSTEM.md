@@ -112,6 +112,10 @@ Dark theme: not in Phase 1. The light canvas with forest hero cards reads well i
 4. **Table** in one white rounded card: each row starts with the reform chip, then the name; dates are shown with a due bar; status and rating as pills.
 5. **Side panel** (480 px, from the right, Esc closes), as v0.1.
 
+**Focus pattern** (decision 84): one task on its own page with a close button (and Esc) back to where you came from; the form folds into sections; a chip per field shows what the checks say as you type.
+
+**Panel pattern**: title with an Actions menu beside the close button; a coloured warning line when the item needs something; the key number large (the due date with its bar); facts; the main actions as buttons; Overview and Activity tabs where Activity is allowed.
+
 **Inbox pattern** (Approvals, decision 79): a list on the left grouped by person; the open item in the middle with its title, a meta line, a box saying what the checks found (green passed, amber points to look at, red problems; never a recommendation, decision 83), and the changes as rows (old value struck through, new value bold); files on the right, previewed on request; and a fixed bar at the bottom: Previous (K) and Next (J) on the left, Return for changes (opens the required note) and Approve (Ctrl + Enter) on the right. On phones the list and the detail stack and the bar sits above the tab bar.
 
 ## 4. Charts
