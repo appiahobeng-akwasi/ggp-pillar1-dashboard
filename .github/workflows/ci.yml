@@ -28,6 +28,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:bundle
+      - name: Build for Vercel too (decision 88)
+        run: npm run build
+        env:
+          ASTRO_ADAPTER: vercel
       - name: No known high-severity vulnerability in what ships
         run: npm audit --omit=dev --audit-level=high
 

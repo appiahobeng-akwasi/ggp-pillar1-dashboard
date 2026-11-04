@@ -33,3 +33,4 @@ playwright-report/
 
 # Backups hold real data: never commit them.
 backups/
+.vercel/
