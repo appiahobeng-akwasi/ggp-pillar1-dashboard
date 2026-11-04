@@ -4,19 +4,21 @@
 // deep by slices clipped to that outline, so edges are smooth, gaps are even and nothing overlaps.
 // The label says in words what the ring shows, and the page lists the parts with their numbers,
 // so colour is never the only signal.
-import { ring, type RingPart } from '../lib/charts';
+import { gauge as gaugeOf, ring, type ChartColour, type RingPart } from '../lib/charts';
 
 interface Props {
   /** Unique on the page: the gradients and outlines are named after it. */
   id: string;
   size: number;
-  parts: RingPart[];
+  /** The parts of a whole; or, for a gauge, one score out of a maximum. */
+  parts?: RingPart[];
+  gauge?: { value: number | null; max: number; colour: ChartColour } | undefined;
   label: string;
   /** Colour of the empty track behind the parts. */
   track?: string;
 }
-const { id, size, parts, label, track = 'rgb(255 255 255 / 10%)' } = Astro.props;
-const geometry = ring(size, parts);
+const { id, size, parts = [], gauge, label, track = 'rgb(255 255 255 / 10%)' } = Astro.props;
+const geometry = gauge ? gaugeOf(size, gauge.value, gauge.max, gauge.colour) : ring(size, parts);
 const { centre, radius, width } = geometry;
 ---
 

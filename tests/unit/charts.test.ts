@@ -1,6 +1,6 @@
 // Chart geometry (docs/08 v0.2 section 4): rings, due bars and reform themes.
 import { describe, expect, it } from 'vitest';
-import { DUE_SCALE_DAYS, dueBar, mix, PALETTE, reformTheme, ring } from '../../src/lib/charts';
+import { area, barSteps, progressToTarget, DUE_SCALE_DAYS, dueBar, gauge, mix, PALETTE, reformTheme, ring, splitSteps } from '../../src/lib/charts';
 
 describe('ring', () => {
   const RING_SIZES = [44, 120, 168];
@@ -141,5 +141,99 @@ describe('reform theme', () => {
   it('shows programme-wide items, and anything unknown, as programme', () => {
     expect(reformTheme(null).key).toBe('programme');
     expect(reformTheme('RA9').key).toBe('programme');
+  });
+});
+
+describe('gauge', () => {
+  it('fills clockwise from the top by its share, with round ends inside the share', () => {
+    const g = gauge(120, 25, 100, 'emerald');
+    const only = g.segments[0]!;
+    expect(only.evenOdd).toBe(false);
+    expect(only.span[1]).toBeCloseTo(0.25 * 2 * Math.PI * g.radius, 0);
+    expect(only.outline.match(new RegExp(`A${g.width / 2} ${g.width / 2} 0 0 1`, 'g'))).toHaveLength(2);
+  });
+
+  it('is a full ring at the maximum, and nothing at zero or with no score', () => {
+    expect(gauge(120, 100, 100, 'emerald').segments[0]!.evenOdd).toBe(true);
+    expect(gauge(120, 130, 100, 'emerald').segments[0]!.evenOdd).toBe(true);
+    expect(gauge(120, 0, 100, 'emerald').segments).toEqual([]);
+    expect(gauge(120, null, 100, 'emerald').segments).toEqual([]);
+  });
+
+  it('shows a very small score as a dot, not a sliver', () => {
+    const g = gauge(120, 1, 100, 'coral');
+    expect(g.segments[0]!.span[1]).toBeGreaterThanOrEqual(g.width);
+  });
+});
+
+describe('split bar steps', () => {
+  it('add up to 100 in steps of 5', () => {
+    for (const values of [[5, 1, 1], [3, 1, 2], [1, 1, 1], [40, 1, 2, 7], [6, 0, 6]]) {
+      const steps = splitSteps(values);
+      expect(steps.reduce((a, b) => a + b, 0), values.join()).toBe(100);
+      for (const n of steps) expect(n % 5).toBe(0);
+    }
+  });
+
+  it('never hides a part that is not zero, and never shows one that is', () => {
+    expect(splitSteps([97, 1, 1, 1])).toEqual([85, 5, 5, 5]);
+    expect(splitSteps([3, 0, 1])[1]).toBe(0);
+  });
+
+  it('is empty when every part is zero', () => {
+    expect(splitSteps([0, 0])).toEqual([0, 0]);
+  });
+});
+
+describe('bar list steps', () => {
+  it('measures each bar against the largest, in steps of 5, at least one step when not zero', () => {
+    expect(barSteps([10, 5, 1, 0])).toEqual([100, 50, 10, 0]);
+    expect(barSteps([100, 1])).toEqual([100, 5]);
+    expect(barSteps([0, 0])).toEqual([0, 0]);
+  });
+});
+
+describe('area chart', () => {
+  const box = { width: 200, height: 100, left: 20, right: 0, top: 0, bottom: 20 };
+
+  it('places points across the width and up the scale', () => {
+    const a = area([0, 50, 100], box);
+    expect(a.points.map((p) => [p.x, p.y])).toEqual([
+      [20, 80],
+      [110, 40],
+      [200, 0],
+    ]);
+    expect(a.line).toBe('M20 80L110 40L200 0');
+    expect(a.fill).toBe('M20 80L110 40L200 0L200 80L20 80Z');
+  });
+
+  it('skips missing months and has no fill with one point', () => {
+    const a = area([null, 90, null], box);
+    expect(a.points).toHaveLength(1);
+    expect(a.points[0]!.x).toBe(110);
+    expect(a.fill).toBe('');
+  });
+
+  it('keeps values outside the scale on the chart', () => {
+    expect(area([150, -10], box).points.map((p) => p.y)).toEqual([0, 80]);
+  });
+});
+
+describe('progress to target', () => {
+  it('measures the way from baseline to target, for targets up or down', () => {
+    expect(progressToTarget(10, 30, 20)).toBe(0.5);
+    expect(progressToTarget(40, 20, 30)).toBe(0.5);
+    expect(progressToTarget(0, 100, 150)).toBe(1);
+    expect(progressToTarget(10, 30, 5)).toBe(0);
+  });
+
+  it('shows nothing unless baseline, target and value are all known and the target differs', () => {
+    expect(progressToTarget(null, 30, 20)).toBeNull();
+    expect(progressToTarget(10, null, 20)).toBeNull();
+    expect(progressToTarget(10, 30, null)).toBeNull();
+    expect(progressToTarget(10, 10, 20)).toBeNull();
+    // A baseline of "TBC" reaches here as NaN.
+    expect(progressToTarget(Number.NaN, 2, 0)).toBeNull();
+    expect(progressToTarget(0, Number.POSITIVE_INFINITY, 1)).toBeNull();
   });
 });
