@@ -84,13 +84,14 @@ export function formatDateTime(value: Date | string, lang: Lang): string {
   }).format(typeof value === 'string' ? new Date(value) : value);
 }
 
-export function formatDate(value: Date | string, lang: Lang): string {
+/** A date such as "5 Aug 2026"; 'short' leaves out the year ("5 Aug"), for tight spaces. */
+export function formatDate(value: Date | string, lang: Lang, style: 'full' | 'short' = 'full'): string {
   const isCalendarDate = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
   const date = typeof value === 'string' ? new Date(isCalendarDate ? `${value}T00:00:00Z` : value) : value;
   return new Intl.DateTimeFormat(LOCALES[lang], {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
+    ...(style === 'full' ? { year: 'numeric' as const } : {}),
     timeZone: isCalendarDate ? 'UTC' : DISPLAY_TIME_ZONE,
   }).format(date);
 }
