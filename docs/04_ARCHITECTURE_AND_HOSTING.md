@@ -120,11 +120,13 @@ Uploads go in 1 MB pieces, under Vercel's 4.5 MB limit for one request.
 
 **Setting it up, in order**
 
-1. **Supabase project.** Already created (4 Nov 2026). In the dashboard:
-   - Project Settings > Database: reset the database password and keep it in the password manager.
-   - Connect: copy the session pooler address into `DATABASE_URL` in `.env.hosted` (git-ignored).
-   - Project Settings > API Keys: copy the secret key into `SUPABASE_SECRET_KEY`.
-   - Storage > Settings > S3 access keys: make a key; copy both parts into `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+1. **Supabase project and secrets.** The project was created on 4 Nov 2026. Then run `npm run hosted:setup` yourself in a terminal. It:
+   - fetches the admin key with the Supabase command-line tool (the new secret key if the tool shows it in full, otherwise the legacy service_role key, which works the same way);
+   - asks for the database password (Database > Settings > Reset database password) and one storage key (Storage > S3 > Access keys > New access key), hiding what you type and checking each value at once;
+   - writes `.env.hosted` (git-ignored) with the session pooler address and a new backup passphrase;
+   - sends the secrets to Vercel (Sensitive, Production; the app gets the transaction pooler) and to GitHub (Actions secrets), with your signed-in Vercel and GitHub tools. It never prints a secret, and running it again replaces what it set.
+
+   Keep the database password and the `BACKUP_PASSPHRASE` line in the password manager. Connections are encrypted (`sslmode=no-verify` for Node, sent to `pg_dump` as `sslmode=require`) but do not check Supabase's certificate. For production, download Supabase's certificate and verify it.
 2. **Schema and seed.** From the project folder:
    - `ENV_FILE=.env.hosted npm run db:migrate` applies every migration and the seed, plus the platform grants and the sign-in hook function. `db:reset` refuses remote databases on purpose.
    - `ENV_FILE=.env.hosted npm run storage:setup` creates the `dashboard-files` bucket.
@@ -136,11 +138,11 @@ Uploads go in 1 MB pieces, under Vercel's 4.5 MB limit for one request.
    - Sign In / Providers > Email: leave email sign-in on and keep the link lifetime at one hour or less.
    - Multi-factor: TOTP on (the default).
 4. **Resend.** Add the programme domain and its DNS records (SPF, DKIM, and DMARC at quarantine or reject, section 6a). Wait until Resend shows it as verified.
-5. **Vercel project** from the GitHub repository, framework Astro, region London. Environment variables for Production, as in `.env.example`:
+5. **Vercel project** from the GitHub repository, framework Astro, region London (created 4 Nov 2026; `hosted:setup` sends the secrets). Environment variables for Production, as in `.env.example`:
    - Not secret: `APP_BASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_FORCE_PATH_STYLE=true`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `EMAIL_FROM`, `DATABASE_POOL_SIZE=3`, `TRUST_PROXY=true`.
    - Secret (mark Sensitive): `DATABASE_URL` (transaction pooler, port 6543), `SUPABASE_SECRET_KEY`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `SMTP_PASS`, `JOBS_SECRET`.
    - Never set `ENABLE_TEST_ROUTES` or `RATE_LIMIT_IP_EXEMPT` here.
-6. **GitHub repository settings** > Secrets and variables > Actions:
+6. **GitHub repository settings** > Secrets and variables > Actions (`hosted:setup` sets these):
    - Variable `APP_BASE_URL`.
    - Secrets `JOBS_SECRET` (same value as Vercel), `BACKUP_DATABASE_URL` (session pooler), `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `BACKUP_PASSPHRASE`. Keep the passphrase in the password manager too: without it no backup can be read.
 7. **People.** `ENV_FILE=.env.hosted npm run users:add -- --email … --name "…" --role …`, then sign in. Admins set up an authenticator app at first sign-in. If an email does not arrive, `ENV_FILE=.env.hosted npm run users:link -- --email …` makes a one-time link to pass on privately.

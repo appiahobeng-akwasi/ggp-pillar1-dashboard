@@ -74,13 +74,21 @@ function majorOf(path: string): number {
 }
 
 /**
+ * The address as pg_dump and pg_restore (libpq) read it. Node's pg client spells "encrypt, do
+ * not check the certificate" as sslmode=no-verify; libpq calls the same thing sslmode=require.
+ */
+export function libpqUrl(url: string): string {
+  return url.replace(/([?&])sslmode=no-verify(?=&|$)/, '$1sslmode=require');
+}
+
+/**
  * pg_dump or pg_restore for this database: installed tools if they are at least the server's
  * version, otherwise (local Supabase only) the tools inside its database container.
  */
 export async function pgTool(binary: 'pg_dump' | 'pg_restore', url: string, client: pg.Client): Promise<Tool> {
   const serverMajor = Math.floor(Number((await client.query<{ v: string }>('show server_version_num')).rows[0]!.v) / 10000);
   const path = onPath(binary);
-  if (path && majorOf(path) >= serverMajor) return { how: path, run: (args, io) => runProcess(path, [...args, `--dbname=${url}`], io, process.env) };
+  if (path && majorOf(path) >= serverMajor) return { how: path, run: (args, io) => runProcess(path, [...args, `--dbname=${libpqUrl(url)}`], io, process.env) };
   const container = isLocalDatabase(url) ? localContainer() : null;
   if (!container) {
     throw new Error(`${binary} version ${serverMajor} or later was not found. Install the PostgreSQL ${serverMajor} client tools, or set PG_BIN_DIR.`);

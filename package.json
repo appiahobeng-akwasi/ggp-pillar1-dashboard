@@ -22,6 +22,7 @@
     "build:email-templates": "tsx scripts/build-email-templates.ts",
     "users:add": "tsx scripts/users-add.ts",
     "users:link": "tsx scripts/users-link.ts",
+    "hosted:setup": "tsx scripts/hosted-setup.ts",
     "test:e2e": "playwright test",
     "storage:setup": "tsx scripts/storage-setup.ts",
     "people:add": "tsx scripts/people-add.ts",
