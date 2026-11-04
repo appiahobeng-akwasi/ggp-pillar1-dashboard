@@ -27,8 +27,9 @@ if (Astro.request.method === 'POST') {
 }
 ---
 
-<Base title={t(lang, 'auth.confirm_title')}>
-  <div class="card stack auth-card">
+<Base title={t(lang, 'auth.confirm_title')} variant="auth">
+  <div class="auth-form">
+    <p class="auth-eyebrow">{t(lang, 'app.name')}</p>
     <h1>{t(lang, 'auth.confirm_title')}</h1>
     {
       problem ? (
@@ -38,7 +39,7 @@ if (Astro.request.method === 'POST') {
         </>
       ) : (
         <form method="post" class="stack">
-          <p>{t(lang, 'auth.confirm_body')}</p>
+          <p class="auth-lead">{t(lang, 'auth.confirm_body')}</p>
           <input type="hidden" name="token_hash" value={tokenHash} />
           <button class="button" type="submit">{t(lang, 'auth.confirm_button')}</button>
         </form>

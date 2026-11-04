@@ -571,27 +571,73 @@ fieldset {
   }
 }
 
-/* Sign-in and the authenticator step: one centred card on the plain page. */
-.auth-card {
-  padding: var(--space-8);
+/* ---------------------------------------------------------------------------
+   Sign-in pages (decision 90): the content beside the brand panel. Quiet type, one wide button.
+   --------------------------------------------------------------------------- */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.auth-card h1 {
-  font-size: var(--text-lg);
+.auth-form h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
 }
 
-.auth-card .button,
-.auth-card .btn {
+.auth-eyebrow {
+  margin: 0 0 calc(-1 * var(--space-2));
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-accent);
+}
+
+.auth-lead {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.auth-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft) var(--gradient-accent-soft);
+  color: var(--color-accent);
+}
+
+.auth-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.auth-form .button,
+.auth-form .btn-primary-wide {
   width: 100%;
-  min-height: 3.25rem;
+  min-height: 3rem;
   font-size: var(--text-base);
-  box-shadow: 0 10px 26px rgb(0 85 61 / 28%);
 }
 
-@media (max-width: 767px) {
-  .auth-card {
-    padding: var(--space-6) var(--space-4);
-  }
+.auth-note {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.auth-note svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.1rem;
+  color: var(--color-accent);
 }
 
 /* ---------------------------------------------------------------------------

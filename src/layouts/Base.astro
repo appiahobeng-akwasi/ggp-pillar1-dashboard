@@ -5,6 +5,7 @@
 // button (Esc too) back to where you came from. Signed-out pages, and admins who have not finished the authenticator
 // step, get a plain centred page instead (no menu: there is nothing they may open yet).
 import '../styles/global.css';
+import AuthBrand from '../components/AuthBrand.astro';
 import BrandMark from '../components/BrandMark.astro';
 import Icon from '../components/Icon.astro';
 import LanguageSwitch from '../components/LanguageSwitch.astro';
@@ -20,9 +21,11 @@ interface Props {
   action?: { href: string; label: string } | undefined;
   /** One task on its own page: where the close button goes back to. */
   focus?: { closeHref: string } | undefined;
+  /** The sign-in pages (decision 90): full screen, the programme's brand panel beside the form. */
+  variant?: 'auth' | undefined;
 }
 
-const { title, action, focus } = Astro.props;
+const { title, action, focus, variant } = Astro.props;
 const { lang, user } = Astro.locals;
 const shell = user && !needsMfa(user);
 const access = user ? accessFor(user.role) : null;
@@ -70,6 +73,28 @@ const counts = shell && access ? await shellCounts(user.claims, access) : { appr
             </main>
             <footer class="site-footer">
               <p>{t(lang, 'app.programme')}</p>
+            </footer>
+          </div>
+        </div>
+      ) : variant === 'auth' && !shell ? (
+        <div class="auth">
+          <AuthBrand />
+          <div class="auth-side">
+            <header class="auth-tools">
+              {user && (
+                <form method="post" action="/auth/sign-out">
+                  <button class="btn btn-ghost" type="submit">
+                    {t(lang, 'auth.sign_out')}
+                  </button>
+                </form>
+              )}
+              <LanguageSwitch />
+            </header>
+            <main id="main" class="auth-main">
+              <slot />
+            </main>
+            <footer class="auth-foot">
+              <p>{t(lang, 'auth.trouble')}</p>
             </footer>
           </div>
         </div>
@@ -187,6 +212,54 @@ const counts = shell && access ? await shellCounts(user.claims, access) : { appr
     max-width: 48rem;
     margin: 0 auto;
     padding: var(--space-4) var(--space-6);
+  }
+  /* Sign-in pages: brand panel on the left (55%), the form centred on the right. */
+  .auth {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    min-height: 100vh;
+    background: var(--color-surface);
+  }
+  .auth-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--space-6) clamp(var(--space-6), 4vw, 4rem);
+  }
+  .auth-tools {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .auth-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: 24rem;
+    margin: var(--space-8) auto;
+  }
+  .auth-foot {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+  .auth-foot p {
+    margin: 0;
+  }
+  @media (max-width: 767px) {
+    .auth {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+    .auth-side {
+      padding: var(--space-4);
+    }
+    .auth-main {
+      margin: var(--space-4) auto var(--space-8);
+    }
   }
   .plain {
     min-height: 100vh;

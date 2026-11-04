@@ -146,3 +146,34 @@ test('an admin-made sign-in link signs the person in once, and nobody unlisted g
   expect(refused.status).toBe(1);
   expect(refused.stderr).toMatch(/may not sign in/);
 });
+
+// Decision 90: the full-page sign-in tells you at once it is the Green Growth Programme.
+test('the sign-in page shows the programme brand beside the form, in both languages and on a phone', async ({ page, browser }) => {
+  await page.goto('/sign-in');
+  const brand = page.locator('.auth-brand');
+  await expect(brand).toContainText('Green Growth Programme');
+  await expect(brand).toContainText('Democratic Republic of the Congo');
+  await expect(brand).toContainText('Pillar 1 · Policy and institutional reform');
+  await expect(brand.getByRole('list', { name: 'Reform areas' }).getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+  await expect(page.getByLabel('Email address')).toBeVisible();
+  // No partner names until they confirm how they want to be credited.
+  await expect(page.locator('body')).not.toContainText('FCDO');
+
+  await page.getByRole('button', { name: 'FR', exact: true }).click();
+  await expect(brand).toContainText('Programme de croissance verte');
+  await expect(page.getByRole('heading', { level: 1, name: 'Connexion' })).toBeVisible();
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+
+  const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  const small = await phone.newPage();
+  await small.goto('/sign-in');
+  expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  // The brand band sits above the form, and the language switch does not cover it.
+  const band = await small.locator('.auth-brand').boundingBox();
+  const form = await small.getByRole('heading', { level: 1 }).boundingBox();
+  expect(form!.y).toBeGreaterThan(band!.y + band!.height - 1);
+  const lang = await small.getByRole('group', { name: /language|langue/i }).or(small.locator('.lang-switch')).first().boundingBox();
+  expect(lang!.y).toBeGreaterThanOrEqual(band!.y + band!.height - 1);
+  await phone.close();
+});

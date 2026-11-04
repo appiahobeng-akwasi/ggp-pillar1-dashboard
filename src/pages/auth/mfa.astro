@@ -1,6 +1,7 @@
 ---
 // Second sign-in step for roles that need MFA (super_admin, programme_admin). Until it is
 // done, the database treats the session as nobody (migration 0007).
+import Icon from '../../components/Icon.astro';
 import Base from '../../layouts/Base.astro';
 import { t } from '../../i18n';
 import type { TotpEnrolment } from '../../lib/auth';
@@ -36,12 +37,13 @@ const settingUp = !(await auth.mfa.verifiedTotpFactor());
 const showCodeForm = !settingUp || enrolment !== null || factorId !== null;
 ---
 
-<Base title={t(lang, settingUp ? 'mfa.setup_title' : 'mfa.verify_title')}>
-  <div class="card stack auth-card">
+<Base title={t(lang, settingUp ? 'mfa.setup_title' : 'mfa.verify_title')} variant="auth">
+  <div class="auth-form">
+    <span class="auth-icon" aria-hidden="true"><Icon name="quality" /></span>
     <h1>{t(lang, settingUp ? 'mfa.setup_title' : 'mfa.verify_title')}</h1>
     {error && <p class="error" role="alert">{t(lang, error === 'code_wrong' ? 'mfa.code_wrong' : 'mfa.failed')}</p>}
-    {settingUp && <p>{t(lang, 'mfa.setup_intro')}</p>}
-    {!settingUp && <p>{t(lang, 'mfa.verify_intro')}</p>}
+    {settingUp && <p class="auth-lead">{t(lang, 'mfa.setup_intro')}</p>}
+    {!settingUp && <p class="auth-lead">{t(lang, 'mfa.verify_intro')}</p>}
     {
       enrolment && (
         <>
@@ -66,7 +68,7 @@ const showCodeForm = !settingUp || enrolment !== null || factorId !== null;
           <button class="button" type="submit">{t(lang, 'mfa.submit')}</button>
         </form>
       ) : (
-        <form method="post">
+        <form method="post" class="stack">
           <input type="hidden" name="action" value="enrol" />
           <button class="button" type="submit">{t(lang, 'mfa.setup_start')}</button>
         </form>

@@ -1,8 +1,9 @@
 ---
 // Small line icons for the sidebar and top bar, drawn by hand as inline SVG (docs/08: nothing
 // downloaded, no icon font). Decorative: the link or button next to it carries the text.
+export type IconName = keyof typeof PATHS;
 interface Props {
-  name: keyof typeof PATHS;
+  name: IconName;
 }
 const PATHS = {
   items: 'M4 6h16M4 12h16M4 18h10',
@@ -22,6 +23,7 @@ const PATHS = {
   jobs: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-13v4l3 2',
   errors: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-13v5m0 3v.5',
   bell: 'M6 16V11a6 6 0 0112 0v5l2 2H4zm4 4h4',
+  mail: 'M4 6h16v12H4zm0 1l8 6 8-6',
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14zm9 2l-4-4',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6L6 18',
