@@ -120,6 +120,8 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | ReformChip | The reform's icon on its soft gradient, with its code and name | Rows, cards, update card |
 | Gauge, SplitBar, StageTrack, AreaChart | Shares, red/amber/green split, pathway stage, trends | Second group (Executive, Portfolio, MERL, Governance) |
 
+Ring drawing: each part is one closed outline (its arc and round ends), shaded from light to deep along its whole length. Round ends stay inside the part's own share, so every gap between parts is the same and nothing overlaps. A part too small to see is shown as a round dot one ring-width long, taking the space from the larger parts; the exact numbers are printed beside the ring.
+
 DueBar scale: a full bar is 90 days or more. Overdue items fill coral by days overdue; upcoming items fill emerald by days left. Items with no due date have no bar.
 
 ## 5. Behaviour

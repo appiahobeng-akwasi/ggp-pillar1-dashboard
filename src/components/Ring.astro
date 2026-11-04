@@ -1,11 +1,13 @@
 ---
 // A ring split into parts, the main number in its middle (docs/08 v0.2 section 4). Drawn by the
-// server as SVG; each part is a gradient stroke, light to deep. The label says in words what the
-// ring shows, and the page lists the parts with their numbers, so colour is never the only signal.
-import { PALETTE, ring, type RingPart } from '../lib/charts';
+// server as SVG: each part is one closed outline (its arc and round ends), shaded from light to
+// deep by slices clipped to that outline, so edges are smooth, gaps are even and nothing overlaps.
+// The label says in words what the ring shows, and the page lists the parts with their numbers,
+// so colour is never the only signal.
+import { ring, type RingPart } from '../lib/charts';
 
 interface Props {
-  /** Unique on the page: the gradients are named after it. */
+  /** Unique on the page: the gradients and outlines are named after it. */
   id: string;
   size: number;
   parts: RingPart[];
@@ -15,7 +17,7 @@ interface Props {
 }
 const { id, size, parts, label, track = 'rgb(255 255 255 / 10%)' } = Astro.props;
 const geometry = ring(size, parts);
-const { centre, radius, width, circumference } = geometry;
+const { centre, radius, width } = geometry;
 ---
 
 <div class="ring">
@@ -23,28 +25,30 @@ const { centre, radius, width, circumference } = geometry;
     <defs>
       {
         geometry.segments.map((s, i) => (
-          <linearGradient id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1={s.from[0]} y1={s.from[1]} x2={s.to[0]} y2={s.to[1]}>
-            <stop offset="0" stop-color={PALETTE[s.colour][0]} />
-            <stop offset="1" stop-color={PALETTE[s.colour][1]} />
-          </linearGradient>
+          <clipPath id={`${id}-clip-${i}`}>
+            <path d={s.outline} clip-rule={s.evenOdd ? 'evenodd' : 'nonzero'} />
+          </clipPath>
         ))
+      }
+      {
+        geometry.segments.flatMap((s, i) =>
+          s.wedges.map((w, j) => (
+            <linearGradient id={`${id}-${i}-${j}`} gradientUnits="userSpaceOnUse" x1={w.from[0]} y1={w.from[1]} x2={w.to[0]} y2={w.to[1]}>
+              <stop offset="0" stop-color={w.stops[0]} />
+              <stop offset="1" stop-color={w.stops[1]} />
+            </linearGradient>
+          )),
+        )
       }
     </defs>
     <circle cx={centre} cy={centre} r={radius} fill="none" stroke={track} stroke-width={width}></circle>
     {
       geometry.segments.map((s, i) => (
-        <circle
-          cx={centre}
-          cy={centre}
-          r={radius}
-          fill="none"
-          stroke={`url(#${id}-${i})`}
-          stroke-width={width}
-          stroke-linecap="round"
-          stroke-dasharray={`${s.length} ${circumference}`}
-          stroke-dashoffset={-s.offset}
-          transform={`rotate(-90 ${centre} ${centre})`}
-        />
+        <g clip-path={`url(#${id}-clip-${i})`}>
+          {s.wedges.map((w, j) => (
+            <path d={w.d} fill={`url(#${id}-${i}-${j})`} />
+          ))}
+        </g>
       ))
     }
   </svg>
