@@ -1,12 +1,17 @@
 ---
 // My items (docs/01 section 5.1, docs/08 section 3): open items you own, overdue first, then
 // stale, then by due date. Reform leads and admins also get "My reforms", including items with no
-// owner yet (decision 23). A stat row filters the table; selecting an item opens it in the side
+// owner yet (decision 23). A hero card rings the items by state (docs/08 v0.2: overdue, stale,
+// waiting, on track; each item counted once), and a stat row filters the table; selecting an item opens it in the side
 // panel (decision 69), from where Update opens the full update card. Read through row-level
 // security as the signed-in person; 50 per page.
+import DueBar from '../components/DueBar.astro';
 import EmptyState from '../components/EmptyState.astro';
+import HeroLeaves from '../components/HeroLeaves.astro';
 import RagPill from '../components/RagPill.astro';
 import SampleBadge from '../components/SampleBadge.astro';
+import ReformChip from '../components/ReformChip.astro';
+import Ring from '../components/Ring.astro';
 import SidePanel from '../components/SidePanel.astro';
 import StatCard from '../components/StatCard.astro';
 import StatusPill from '../components/StatusPill.astro';
@@ -36,6 +41,8 @@ type Row = {
   object_type: string;
   object_id: string;
   reform_id: string | null;
+  reform_name_en: string | null;
+  reform_name_fr: string | null;
   name: string;
   status: string;
   due_date: string | null;
@@ -51,12 +58,13 @@ type Row = {
 
 // The same rows as the table, before the stat filter: scope (mine or my reforms), open items only.
 const SCOPE = `with scoped as (
-  select f.*, p.full_name as owner_name,
+  select f.*, p.full_name as owner_name, r.name_en as reform_name_en, r.name_fr as reform_name_fr,
          (select s.status from submissions s
            where s.submitted_by = (select (me()).user_id) and s.status not in ('withdrawn', 'applied')
              and s.payload -> 'rows' @> jsonb_build_array(jsonb_build_object('entity', f.object_type, 'id', f.object_id))
            order by s.created_at desc limit 1) as pending
     from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
+         left join reforms r on r.reform_id = f.reform_id
    where f.status not in ('complete', 'cancelled')
      and case when $1 = 'mine' then f.owner_person_id = (select (me()).person_id)
               else (select is_admin()) or f.reform_id = any (my_reform_ids()) end
@@ -65,7 +73,7 @@ const SCOPE = `with scoped as (
 const data = await asUser(user.claims, async (db) => {
   const items = await db.query<Row>(
     `${SCOPE}
-     select object_type, object_id, reform_id, name, status, due_date, rag, days_overdue, days_to_due, is_stale,
+     select object_type, object_id, reform_id, reform_name_en, reform_name_fr, name, status, due_date, rag, days_overdue, days_to_due, is_stale,
             coalesce(last_confirmed_at, updated_at)::text as last_confirmed_at, owner_name, is_sample, pending
        from scoped
       where case $3 when 'overdue' then days_overdue > 0
@@ -77,14 +85,26 @@ const data = await asUser(user.claims, async (db) => {
       limit $4 offset $5`,
     [tab, noOwnerOnly, show ?? '', PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
   );
-  const stats = await db.query<{ overdue: number; due30: number; stale: number; waiting: number; total: number }>(
+  // The stat cards overlap (a stale item can also be overdue); the ring counts each item once.
+  const stats = await db.query<{ overdue: number; due30: number; stale: number; waiting: number; total: number; ring_stale: number; ring_waiting: number }>(
     `${SCOPE}
      select count(*) filter (where days_overdue > 0)::int as overdue,
             count(*) filter (where days_to_due between 0 and 30)::int as due30,
             count(*) filter (where is_stale)::int as stale,
             count(*) filter (where pending = 'proposed')::int as waiting,
-            count(*)::int as total
+            count(*)::int as total,
+            count(*) filter (where days_overdue = 0 and is_stale)::int as ring_stale,
+            count(*) filter (where days_overdue = 0 and not is_stale and pending = 'proposed')::int as ring_waiting
        from scoped`,
+    [tab, noOwnerOnly],
+  );
+  // Where to start: the most overdue item, or else the one confirmed longest ago.
+  const first = await db.query<{ name: string; days_overdue: number }>(
+    `${SCOPE}
+     select name, days_overdue from scoped
+      where days_overdue > 0 or is_stale
+      order by days_overdue desc, coalesce(last_confirmed_at, updated_at) nulls first, object_id
+      limit 1`,
     [tab, noOwnerOnly],
   );
   const lookups = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>(
@@ -106,7 +126,7 @@ const data = await asUser(user.claims, async (db) => {
       panel = { item, evidence, latest, last: last.rows[0] ?? null };
     }
   }
-  return { rows: items.rows, stats: stats.rows[0]!, labels: lookups.rows, panel, asOf: await dataAsOf(db) };
+  return { rows: items.rows, stats: stats.rows[0]!, first: first.rows[0] ?? null, labels: lookups.rows, panel, asOf: await dataAsOf(db) };
 });
 
 const hasNext = data.rows.length > PAGE_SIZE;
@@ -135,6 +155,24 @@ const panel = data.panel;
 const record = panel?.item.record ?? {};
 const dueOf = (entity: string) => (entity === 'milestone' ? 'planned_date' : 'due_date');
 const s = data.stats;
+const ring = { overdue: s.overdue, stale: s.ring_stale, waiting: s.ring_waiting, ok: s.total - s.overdue - s.ring_stale - s.ring_waiting };
+const needYou = ring.overdue + ring.stale;
+const reformLabel = (id: string | null, en: string | null, fr: string | null) => {
+  if (!id) return t(lang, 'items.programme_wide');
+  const name = lang === 'fr' ? (fr ?? en) : en;
+  return name ? `${id} · ${name}` : id;
+};
+const heroLead = !data.first
+  ? t(lang, 'items.hero_lead_clear')
+  : data.first.days_overdue > 0
+    ? t(lang, 'items.hero_lead_overdue', { name: data.first.name, days: data.first.days_overdue })
+    : t(lang, 'items.hero_lead_stale', { name: data.first.name });
+const parts = [
+  { key: 'overdue', value: ring.overdue, colour: 'coral', label: t(lang, 'items.stat_overdue'), detail: t(lang, 'items.hero_overdue_detail') },
+  { key: 'stale', value: ring.stale, colour: 'sun', label: t(lang, 'items.stat_stale'), detail: t(lang, 'items.hero_stale_detail') },
+  { key: 'waiting', value: ring.waiting, colour: 'sky', label: t(lang, 'items.stat_waiting'), detail: t(lang, 'items.hero_waiting_detail') },
+  { key: 'ok', value: ring.ok, colour: 'leaf', label: t(lang, 'items.hero_ok'), detail: t(lang, 'items.hero_ok_detail') },
+] as const;
 ---
 
 <Base title={t(lang, 'items.title')} action={BULK_ROLES.includes(user.role) ? { href: '/uploads/new', label: t(lang, 'items.action_upload') } : undefined}>
@@ -157,6 +195,39 @@ const s = data.stats;
           {t(lang, 'items.tab_reforms')}
         </a>
       </nav>
+    )
+  }
+
+  {
+    s.total > 0 && (
+      <section class="hero" aria-labelledby="hero-title" data-testid="items-hero">
+        <HeroLeaves id="items-leaves" />
+        <Ring
+          id="items-ring"
+          size={168}
+          parts={parts.map((p) => ({ value: p.value, colour: p.colour }))}
+          label={t(lang, 'items.hero_ring_label', { overdue: ring.overdue, stale: ring.stale, waiting: ring.waiting, ok: ring.ok, total: s.total })}
+        >
+          <span class="ring-number">{needYou}</span>
+          <span class="ring-of">{t(lang, 'items.hero_ring_of', { total: s.total })}</span>
+        </Ring>
+        <div class="hero-text">
+          <h2 id="hero-title">{needYou === 0 ? t(lang, 'items.hero_title_clear') : t(lang, tab === 'mine' ? 'items.hero_title_mine' : 'items.hero_title_reforms', { n: needYou })}</h2>
+          <p class="hero-lead">{heroLead}</p>
+          <ul class="breakdown">
+            {parts.map((p) => (
+              <li data-part={p.key}>
+                <span class={`dot dot-${p.key}`} aria-hidden="true" />
+                <span class="part">{p.label}</span>
+                <span class="count">
+                  {p.value}/{s.total}
+                </span>
+                <span class="detail">{p.detail}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     )
   }
 
@@ -204,7 +275,6 @@ const s = data.stats;
           <thead>
             <tr>
               <th scope="col">{t(lang, 'items.col_item')}</th>
-              <th scope="col">{t(lang, 'items.col_reform')}</th>
               <th scope="col">{t(lang, 'items.col_status')}</th>
               <th scope="col">{t(lang, 'items.col_due')}</th>
               <th scope="col">{t(lang, 'items.col_rag')}</th>
@@ -216,27 +286,39 @@ const s = data.stats;
             {shown.map((row) => (
               <tr aria-selected={open?.entity === row.object_type && open.id === row.object_id ? 'true' : undefined}>
                 <td>
-                  <a class="row-link" href={link({ open: `${row.object_type}/${row.object_id}` })}>
-                    {row.name}
-                  </a>
-                  {row.is_sample && <SampleBadge />}
-                  <span class="sub">
-                    {t(lang, `items.type_${row.object_type}` as MessageKey)} · {row.object_id}
-                    {row.pending && (
-                      <>
-                        {' '}
-                        <span class="pill pill-accent">{t(lang, `items.pending_${row.pending}` as MessageKey)}</span>
-                      </>
-                    )}
-                  </span>
+                  <div class="item-cell">
+                    <ReformChip reformId={row.reform_id} label={reformLabel(row.reform_id, row.reform_name_en, row.reform_name_fr)} compact />
+                    <div class="item-text">
+                      <span class={`item-reform reform-text-${row.reform_id?.toLowerCase() ?? 'programme'}`} aria-hidden="true">
+                        {reformLabel(row.reform_id, row.reform_name_en, row.reform_name_fr)}
+                      </span>
+                      <a class="row-link" href={link({ open: `${row.object_type}/${row.object_id}` })}>
+                        {row.name}
+                      </a>
+                      {row.is_sample && <SampleBadge />}
+                      <span class="sub">
+                        {t(lang, `items.type_${row.object_type}` as MessageKey)} · {row.object_id}
+                        {row.pending && (
+                          <>
+                            {' '}
+                            <span class="pill pill-accent">{t(lang, `items.pending_${row.pending}` as MessageKey)}</span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </div>
                 </td>
-                <td>{row.reform_id ?? t(lang, 'items.programme_wide')}</td>
                 <td>
                   <StatusPill status={row.status} label={label('delivery_status', row.status)} />
                 </td>
-                <td class="tabular">
+                <td class="tabular due-cell">
+                  <DueBar daysOverdue={row.days_overdue} daysToDue={row.days_to_due} hasDueDate={row.due_date !== null} />
                   {row.due_date ? formatDate(row.due_date, lang) : ''}
-                  {row.days_overdue > 0 && <span class="late">{t(lang, 'items.overdue', { days: row.days_overdue })}</span>}
+                  {row.days_overdue > 0 ? (
+                    <span class="late">{t(lang, 'items.overdue', { days: row.days_overdue })}</span>
+                  ) : (
+                    row.days_to_due !== null && <span class="sub">{t(lang, 'items.days_left', { days: row.days_to_due })}</span>
+                  )}
                 </td>
                 <td>
                   <RagPill rag={row.rag} label={label('rag', row.rag)} />
@@ -298,9 +380,12 @@ const s = data.stats;
         </div>
         <dl class="facts">
           <dt>{t(lang, 'card.reform')}</dt>
-          <dd>{panel.item.reformId ?? t(lang, 'items.programme_wide')}</dd>
+          <dd>
+            <ReformChip reformId={panel.item.reformId} label={panel.item.reformId ?? t(lang, 'items.programme_wide')} />
+          </dd>
           <dt>{t(lang, 'card.due')}</dt>
           <dd class="tabular">
+            <DueBar daysOverdue={panel.item.daysOverdue} daysToDue={panel.item.daysToDue} hasDueDate={Boolean(record[dueOf(panel.item.entity)])} />
             {record[dueOf(panel.item.entity)] ? formatDate(String(record[dueOf(panel.item.entity)]), lang) : t(lang, 'items.none')}
             {panel.item.daysOverdue > 0 && <span class="late">{t(lang, 'items.overdue', { days: panel.item.daysOverdue })}</span>}
           </dd>
@@ -419,12 +504,58 @@ const s = data.stats;
   .evidence li + li {
     margin-top: var(--space-1);
   }
+  .item-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 16rem;
+  }
+  .item-text {
+    display: grid;
+    min-width: 0;
+  }
+  .item-reform {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+  }
+  .reform-text-ra1 { color: var(--color-ra1); }
+  .reform-text-ra2 { color: var(--color-ra2); }
+  .reform-text-ra3 { color: var(--color-ra3); }
+  .reform-text-programme { color: var(--color-programme); }
+  .item-text :global(.row-link) {
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+  }
+  .due-cell {
+    min-width: 11rem;
+  }
+  .data-table :global(td) {
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  .ring-number {
+    font-size: var(--text-hero);
+    font-weight: var(--weight-heavy);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .ring-of {
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--color-forest-text);
+  }
   @media (max-width: 767px) {
     .data-table :global(th:nth-child(2)),
     .data-table :global(td:nth-child(2)),
     .data-table :global(th:last-child),
     .data-table :global(td:last-child) {
       display: none;
+    }
+    .item-cell {
+      min-width: 12rem;
+    }
+    .due-cell {
+      min-width: 8rem;
     }
   }
 </style>

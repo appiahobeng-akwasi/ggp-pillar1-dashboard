@@ -1,4 +1,5 @@
 ---
+import SignInArt from '../components/SignInArt.astro';
 import Base from '../layouts/Base.astro';
 import { t } from '../i18n';
 import { rememberNext } from '../lib/auth/next-cookie';
@@ -37,23 +38,66 @@ if (Astro.request.method === 'POST') {
 ---
 
 <Base title={t(lang, 'auth.sign_in_title')}>
-  <div class="card stack auth-card">
-    <h1>{t(lang, 'auth.sign_in_title')}</h1>
-    <p>{t(lang, 'auth.sign_in_intro')}</p>
-    {
-      error && (
-        <p class="error" role="alert">
-          {t(lang, error === 'email_invalid' ? 'auth.email_invalid' : error === 'too_many' ? 'auth.too_many' : 'auth.send_failed')}
-        </p>
-      )
-    }
-    <form method="post" class="stack">
-      <input type="hidden" name="next" value={next} />
-      <div>
-        <label for="email">{t(lang, 'auth.email_label')}</label>
-        <input id="email" name="email" type="email" autocomplete="email" required value={email} />
-      </div>
-      <button class="button" type="submit">{t(lang, 'auth.send_link')}</button>
-    </form>
+  <div class="card auth-card signin-card">
+    <div class="signin-top">
+      <SignInArt />
+    </div>
+    <div class="stack signin-body">
+      <p class="signin-app">{t(lang, 'app.name')}</p>
+      <p class="signin-programme">{t(lang, 'app.programme')}</p>
+      <h1>{t(lang, 'auth.sign_in_title')}</h1>
+      <p>{t(lang, 'auth.sign_in_intro')}</p>
+      {
+        error && (
+          <p class="error" role="alert">
+            {t(lang, error === 'email_invalid' ? 'auth.email_invalid' : error === 'too_many' ? 'auth.too_many' : 'auth.send_failed')}
+          </p>
+        )
+      }
+      <form method="post" class="stack">
+        <input type="hidden" name="next" value={next} />
+        <div>
+          <label for="email">{t(lang, 'auth.email_label')}</label>
+          <input id="email" name="email" type="email" autocomplete="email" required value={email} />
+        </div>
+        <button class="button" type="submit">{t(lang, 'auth.send_link')}</button>
+      </form>
+    </div>
   </div>
 </Base>
+
+<style>
+  .signin-card {
+    padding: 0;
+    overflow: hidden;
+  }
+  .signin-top {
+    background: var(--color-forest) var(--gradient-forest);
+    padding: var(--space-4) var(--space-4) 0;
+  }
+  .signin-top :global(.signin-art) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .signin-body {
+    padding: var(--space-6) var(--space-8) var(--space-8);
+  }
+  .signin-app {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-heavy);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .signin-body .signin-programme {
+    margin-top: var(--space-1);
+    color: var(--color-accent);
+    font-weight: var(--weight-bold);
+  }
+  @media (max-width: 767px) {
+    .signin-body {
+      padding: var(--space-6) var(--space-4);
+    }
+  }
+</style>

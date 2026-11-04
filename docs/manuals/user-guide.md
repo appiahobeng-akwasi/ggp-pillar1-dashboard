@@ -44,13 +44,17 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 
 Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
 
-**Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews, My data quality), the six **Views**, and for administrators **Admin**. Your language (EN | FR), My account and Sign out are at the bottom. On a phone, tap **Menu** at the top; My items and Approvals are always one tap away.
+**Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews, My data quality), the six **Views**, and for administrators **Admin**. Your language (EN | FR), My account and Sign out are at the bottom. On a phone, the bar at the bottom of the screen has My items, Approvals (if you approve updates), Views, and **Menu** for everything else.
 
 **Search** is at the top of every page: type an ID such as MS-104 or part of a name. Press Ctrl + K (Cmd + K on a Mac) or / to jump to it.
 
 ## My items
 
 Select **My items** in the menu. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you.
+
+The green card at the top shows your items as a ring: overdue (coral), not confirmed for over 30 days (yellow), waiting for approval (blue) and on track (green). Each item is counted once. The number in the middle is how many need you now (overdue or not confirmed), and the sentence beside it says where to start.
+
+Each row starts with the reform's icon: orange for RA1 land governance, blue for RA2 agricultural finance, green for RA3 value chains, grey for programme-wide items. Under the due date, a bar shows how late an item is (coral) or how much time is left (green). A full bar means 90 days or more; the text below gives the exact number.
 
 The four boxes at the top count your items that are overdue, due in the next 30 days, stale, and waiting for approval. Select a box to show only those items; select it again, or **Clear filter**, to show them all.
 

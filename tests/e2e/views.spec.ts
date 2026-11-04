@@ -71,9 +71,12 @@ test('a government counterpart sees their reform only, without risks or decision
 });
 
 test.describe('on a phone over Slow 3G (decision 41)', () => {
-  for (const path of ['/executive', '/pathway', '/portfolio', '/risks', '/merl', '/governance']) {
+  // My items as a reform lead's "My reforms": the hero ring and a full table (docs/08 v0.2).
+  for (const path of ['/executive', '/pathway', '/portfolio', '/risks', '/merl', '/governance', '/my-items?tab=reforms']) {
     test(`${path} is usable within 8 seconds, under 150 KB, with only the shared shortcut script`, async ({ browser }) => {
-      const viewer = await createAccount(`3g${path.slice(1, 4)}`, { role: 'viewer_internal' });
+      const viewer = path.startsWith('/my-items')
+        ? await createAccount('3gmyitems', { role: 'reform_lead', scope: ['RA1', 'RA2', 'RA3'].map((reformId) => ({ reformId, canApprove: true })) })
+        : await createAccount(`3g${path.slice(1, 4)}`, { role: 'viewer_internal' });
       const signInContext = await browser.newContext();
       await signIn(await signInContext.newPage(), viewer);
       const cookies = await signInContext.cookies();

@@ -17,6 +17,8 @@ export type Item = {
   reformId: string | null;
   rag: string;
   daysOverdue: number;
+  /** Days until the due date; null when overdue or there is no due date. */
+  daysToDue: number | null;
   isStale: boolean;
   ownerName: string | null;
 };
@@ -24,8 +26,8 @@ export type Item = {
 export async function loadItem(db: pg.PoolClient, entity: DeliveryEntity, id: string): Promise<Item | null> {
   const { table } = DELIVERY_ENTITIES[entity];
   const idField = ENTITY_SPECS[entity]!.idField;
-  const { rows } = await db.query<{ record: Record<string, unknown>; version: string; reform_id: string | null; rag: string; days_overdue: number; is_stale: boolean; owner_name: string | null }>(
-    `select to_jsonb(t) as record, t.updated_at::text as version, f.reform_id, f.rag, f.days_overdue, f.is_stale, p.full_name as owner_name
+  const { rows } = await db.query<{ record: Record<string, unknown>; version: string; reform_id: string | null; rag: string; days_overdue: number; days_to_due: number | null; is_stale: boolean; owner_name: string | null }>(
+    `select to_jsonb(t) as record, t.updated_at::text as version, f.reform_id, f.rag, f.days_overdue, f.days_to_due, f.is_stale, p.full_name as owner_name
        from ${table} t
        join v_delivery_flags f on f.object_type = $1 and f.object_id = t.${idField}
        left join people p on p.person_id = t.owner_person_id
@@ -42,6 +44,7 @@ export async function loadItem(db: pg.PoolClient, entity: DeliveryEntity, id: st
     reformId: row.reform_id,
     rag: row.rag,
     daysOverdue: row.days_overdue,
+    daysToDue: row.days_to_due,
     isStale: row.is_stale,
     ownerName: row.owner_name,
   };

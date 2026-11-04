@@ -2,7 +2,9 @@
 // The update card (docs/01 section 5.1). Works as a plain HTML form; the browser script adds
 // live hints, drafts on the device, retries and resumable uploads. Every change becomes a
 // submission that goes through the gate, then approval (CLAUDE.md rule 2).
+import DueBar from '../../../components/DueBar.astro';
 import RagPill from '../../../components/RagPill.astro';
+import ReformChip from '../../../components/ReformChip.astro';
 import StatusPill from '../../../components/StatusPill.astro';
 import Toast from '../../../components/Toast.astro';
 import SampleBadge from '../../../components/SampleBadge.astro';
@@ -260,11 +262,12 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     </div>
     <div>
       <dt>{t(lang, 'card.reform')}</dt>
-      <dd>{item.reformId ?? t(lang, 'items.programme_wide')}</dd>
+      <dd><ReformChip reformId={item.reformId} label={item.reformId ?? t(lang, 'items.programme_wide')} /></dd>
     </div>
     <div>
       <dt>{t(lang, 'card.due')}</dt>
       <dd class="tabular">
+        <DueBar daysOverdue={item.daysOverdue} daysToDue={item.daysToDue} hasDueDate={Boolean(record[dueField])} />
         {record[dueField] ? formatDate(String(record[dueField]), lang) : ''}
         {item.daysOverdue > 0 && <span class="late">{t(lang, 'items.overdue', { days: item.daysOverdue })}</span>}
       </dd>

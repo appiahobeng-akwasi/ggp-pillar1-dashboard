@@ -216,7 +216,21 @@
     "none": "None",
     "panel_update": "Update this item",
     "history": "History",
-    "history_none": "No update recorded through the dashboard yet."
+    "history_none": "No update recorded through the dashboard yet.",
+    "days_left": "{days} days left",
+    "hero_title_mine": "Items that need you: {n}",
+    "hero_title_reforms": "Items that need attention: {n}",
+    "hero_title_clear": "Nothing is overdue or stale",
+    "hero_lead_overdue": "Start with the oldest: {name} is {days} days overdue.",
+    "hero_lead_stale": "Start by confirming {name}. It has not been confirmed for over 30 days.",
+    "hero_lead_clear": "Confirm your items each month, or update them when something changes.",
+    "hero_ring_of": "of {total}",
+    "hero_ring_label": "Open items by state: {overdue} overdue, {stale} stale, {waiting} waiting for approval, {ok} on track, out of {total}.",
+    "hero_overdue_detail": "Past their due date",
+    "hero_stale_detail": "Not confirmed for 30 days, and not overdue",
+    "hero_waiting_detail": "Sent, not yet approved",
+    "hero_ok": "On track",
+    "hero_ok_detail": "Not overdue, stale or waiting"
   },
   "card": {
     "title": "Update this item",

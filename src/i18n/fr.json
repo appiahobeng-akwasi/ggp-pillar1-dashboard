@@ -216,7 +216,21 @@
     "none": "Aucune",
     "panel_update": "Mettre à jour cet élément",
     "history": "Historique",
-    "history_none": "Aucune mise à jour enregistrée par le tableau de bord pour le moment."
+    "history_none": "Aucune mise à jour enregistrée par le tableau de bord pour le moment.",
+    "days_left": "{days} jours restants",
+    "hero_title_mine": "Éléments qui vous attendent : {n}",
+    "hero_title_reforms": "Éléments à suivre : {n}",
+    "hero_title_clear": "Aucun élément en retard ou non confirmé",
+    "hero_lead_overdue": "Commencez par le plus ancien : {name} a {days} jours de retard.",
+    "hero_lead_stale": "Commencez par confirmer {name}. Il n'a pas été confirmé depuis plus de 30 jours.",
+    "hero_lead_clear": "Confirmez vos éléments chaque mois, ou mettez-les à jour quand quelque chose change.",
+    "hero_ring_of": "sur {total}",
+    "hero_ring_label": "Éléments ouverts par état : {overdue} en retard, {stale} non confirmés, {waiting} en attente d'approbation, {ok} dans les temps, sur {total}.",
+    "hero_overdue_detail": "Date d'échéance dépassée",
+    "hero_stale_detail": "Non confirmés depuis 30 jours, et pas en retard",
+    "hero_waiting_detail": "Envoyés, pas encore approuvés",
+    "hero_ok": "Dans les temps",
+    "hero_ok_detail": "Ni en retard, ni non confirmés, ni en attente"
   },
   "card": {
     "title": "Mettre à jour cet élément",
