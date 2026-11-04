@@ -61,15 +61,28 @@ test('Risks: level tiles, the register with its side panel, one heatmap at a tim
   await expect(page.getByTestId('bottlenecks-institution')).toContainText('No institution recorded');
 });
 
-test('MERL: indicators with unconfirmed life-of-programme targets, breakdowns, learning', async ({ page }) => {
+test('MERL: tiles, indicators by level, the unconfirmed life-of-programme target in the panel, breakdowns, learning (decision 90)', async ({ page }) => {
   await signIn(page, await createAccount('mlviewer', { role: 'viewer_internal' }));
   await page.goto('/merl');
   const rows = page.locator('[data-testid="indicators"] tbody tr');
   expect(await rows.count()).toBeGreaterThan(10);
-  for (const cell of await page.getByTestId('lop').all()) await expect(cell).toHaveText('Not confirmed');
+  await expect(page.getByTestId('tile-indicators')).toContainText(String(await rows.count()));
   await expect(page.locator('[data-indicator="O1.2"]')).toContainText('Proxy');
+  // Life-of-programme targets are unconfirmed, so the panel says so instead of a number.
+  await page.locator('[data-indicator="O1.2"]').getByRole('link').click();
+  await expect(page.getByTestId('lop')).toHaveText('Not confirmed');
+  await expect(page.getByTestId('indicator-facts')).toContainText('Baseline');
+  await page.getByTestId('side-panel').getByRole('link', { name: 'Close' }).click();
+
+  const tabs = page.getByRole('navigation', { name: 'Sections of the MERL view' });
+  await tabs.getByRole('link', { name: /Breakdowns/ }).click();
   await expect(page.locator('[data-dimension="gender"]')).toContainText('Women with a financial account');
+  await tabs.getByRole('link', { name: /Learning log/ }).click();
   await expect(page.getByTestId('learning')).toContainText('implementation failure');
+  await page.getByTestId('learning').getByRole('link').first().click();
+  await expect(page.getByTestId('learning-facts')).toContainText('What it means');
+
+  await page.goto('/merl');
   await page.getByLabel('Result level').selectOption('output');
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.locator('[data-indicator="O1.1"]')).toHaveCount(0);
