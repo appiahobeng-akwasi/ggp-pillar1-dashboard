@@ -23,6 +23,14 @@ test('My items: stat cards filter the table; a row opens the side panel; Esc clo
   const panel = page.getByTestId('side-panel');
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('days overdue');
+  // Decision 92: the panel is a modal dialog; focus starts on its title and Tab stays inside it.
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(panel.locator('#panel-title')).toBeFocused();
+  for (let i = 0; i < 12; i += 1) {
+    await page.keyboard.press(i % 3 === 2 ? 'Shift+Tab' : 'Tab');
+    expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  }
+  await panel.locator('#panel-title').focus(); // Esc does not close the panel while you type in a field.
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(page).toHaveURL(/show=overdue/);

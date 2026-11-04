@@ -1,7 +1,8 @@
 // The only script on every page (decision 70), and every page works without it: Ctrl/Cmd + K or
 // "/" goes to search; Esc closes an open menu, the side panel or the phone menu; a click outside
 // closes menus; in Approvals, J and K move to the next or previous update and Ctrl/Cmd + Enter
-// approves the open one; notices (toasts) fade away.
+// approves the open one; notices (toasts) fade away; an open side panel takes the focus and keeps
+// Tab inside it (decision 92).
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 const menus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]');
 const go = (selector: string) => document.querySelector<HTMLAnchorElement>(selector)?.click();
@@ -54,3 +55,24 @@ document.addEventListener('submit', (event) => {
     }
   }
 });
+
+// The side panel is a modal dialog (decision 92): focus moves to its title when it opens, and Tab
+// and Shift + Tab cycle through its own links and buttons until it is closed (Esc or the cross).
+const panel = document.querySelector<HTMLElement>('[data-testid="side-panel"]');
+if (panel) {
+  if (!panel.contains(document.activeElement)) panel.querySelector<HTMLElement>('#panel-title')?.focus({ preventScroll: true });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const focusable = [...panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')].filter(
+      (el) => el.offsetParent !== null || el === document.activeElement,
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0]!;
+    const last = focusable[focusable.length - 1]!;
+    const inside = panel.contains(document.activeElement);
+    if (!inside || (event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  });
+}

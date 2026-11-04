@@ -1,7 +1,8 @@
 ---
 // Side panel (docs/08 section 3): opens from the right over the list, so you never lose your
 // place. Rendered by the server from the page address, so it can be shared and works without
-// JavaScript; the close link (and Esc, with the shared script) goes back to the list.
+// JavaScript; the close link (and Esc, with the shared script) goes back to the list. It is a
+// modal dialog (decision 92): the shared script moves focus to its title and keeps Tab inside it.
 import { t } from '../i18n';
 import Icon from './Icon.astro';
 
@@ -14,9 +15,9 @@ const { lang } = Astro.locals;
 ---
 
 <a class="panel-backdrop" href={closeHref} tabindex="-1" aria-hidden="true"></a>
-<aside class="panel" aria-labelledby="panel-title" data-testid="side-panel">
+<aside class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" data-testid="side-panel">
   <header class="panel-head">
-    <h2 id="panel-title">{title}</h2>
+    <h2 id="panel-title" tabindex="-1">{title}</h2>
     <slot name="actions" />
     <a class="btn btn-ghost panel-close" href={closeHref} data-panel-close aria-label={t(lang, 'panel.close')}>
       <Icon name="close" />
