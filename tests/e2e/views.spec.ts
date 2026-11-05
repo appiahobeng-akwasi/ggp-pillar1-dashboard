@@ -10,7 +10,11 @@ test('the Executive view: a card per reform, programme-wide milestones apart, da
   await expect(page).toHaveURL(/\/executive$/);
   for (const reform of ['RA1', 'RA2', 'RA3']) await expect(page.locator(`[data-reform="${reform}"]`)).toBeVisible();
   await expect(page.locator('[data-reform="RA1"]')).toContainText('Open high risks');
-  await expect(page.getByTestId('as-of')).toContainText('items have not been confirmed for over 30 days');
+  // The freshness strip: when items were last confirmed, and how many are stale (over 30 days).
+  const asOf = page.getByTestId('as-of');
+  await expect(asOf).toContainText('Latest confirmed update');
+  await expect(asOf).toContainText('Not confirmed for 30+ days');
+  await expect(asOf.locator('.freshness-count')).toHaveText(/^\d+$/);
   await expect(page.getByRole('heading', { name: 'Programme-wide milestones' })).toBeVisible();
   await expect(page.getByRole('heading', { name: "Escalations at level 3 (Programme Director's list)" })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Quality score of updates, by month' })).toBeVisible();
