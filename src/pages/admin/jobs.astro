@@ -82,10 +82,13 @@ const countsText = (counts: Record<string, number> | null) =>
                   <th scope="row">{t(lang, `jobs.job_${job}` as MessageKey)}</th>
                   <td>{t(lang, `jobs.schedule_${job}` as MessageKey)}</td>
                   <td>
-                    <form method="post">
+                    <form method="post" class="run-form" data-submit-once>
                       <input type="hidden" name="job" value={job} />
-                      <button class="button button-quiet" type="submit" data-job={job}>
-                        {t(lang, 'jobs.run_now')}
+                      <button class="run-button" type="submit" data-job={job}>
+                        <svg class="run-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" /></svg>
+                        <span class="run-spinner" aria-hidden="true"></span>
+                        <span class="run-label">{t(lang, 'jobs.run_now')}</span>
+                        <span class="run-busy">{t(lang, 'jobs.status_running')}</span>
                       </button>
                     </form>
                   </td>
@@ -132,6 +135,91 @@ const countsText = (counts: Record<string, number> | null) =>
 </Base>
 
 <style>
+  /* Run now (decision 102): a soft green button whose arrow nudges forward on hover; once pressed
+     it shows a turning ring and "Running" until the page comes back, and cannot be sent twice. */
+  .run-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: 0 var(--space-4);
+    border: 1px solid #c4e6d6;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font: inherit;
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease, box-shadow 160ms ease;
+  }
+  .run-button:hover {
+    background: #d4efe3;
+    border-color: #9fd8bf;
+    box-shadow: 0 2px 8px rgb(0 107 77 / 0.12);
+  }
+  .run-button:active {
+    transform: scale(0.97);
+  }
+  .run-button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .run-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: currentColor;
+    transition: transform 200ms ease;
+  }
+  .run-button:hover .run-icon {
+    transform: translateX(2px);
+  }
+  .run-spinner,
+  .run-busy {
+    display: none;
+  }
+  .run-spinner {
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid #9fd8bf;
+    border-top-color: var(--color-accent);
+    border-radius: 50%;
+    animation: run-spin 700ms linear infinite;
+  }
+  .run-button:disabled {
+    opacity: 1;
+    color: var(--color-accent);
+  }
+  .run-form[aria-busy='true'] .run-button {
+    cursor: progress;
+    background: #d4efe3;
+  }
+  .run-form[aria-busy='true'] .run-icon,
+  .run-form[aria-busy='true'] .run-label {
+    display: none;
+  }
+  .run-form[aria-busy='true'] .run-spinner {
+    display: inline-block;
+  }
+  .run-form[aria-busy='true'] .run-busy {
+    display: inline;
+  }
+  @keyframes run-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .run-button,
+    .run-icon {
+      transition: none;
+    }
+    .run-button:hover .run-icon {
+      transform: none;
+    }
+    .run-spinner {
+      animation: none;
+    }
+  }
   h2 {
     margin-top: var(--space-8);
   }

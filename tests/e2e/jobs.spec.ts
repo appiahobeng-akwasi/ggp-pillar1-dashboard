@@ -18,7 +18,10 @@ test('Run now sends a due-soon reminder by notice and by one email', async ({ br
   await adminPage.getByRole('link', { name: 'Admin', exact: true }).click();
   await adminPage.getByRole('link', { name: 'Scheduled jobs', exact: true }).click();
   await expect(adminPage.getByTestId('email-status')).toContainText('Email is on');
-  await adminPage.locator('button[data-job="daily"]').click();
+  // Run now (decision 102): named by its label only, and sent once even on a double-click.
+  const run = adminPage.locator('button[data-job="daily"]');
+  await expect(run).toHaveAccessibleName('Run now');
+  await run.dblclick();
   await expect(adminPage.getByTestId('ran')).toContainText('Daily reminders and escalations finished.');
   await expect(adminPage.getByTestId('job-runs').locator('tr').nth(1)).toContainText('Finished');
 
