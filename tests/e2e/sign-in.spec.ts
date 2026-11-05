@@ -50,6 +50,25 @@ test('a sign-in link works once', async ({ page, browser }) => {
   await other.close();
 });
 
+test('pressing the sign-in button twice never shows an error (decision 94)', async ({ page }) => {
+  const email = await createAccount('twice', { role: 'viewer_internal' });
+  await page.goto('/sign-in');
+  await page.getByLabel('Email address').fill(email);
+  await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
+  const link = await signInLinkFor(email);
+
+  // A double-click sends the form once.
+  await page.goto(link);
+  await page.getByRole('button', { name: 'Sign in' }).dblclick();
+  await expect(page.getByTestId('account-menu')).toBeVisible();
+
+  // The same link again in the same, signed-in browser carries on instead of failing.
+  await page.goto(link);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByTestId('account-menu')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('the language choice is saved to the profile and follows the person to a new device', async ({ page, browser }) => {
   const email = await createAccount('language', { role: 'reform_lead', scope: [{ reformId: 'RA2', canApprove: true }] });
   await signIn(page, email);

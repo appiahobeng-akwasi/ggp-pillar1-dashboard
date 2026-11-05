@@ -2,7 +2,7 @@
 // "/" goes to search; Esc closes an open menu, the side panel or the phone menu; a click outside
 // closes menus; in Approvals, J and K move to the next or previous update and Ctrl/Cmd + Enter
 // approves the open one; notices (toasts) fade away; an open side panel takes the focus and keeps
-// Tab inside it (decision 92).
+// Tab inside it (decision 92); a form marked data-submit-once is sent once only (decision 94).
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 const menus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]');
 const go = (selector: string) => document.querySelector<HTMLAnchorElement>(selector)?.click();
@@ -76,3 +76,18 @@ if (panel) {
     }
   });
 }
+
+// A form marked data-submit-once is sent once: a second click or Enter while the next page loads
+// does nothing (decision 94). The buttons are disabled after this tick, so the pressed button's
+// own name and value still go with the form.
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-submit-once')) return;
+  if (form.dataset['sent'] === 'true') {
+    event.preventDefault();
+    return;
+  }
+  form.dataset['sent'] = 'true';
+  form.setAttribute('aria-busy', 'true');
+  setTimeout(() => form.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.disabled = true)), 0);
+});
