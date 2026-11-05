@@ -57,8 +57,10 @@ const data = await asUser(user.claims, async (db) => {
   const escalations = await db.query<{ level: number; object_type: string; object_id: string; reason: string }>(
     'select level, object_type, object_id, reason from escalations where level >= 3 and resolved_at is null order by level desc, raised_at',
   );
-  const attentionItems = await db.query<{ object_type: string; object_id: string; name: string; due_date: string | null; days_overdue: number; rag: string; owner_name: string | null; owner_text: string | null }>(
+  const attentionItems = await db.query<{ object_type: string; object_id: string; name: string; due_date: string | null; days_overdue: number; rag: string; owner_name: string | null; owner_text: string | null; total_matches: number; overdue_matches: number }>(
     `select f.object_type, f.object_id, f.name, f.due_date::text, f.days_overdue, f.rag, p.full_name as owner_name,
+            (count(*) over ())::int as total_matches,
+            (count(*) filter (where f.days_overdue > 0) over ())::int as overdue_matches,
             case when f.object_type = 'milestone'
               then (select m.owner_text from milestones m where m.milestone_id = f.object_id)
             end as owner_text
@@ -66,7 +68,7 @@ const data = await asUser(user.claims, async (db) => {
       where f.status not in ('complete', 'cancelled')
         and (f.owner_person_id is null or f.days_overdue > 0)
       order by (f.owner_person_id is null) desc, f.days_overdue desc, f.due_date nulls last, f.object_id
-      limit 8`,
+      limit 4`,
   );
   // Open items by state, each counted once (as on My items), and by rating per reform.
   const states = await db.query<{ overdue: number; stale: number; total: number }>(
@@ -159,7 +161,7 @@ const lastTrend = data.trend.at(-1);
       <div class="attention-head">
         <div>
           <h2 id="attention-title">{t(lang, 'dq.attention_title')}</h2>
-          <p class="meta">{t(lang, 'views.pw_counts', { open: data.attentionItems.length, overdue: data.attentionItems.filter((x) => x.days_overdue > 0).length })}</p>
+          <p class="meta">{t(lang, 'views.pw_counts', { open: data.attentionItems[0]?.total_matches ?? 0, overdue: data.attentionItems[0]?.overdue_matches ?? 0 })}</p>
         </div>
         <a href="/my-items?tab=reforms&show=overdue">{t(lang, 'views.view_all')}</a>
       </div>
@@ -203,7 +205,10 @@ const lastTrend = data.trend.at(-1);
                 {r.reform_id}: {lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}
               </h2>
             </header>
-            <span class="reform-overdue" data-count="overdue"><span>{r.items_overdue}</span> {t(lang, 'views.overdue_word')}</span>
+            <span class="reform-state">
+              <span class="reform-overdue" data-count="overdue"><span>{r.items_overdue}</span> {t(lang, 'views.overdue_word')}</span>
+              <RagPill rag={r.rag} label={ragLabel(r.rag)} />
+            </span>
             <div class="reform-stage">
               {track.length > 0 && <StageTrack stages={track} label={t(lang, 'views.stage_track_label', { reform: r.reform_id })} labels />}
               {(r.stage_en || r.stage_fr) && track.length === 0 && <p class="meta">{t(lang, 'views.stage', { stage: (lang === 'fr' ? r.stage_fr : r.stage_en) ?? '' })}</p>}
@@ -230,9 +235,9 @@ const lastTrend = data.trend.at(-1);
                 </div>
               )}
             </dl>
-            <span class="reform-meta"><RagPill rag={r.rag} label={ragLabel(r.rag)} />{r.has_sample && <SampleBadge />}</span>
             <p class="more">
               <a href={`/pathway?reform=${r.reform_id}`}>{t(lang, 'views.open_pathway')}</a>
+              {r.has_sample && <SampleBadge />}
             </p>
           </article>
         );
@@ -391,7 +396,7 @@ const lastTrend = data.trend.at(-1);
   }
   .reform-card {
     display: grid;
-    grid-template-columns: minmax(17rem, 1.5fr) minmax(6rem, .55fr) minmax(12rem, 1fr) minmax(17rem, 1.5fr) minmax(15rem, 1.3fr) auto;
+    grid-template-columns: minmax(15rem, 1.5fr) minmax(7rem, auto) minmax(13rem, 1.2fr) minmax(20rem, 2fr) auto;
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-3) var(--space-4);
@@ -410,6 +415,9 @@ const lastTrend = data.trend.at(-1);
     margin: 0;
   }
   .reform-overdue {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
     color: var(--color-rag-red);
     font-size: var(--text-md);
     white-space: nowrap;
@@ -419,15 +427,17 @@ const lastTrend = data.trend.at(-1);
     font-variant-numeric: tabular-nums;
   }
   .reform-stage { min-width: 0; }
-  .reform-meta {
+  .reform-state {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--space-2);
     margin: 0;
+    white-space: nowrap;
   }
   .counts {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(4.25rem, 1fr));
     gap: var(--space-2);
     margin: 0;
   }
@@ -535,7 +545,7 @@ const lastTrend = data.trend.at(-1);
   }
   @media (max-width: 1000px) {
     .reform-card {
-      grid-template-columns: minmax(14rem, 1.5fr) 7rem 1fr auto;
+      grid-template-columns: minmax(14rem, 1.5fr) auto minmax(12rem, 1fr) auto;
     }
     .reform-stage { display: none; }
     .counts { grid-column: 1 / -1; }
@@ -562,7 +572,7 @@ const lastTrend = data.trend.at(-1);
     .reform-stage,
     .counts { grid-column: 1 / -1; }
     .reform-stage { display: block; }
-    .reform-meta { grid-column: 1; }
+    .reform-state { grid-column: 1; }
     .more { grid-column: 2; grid-row: 4; }
     .attention-list li {
       grid-template-columns: minmax(0, 1fr) auto;
