@@ -21,7 +21,7 @@ Build outside the iCloud-synced Desktop (the default `~/ggp-public-export`): iCl
 
 ## Release, step by step
 
-1. Get the written confirmation (owner, licence, copyright holder). Record it in docs/07.
+1. Get the written confirmation (owner, licence, copyright holder). Record it in docs/07. Done for the first release: decision 96 (holder "Green Growth Programme").
 2. Run the export with `--copyright`. It must end with "Scan: no source-data wording, names, hosting IDs or secrets found."
 3. Test the copy (it uses the local Supabase stack, so reset the private database afterwards):
 
@@ -37,8 +37,8 @@ Build outside the iCloud-synced Desktop (the default `~/ggp-public-export`): iCl
 
    ```bash
    cd ~/ggp-public-export
-   git init -b main && git add -A && git commit -m "Policy Reform Dashboard: first public release"
-   gh repo create <account>/ggp-reform-dashboard --public --source . --push --description "Reform delivery dashboard: data quality gate, approvals, bilingual EN/FR, low bandwidth"
+   git init -b main && git config user.email "237648874+appiahobeng-akwasi@users.noreply.github.com" && git add -A && git commit -m "Policy Reform Dashboard: first public release"
+   gh repo create appiahobeng-akwasi/policy-reform-dashboard --public --source . --push --description "Reform delivery dashboard: data quality gate, approvals, bilingual EN/FR, low bandwidth"
    ```
 
    Then in the repository settings: turn on private vulnerability reporting (Security), secret scanning and Dependabot alerts.
