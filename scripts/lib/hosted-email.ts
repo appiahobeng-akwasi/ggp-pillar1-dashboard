@@ -94,3 +94,85 @@ export function appEmailEnv(s: EmailSettings): Record<string, string> {
     EMAIL_FROM: emailFrom(s),
   };
 }
+
+// --- A programme domain (decision 93): Resend sends as it; its DNS is on Vercel. ---
+
+/** Resend region for a programme domain: Ireland, the closest to the app in London. */
+export const RESEND_REGION = 'eu-west-1';
+
+/** Name of the sending-only Resend key the app and Supabase use; the set-up key is not stored. */
+export const SENDING_KEY_NAME = 'dashboard sending';
+
+/** DMARC at quarantine (docs/04 section 6a): mail failing SPF and DKIM is not delivered as genuine. */
+export const DMARC_VALUE = 'v=DMARC1; p=quarantine; adkim=r; aspf=r';
+
+export type ResendRecord = { record?: string; name: string; type: string; value: string; priority?: number | null };
+export type DnsRecord = { name: string; type: 'MX' | 'TXT'; value: string; mxPriority?: number };
+export type ExistingDnsRecord = { name: string; type: string; value: string };
+
+export function domainOf(address: string): string {
+  const at = address.lastIndexOf('@');
+  if (at < 1 || !ADDRESS.test(address)) throw new Error(`Not an email address: ${address}`);
+  return address.slice(at + 1).toLowerCase();
+}
+
+export function isTestSender(address: string): boolean {
+  return address.toLowerCase() === RESEND_TEST_SENDER;
+}
+
+export function checkDomain(domain: string): void {
+  if (!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) throw new Error(`Not a domain name: ${domain}`);
+  if (domain.endsWith('resend.dev') || domain.endsWith('vercel.app')) throw new Error(`${domain} is not yours to send from.`);
+}
+
+/** A record name as Vercel wants it: relative to the domain, "" for the domain itself. */
+function relativeName(name: string, domain: string): string {
+  const n = name.toLowerCase().replace(/\.$/, '');
+  if (n === domain || n === '@' || n === '') return '';
+  return n.endsWith(`.${domain}`) ? n.slice(0, -(domain.length + 1)) : n;
+}
+
+const unquote = (value: string) => value.trim().replace(/^"(.*)"$/, '$1');
+
+/**
+ * The DNS records to create on Vercel: Resend's sending records (SPF as MX and TXT, DKIM), never
+ * its receiving records (we do not take mail in), plus DMARC.
+ */
+export function dnsRecordsFor(domain: string, resend: ResendRecord[]): DnsRecord[] {
+  checkDomain(domain);
+  const wanted: DnsRecord[] = [];
+  for (const r of resend) {
+    if (r.record && !['SPF', 'DKIM'].includes(r.record)) continue;
+    const type = r.type.toUpperCase();
+    if (type !== 'MX' && type !== 'TXT') throw new Error(`Resend asked for a ${r.type} record, which this command does not set. Add it by hand in Vercel.`);
+    const record: DnsRecord = { name: relativeName(r.name, domain), type, value: unquote(r.value) };
+    if (type === 'MX') record.mxPriority = r.priority ?? 10;
+    wanted.push(record);
+  }
+  if (!wanted.some((r) => r.type === 'TXT' && r.value.startsWith('v=spf1'))) throw new Error('Resend gave no SPF record.');
+  if (!wanted.some((r) => r.name.includes('_domainkey'))) throw new Error('Resend gave no DKIM record.');
+  wanted.push({ name: '_dmarc', type: 'TXT', value: DMARC_VALUE });
+  return wanted;
+}
+
+const same = (a: ExistingDnsRecord, b: DnsRecord) =>
+  a.type.toUpperCase() === b.type && a.name.toLowerCase() === b.name && unquote(a.value).toLowerCase() === b.value.toLowerCase();
+
+/**
+ * What to add, and what is in the way: an SPF or DMARC record already there with another value
+ * (two SPF records break SPF, so we never add a second one) or another DKIM key.
+ */
+export function planDns(wanted: DnsRecord[], existing: ExistingDnsRecord[]): { add: DnsRecord[]; conflicts: string[] } {
+  const add: DnsRecord[] = [];
+  const conflicts: string[] = [];
+  for (const record of wanted) {
+    if (existing.some((e) => same(e, record))) continue;
+    const kind = record.value.startsWith('v=spf1') ? 'v=spf1' : record.value.startsWith('v=DMARC1') ? 'v=DMARC1' : record.name.includes('_domainkey') ? '' : null;
+    const clash =
+      kind !== null &&
+      existing.find((e) => e.type.toUpperCase() === record.type && e.name.toLowerCase() === record.name && unquote(e.value).startsWith(kind));
+    if (clash) conflicts.push(`${record.type} ${record.name || '@'} already has "${unquote(clash.value).slice(0, 60)}"`);
+    else add.push(record);
+  }
+  return { add, conflicts };
+}

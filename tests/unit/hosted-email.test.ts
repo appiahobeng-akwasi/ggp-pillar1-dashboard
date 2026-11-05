@@ -1,6 +1,21 @@
 // npm run hosted:email (decision 93): the settings it sends to Supabase Auth and to Vercel.
 import { describe, expect, it } from 'vitest';
-import { appEmailEnv, authEmailProblems, checkSettings, emailFrom, RESEND_TEST_SENDER, supabaseAuthEmailConfig, type EmailSettings } from '../../scripts/lib/hosted-email';
+import {
+  appEmailEnv,
+  authEmailProblems,
+  checkDomain,
+  checkSettings,
+  DMARC_VALUE,
+  dnsRecordsFor,
+  domainOf,
+  emailFrom,
+  isTestSender,
+  planDns,
+  RESEND_TEST_SENDER,
+  supabaseAuthEmailConfig,
+  type EmailSettings,
+  type ResendRecord,
+} from '../../scripts/lib/hosted-email';
 
 const settings: EmailSettings = {
   apiKey: 're_test_1234567890abcdef',
@@ -70,5 +85,57 @@ describe("the app's own email settings", () => {
       EMAIL_FROM: 'Green Growth Programme <onboarding@resend.dev>',
     });
     expect(emailFrom({ senderName: ' GGP ', senderAddress: 'dashboard@example.org' })).toBe('GGP <dashboard@example.org>');
+  });
+});
+
+describe('a programme domain on Vercel DNS', () => {
+  // The shape Resend returns for a new domain: sending records, and a receiving one we skip.
+  const resend: ResendRecord[] = [
+    { record: 'SPF', name: 'send', type: 'MX', value: 'feedback-smtp.eu-west-1.amazonses.com', priority: 10 },
+    { record: 'SPF', name: 'send', type: 'TXT', value: '"v=spf1 include:amazonses.com ~all"' },
+    { record: 'DKIM', name: 'resend._domainkey.ggpdashboard.org', type: 'TXT', value: 'p=MIGfMA0GCSqGSIb3' },
+    { record: 'Receiving', name: '@', type: 'MX', value: 'inbound-smtp.eu-west-1.amazonaws.com', priority: 10 },
+  ];
+  const wanted = dnsRecordsFor('ggpdashboard.org', resend);
+
+  it('gets SPF, DKIM and DMARC, with names relative to the domain and no quotes, and never a receiving record', () => {
+    expect(wanted).toEqual([
+      { name: 'send', type: 'MX', value: 'feedback-smtp.eu-west-1.amazonses.com', mxPriority: 10 },
+      { name: 'send', type: 'TXT', value: 'v=spf1 include:amazonses.com ~all' },
+      { name: 'resend._domainkey', type: 'TXT', value: 'p=MIGfMA0GCSqGSIb3' },
+      { name: '_dmarc', type: 'TXT', value: DMARC_VALUE },
+    ]);
+    expect(DMARC_VALUE).toContain('p=quarantine');
+  });
+
+  it('adds only what is missing, so running again adds nothing', () => {
+    expect(planDns(wanted, [])).toEqual({ add: wanted, conflicts: [] });
+    const there = wanted.map((r) => ({ name: r.name, type: r.type, value: r.type === 'TXT' ? `"${r.value}"` : r.value }));
+    expect(planDns(wanted, there)).toEqual({ add: [], conflicts: [] });
+  });
+
+  it('never adds a second SPF or DMARC record, or a second DKIM key: it reports the clash instead', () => {
+    const plan = planDns(wanted, [
+      { name: 'send', type: 'TXT', value: 'v=spf1 include:_spf.google.com ~all' },
+      { name: '_dmarc', type: 'TXT', value: 'v=DMARC1; p=none' },
+      { name: 'resend._domainkey', type: 'TXT', value: 'p=OLDKEY' },
+      { name: '', type: 'TXT', value: 'google-site-verification=abc' },
+    ]);
+    expect(plan.add).toEqual([wanted[0]]);
+    expect(plan.conflicts).toHaveLength(3);
+  });
+
+  it('refuses a domain that is not ours, or Resend records it cannot set', () => {
+    expect(() => checkDomain('onboarding.resend.dev')).toThrow('not yours');
+    expect(() => checkDomain('ggp-pillar1-dashboard.vercel.app')).toThrow('not yours');
+    expect(() => checkDomain('not a domain')).toThrow('Not a domain name');
+    expect(() => dnsRecordsFor('ggpdashboard.org', [...resend, { record: 'DKIM', name: 'x', type: 'CNAME', value: 'y' }])).toThrow('CNAME');
+    expect(() => dnsRecordsFor('ggpdashboard.org', resend.slice(2, 3))).toThrow('no SPF');
+  });
+
+  it('knows the test sender and the domain of an address', () => {
+    expect(domainOf('dashboard@GGPdashboard.org')).toBe('ggpdashboard.org');
+    expect(isTestSender('Onboarding@resend.dev')).toBe(true);
+    expect(isTestSender('dashboard@ggpdashboard.org')).toBe(false);
   });
 });
