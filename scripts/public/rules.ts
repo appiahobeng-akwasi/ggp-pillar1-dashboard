@@ -36,7 +36,8 @@ export const IDENTITY: [string | RegExp, string][] = [
   [/\bAkwasi's\b/g, "the product owner's"],
   [/\bAkwasi\b/g, 'the product owner'],
   ['appiahobeng-akwasi/ggp-pillar1-dashboard', 'your-org/your-repo'],
-  ['appiahobeng-akwasi', 'your-github-account'],
+  // The public repository's own address stays: the About page links to it (decision 97).
+  [/appiahobeng-akwasi(?!\/policy-reform-dashboard)/g, 'your-github-account'],
   ['akwasi-appiahs-projects-f9505fd0', 'your-vercel-team'],
   ['team_ecPsuatuJFeozOJlarppRqM4', 'team_yourteamid'],
   ['cndckebrjjqzwwxuzafv', 'your-project-ref'],
