@@ -54,7 +54,6 @@ export type Profile = {
   email: string;
   name: string;
   lang: Lang | null;
-  sidebarBehavior: 'static' | 'collapsible';
 };
 
 export async function findProfile(authUserId: string): Promise<Profile | null> {
@@ -66,9 +65,8 @@ export async function findProfile(authUserId: string): Promise<Profile | null> {
     email: string;
     full_name: string;
     preferred_language: string;
-    sidebar_behavior: 'static' | 'collapsible';
   }>(
-    `select u.user_id, u.person_id, u.app_role, u.mfa_required, u.email, p.full_name, p.preferred_language, p.sidebar_behavior
+    `select u.user_id, u.person_id, u.app_role, u.mfa_required, u.email, p.full_name, p.preferred_language
        from app_users u join people p on p.person_id = u.person_id
       where u.auth_user_id = $1 and u.is_active`,
     [authUserId],
@@ -83,7 +81,6 @@ export async function findProfile(authUserId: string): Promise<Profile | null> {
     email: row.email,
     name: row.full_name,
     lang: isLang(row.preferred_language) ? row.preferred_language : null,
-    sidebarBehavior: row.sidebar_behavior,
   };
 }
 

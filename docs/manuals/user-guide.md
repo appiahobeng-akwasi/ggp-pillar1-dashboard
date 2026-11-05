@@ -209,8 +209,10 @@ Some template columns are not used by the dashboard: validation_status on Stage_
 Select your initials at the top right, then **My account**. Your name, email and role are at the top, then three sections:
 
 - **Profile:** what the programme has on record for you, including the reforms you work on. Ask a programme administrator to change any of it.
-- **Preferences:** your language, whether the sidebar is always visible or can be hidden with the button beside search (the browser remembers whether you last hid it; on a phone the menu stays in the bottom bar), and whether you get the daily email. Change what you want, then select **Save preferences**.
+- **Preferences:** your language, whether you get the daily email. Change what you want, then select **Save preferences**.
 - **Sign-in and security:** how you sign in, whether two-step sign-in is on for you, when you last signed in, and **Sign out**.
+
+Use the small navigation icon at the top left of any signed-in page to hide or show the left navigation. The dashboard remembers your choice in that browser. On a phone, the same icon opens the navigation drawer; the **Menu** tab at the bottom does the same.
 
 ## Choosing English or French
 

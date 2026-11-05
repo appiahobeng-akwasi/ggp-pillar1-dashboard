@@ -1,5 +1,5 @@
 // My account (decision 99): a profile header and three cards; preferences saved together;
-// the sidebar choice adds the hide button; security says how you sign in.
+// the sidebar toggle is always in the top bar; security says how you sign in.
 import { expect, test } from '@playwright/test';
 import { createAccount, query, signIn, signInAdmin } from './helpers';
 
@@ -14,25 +14,24 @@ test('My account: profile, preferences saved together, and sign-in and security'
   await expect(page.getByText('To change your name, role or reforms, ask a programme administrator.')).toBeVisible();
   await expect(page.getByTestId('two-step')).toHaveText('Not required for your role');
 
-  // No hide button until the person chooses it.
-  await expect(page.locator('[data-sidebar-toggle]')).toHaveCount(0);
+  // The top-left sidebar button is available without changing account preferences.
+  const toggle = page.locator('[data-sidebar-toggle]');
+  await expect(toggle).toBeVisible();
 
   const prefs = page.getByTestId('preferences');
-  await prefs.getByRole('radio', { name: 'Allow me to hide and show it' }).check();
   await prefs.getByRole('switch', { name: 'Send me a daily email when items need my attention' }).uncheck();
   await prefs.getByRole('radio', { name: 'Français' }).check();
   await prefs.getByRole('button', { name: 'Save preferences' }).click();
 
   await expect(page.getByTestId('saved')).toHaveText('Vos préférences sont enregistrées.');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  const [row] = await query<{ email_reminders: boolean; sidebar_behavior: string; preferred_language: string }>(
-    'select email_reminders, sidebar_behavior, preferred_language from people where email = $1',
+  const [row] = await query<{ email_reminders: boolean; preferred_language: string }>(
+    'select email_reminders, preferred_language from people where email = $1',
     [email],
   );
-  expect(row).toEqual({ email_reminders: false, sidebar_behavior: 'collapsible', preferred_language: 'fr' });
+  expect(row).toEqual({ email_reminders: false, preferred_language: 'fr' });
 
-  // The hide button now hides the sidebar, and the choice survives a page load.
-  const toggle = page.locator('[data-sidebar-toggle]');
+  // Hiding the sidebar is a direct action, and the choice survives a page load.
   await expect(toggle).toBeVisible();
   await toggle.click();
   await expect(page.locator('#menu')).toBeHidden();

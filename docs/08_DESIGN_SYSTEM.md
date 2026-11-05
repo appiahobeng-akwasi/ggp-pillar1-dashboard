@@ -98,6 +98,7 @@ Dark theme: not in Phase 1. The light canvas with forest hero cards reads well i
 
 - **Left sidebar** (232 px, on the canvas): sprout mark and GGP Pillar 1, then Work, Views and Admin (as v0.1). The current page sits on a white rounded card with an emerald icon. Icons only on medium screens.
 - **Top bar** (decision 78): search (Ctrl/Cmd + K) on a white rounded field; EN | FR; Notices as a bell with a count; "+" New, listing what your role can start, each with an icon and one line; "?" Help, with how an update is approved and the shortcuts; your initials, for My account, My data quality and Sign out; then the page's primary action as a green gradient button. Menus are `<details>`: they work without JavaScript, and the shared script closes them on Esc or a click elsewhere.
+- A compact sidebar icon sits at the top left of every signed-in page. On desktop it toggles the left navigation and remembers the last choice in that browser; on phones it opens the navigation drawer.
 - **Counts** show as pills: red beside Approvals in the sidebar, grey beside tab names ("Owned by me 5").
 - **Getting started** (decision 80): a small card at the top of the sidebar for people who send updates, until their first update, first evidence and (approvers) first review.
 - **Icons**: one per kind of thing, everywhere, on a soft round chip: milestone flag, deliverable box, activity checklist, workstream layers, risk triangle, decision scales, evidence paperclip, indicator chart, review calendar, confirmation tick, returned arrow.

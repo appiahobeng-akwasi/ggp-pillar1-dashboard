@@ -12,21 +12,15 @@ import { asUser } from '../lib/server-db';
 const { lang, user, auth } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in', 303);
 
-const SIDEBAR = ['static', 'collapsible'] as const;
-type Sidebar = (typeof SIDEBAR)[number];
-const isSidebar = (v: unknown): v is Sidebar => SIDEBAR.includes(v as Sidebar);
-
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const language = form.get('language');
-  const sidebar = form.get('sidebar_behavior');
-  if (!isLang(language) || !isSidebar(sidebar)) {
-    return new Response(t(lang, 'account.invalid'), { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (!isLang(language)) {
+    return new Response(t(lang, 'language.invalid'), { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   }
   const emailOn = form.get('email_reminders') === 'on';
   await asUser(user.claims, async (db) => {
     await db.query('select set_my_language($1)', [language]);
-    await db.query('select set_my_sidebar_behavior($1)', [sidebar]);
     await db.query('select set_my_email_reminders($1)', [emailOn]);
   });
   Astro.cookies.set(LANG_COOKIE, language, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', httpOnly: true, secure: import.meta.env.PROD });
@@ -35,8 +29,8 @@ if (Astro.request.method === 'POST') {
 
 // Read through row-level security as this user: they see only their own rows.
 const me = await asUser(user.claims, async (db) => {
-  const prefs = await db.query<{ email_on: boolean; sidebar: Sidebar; last_sign_in: string | null }>(
-    `select p.email_reminders as email_on, p.sidebar_behavior as sidebar, u.last_sign_in_at::text as last_sign_in
+  const prefs = await db.query<{ email_on: boolean; last_sign_in: string | null }>(
+    `select p.email_reminders as email_on, u.last_sign_in_at::text as last_sign_in
        from people p join app_users u on u.person_id = p.person_id
       where u.user_id = (me()).user_id`,
   );
@@ -47,7 +41,6 @@ const me = await asUser(user.claims, async (db) => {
   return { prefs: prefs.rows[0], reforms: reforms.rows };
 });
 const emailOn = me.prefs?.email_on ?? true;
-const sidebar: Sidebar = me.prefs?.sidebar ?? 'static';
 const allReforms = user.role === 'super_admin' || user.role === 'programme_admin';
 const twoStep: MessageKey = !user.mfaRequired
   ? 'account.two_step_off'
@@ -127,21 +120,6 @@ const saved = Astro.url.searchParams.get('saved') === '1';
             <label><input type="radio" name="language" value="en" checked={lang === 'en'} /><span>{t(lang, 'language.en_name')}</span></label>
             <label><input type="radio" name="language" value="fr" checked={lang === 'fr'} /><span>{t(lang, 'language.fr_name')}</span></label>
           </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>{t(lang, 'account.sidebar_title')}</legend>
-          <div class="options">
-            <label class="option">
-              <input type="radio" name="sidebar_behavior" value="static" checked={sidebar === 'static'} />
-              <span>{t(lang, 'account.sidebar_static')}</span>
-            </label>
-            <label class="option">
-              <input type="radio" name="sidebar_behavior" value="collapsible" checked={sidebar === 'collapsible'} />
-              <span>{t(lang, 'account.sidebar_collapsible')}</span>
-            </label>
-          </div>
-          <p class="hint">{t(lang, 'account.sidebar_hint')}</p>
         </fieldset>
 
         <fieldset>

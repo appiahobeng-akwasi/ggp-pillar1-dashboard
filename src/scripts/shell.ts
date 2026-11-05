@@ -7,20 +7,37 @@ const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isCo
 const menus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]');
 const go = (selector: string) => document.querySelector<HTMLAnchorElement>(selector)?.click();
 
-// The preference determines whether the desktop sidebar can be hidden. Its last visibility state
-// lives in a small, non-sensitive cookie so it survives full-page navigation without a flash.
+// The top-left control hides/shows the desktop sidebar and opens the navigation drawer on phones.
+// The desktop visibility state lives in a small, non-sensitive cookie across page navigation.
 const sidebarToggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
 const shell = sidebarToggle?.closest<HTMLElement>('.shell');
 if (sidebarToggle && shell) {
-  sidebarToggle.addEventListener('click', () => {
-    const hidden = shell.dataset['sidebarHidden'] !== 'true';
-    shell.dataset['sidebarHidden'] = String(hidden);
-    sidebarToggle.setAttribute('aria-expanded', String(!hidden));
-    const label = hidden ? sidebarToggle.dataset['showLabel'] : sidebarToggle.dataset['hideLabel'];
+  const mobile = window.matchMedia('(max-width: 767px)');
+  const setLabel = (visible: boolean) => {
+    const label = visible ? sidebarToggle.dataset['hideLabel'] : sidebarToggle.dataset['showLabel'];
     if (label) {
       sidebarToggle.setAttribute('aria-label', label);
       sidebarToggle.title = label;
     }
+    sidebarToggle.setAttribute('aria-expanded', String(visible));
+  };
+  const syncMobile = () => {
+    if (mobile.matches) setLabel(location.hash === '#menu');
+    else setLabel(shell.dataset['sidebarHidden'] !== 'true');
+  };
+  syncMobile();
+  window.addEventListener('hashchange', syncMobile);
+  mobile.addEventListener('change', syncMobile);
+  sidebarToggle.addEventListener('click', () => {
+    if (mobile.matches) {
+      if (location.hash === '#menu') history.replaceState(null, '', `${location.pathname}${location.search}`);
+      else location.hash = 'menu';
+      syncMobile();
+      return;
+    }
+    const hidden = shell.dataset['sidebarHidden'] !== 'true';
+    shell.dataset['sidebarHidden'] = String(hidden);
+    setLabel(!hidden);
     if (hidden && shell.querySelector('.sidebar')?.contains(document.activeElement)) sidebarToggle.focus();
     document.cookie = `sidebar_hidden=${hidden ? '1' : '0'}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
   });
