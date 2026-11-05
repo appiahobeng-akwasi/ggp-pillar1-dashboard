@@ -7,6 +7,25 @@ const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isCo
 const menus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]');
 const go = (selector: string) => document.querySelector<HTMLAnchorElement>(selector)?.click();
 
+// The preference determines whether the desktop sidebar can be hidden. Its last visibility state
+// lives in a small, non-sensitive cookie so it survives full-page navigation without a flash.
+const sidebarToggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]');
+const shell = sidebarToggle?.closest<HTMLElement>('.shell');
+if (sidebarToggle && shell) {
+  sidebarToggle.addEventListener('click', () => {
+    const hidden = shell.dataset['sidebarHidden'] !== 'true';
+    shell.dataset['sidebarHidden'] = String(hidden);
+    sidebarToggle.setAttribute('aria-expanded', String(!hidden));
+    const label = hidden ? sidebarToggle.dataset['showLabel'] : sidebarToggle.dataset['hideLabel'];
+    if (label) {
+      sidebarToggle.setAttribute('aria-label', label);
+      sidebarToggle.title = label;
+    }
+    if (hidden && shell.querySelector('.sidebar')?.contains(document.activeElement)) sidebarToggle.focus();
+    document.cookie = `sidebar_hidden=${hidden ? '1' : '0'}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  });
+}
+
 document.addEventListener('keydown', (event) => {
   const search = document.getElementById('site-search') as HTMLInputElement | null;
   const command = event.metaKey || event.ctrlKey;

@@ -20,7 +20,7 @@ test('a listed person signs in with a magic link and lands on the page they aske
 
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByTestId('role')).toHaveText('Contributor');
-  await expect(page.getByTestId('reforms')).toHaveText('RA1');
+  await expect(page.getByTestId('reforms').locator('[data-reform-chip]')).toHaveText(['RA1']);
 });
 
 test('an unlisted email gets the same message and no email', async ({ page }) => {
@@ -107,7 +107,7 @@ test('an admin must set up and then use an authenticator app', async ({ page }) 
   await expect(page.getByTestId('role')).toHaveText('Programme administrator');
 
   await page.getByTestId('account-menu').locator('summary').click();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByTestId('account-menu').getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, email);
   await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
   await page.getByLabel('6-digit code').fill(await freshTotp(secret, first));

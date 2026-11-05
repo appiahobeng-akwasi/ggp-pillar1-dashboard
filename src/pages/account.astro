@@ -1,83 +1,436 @@
 ---
+// My account (decision 99): a profile header, then three cards. Profile is what the programme
+// has on record (changed by an administrator); Preferences are the person's own choices, saved
+// together with one button; Sign-in and security says how they sign in and lets them sign out.
+// Works without JavaScript. Preferences change only through user-scoped database functions.
 import Base from '../layouts/Base.astro';
-import { t, type MessageKey } from '../i18n';
+import ReformChip from '../components/ReformChip.astro';
+import Toast from '../components/Toast.astro';
+import { formatDateTime, isLang, LANG_COOKIE, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 
-const { lang, user } = Astro.locals;
+const { lang, user, auth } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in', 303);
 
-// The daily reminder email can be turned off; notices and the weekly digest stay (decision 51).
+const SIDEBAR = ['static', 'collapsible'] as const;
+type Sidebar = (typeof SIDEBAR)[number];
+const isSidebar = (v: unknown): v is Sidebar => SIDEBAR.includes(v as Sidebar);
+
 if (Astro.request.method === 'POST') {
-  const on = (await Astro.request.formData()).get('email_reminders') === 'on';
-  await asUser(user.claims, (db) => db.query('select set_my_email_reminders($1)', [on]));
+  const form = await Astro.request.formData();
+  const language = form.get('language');
+  const sidebar = form.get('sidebar_behavior');
+  if (!isLang(language) || !isSidebar(sidebar)) {
+    return new Response(t(lang, 'account.invalid'), { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
+  const emailOn = form.get('email_reminders') === 'on';
+  await asUser(user.claims, async (db) => {
+    await db.query('select set_my_language($1)', [language]);
+    await db.query('select set_my_sidebar_behavior($1)', [sidebar]);
+    await db.query('select set_my_email_reminders($1)', [emailOn]);
+  });
+  Astro.cookies.set(LANG_COOKIE, language, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', httpOnly: true, secure: import.meta.env.PROD });
   return Astro.redirect('/account?saved=1', 303);
 }
-const emailReminders = await asUser(user.claims, async (db) => {
-  const { rows } = await db.query<{ on: boolean }>('select email_reminders as on from people where person_id = (me()).person_id');
-  return rows[0]?.on ?? true;
-});
-const saved = Astro.url.searchParams.get('saved') === '1';
 
-// Read through row-level security as this user: they see only their own scope rows.
-const reforms = await asUser(user.claims, async (db) => {
-  const { rows } = await db.query<{ reform_id: string }>('select reform_id from user_reform_scope order by reform_id');
-  return rows.map((row) => row.reform_id);
+// Read through row-level security as this user: they see only their own rows.
+const me = await asUser(user.claims, async (db) => {
+  const prefs = await db.query<{ email_on: boolean; sidebar: Sidebar; last_sign_in: string | null }>(
+    `select p.email_reminders as email_on, p.sidebar_behavior as sidebar, u.last_sign_in_at::text as last_sign_in
+       from people p join app_users u on u.person_id = p.person_id
+      where u.user_id = (me()).user_id`,
+  );
+  const reforms = await db.query<{ reform_id: string; name_en: string | null; name_fr: string | null }>(
+    `select s.reform_id, r.name_en, r.name_fr from user_reform_scope s join reforms r on r.reform_id = s.reform_id
+      where s.user_id = (me()).user_id order by s.reform_id`,
+  );
+  return { prefs: prefs.rows[0], reforms: reforms.rows };
 });
+const emailOn = me.prefs?.email_on ?? true;
+const sidebar: Sidebar = me.prefs?.sidebar ?? 'static';
 const allReforms = user.role === 'super_admin' || user.role === 'programme_admin';
-const reformText = allReforms ? t(lang, 'account.reforms_all') : reforms.length > 0 ? reforms.join(', ') : t(lang, 'account.reforms_none');
+const twoStep: MessageKey = !user.mfaRequired
+  ? 'account.two_step_off'
+  : (await auth.mfa.verifiedTotpFactor())
+    ? 'account.two_step_on'
+    : 'account.two_step_pending';
+const initials = user.name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((w) => w[0]!.toUpperCase())
+  .join('');
+const saved = Astro.url.searchParams.get('saved') === '1';
 ---
 
 <Base title={t(lang, 'account.title')}>
-  <h1>{t(lang, 'account.title')}</h1>
-  <dl class="details">
-    <dt>{t(lang, 'account.name')}</dt>
-    <dd>{user.name}</dd>
-    <dt>{t(lang, 'account.email')}</dt>
-    <dd>{user.email}</dd>
-    <dt>{t(lang, 'account.role')}</dt>
-    <dd data-testid="role">{t(lang, `roles.${user.role}` as MessageKey)}</dd>
-    <dt>{t(lang, 'account.language')}</dt>
-    <dd>{t(lang, lang === 'en' ? 'language.en_name' : 'language.fr_name')}</dd>
-    <dt>{t(lang, 'account.reforms')}</dt>
-    <dd data-testid="reforms">{reformText}</dd>
-  </dl>
+  {saved && <Toast message={t(lang, 'account.saved')} testId="saved" />}
 
-  <h2>{t(lang, 'account.email_title')}</h2>
-  {saved && <p class="notice" role="status">{t(lang, 'account.email_saved')}</p>}
-  <form method="post" class="stack narrow">
-    <label class="inline">
-      <input type="checkbox" name="email_reminders" checked={emailReminders} />
-      {t(lang, 'account.email_reminders')}
-    </label>
-    <p class="muted">{t(lang, 'account.email_hint')}</p>
-    <button class="button" type="submit">{t(lang, 'account.email_save')}</button>
-  </form>
+  <header class="profile" data-testid="profile">
+    <span class="profile-avatar" aria-hidden="true">{initials}</span>
+    <div class="profile-text">
+      <h1>{user.name}</h1>
+      <p class="profile-email">{user.email}</p>
+      <span class="pill pill-accent profile-role">{t(lang, `roles.${user.role}` as MessageKey)}</span>
+    </div>
+  </header>
+
+  <div class="cards">
+    <section class="card account-card" aria-labelledby="profile-title">
+      <h2 id="profile-title">{t(lang, 'account.profile_title')}</h2>
+      <p class="card-hint">{t(lang, 'account.profile_hint')}</p>
+      <dl class="facts">
+        <div>
+          <dt>{t(lang, 'account.name')}</dt>
+          <dd>{user.name}</dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'account.email')}</dt>
+          <dd>{user.email}</dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'account.role')}</dt>
+          <dd data-testid="role">{t(lang, `roles.${user.role}` as MessageKey)}</dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'account.reforms')}</dt>
+          <dd data-testid="reforms">
+            {
+              allReforms ? (
+                t(lang, 'account.reforms_all')
+              ) : me.reforms.length === 0 ? (
+                t(lang, 'account.reforms_none')
+              ) : (
+                <ul class="chips">
+                  {me.reforms.map((r) => (
+                    <li>
+                      <ReformChip reformId={r.reform_id} label={r.reform_id} />
+                      <span class="visually-hidden">{(lang === 'fr' && r.name_fr) || r.name_en}</span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+          </dd>
+        </div>
+      </dl>
+      <p class="card-foot">{t(lang, 'account.change_note')}</p>
+    </section>
+
+    <section class="card account-card" aria-labelledby="prefs-title">
+      <h2 id="prefs-title">{t(lang, 'account.prefs_title')}</h2>
+      <p class="card-hint">{t(lang, 'account.prefs_hint')}</p>
+      <form method="post" class="prefs" data-testid="preferences">
+        <fieldset>
+          <legend>{t(lang, 'account.language')}</legend>
+          <div class="segmented">
+            <label><input type="radio" name="language" value="en" checked={lang === 'en'} /><span>{t(lang, 'language.en_name')}</span></label>
+            <label><input type="radio" name="language" value="fr" checked={lang === 'fr'} /><span>{t(lang, 'language.fr_name')}</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>{t(lang, 'account.sidebar_title')}</legend>
+          <div class="options">
+            <label class="option">
+              <input type="radio" name="sidebar_behavior" value="static" checked={sidebar === 'static'} />
+              <span>{t(lang, 'account.sidebar_static')}</span>
+            </label>
+            <label class="option">
+              <input type="radio" name="sidebar_behavior" value="collapsible" checked={sidebar === 'collapsible'} />
+              <span>{t(lang, 'account.sidebar_collapsible')}</span>
+            </label>
+          </div>
+          <p class="hint">{t(lang, 'account.sidebar_hint')}</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>{t(lang, 'account.email_title')}</legend>
+          <label class="switch">
+            <input type="checkbox" role="switch" name="email_reminders" checked={emailOn} />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>{t(lang, 'account.email_reminders')}</span>
+          </label>
+          <p class="hint">{t(lang, 'account.email_hint')}</p>
+        </fieldset>
+
+        <button class="button" type="submit">{t(lang, 'account.save_preferences')}</button>
+      </form>
+    </section>
+
+    <section class="card account-card security" aria-labelledby="security-title" data-testid="security">
+      <h2 id="security-title">{t(lang, 'account.security_title')}</h2>
+      <p class="card-hint">{t(lang, 'account.security_hint')}</p>
+      <dl class="facts">
+        <div>
+          <dt>{t(lang, 'account.sign_in_method_label')}</dt>
+          <dd>{t(lang, 'account.sign_in_method')}</dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'account.two_step_label')}</dt>
+          <dd data-testid="two-step">{t(lang, twoStep)}</dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'account.last_sign_in_label')}</dt>
+          <dd>{me.prefs?.last_sign_in ? formatDateTime(me.prefs.last_sign_in, lang) : t(lang, 'account.last_sign_in_none')}</dd>
+        </div>
+      </dl>
+      <form method="post" action="/auth/sign-out" class="sign-out">
+        <button class="btn btn-secondary" type="submit">{t(lang, 'auth.sign_out')}</button>
+        <p class="hint">{t(lang, 'account.sign_out_hint')}</p>
+      </form>
+    </section>
+  </div>
 </Base>
 
 <style>
-  .details {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--space-2) var(--space-6);
+  .profile {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-6);
   }
-
-  dt {
+  .profile-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--color-forest) var(--gradient-forest);
+    color: var(--color-primary-contrast);
     font-weight: var(--weight-bold);
+    font-size: 1.125rem;
+    flex: 0 0 auto;
   }
-
-  dd {
+  .profile-text {
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+  .profile h1 {
     margin: 0;
     overflow-wrap: anywhere;
   }
-
-  h2 {
-    margin-top: var(--space-8);
+  .profile-role {
+    display: inline-block;
+    margin-top: var(--space-2);
   }
-
-  .inline {
+  .profile-email {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .cards {
+    display: grid;
+    gap: var(--space-6);
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 72rem;
+  }
+  @media (min-width: 1024px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    .security {
+      grid-column: 1 / -1;
+    }
+  }
+  .account-card {
+    padding: var(--space-6);
+  }
+  .account-card h2 {
+    margin: 0;
+    font-size: var(--text-lg, 1.125rem);
+  }
+  .card-hint {
+    margin: var(--space-1) 0 var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .facts {
+    display: grid;
+    gap: 0;
+    margin: 0;
+  }
+  .facts div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .facts div:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .facts dt {
+    color: var(--color-text-muted);
+  }
+  .facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .chips {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card-foot {
+    margin: var(--space-4) 0 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .prefs {
+    display: grid;
+    gap: var(--space-5, 1.25rem);
+  }
+  .prefs .button {
+    justify-self: start;
+  }
+  .prefs fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-weight: var(--weight-bold);
+  }
+  .hint {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .segmented label {
+    position: relative;
+    cursor: pointer;
+  }
+  /* The real inputs lie over their whole label, invisible, so a click or tap anywhere selects them. */
+  .segmented input,
+  .option input,
+  .switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .segmented span {
+    display: block;
+    padding: var(--space-2) var(--space-4);
+  }
+  .segmented label + label span {
+    border-left: 1px solid var(--color-border);
+  }
+  .segmented input:checked + span {
+    background: var(--color-forest) var(--gradient-forest);
+    color: var(--color-primary-contrast);
+  }
+  .segmented input:focus-visible + span,
+  .option input:focus-visible + span {
+    outline: 2px solid var(--color-focus, var(--color-accent));
+    outline-offset: -2px;
+  }
+  .options {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .option {
+    position: relative;
+    cursor: pointer;
+  }
+  .option span {
+    display: block;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+  .option input:checked + span {
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+  .switch {
+    position: relative;
+    display: flex;
     align-items: center;
+    gap: var(--space-3);
+    cursor: pointer;
     font-weight: var(--weight-normal);
+  }
+  .switch-track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--color-border);
+    transition: background var(--motion);
+  }
+  .switch-track::after {
+    content: '';
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    transition: transform var(--motion);
+  }
+  .switch input:checked + .switch-track {
+    background: var(--color-accent);
+  }
+  .switch input:checked + .switch-track::after {
+    transform: translateX(1rem);
+  }
+  .switch input:focus-visible + .switch-track {
+    outline: 2px solid var(--color-focus, var(--color-accent));
+    outline-offset: 2px;
+  }
+  .sign-out {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+  .sign-out .hint {
+    margin: 0;
+  }
+  @media (max-width: 40rem) {
+    .account-card {
+      padding: var(--space-4);
+    }
+    .facts div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .switch-track,
+    .switch-track::after {
+      transition: none;
+    }
   }
 </style>

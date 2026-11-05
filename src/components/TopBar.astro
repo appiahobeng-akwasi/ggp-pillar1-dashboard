@@ -15,8 +15,10 @@ interface Props {
   unread: number;
   approvals: number;
   action?: { href: string; label: string } | undefined;
+  sidebarBehavior: 'static' | 'collapsible';
+  sidebarHidden: boolean;
 }
-const { access, unread, approvals, action } = Astro.props;
+const { access, unread, approvals, action, sidebarBehavior, sidebarHidden } = Astro.props;
 const { lang, user } = Astro.locals;
 const path = Astro.url.pathname;
 const q = path === '/search' ? (Astro.url.searchParams.get('q') ?? '') : '';
@@ -63,6 +65,22 @@ const shortcuts: [string, MessageKey][] = [
 ---
 
 <header class="topbar">
+  {sidebarBehavior === 'collapsible' && (
+    <button
+      class="icon-button sidebar-toggle"
+      type="button"
+      data-sidebar-toggle
+      data-hide-label={t(lang, 'nav.hide_sidebar')}
+      data-show-label={t(lang, 'nav.show_sidebar')}
+      aria-controls="menu"
+      aria-expanded={!sidebarHidden}
+      aria-label={t(lang, sidebarHidden ? 'nav.show_sidebar' : 'nav.hide_sidebar')}
+      title={t(lang, sidebarHidden ? 'nav.show_sidebar' : 'nav.hide_sidebar')}
+    >
+      <span data-sidebar-icon="hide"><Icon name="close" /></span>
+      <span data-sidebar-icon="show"><Icon name="menu" /></span>
+    </button>
+  )}
   <form class="search" method="get" action="/search" role="search">
     <label for="site-search" class="visually-hidden">{t(lang, 'search.label')}</label>
     <Icon name="search" />
@@ -189,6 +207,22 @@ const shortcuts: [string, MessageKey][] = [
 </nav>
 
 <style>
+  .sidebar-toggle {
+    display: none;
+    flex: 0 0 auto;
+  }
+  .sidebar-toggle [data-sidebar-icon] {
+    display: none;
+  }
+  .sidebar-toggle[aria-expanded='true'] [data-sidebar-icon='hide'],
+  .sidebar-toggle[aria-expanded='false'] [data-sidebar-icon='show'] {
+    display: inline-flex;
+  }
+  @media (min-width: 768px) {
+    .sidebar-toggle {
+      display: inline-grid;
+    }
+  }
   .topbar {
     position: sticky;
     top: 0;

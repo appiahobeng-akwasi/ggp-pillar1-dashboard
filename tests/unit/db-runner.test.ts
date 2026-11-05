@@ -50,6 +50,7 @@ describe('sqlFiles()', () => {
       'migration:0020_item_activity.sql',
       'migration:0021_security_review_fixes.sql',
       'migration:0022_email_retries.sql',
+      'migration:0023_sidebar_preference.sql',
       'seed:0100_seed_from_source_workbooks.sql',
     ]);
   });

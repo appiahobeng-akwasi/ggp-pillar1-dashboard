@@ -271,4 +271,19 @@ describe('who may run jobs and read their log', () => {
       expect((await client.query('select email_reminders from people where person_id = $1', [users.lead_ra1.personId])).rows[0].email_reminders).toBe(true);
     });
   });
+
+  it('each person chooses their own sidebar behaviour; only the two choices are accepted (decision 99)', async () => {
+    await withUsers(client, async (users) => {
+      await actAs(client, users.contributor_ra1);
+      await client.query("select set_my_sidebar_behavior('collapsible')");
+      await expectFailure(client, "select set_my_sidebar_behavior('floating')");
+      await expectFailure(client, 'select set_my_sidebar_behavior(null)');
+      await actAsServer(client);
+      const behaviour = async (personId: string) =>
+        (await client.query('select sidebar_behavior from people where person_id = $1', [personId])).rows[0].sidebar_behavior;
+      expect(await behaviour(users.contributor_ra1.personId)).toBe('collapsible');
+      expect(await behaviour(users.lead_ra1.personId)).toBe('static');
+      await expectFailure(client, "update people set sidebar_behavior = 'floating' where person_id = $1", [users.lead_ra1.personId]);
+    });
+  });
 });

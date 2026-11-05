@@ -44,8 +44,8 @@ test('Run now sends a due-soon reminder by notice and by one email', async ({ br
   // The owner turns the daily email off.
   await ownerPage.goto('/account');
   await ownerPage.getByLabel('Send me a daily email when items need my attention').uncheck();
-  await ownerPage.getByRole('button', { name: 'Save' }).click();
-  await expect(ownerPage.getByText('Your email setting is saved.')).toBeVisible();
+  await ownerPage.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(ownerPage.getByTestId('saved')).toHaveText('Your preferences are saved.');
   const setting = await query<{ email_reminders: boolean }>('select email_reminders from people where email = $1', [owner]);
   expect(setting[0]!.email_reminders).toBe(false);
 
