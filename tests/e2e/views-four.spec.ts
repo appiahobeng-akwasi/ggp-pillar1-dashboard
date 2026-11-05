@@ -11,6 +11,13 @@ test('Portfolio: readiness with the proposed score, stages and the distribution'
   await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA1"]')).toContainText('78');
   await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA1"]')).toContainText('Source: 72');
   await expect(page.getByTestId('score-method')).toContainText('Proposed method, not yet agreed');
+  // Readiness bands (decision 105): a tint and a name from the score; the ring sweeps in.
+  const gauges = page.getByTestId('readiness-gauges');
+  await expect(gauges.locator('li[data-band="ready"]')).toHaveCount(2);
+  await expect(gauges.locator('li[data-band="getting_there"]')).toContainText('Getting there');
+  await expect(gauges.locator('li').first().getByTestId('band')).toHaveText('Ready');
+  await expect(gauges.locator('.ring-sweep')).toHaveCount(3);
+  await expect(gauges.locator('svg[role="img"]').first()).toHaveAttribute('aria-label', /Ready\.$/);
   // Where each reform is on its pathway is on Executive and Pathway, not here (decision 103).
   await expect(page.locator('[data-testid="pathway-grid"], .tracks')).toHaveCount(0);
   await expect(page.getByText('No item waits for an item in another reform.')).toBeVisible();

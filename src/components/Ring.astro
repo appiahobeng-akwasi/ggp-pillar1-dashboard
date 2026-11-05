@@ -16,8 +16,10 @@ interface Props {
   label: string;
   /** Colour of the empty track behind the parts. */
   track?: string;
+  /** Sweep the parts in from the top when the page opens (decision 105). Off for reduced motion. */
+  animate?: boolean;
 }
-const { id, size, parts = [], gauge, label, track = 'rgb(255 255 255 / 10%)' } = Astro.props;
+const { id, size, parts = [], gauge, label, track = 'rgb(255 255 255 / 10%)', animate = false } = Astro.props;
 const geometry = gauge ? gaugeOf(size, gauge.value, gauge.max, gauge.colour) : ring(size, parts);
 const { centre, radius, width } = geometry;
 ---
@@ -42,17 +44,37 @@ const { centre, radius, width } = geometry;
           )),
         )
       }
+      {
+        animate && (
+          <mask id={`${id}-sweep`} maskUnits="userSpaceOnUse" x="0" y="0" width={size} height={size}>
+            <circle
+              class="ring-sweep"
+              cx={centre}
+              cy={centre}
+              r={radius}
+              fill="none"
+              stroke="#fff"
+              stroke-width={width + 4}
+              pathLength="100"
+              stroke-dasharray="100 100"
+              transform={`rotate(-90 ${centre} ${centre})`}
+            />
+          </mask>
+        )
+      }
     </defs>
     <circle cx={centre} cy={centre} r={radius} fill="none" stroke={track} stroke-width={width}></circle>
-    {
-      geometry.segments.map((s, i) => (
-        <g clip-path={`url(#${id}-clip-${i})`}>
-          {s.wedges.map((w, j) => (
-            <path d={w.d} fill={`url(#${id}-${i}-${j})`} />
-          ))}
-        </g>
-      ))
-    }
+    <g mask={animate ? `url(#${id}-sweep)` : undefined}>
+      {
+        geometry.segments.map((s, i) => (
+          <g clip-path={`url(#${id}-clip-${i})`}>
+            {s.wedges.map((w, j) => (
+              <path d={w.d} fill={`url(#${id}-${i}-${j})`} />
+            ))}
+          </g>
+        ))
+      }
+    </g>
   </svg>
   <div class="ring-centre" aria-hidden="true"><slot /></div>
 </div>
@@ -66,6 +88,21 @@ const { centre, radius, width } = geometry;
   }
   .ring svg {
     display: block;
+  }
+  /* The sweep: a mask drawn from the top round to the end, once, as the page opens. */
+  .ring-sweep {
+    stroke-dashoffset: 0;
+    animation: ring-sweep 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes ring-sweep {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ring-sweep {
+      animation: none;
+    }
   }
   .ring-centre {
     position: absolute;

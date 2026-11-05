@@ -40,7 +40,7 @@ On a phone, the steps run down the screen.
 
 Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stale, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 
-**Portfolio** answers "which reform is ready?" (programme staff only). It shows each reform's readiness score in a ring, then its ratings on six dimensions, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so. Where each reform is on its pathway is on **Executive** (the track in each reform card) and **Pathway**.
+**Portfolio** answers "which reform is ready?" (programme staff only). It shows each reform's readiness score in a ring on a card tinted by the score: green and Ready from 75, amber and Getting there from 50, red and Not ready below 50 (proposed cut-offs). Then come its ratings on six dimensions, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so. Where each reform is on its pathway is on **Executive** (the track in each reform card) and **Pathway**.
 
 **Risks** opens with four tiles: open risks that are high (15 and over), medium (8 to 14) and low (under 8), and reviews overdue. Select **Reviews overdue** to list only those. Below are three tabs:
 - **Register**: one row per risk with its ID, category and reforms, the score as inherent → residual, the owner and the review date (overdue in red). Select a risk to open it on the right with its likelihood and impact, trigger, mitigation, owner and review date.

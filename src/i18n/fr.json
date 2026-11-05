@@ -1239,7 +1239,11 @@
     "waits_for": "cet élément",
     "gauge_label": "{reform} : note de maturité proposée {score} sur 100",
     "proposed_label": "Méthode proposée, non confirmée",
-    "not_allowed": "La maturité et les dépendances sont réservées au personnel du programme. Les vues Direction et Parcours montrent où en est votre réforme."
+    "not_allowed": "La maturité et les dépendances sont réservées au personnel du programme. Les vues Direction et Parcours montrent où en est votre réforme.",
+    "band_ready": "Prête",
+    "band_getting_there": "En bonne voie",
+    "band_not_ready": "Pas prête",
+    "bands_method": "Couleurs (proposées, à confirmer avec la méthode) : Prête à partir de {green}, En bonne voie de {amber} à moins de {green}, Pas prête en dessous de {amber}."
   },
   "risks": {
     "title": "Risques et blocages",

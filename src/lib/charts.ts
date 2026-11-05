@@ -253,3 +253,21 @@ export function progressToTarget(baseline: number | null, target: number | null,
   const share = (latest! - baseline!) / (target! - baseline!);
   return Math.min(Math.max(share, 0), 1);
 }
+
+/**
+ * Readiness bands (decision 105): proposed cut-offs, to confirm with the project lead together
+ * with the score method. Green from 75, amber from 50, red below. In one place so the page, the
+ * explanation and the tests agree.
+ */
+export const READINESS_BANDS = { green: 75, amber: 50 } as const;
+export type ReadinessBand = 'ready' | 'getting_there' | 'not_ready';
+
+export function readinessBand(score: number | null): ReadinessBand | null {
+  if (score === null || !Number.isFinite(score)) return null;
+  if (score >= READINESS_BANDS.green) return 'ready';
+  if (score >= READINESS_BANDS.amber) return 'getting_there';
+  return 'not_ready';
+}
+
+/** The ring colour for a band: the same family as the card's soft tint. */
+export const BAND_COLOUR: Record<ReadinessBand, ChartColour> = { ready: 'leaf', getting_there: 'sun', not_ready: 'coral' };

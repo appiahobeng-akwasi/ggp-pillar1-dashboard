@@ -1,6 +1,6 @@
 // Chart geometry (docs/08 v0.2 section 4): rings, due bars and reform themes.
 import { describe, expect, it } from 'vitest';
-import { area, barSteps, progressToTarget, DUE_SCALE_DAYS, dueBar, gauge, mix, PALETTE, reformTheme, ring, splitSteps } from '../../src/lib/charts';
+import { area, barSteps, progressToTarget, DUE_SCALE_DAYS, dueBar, gauge, mix, PALETTE, reformTheme, ring, splitSteps, BAND_COLOUR, READINESS_BANDS, readinessBand } from '../../src/lib/charts';
 
 describe('ring', () => {
   const RING_SIZES = [44, 120, 168];
@@ -235,5 +235,20 @@ describe('progress to target', () => {
     // A baseline of "TBC" reaches here as NaN.
     expect(progressToTarget(Number.NaN, 2, 0)).toBeNull();
     expect(progressToTarget(0, Number.POSITIVE_INFINITY, 1)).toBeNull();
+  });
+});
+
+describe('readiness bands (decision 105)', () => {
+  it('are green from 75, amber from 50, red below, and nothing without a score', () => {
+    expect(READINESS_BANDS).toEqual({ green: 75, amber: 50 });
+    expect([100, 78, 75].map(readinessBand)).toEqual(['ready', 'ready', 'ready']);
+    expect([74.9, 67, 50].map(readinessBand)).toEqual(['getting_there', 'getting_there', 'getting_there']);
+    expect([49, 0].map(readinessBand)).toEqual(['not_ready', 'not_ready']);
+    expect(readinessBand(null)).toBeNull();
+    expect(readinessBand(Number.NaN)).toBeNull();
+  });
+
+  it('colour the ring in the same family as the card tint', () => {
+    expect(BAND_COLOUR).toEqual({ ready: 'leaf', getting_there: 'sun', not_ready: 'coral' });
   });
 });

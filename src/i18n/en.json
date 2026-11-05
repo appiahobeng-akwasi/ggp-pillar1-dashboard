@@ -1239,7 +1239,11 @@
     "waits_for": "for this item",
     "gauge_label": "{reform}: proposed readiness score {score} out of 100",
     "proposed_label": "Proposed method, not confirmed",
-    "not_allowed": "Readiness and dependencies are for programme staff only. Executive and Pathway show where your reform is."
+    "not_allowed": "Readiness and dependencies are for programme staff only. Executive and Pathway show where your reform is.",
+    "band_ready": "Ready",
+    "band_getting_there": "Getting there",
+    "band_not_ready": "Not ready",
+    "bands_method": "Colours (proposed, to confirm with the method): Ready from {green}, Getting there from {amber} to below {green}, Not ready below {amber}."
   },
   "risks": {
     "title": "Risks and bottlenecks",

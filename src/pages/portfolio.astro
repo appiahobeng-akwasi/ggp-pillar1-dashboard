@@ -8,6 +8,7 @@ import ReformChip from '../components/ReformChip.astro';
 import Ring from '../components/Ring.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
+import { BAND_COLOUR, READINESS_BANDS, readinessBand } from '../lib/charts';
 import { asUser } from '../lib/server-db';
 import { dataAsOf, loadLabels } from '../lib/views';
 
@@ -91,16 +92,22 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
           <>
           <ul class="gauges" data-testid="readiness-gauges">
             {latestReadiness.map((r) => (
-              <li class="card gauge-card">
+              <li class:list={['card', 'gauge-card', readinessBand(r.score_proposed) && `band-${readinessBand(r.score_proposed)}`]} data-band={readinessBand(r.score_proposed) ?? 'none'}>
                 <Ring
                   id={`readiness-${r.reform_id}`}
                   size={112}
-                  gauge={{ value: r.score_proposed, max: 100, colour: 'emerald' }}
-                  track="#eef1ec"
-                  label={r.score_proposed === null ? t(lang, 'portfolio.no_score') : t(lang, 'portfolio.gauge_label', { reform: r.reform_id, score: r.score_proposed })}
+                  gauge={{ value: r.score_proposed, max: 100, colour: readinessBand(r.score_proposed) ? BAND_COLOUR[readinessBand(r.score_proposed)!] : 'emerald' }}
+                  track="rgb(255 255 255 / 70%)"
+                  animate
+                  label={
+                    r.score_proposed === null
+                      ? t(lang, 'portfolio.no_score')
+                      : `${t(lang, 'portfolio.gauge_label', { reform: r.reform_id, score: r.score_proposed })} ${t(lang, `portfolio.band_${readinessBand(r.score_proposed)!}` as MessageKey)}.`
+                  }
                 >
                   <span class="gauge-number">{r.score_proposed ?? '–'}</span>
                 </Ring>
+                {readinessBand(r.score_proposed) && <p class="band-name" data-testid="band">{t(lang, `portfolio.band_${readinessBand(r.score_proposed)!}` as MessageKey)}</p>}
                 <div>
                   <ReformChip reformId={r.reform_id} label={r.reform_id} />
                   <p class="gauge-note">{t(lang, 'portfolio.proposed_label')}</p>
@@ -152,6 +159,7 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
         <details class="notice method" data-testid="score-method">
           <summary>{t(lang, 'portfolio.method_summary')}</summary>
           <p>{t(lang, 'portfolio.method')}</p>
+          <p>{t(lang, 'portfolio.bands_method', { green: READINESS_BANDS.green, amber: READINESS_BANDS.amber })}</p>
         </details>
       </section>
     )
@@ -309,6 +317,29 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
     align-items: center;
     gap: var(--space-3);
     text-align: center;
+  }
+  /* Readiness bands (decision 105): a soft rating tint behind the card, its ring and name to match. */
+  .gauge-card.band-ready {
+    background: var(--gradient-green-soft);
+  }
+  .gauge-card.band-getting_there {
+    background: var(--gradient-amber-soft);
+  }
+  .gauge-card.band-not_ready {
+    background: var(--gradient-red-soft);
+  }
+  .band-name {
+    margin: calc(var(--space-2) * -1) 0 0;
+    font-weight: var(--weight-bold);
+  }
+  .band-ready .band-name {
+    color: var(--color-rag-green);
+  }
+  .band-getting_there .band-name {
+    color: var(--color-rag-amber);
+  }
+  .band-not_ready .band-name {
+    color: var(--color-rag-red);
   }
   .gauge-card > div {
     display: flex;
