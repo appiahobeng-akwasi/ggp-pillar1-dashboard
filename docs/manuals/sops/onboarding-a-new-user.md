@@ -32,7 +32,7 @@ On the hosted trial, add `ENV_FILE=.env.hosted` in front of each command so it r
 
 ## The sign-in email does not arrive
 
-Ask them to check spam first, then to request a new link (one per minute at most). If email is still not working, make a one-time link yourself:
+Ask them to check spam first, then to request a new link (one per minute at most). While the hosted trial sends from Resend's test address (decision 93), only the Resend account's own email receives sign-in emails, so make a link for everyone else. If the link says it has expired straight away, something opened it before them: check that the email came from the dashboard's sender, not from Supabase, and that link tracking is off in Resend. If email is still not working, make a one-time link yourself:
 
 ```bash
 ENV_FILE=.env.hosted npm run users:link -- --email name@gmail.com
