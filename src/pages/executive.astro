@@ -8,6 +8,7 @@ import QualityTrend from '../components/QualityTrend.astro';
 import RagPill from '../components/RagPill.astro';
 import ReformChip from '../components/ReformChip.astro';
 import Ring from '../components/Ring.astro';
+import SplitBar from '../components/SplitBar.astro';
 import StageTrack from '../components/StageTrack.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import Base from '../layouts/Base.astro';
@@ -70,13 +71,7 @@ const data = await asUser(user.claims, async (db) => {
       order by (f.owner_person_id is null) desc, f.days_overdue desc, f.due_date nulls last, f.object_id
       limit 4`,
   );
-  // Open items by state, each counted once (as on My items), and by rating per reform.
-  const states = await db.query<{ overdue: number; stale: number; total: number }>(
-    `select count(*) filter (where days_overdue > 0)::int as overdue,
-            count(*) filter (where days_overdue = 0 and is_stale)::int as stale,
-            count(*)::int as total
-       from v_delivery_flags where status not in ('complete', 'cancelled')`,
-  );
+  // Open item ratings, grouped per reform for the visual distribution bar.
   const ratings = await db.query<{ reform_id: string; rag: string; n: number }>(
     `select reform_id, rag, count(*)::int as n from v_delivery_flags
       where status not in ('complete', 'cancelled') and reform_id is not null group by reform_id, rag`,
@@ -95,7 +90,6 @@ const data = await asUser(user.claims, async (db) => {
     attentionItems: attentionItems.rows,
     trend: trend.rows,
     labels: labels.rows,
-    states: states.rows[0]!,
     ratings: ratings.rows,
     stages: stages.rows,
   };
@@ -117,7 +111,6 @@ const DELIVERY = ['workstream', 'deliverable', 'activity', 'milestone'];
 const typeLabel = (type: string) => (DELIVERY.includes(type) ? t(lang, `items.type_${type}` as MessageKey) : type);
 const escalationHref = (type: string, id: string) =>
   DELIVERY.includes(type) ? `/items/${type}/${id}` : type === 'risk' ? '/risks' : type === 'reform_stage' ? '/pathway' : '/governance';
-const s = data.states;
 const RAGS = ['red', 'amber', 'green', 'blue', 'grey'] as const;
 const ratingParts = (reformId: string) => RAGS.map((rag) => ({ tone: rag, label: ragLabel(rag), value: data.ratings.find((r) => r.reform_id === reformId && r.rag === rag)?.n ?? 0 }));
 const stageState = (status: string) => (status === 'complete' ? 'done' : status === 'in_progress' || status === 'blocked' ? 'current' : 'todo');
@@ -156,43 +149,6 @@ const lastTrend = data.trend.at(-1);
     {(data.asOf?.stale ?? 0) > 0 && <p class="freshness-note">{t(lang, 'views.stale_note')}</p>}
   </section>
 
-  {internal && (
-    <section class="card attention-queue" aria-labelledby="attention-title">
-      <div class="attention-head">
-        <div>
-          <h2 id="attention-title">{t(lang, 'dq.attention_title')}</h2>
-          <p class="meta">{t(lang, 'views.pw_counts', { open: data.attentionItems[0]?.total_matches ?? 0, overdue: data.attentionItems[0]?.overdue_matches ?? 0 })}</p>
-        </div>
-        <a href="/my-items?tab=reforms&show=overdue">{t(lang, 'views.view_all')}</a>
-      </div>
-      {data.attentionItems.length === 0 && data.escalations.length === 0 ? (
-        <p class="meta">{t(lang, 'views.escalations_none')}</p>
-      ) : (
-        <ul class="attention-list">
-          {data.attentionItems.map((item) => (
-            <li>
-              <span class="attention-state">{!item.owner_name ? t(lang, 'views.assign_owner') : t(lang, 'items.overdue', { days: item.days_overdue })}</span>
-              <span class="row-main">
-                <a href={`/items/${item.object_type}/${item.object_id}`}>{item.name}</a>
-                <span class="meta">{item.owner_name ?? (item.owner_text ? t(lang, 'views.recorded_as', { owner: item.owner_text }) : t(lang, 'items.no_owner'))}</span>
-              </span>
-              <span class="meta">{item.due_date ? formatDate(item.due_date, lang) : t(lang, 'views.pw_not_set')}</span>
-              <a class="attention-link" href={`/items/${item.object_type}/${item.object_id}`}>{t(lang, 'views.review_item')}</a>
-            </li>
-          ))}
-          {data.escalations.slice(0, 2).map((e) => (
-            <li>
-              <span class="attention-state">{t(lang, 'views.level', { n: e.level })}</span>
-              <span class="row-main">{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: reasonText(e.reason) })}</span>
-              <span></span>
-              <a class="attention-link" href={escalationHref(e.object_type, e.object_id)}>{t(lang, 'views.open_item')}</a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )}
-
   <div class="cards">
     {
       data.reforms.map((r) => {
@@ -205,13 +161,17 @@ const lastTrend = data.trend.at(-1);
                 {r.reform_id}: {lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}
               </h2>
             </header>
-            <span class="reform-state">
+            <div class="reform-state">
               <span class="reform-overdue" data-count="overdue"><span>{r.items_overdue}</span> {t(lang, 'views.overdue_word')}</span>
               <RagPill rag={r.rag} label={ragLabel(r.rag)} />
-            </span>
+            </div>
             <div class="reform-stage">
               {track.length > 0 && <StageTrack stages={track} label={t(lang, 'views.stage_track_label', { reform: r.reform_id })} labels />}
               {(r.stage_en || r.stage_fr) && track.length === 0 && <p class="meta">{t(lang, 'views.stage', { stage: (lang === 'fr' ? r.stage_fr : r.stage_en) ?? '' })}</p>}
+            </div>
+            <div class="rating-summary">
+              <span class="meta">{t(lang, 'views.ratings')}</span>
+              <SplitBar parts={ratingParts(r.reform_id)} label={t(lang, 'views.ratings')} />
             </div>
             <dl class="counts">
               <div>
@@ -235,10 +195,10 @@ const lastTrend = data.trend.at(-1);
                 </div>
               )}
             </dl>
-            <p class="more">
-              <a href={`/pathway?reform=${r.reform_id}`}>{t(lang, 'views.open_pathway')}</a>
+            <div class="reform-footer">
               {r.has_sample && <SampleBadge />}
-            </p>
+              <a href={`/pathway?reform=${r.reform_id}`}>{t(lang, 'views.open_pathway')}</a>
+            </div>
           </article>
         );
       })
@@ -294,6 +254,46 @@ const lastTrend = data.trend.at(-1);
     </section>
   </div>
 
+  {internal && (
+    <details class="card attention-queue">
+      <summary class="attention-summary">
+        <span class="attention-title">
+          <span>{t(lang, 'dq.attention_title')}</span>
+          <span class="meta">{t(lang, 'views.pw_counts', { open: data.attentionItems[0]?.total_matches ?? 0, overdue: data.attentionItems[0]?.overdue_matches ?? 0 })}</span>
+        </span>
+        <span class="attention-toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="attention-content">
+        <div class="attention-head">
+          <a href="/my-items?tab=reforms&show=overdue">{t(lang, 'views.view_all')}</a>
+        </div>
+        {data.attentionItems.length === 0 && data.escalations.length === 0 ? (
+          <p class="meta">{t(lang, 'views.escalations_none')}</p>
+        ) : (
+          <ul class="attention-list">
+            {data.attentionItems.map((item) => (
+              <li>
+                <span class="row-main">
+                  <a href={`/items/${item.object_type}/${item.object_id}`}>{item.name}</a>
+                  <span class="meta">{item.owner_name ?? (item.owner_text ? t(lang, 'views.recorded_as', { owner: item.owner_text }) : t(lang, 'items.no_owner'))}</span>
+                </span>
+                <span class="meta">{item.due_date ? formatDate(item.due_date, lang) : t(lang, 'views.pw_not_set')}</span>
+                <a class="attention-link" href={`/items/${item.object_type}/${item.object_id}`}>{!item.owner_name ? t(lang, 'views.assign_owner') : t(lang, 'views.review_item')}</a>
+              </li>
+            ))}
+            {data.escalations.slice(0, 2).map((e) => (
+              <li>
+                <span class="row-main">{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: reasonText(e.reason) })}</span>
+                <span></span>
+                <a class="attention-link" href={escalationHref(e.object_type, e.object_id)}>{t(lang, 'views.open_item')}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
+  )}
+
 </Base>
 
 <style>
@@ -338,7 +338,7 @@ const lastTrend = data.trend.at(-1);
   .freshness-date .freshness-copy > strong,
   .freshness-stale .freshness-copy > strong {
     font-size: var(--text-md);
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-medium);
     line-height: 1.3;
   }
   .freshness-divider {
@@ -391,18 +391,18 @@ const lastTrend = data.trend.at(-1);
   }
   .cards {
     display: grid;
-    gap: var(--space-2);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--space-4);
     margin: 0 0 var(--space-3);
   }
   .reform-card {
     display: grid;
-    grid-template-columns: minmax(15rem, 1.5fr) minmax(7rem, auto) minmax(13rem, 1.2fr) minmax(20rem, 2fr) auto;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-sm);
-    box-shadow: none;
-    border: 1px solid var(--color-border);
+    grid-template-rows: auto auto auto auto 1fr auto;
+    align-content: start;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-4);
   }
   .reform-name {
     display: flex;
@@ -412,46 +412,69 @@ const lastTrend = data.trend.at(-1);
   }
   .reform-card h2 {
     font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    line-height: 1.4;
     margin: 0;
   }
+  .reform-card :global(.pill) { font-weight: var(--weight-medium); }
+  .reform-card :global(strong) { font-weight: var(--weight-medium); }
   .reform-overdue {
     display: flex;
     align-items: baseline;
+    min-height: 2.25rem;
     gap: var(--space-1);
     color: var(--color-rag-red);
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-normal);
     white-space: nowrap;
   }
   .reform-overdue span {
-    font-size: var(--text-xl);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-normal);
     font-variant-numeric: tabular-nums;
   }
-  .reform-stage { min-width: 0; }
+  .reform-stage { min-width: 0; min-height: 2.5rem; }
   .reform-state {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
     gap: var(--space-2);
     margin: 0;
     white-space: nowrap;
   }
+  .rating-summary {
+    display: grid;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+  .rating-summary :global(.legend strong) { font-weight: var(--weight-normal); }
   .counts {
     display: grid;
-    grid-template-columns: repeat(4, minmax(4.25rem, 1fr));
-    gap: var(--space-2);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-2);
     margin: 0;
   }
   .counts dt {
     font-size: var(--text-xs);
+    line-height: 1.4;
     color: var(--color-text-muted);
   }
   .counts dd {
     margin: 0;
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
     font-weight: var(--weight-normal);
     font-variant-numeric: tabular-nums;
   }
-  .more {
+  .reform-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+  .reform-footer > a {
     margin: 0;
     font-size: var(--text-sm);
   }
@@ -469,25 +492,59 @@ const lastTrend = data.trend.at(-1);
   .escalations h2 {
     margin: 0 0 var(--space-3);
     font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
   }
   .attention-queue {
-    margin: 0 0 var(--space-6);
+    margin: var(--space-5) 0 var(--space-4);
+    padding: 0 var(--space-4);
+    overflow: hidden;
+  }
+  .attention-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: 3.75rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  .attention-summary::-webkit-details-marker { display: none; }
+  .attention-title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+  }
+  .attention-title .meta { font-weight: var(--weight-normal); }
+  .attention-toggle {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-right: 1.5px solid var(--color-text-muted);
+    border-bottom: 1.5px solid var(--color-text-muted);
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform 150ms ease-out;
+  }
+  .attention-queue[open] .attention-toggle { transform: rotate(225deg) translate(-2px, -1px); }
+  .attention-content {
+    padding: 0 0 var(--space-3);
+  }
+  .attention-content a:focus-visible,
+  .attention-summary:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
   }
   .attention-head {
     display: flex;
     align-items: start;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: var(--space-4);
     margin-bottom: var(--space-3);
   }
   .attention-head h2,
   .attention-head p {
     margin: 0;
-  }
-  .attention-queue .rows li {
-    align-items: center;
-    padding: var(--space-2) 0;
-    border-top: 1px solid var(--color-border);
   }
   .attention-list {
     display: grid;
@@ -497,7 +554,7 @@ const lastTrend = data.trend.at(-1);
   }
   .attention-list li {
     display: grid;
-    grid-template-columns: 9.5rem minmax(0, 1fr) 9rem auto;
+    grid-template-columns: minmax(0, 1fr) 9rem auto;
     align-items: center;
     gap: var(--space-3);
     min-height: 3.5rem;
@@ -505,7 +562,6 @@ const lastTrend = data.trend.at(-1);
     border-top: 1px solid var(--color-border);
   }
   .attention-list .row-main { gap: 0; }
-  .attention-state { color: var(--color-rag-red); font-size: var(--text-sm); }
   .attention-link {
     white-space: nowrap;
     font-size: var(--text-sm);
@@ -544,11 +600,7 @@ const lastTrend = data.trend.at(-1);
     text-align: center;
   }
   @media (max-width: 1000px) {
-    .reform-card {
-      grid-template-columns: minmax(14rem, 1.5fr) auto minmax(12rem, 1fr) auto;
-    }
-    .reform-stage { display: none; }
-    .counts { grid-column: 1 / -1; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .freshness-strip {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       row-gap: var(--space-3);
@@ -564,21 +616,12 @@ const lastTrend = data.trend.at(-1);
     }
   }
   @media (max-width: 767px) {
-    .reform-card {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: var(--space-2) var(--space-3);
-    }
-    .reform-name,
-    .reform-stage,
-    .counts { grid-column: 1 / -1; }
-    .reform-stage { display: block; }
-    .reform-state { grid-column: 1; }
-    .more { grid-column: 2; grid-row: 4; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .reform-card { padding: var(--space-4); }
     .attention-list li {
       grid-template-columns: minmax(0, 1fr) auto;
       gap: var(--space-1) var(--space-3);
     }
-    .attention-list .attention-state,
     .attention-list .row-main,
     .attention-list li > .meta { grid-column: 1; }
     .attention-list .attention-link { grid-column: 2; grid-row: 1 / span 2; }
@@ -591,6 +634,15 @@ const lastTrend = data.trend.at(-1);
     }
     .lower {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .attention-summary {
+      align-items: flex-start;
+      padding: var(--space-3) 0;
+    }
+    .attention-title {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: var(--space-1);
     }
     .trend-wrap {
       grid-template-columns: minmax(0, 1fr);
