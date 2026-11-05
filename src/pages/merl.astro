@@ -392,7 +392,7 @@ const range = (f: Fact) => {
                     {shape.kind !== 'grid' && (
                       <div class="gb-list">
                         <span />
-                        <span class="gb-axis" aria-hidden="true">{axis.map((a) => <span>{a}</span>)}</span>
+                        <span class="gb-axis gb-panel" aria-hidden="true">{axis.map((a) => <span>{a}</span>)}</span>
                         {shape.kind === 'pairs' &&
                           shape.rows.map((row) => {
                             const w = mid(row.women);
@@ -402,9 +402,9 @@ const range = (f: Fact) => {
                               <>
                                 <span class="gb-label">{row.label}</span>
                                 {row.single ? (
-                                  <GradBar scale={scale} dots={mid(row.single) !== null ? [{ value: mid(row.single)!, kind: row.single.sex === 'male' ? 'ring' : 'fill' }] : []} label={`${row.label}: ${range(row.single)}`} />
+                                  <span class="gb-cell gb-panel"><GradBar scale={scale} dots={mid(row.single) !== null ? [{ value: mid(row.single)!, kind: row.single.sex === 'male' ? 'ring' : 'fill' }] : []} label={`${row.label}: ${range(row.single)}`} /></span>
                                 ) : (
-                                  <GradBar scale={scale} dots={dots} label={t(lang, 'merl.pair_label', { measure: row.label, women: row.women ? range(row.women) : t(lang, 'reviews.none'), men: row.men ? range(row.men) : t(lang, 'reviews.none') })} />
+                                  <span class="gb-cell gb-panel"><GradBar scale={scale} dots={dots} label={t(lang, 'merl.pair_label', { measure: row.label, women: row.women ? range(row.women) : t(lang, 'reviews.none'), men: row.men ? range(row.men) : t(lang, 'reviews.none') })} /></span>
                                 )}
                               </>
                             );
@@ -413,7 +413,7 @@ const range = (f: Fact) => {
                           shape.rows.map((row) => (
                             <>
                               <span class="gb-label">{row.label}</span>
-                              <GradBar scale={scale} band={bandOf(row.fact)} label={`${row.label}: ${range(row.fact)}`} />
+                              <span class="gb-cell gb-panel"><GradBar scale={scale} band={bandOf(row.fact)} label={`${row.label}: ${range(row.fact)}`} /></span>
                             </>
                           ))}
                       </div>
@@ -762,12 +762,44 @@ const range = (f: Fact) => {
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
   }
+  /* The bar column of the gender, inclusion and labour cards is one soft green panel too
+     (decision 104): its scale on top, then a cell per measure, no gap between them. */
   .gb-list {
     display: grid;
     grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
-    gap: var(--space-3) var(--space-4);
-    align-items: center;
+    gap: 0 var(--space-4);
+    align-items: stretch;
     font-size: var(--text-sm);
+  }
+  .gb-list > .gb-label {
+    display: flex;
+    align-items: center;
+    padding: var(--space-2) 0;
+  }
+  .gb-list > .gb-label + .gb-cell,
+  .gb-list > .gb-cell + .gb-label + .gb-cell {
+    border-top: 1px solid #cfe9dd;
+  }
+  .gb-panel {
+    background: var(--color-accent-soft);
+  }
+  .gb-cell {
+    display: flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-3);
+  }
+  .gb-list > .gb-axis {
+    padding: var(--space-3) var(--space-3) var(--space-1);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+  .gb-list > .gb-cell:last-child {
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
+  .gb-list :global(.gb-track) {
+    stroke: #c2e2d3;
+  }
+  .gb-list :global(.gb-tick) {
+    stroke: #9fcdb8;
   }
   .gb-axis > span:nth-child(2) {
     text-align: center;
@@ -834,10 +866,23 @@ const range = (f: Fact) => {
     }
     .gb-list {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-1);
+      gap: 0;
+    }
+    .gb-list > span:first-child {
+      display: none;
     }
     .gb-list > .gb-label {
       margin-top: var(--space-2);
+      padding-bottom: var(--space-1);
+    }
+    .gb-list > .gb-cell,
+    .gb-list > .gb-cell:last-child {
+      border-radius: var(--radius-md);
+      border-top: 0 !important;
+    }
+    .gb-list > .gb-axis {
+      border-radius: var(--radius-md);
+      padding-bottom: var(--space-2);
     }
   }
   .panel-lead {
