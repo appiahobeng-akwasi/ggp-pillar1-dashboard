@@ -1,19 +1,13 @@
 ---
-// Executive view (spec 01 section 8): are we moving, and where is attention needed? Server-rendered,
-// no page JavaScript (docs/04 section 7), read through row-level security as the viewer. Charts
-// (docs/08 v0.2, decision 87): a hero ring of open items by state, per reform a stage track and a
-// split bar of ratings, programme milestones with due bars, and the quality trend with a gauge.
-import ObjectIcon from '../components/ObjectIcon.astro';
-import QualityTrend from '../components/QualityTrend.astro';
+// Executive report view: reform status at a glance, programme milestones and the quality trend.
+// Server-rendered, no page JavaScript, and read through row-level security as the viewer.
 import RagPill from '../components/RagPill.astro';
 import ReformChip from '../components/ReformChip.astro';
-import Ring from '../components/Ring.astro';
-import SplitBar from '../components/SplitBar.astro';
 import StageTrack from '../components/StageTrack.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { formatDate, t, type MessageKey } from '../i18n';
+import { formatDate, t } from '../i18n';
 import { asUser } from '../lib/server-db';
 
 const { lang, user } = Astro.locals;
@@ -28,8 +22,6 @@ type Reform = {
   milestones_due_30d: number;
   items_overdue: number;
   items_stale: number;
-  items_red: number;
-  items_amber: number;
   risks_high: number | null;
   decisions_open: number | null;
   rag: string;
@@ -39,42 +31,19 @@ const data = await asUser(user.claims, async (db) => {
   const reforms = await db.query<Reform>(
     `select s.reform_id, s.name_en, (select x.name_fr from reforms x where x.reform_id = s.reform_id) as name_fr, (select string_agg(ps.label_en, ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_en,
             (select string_agg(coalesce(ps.label_fr, ps.label_en), ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_fr,
-            s.milestones_due_30d::int, s.items_overdue::int, s.items_stale::int, s.items_red::int, s.items_amber::int,
+            s.milestones_due_30d::int, s.items_overdue::int, s.items_stale::int,
             s.risks_high::int, s.decisions_open::int, s.rag,
             exists (select 1 from v_delivery_items i where i.reform_id = s.reform_id and i.is_sample) as has_sample
        from v_reform_summary s
       order by s.reform_id`,
   );
-  const programme = await db.query<{ object_id: string; name: string; due_date: string | null; rag: string; days_overdue: number; days_to_due: number | null; is_stale: boolean; is_sample: boolean }>(
-    `select object_id, name, due_date, rag, days_overdue, days_to_due, is_stale, is_sample from v_delivery_flags
+  const programme = await db.query<{ object_id: string; name: string; due_date: string | null; rag: string; days_overdue: number; is_sample: boolean }>(
+    `select object_id, name, due_date, rag, days_overdue, is_sample from v_delivery_flags
       where object_type = 'milestone' and reform_id is null and status not in ('complete', 'cancelled')
       order by due_date nulls last`,
   );
-  const asOf = await db.query<{ as_of: string | null; stale: number }>(
-    `select max(last_confirmed_at)::text as as_of,
-            count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int as stale
-       from v_delivery_flags`,
-  );
-  const escalations = await db.query<{ level: number; object_type: string; object_id: string; reason: string }>(
-    'select level, object_type, object_id, reason from escalations where level >= 3 and resolved_at is null order by level desc, raised_at',
-  );
-  const attentionItems = await db.query<{ object_type: string; object_id: string; name: string; due_date: string | null; days_overdue: number; rag: string; owner_name: string | null; owner_text: string | null; total_matches: number; overdue_matches: number }>(
-    `select f.object_type, f.object_id, f.name, f.due_date::text, f.days_overdue, f.rag, p.full_name as owner_name,
-            (count(*) over ())::int as total_matches,
-            (count(*) filter (where f.days_overdue > 0) over ())::int as overdue_matches,
-            case when f.object_type = 'milestone'
-              then (select m.owner_text from milestones m where m.milestone_id = f.object_id)
-            end as owner_text
-       from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
-      where f.status not in ('complete', 'cancelled')
-        and (f.owner_person_id is null or f.days_overdue > 0)
-      order by (f.owner_person_id is null) desc, f.days_overdue desc, f.due_date nulls last, f.object_id
-      limit 4`,
-  );
-  // Open item ratings, grouped per reform for the visual distribution bar.
-  const ratings = await db.query<{ reform_id: string; rag: string; n: number }>(
-    `select reform_id, rag, count(*)::int as n from v_delivery_flags
-      where status not in ('complete', 'cancelled') and reform_id is not null group by reform_id, rag`,
+  const asOf = await db.query<{ as_of: string | null }>(
+    `select max(last_confirmed_at)::text as as_of from v_delivery_flags`,
   );
   const stages = await db.query<{ reform_id: string; stage: string; label_en: string; label_fr: string | null; status: string; entry_date: string | null }>(
     `select s.reform_id, s.stage, ps.label_en, ps.label_fr, s.status, s.entry_date::text
@@ -86,11 +55,8 @@ const data = await asUser(user.claims, async (db) => {
     reforms: reforms.rows,
     programme: programme.rows,
     asOf: asOf.rows[0],
-    escalations: escalations.rows,
-    attentionItems: attentionItems.rows,
     trend: trend.rows,
     labels: labels.rows,
-    ratings: ratings.rows,
     stages: stages.rows,
   };
 });
@@ -98,21 +64,7 @@ const ragLabel = (code: string) => {
   const l = data.labels.find((x) => x.code === code);
   return l ? (lang === 'fr' ? l.label_fr : l.label_en) : code;
 };
-// Escalations raised by the scheduled jobs carry a code (migration 0015); older ones, plain text.
-const reasonText = (reason: string) => {
-  try {
-    return t(lang, `views.reason_${reason}` as MessageKey);
-  } catch {
-    return reason;
-  }
-};
 const internal = data.reforms.some((r) => r.risks_high !== null);
-const DELIVERY = ['workstream', 'deliverable', 'activity', 'milestone'];
-const typeLabel = (type: string) => (DELIVERY.includes(type) ? t(lang, `items.type_${type}` as MessageKey) : type);
-const escalationHref = (type: string, id: string) =>
-  DELIVERY.includes(type) ? `/items/${type}/${id}` : type === 'risk' ? '/risks' : type === 'reform_stage' ? '/pathway' : '/governance';
-const RAGS = ['red', 'amber', 'green', 'blue', 'grey'] as const;
-const ratingParts = (reformId: string) => RAGS.map((rag) => ({ tone: rag, label: ragLabel(rag), value: data.ratings.find((r) => r.reform_id === reformId && r.rag === rag)?.n ?? 0 }));
 const stageState = (status: string) => (status === 'complete' ? 'done' : status === 'in_progress' || status === 'blocked' ? 'current' : 'todo');
 const trackFor = (reformId: string) =>
   data.stages
@@ -124,56 +76,60 @@ const trackFor = (reformId: string) =>
       date: st.entry_date && stageState(st.status) === 'current' ? t(lang, 'views.stage_from', { entry: formatDate(st.entry_date, lang) }) : null,
     }));
 const lastTrend = data.trend.at(-1);
+const chartAnchor = lastTrend?.month ?? data.asOf?.as_of;
+const chartStart = chartAnchor ? new Date(`${chartAnchor}T00:00:00Z`) : new Date();
+const chartMonths = Array.from({ length: 6 }, (_, index) => {
+  const monthDate = new Date(Date.UTC(chartStart.getUTCFullYear(), chartStart.getUTCMonth() + index, 1));
+  const key = `${monthDate.getUTCFullYear()}-${String(monthDate.getUTCMonth() + 1).padStart(2, '0')}`;
+  const trendPoint = data.trend.find((point) => point.month.slice(0, 7) === key);
+  return {
+    key,
+    label: new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(monthDate),
+    score: trendPoint ? Number(trendPoint.average_score) : null,
+    runs: trendPoint?.runs ?? 0,
+  };
+});
+const chart = { width: 660, height: 236, left: 42, right: 8, top: 10, bottom: 30 };
+const chartY = (score: number) => chart.top + ((100 - Math.max(50, Math.min(100, score))) / 50) * (chart.height - chart.top - chart.bottom);
+const chartX = (index: number) => chart.left + (index * (chart.width - chart.left - chart.right)) / (chartMonths.length - 1);
+const chartPoints = chartMonths.flatMap((point, index) => point.score === null ? [] : [{ x: chartX(index), y: chartY(point.score), ...point }]);
 ---
 
-<Base title={t(lang, 'views.executive_title')}>
-  <div class="page-head">
-    <h1>{t(lang, 'views.executive_title')}</h1>
-  </div>
-  <section class="notice freshness-strip" data-testid="as-of" data-kind="delivery" aria-label={t(lang, 'views.freshness_label')}>
-    <div class="freshness-date">
-      <span class="freshness-icon" aria-hidden="true"><Icon name="calendar" /></span>
-      <span class="freshness-copy">
-        <span class="freshness-label">{t(lang, 'views.latest_confirmed')}</span>
-        <strong>{data.asOf?.as_of ? formatDate(data.asOf.as_of, lang) : t(lang, 'views.no_confirmed')}</strong>
+<Base title={t(lang, 'views.report_title')}>
+  <header class="report-masthead">
+    <div class="report-heading">
+      <span class="report-leaf" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+          <path d="M32 7C21 7 10 12 9 23c-.4 5 2.8 8 7.1 7.3C27 28.7 31.4 18 32 7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M7 34c5-8 11-13 19-19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
       </span>
+      <h1>{t(lang, 'views.report_title')}</h1>
+      <p>{t(lang, 'views.report_subtitle')}</p>
     </div>
-    <span class="freshness-divider" aria-hidden="true"></span>
-    <div class="freshness-stale">
-      <strong class="freshness-count">{data.asOf?.stale ?? 0}</strong>
-      <span class="freshness-copy">
-        <strong>{t(lang, 'views.stale_items')}</strong>
-        <span class="freshness-label">{t(lang, 'views.stale_window')}</span>
-      </span>
+    <div class="report-date" data-testid="as-of" aria-label={t(lang, 'views.latest_confirmed')}>
+      <Icon name="calendar" />
+      <time datetime={data.asOf?.as_of?.slice(0, 10)}>{data.asOf?.as_of ? formatDate(data.asOf.as_of, lang) : t(lang, 'views.no_confirmed')}</time>
     </div>
-    {(data.asOf?.stale ?? 0) > 0 && <p class="freshness-note">{t(lang, 'views.stale_note')}</p>}
-  </section>
+  </header>
 
-  <div class="cards">
+  <section class="reform-grid" aria-label={t(lang, 'views.pw_board_title')}>
     {
       data.reforms.map((r) => {
         const track = trackFor(r.reform_id);
         return (
-          <article class="card reform-card" data-reform={r.reform_id}>
+          <article class="reform-card" data-reform={r.reform_id}>
             <header class="reform-name">
               <ReformChip reformId={r.reform_id} label={r.reform_id} compact />
-              <h2>
-                {r.reform_id}: {lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}
-              </h2>
-            </header>
-            <div class="reform-state">
-              <span class="reform-overdue" data-count="overdue"><span>{r.items_overdue}</span> {t(lang, 'views.overdue_word')}</span>
+              <h2>{r.reform_id}: {lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}</h2>
               <RagPill rag={r.rag} label={ragLabel(r.rag)} />
-            </div>
+            </header>
+            <p class="reform-overdue" data-count="overdue"><span>{r.items_overdue}</span> {t(lang, 'views.overdue_word')}</p>
             <div class="reform-stage">
               {track.length > 0 && <StageTrack stages={track} label={t(lang, 'views.stage_track_label', { reform: r.reform_id })} labels />}
               {(r.stage_en || r.stage_fr) && track.length === 0 && <p class="meta">{t(lang, 'views.stage', { stage: (lang === 'fr' ? r.stage_fr : r.stage_en) ?? '' })}</p>}
             </div>
-            <div class="rating-summary">
-              <span class="meta">{t(lang, 'views.ratings')}</span>
-              <SplitBar parts={ratingParts(r.reform_id)} label={t(lang, 'views.ratings')} />
-            </div>
-            <dl class="counts">
+            <dl class="counts" data-internal={internal ? 'true' : 'false'}>
               <div>
                 <dt>{t(lang, 'views.due_30')}</dt>
                 <dd>{r.milestones_due_30d}</dd>
@@ -197,27 +153,27 @@ const lastTrend = data.trend.at(-1);
             </dl>
             <div class="reform-footer">
               {r.has_sample && <SampleBadge />}
-              <a href={`/pathway?reform=${r.reform_id}`}>{t(lang, 'views.open_pathway')}</a>
+              <a href={`/pathway?reform=${r.reform_id}`}>
+                {t(lang, 'views.open_pathway')} <Icon name="arrow_right" />
+              </a>
             </div>
           </article>
         );
       })
     }
-  </div>
-  {!internal && <p class="meta">{t(lang, 'views.counterpart_note')}</p>}
-  <p class="meta">{t(lang, 'views.rag_legend')}</p>
+  </section>
 
   <div class="lower">
-    <section class="card">
+    <section class="programme-panel">
       <h2>{t(lang, 'views.programme')}</h2>
       {
         data.programme.length === 0 ? (
           <p>{t(lang, 'views.programme_none')}</p>
         ) : (
-          <ul class="rows">
+          <ul class="milestones">
             {data.programme.map((m) => (
-              <li>
-                <ObjectIcon kind="milestone" size="sm" />
+              <li class:list={{ upcoming: m.days_overdue <= 0 }}>
+                <span class="milestone-dot" aria-hidden="true"></span>
                 <span class="row-main">
                   <a href={`/items/milestone/${m.object_id}`}>{m.name}</a>
                   {m.is_sample && <SampleBadge />}
@@ -234,418 +190,387 @@ const lastTrend = data.trend.at(-1);
       }
     </section>
 
-    <section class="card">
-      <h2>{t(lang, 'views.trend')}</h2>
-      {
-        data.trend.length === 0 ? (
-          <p>{t(lang, 'views.trend_none')}</p>
-        ) : (
-          <div class="trend-wrap">
-            <div class="trend-gauge">
-              <Ring id="exec-gauge" size={112} gauge={{ value: lastTrend ? Number(lastTrend.average_score) : null, max: 100, colour: lastTrend && Number(lastTrend.average_score) >= 80 ? 'emerald' : 'coral' }} track="#eef1ec" label={t(lang, 'views.trend_gauge_label', { score: lastTrend ? Number(lastTrend.average_score) : 0 })}>
-                <span class="gauge-number">{lastTrend ? Number(lastTrend.average_score) : ''}</span>
-              </Ring>
-              <p class="meta">{t(lang, 'views.trend_latest')}</p>
-            </div>
-            <QualityTrend id="exec-trend" points={data.trend.map((p) => ({ month: p.month, score: Number(p.average_score), runs: p.runs }))} />
-          </div>
-        )
-      }
+    <section class="quality-panel">
+      <h2>{t(lang, 'views.exec_trend')}</h2>
+      <figure class="quality-chart">
+        <svg viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-labelledby="exec-quality-title" width="100%">
+          <title id="exec-quality-title">{t(lang, 'views.trend_alt')}</title>
+          {Array.from({ length: 6 }, (_, index) => 100 - index * 10).map((tick) => (
+            <g>
+              <line x1={chart.left} x2={chart.width - chart.right} y1={chartY(tick)} y2={chartY(tick)} class="quality-grid-line" />
+              <text x={chart.left - 8} y={chartY(tick) + 4} class="quality-axis" text-anchor="end">{tick}</text>
+            </g>
+          ))}
+          <line x1={chart.left} x2={chart.width - chart.right} y1={chart.height - chart.bottom} y2={chart.height - chart.bottom} class="quality-axis-line" />
+          {chartPoints.length > 1 && <polyline points={chartPoints.map((point) => `${point.x},${point.y}`).join(' ')} class="quality-line" />}
+          {chartPoints.map((point) => <circle cx={point.x} cy={point.y} r="3.5" class="quality-point" />)}
+          {chartMonths.map((month, index) => <text x={chartX(index)} y={chart.height - 6} class="quality-axis" text-anchor="middle">{month.label}</text>)}
+          {chartPoints.length === 0 && <text x={(chart.left + chart.width - chart.right) / 2} y={(chart.height - chart.bottom + chart.top) / 2} class="quality-empty" text-anchor="middle">{t(lang, 'views.trend_none')}</text>}
+        </svg>
+        <div class="visually-hidden">
+          <table>
+            <thead><tr><th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th></tr></thead>
+            <tbody>{chartMonths.map((month) => <tr><td>{month.label}</td><td>{month.score ?? ''}</td><td>{month.runs || ''}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </figure>
     </section>
   </div>
-
-  {internal && (
-    <details class="card attention-queue">
-      <summary class="attention-summary">
-        <span class="attention-title">
-          <span>{t(lang, 'dq.attention_title')}</span>
-          <span class="meta">{t(lang, 'views.pw_counts', { open: data.attentionItems[0]?.total_matches ?? 0, overdue: data.attentionItems[0]?.overdue_matches ?? 0 })}</span>
-        </span>
-        <span class="attention-toggle" aria-hidden="true"></span>
-      </summary>
-      <div class="attention-content">
-        <div class="attention-head">
-          <a href="/my-items?tab=reforms&show=overdue">{t(lang, 'views.view_all')}</a>
-        </div>
-        {data.attentionItems.length === 0 && data.escalations.length === 0 ? (
-          <p class="meta">{t(lang, 'views.escalations_none')}</p>
-        ) : (
-          <ul class="attention-list">
-            {data.attentionItems.map((item) => (
-              <li>
-                <span class="row-main">
-                  <a href={`/items/${item.object_type}/${item.object_id}`}>{item.name}</a>
-                  <span class="meta">{item.owner_name ?? (item.owner_text ? t(lang, 'views.recorded_as', { owner: item.owner_text }) : t(lang, 'items.no_owner'))}</span>
-                </span>
-                <span class="meta">{item.due_date ? formatDate(item.due_date, lang) : t(lang, 'views.pw_not_set')}</span>
-                <a class="attention-link" href={`/items/${item.object_type}/${item.object_id}`}>{!item.owner_name ? t(lang, 'views.assign_owner') : t(lang, 'views.review_item')}</a>
-              </li>
-            ))}
-            {data.escalations.slice(0, 2).map((e) => (
-              <li>
-                <span class="row-main">{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: reasonText(e.reason) })}</span>
-                <span></span>
-                <a class="attention-link" href={escalationHref(e.object_type, e.object_id)}>{t(lang, 'views.open_item')}</a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </details>
-  )}
 
 </Base>
 
 <style>
-  .freshness-strip {
-    display: grid;
-    grid-template-columns: minmax(13rem, 1.1fr) 1px minmax(14rem, 1fr) minmax(17rem, 1.4fr);
-    align-items: center;
-    column-gap: var(--space-5);
-    margin-bottom: var(--space-6);
-    padding: var(--space-3) var(--space-4);
-  }
-  .freshness-date,
-  .freshness-stale {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-  .freshness-icon {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--radius-md);
-    color: var(--color-accent);
-    background: var(--color-accent-soft) var(--gradient-accent-soft);
-  }
-  .freshness-copy {
-    display: grid;
-    min-width: 0;
-    gap: 0.125rem;
-  }
-  .freshness-label {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    line-height: 1.35;
-  }
-  .freshness-date .freshness-copy > strong {
-    white-space: nowrap;
-  }
-  .freshness-date .freshness-copy > strong,
-  .freshness-stale .freshness-copy > strong {
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
-    line-height: 1.3;
-  }
-  .freshness-divider {
-    width: 1px;
-    height: 2.5rem;
-    background: var(--color-border);
-  }
-  .freshness-count {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    min-width: 2.5rem;
-    height: 2.5rem;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-md);
-    background: var(--color-rag-amber-bg) var(--gradient-amber-soft);
-    color: var(--color-rag-amber);
-    font-size: var(--text-lg);
-    font-variant-numeric: tabular-nums;
-  }
-  .freshness-note {
-    min-width: 0;
-    margin: 0;
-    padding-left: var(--space-4);
-    border-left: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    line-height: 1.45;
-  }
-  .notice {
-    margin-bottom: var(--space-6);
-  }
-  .notice p {
-    margin: 0;
-  }
-  .ring-number,
-  .gauge-number {
-    font-size: var(--text-hero);
-    font-weight: var(--weight-heavy);
-    line-height: 1;
-    letter-spacing: -0.03em;
-  }
-  .gauge-number {
-    font-size: var(--text-2xl);
-  }
-  .ring-of {
-    margin-top: var(--space-1);
-    font-size: var(--text-xs);
-    color: var(--color-forest-text);
-  }
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
-    gap: var(--space-4);
-    margin: 0 0 var(--space-3);
-  }
-  .reform-card {
-    display: grid;
-    grid-template-rows: auto auto auto auto 1fr auto;
-    align-content: start;
-    gap: var(--space-3);
-    min-width: 0;
-    padding: var(--space-4);
-  }
-  .reform-name {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-  .reform-card h2 {
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
-    line-height: 1.4;
-    margin: 0;
-  }
-  .reform-card :global(.pill) { font-weight: var(--weight-medium); }
-  .reform-card :global(strong) { font-weight: var(--weight-medium); }
-  .reform-overdue {
-    display: flex;
-    align-items: baseline;
-    min-height: 2.25rem;
-    gap: var(--space-1);
-    color: var(--color-rag-red);
-    font-size: var(--text-lg);
-    font-weight: var(--weight-normal);
-    white-space: nowrap;
-  }
-  .reform-overdue span {
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-normal);
-    font-variant-numeric: tabular-nums;
-  }
-  .reform-stage { min-width: 0; min-height: 2.5rem; }
-  .reform-state {
+  .report-masthead {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
+    gap: var(--space-5);
+    padding: 0 0 var(--space-4);
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+  .report-heading {
+    display: grid;
+    grid-template-columns: 2.5rem auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 var(--space-3);
+    min-width: 0;
+  }
+  .report-leaf {
+    grid-row: 1;
+    color: var(--color-forest);
+  }
+  .report-heading h1 {
     margin: 0;
+    color: var(--color-forest);
+    font-size: clamp(1.65rem, 2.2vw, 2rem);
+    font-weight: var(--weight-normal);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
     white-space: nowrap;
   }
-  .rating-summary {
-    display: grid;
-    gap: var(--space-2);
-    padding-top: var(--space-2);
-    border-top: 1px solid var(--color-border);
-  }
-  .rating-summary :global(.legend strong) { font-weight: var(--weight-normal); }
-  .counts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3) var(--space-2);
-    margin: 0;
-  }
-  .counts dt {
-    font-size: var(--text-xs);
-    line-height: 1.4;
+  .report-heading p {
+    margin: 0 0 0 var(--space-2);
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-border-strong);
     color: var(--color-text-muted);
+    font-size: var(--text-lg);
+    line-height: 1.4;
   }
-  .counts dd {
+  .report-date {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .report-date :global(.icon) { color: var(--color-forest); }
+
+  .reform-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    margin: var(--space-5) 0 0;
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+  .reform-card {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr auto;
+    align-content: start;
+    gap: var(--space-4);
+    min-width: 0;
+    padding-right: var(--space-5);
+  }
+  .reform-card + .reform-card {
+    padding-left: var(--space-5);
+    border-left: 1px solid var(--color-border-strong);
+  }
+  .reform-name {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .reform-name :global(.reform-icon) {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .reform-name h2 {
     margin: 0;
+    color: var(--color-forest);
     font-size: var(--text-lg);
     font-weight: var(--weight-normal);
+    line-height: 1.35;
+  }
+  .reform-name :global(.pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-normal);
+  }
+  .reform-name :global(.pill)::before,
+  .milestones :global(.pill)::before {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+  }
+  .reform-overdue {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--color-rag-red);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-normal);
+    line-height: 1.2;
+  }
+  .reform-overdue span {
+    font-size: 1.8em;
+    font-weight: var(--weight-normal);
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+  }
+  .reform-stage {
+    min-width: 0;
+    min-height: 3.25rem;
+  }
+  .reform-stage :global(.stage-now) {
+    margin-top: var(--space-3);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .reform-stage :global(.stage-now strong) {
+    color: var(--color-text);
+    font-weight: var(--weight-medium);
+  }
+  .counts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+  .counts[data-internal='false'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .counts > div {
+    min-width: 0;
+    padding-right: var(--space-2);
+  }
+  .counts > div + div {
+    padding-left: var(--space-2);
+    border-left: 1px solid var(--color-border);
+  }
+  .counts dt {
+    min-height: 2.3em;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  .counts dd {
+    margin: var(--space-1) 0 0;
+    color: var(--color-forest);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-normal);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
   }
   .reform-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
-    padding-top: var(--space-2);
-    border-top: 1px solid var(--color-border);
+    gap: var(--space-3);
+    min-height: 1.75rem;
   }
   .reform-footer > a {
-    margin: 0;
-    font-size: var(--text-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-accent);
+    font-size: var(--text-md);
   }
-  .meta {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
+  .reform-footer :global(.icon) { width: 1rem; height: 1rem; }
+
   .lower {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
-    gap: var(--space-4);
-    margin: var(--space-6) 0 var(--space-4);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+    gap: var(--space-6);
+    margin-top: var(--space-5);
   }
-  .lower h2,
-  .escalations h2 {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-lg);
-    font-weight: var(--weight-medium);
+  .programme-panel,
+  .quality-panel { min-width: 0; }
+  .programme-panel h2,
+  .quality-panel h2 {
+    margin: 0 0 var(--space-4);
+    color: var(--color-forest);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-normal);
+    line-height: 1.35;
   }
-  .attention-queue {
-    margin: var(--space-5) 0 var(--space-4);
-    padding: 0 var(--space-4);
-    overflow: hidden;
+  .quality-panel {
+    padding-left: var(--space-6);
+    border-left: 1px solid var(--color-border-strong);
   }
-  .attention-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: 3.75rem;
-    list-style: none;
-    cursor: pointer;
-  }
-  .attention-summary::-webkit-details-marker { display: none; }
-  .attention-title {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
-  }
-  .attention-title .meta { font-weight: var(--weight-normal); }
-  .attention-toggle {
-    width: 0.65rem;
-    height: 0.65rem;
-    border-right: 1.5px solid var(--color-text-muted);
-    border-bottom: 1.5px solid var(--color-text-muted);
-    transform: rotate(45deg) translateY(-2px);
-    transition: transform 150ms ease-out;
-  }
-  .attention-queue[open] .attention-toggle { transform: rotate(225deg) translate(-2px, -1px); }
-  .attention-content {
-    padding: 0 0 var(--space-3);
-  }
-  .attention-content a:focus-visible,
-  .attention-summary:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
-  }
-  .attention-head {
-    display: flex;
-    align-items: start;
-    justify-content: flex-end;
-    gap: var(--space-4);
-    margin-bottom: var(--space-3);
-  }
-  .attention-head h2,
-  .attention-head p {
-    margin: 0;
-  }
-  .attention-list {
+  .milestones {
+    position: relative;
     display: grid;
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .attention-list li {
+  .milestones::before {
+    position: absolute;
+    top: 0.85rem;
+    bottom: 1rem;
+    left: 0.42rem;
+    width: 1px;
+    background: var(--color-border-strong);
+    content: '';
+  }
+  .milestones li {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 9rem auto;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
-    min-height: 3.5rem;
+    min-height: 4.3rem;
     padding: var(--space-2) 0;
-    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
   }
-  .attention-list .row-main { gap: 0; }
-  .attention-link {
-    white-space: nowrap;
-    font-size: var(--text-sm);
+  .milestones li:last-child { border-bottom: 0; }
+  .milestone-dot {
+    z-index: 1;
+    justify-self: center;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1px solid var(--color-forest);
+    border-radius: 50%;
+    background: var(--color-forest);
   }
-  .rows {
+  .milestones li.upcoming .milestone-dot { background: var(--color-surface); }
+  .milestones .row-main {
     display: grid;
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .rows li {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-  }
-  .row-main {
-    display: grid;
-    flex: 1;
+    gap: var(--space-1);
     min-width: 0;
-    gap: var(--space-1);
   }
-  .trend-wrap {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-4);
+  .milestones .row-main > a {
+    color: var(--color-accent);
+    font-size: var(--text-md);
+    line-height: 1.4;
+  }
+  .milestones .meta {
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  .milestones :global(.pill) {
+    display: inline-flex;
     align-items: center;
-  }
-  .trend-gauge {
-    display: grid;
-    justify-items: center;
     gap: var(--space-1);
+    font-weight: var(--weight-normal);
   }
-  .trend-gauge .meta {
+  .quality-chart {
+    position: relative;
     margin: 0;
-    text-align: center;
   }
-  @media (max-width: 1000px) {
-    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .freshness-strip {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      row-gap: var(--space-3);
+  .quality-chart svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .quality-grid-line {
+    stroke: var(--color-border);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+  .quality-axis-line {
+    stroke: var(--color-border-strong);
+    stroke-width: 1;
+  }
+  .quality-axis {
+    fill: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .quality-line {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .quality-point {
+    fill: var(--color-surface);
+    stroke: var(--color-accent);
+    stroke-width: 2.5;
+  }
+  .quality-empty {
+    fill: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 12px;
+  }
+  @media (max-width: 1120px) {
+    .report-heading {
+      grid-template-columns: 2.5rem minmax(0, auto);
     }
-    .freshness-divider {
-      display: none;
+    .report-heading h1 { white-space: normal; }
+    .report-heading p {
+      grid-column: 2;
+      margin: var(--space-1) 0 0;
+      padding: 0;
+      border: 0;
+      font-size: var(--text-md);
     }
-    .freshness-note {
+    .reform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .reform-card { padding: 0 var(--space-4) var(--space-4) 0; }
+    .reform-card + .reform-card { padding-left: var(--space-4); }
+    .reform-card:nth-child(3) {
       grid-column: 1 / -1;
-      padding: var(--space-3) 0 0;
+      padding: var(--space-4) 0 0;
       border-top: 1px solid var(--color-border);
       border-left: 0;
     }
+    .lower { grid-template-columns: minmax(0, 1fr); }
+    .quality-panel {
+      padding: var(--space-5) 0 0;
+      border-top: 1px solid var(--color-border-strong);
+      border-left: 0;
+    }
   }
-  @media (max-width: 767px) {
-    .cards { grid-template-columns: minmax(0, 1fr); }
-    .reform-card { padding: var(--space-4); }
-    .attention-list li {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: var(--space-1) var(--space-3);
+  @media (max-width: 700px) {
+    .report-masthead { align-items: flex-start; }
+    .report-heading {
+      grid-template-columns: 2.25rem minmax(0, 1fr);
+      gap: 0 var(--space-2);
     }
-    .attention-list .row-main,
-    .attention-list li > .meta { grid-column: 1; }
-    .attention-list .attention-link { grid-column: 2; grid-row: 1 / span 2; }
-    .freshness-strip {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: var(--space-3);
-    }
-    .freshness-note {
+    .report-leaf svg { width: 2rem; height: 2rem; }
+    .report-heading h1 { font-size: var(--text-xl); }
+    .report-heading p { font-size: var(--text-sm); }
+    .report-date { gap: var(--space-1); font-size: var(--text-sm); }
+    .report-date :global(.icon) { width: 1rem; height: 1rem; }
+    .reform-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .reform-card,
+    .reform-card + .reform-card,
+    .reform-card:nth-child(3) {
       grid-column: auto;
+      padding: var(--space-4) 0 0;
+      border-top: 1px solid var(--color-border);
+      border-left: 0;
     }
-    .lower {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .attention-summary {
-      align-items: flex-start;
-      padding: var(--space-3) 0;
-    }
-    .attention-title {
-      align-items: flex-start;
-      flex-direction: column;
-      gap: var(--space-1);
-    }
-    .trend-wrap {
-      grid-template-columns: minmax(0, 1fr);
-    }
+    .reform-card:first-child { padding-top: 0; border-top: 0; }
+    .reform-name { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); }
+    .reform-name :global(.reform-icon) { width: 2.75rem; height: 2.75rem; }
+    .reform-name h2 { font-size: var(--text-md); }
+    .reform-overdue { font-size: var(--text-xl); }
+    .reform-overdue span { font-size: 1.7em; }
+    .counts dt { font-size: var(--text-xs); }
+    .milestones li { grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--space-2); }
+    .quality-panel { padding-top: var(--space-4); }
   }
 </style>
