@@ -1228,6 +1228,7 @@
     "not_rated": "Not rated",
     "no_score": "Not all rated",
     "source_score": "Source: {score}",
+    "method_summary": "How is the proposed score calculated?",
     "method": "Proposed method, not yet agreed: High 3, Medium 2, Low 1; the six ratings added up, divided by 18, times 100. The source score is shown as history only.",
     "stages": "Where each reform is",
     "no_stage": "No stage recorded",
