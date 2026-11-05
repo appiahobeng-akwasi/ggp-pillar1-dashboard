@@ -1,14 +1,17 @@
 ---
 // Portfolio view (spec 01 section 8): which reform is ready, and how do reforms interact?
-// Readiness (six ratings and the proposed score, decision 58) and dependencies that cross reforms.
+// Readiness (six ratings and the proposed score, decision 58), what each reform delivers and needs
+// (decision 112) and dependencies that cross reforms.
 // Where each reform is on its pathway is on Executive and Pathway, not here (decision 103), so
 // Portfolio is for programme staff only: counterparts never had readiness rows. Server-rendered.
 import DataAsOf from '../components/DataAsOf.astro';
 import ReformChip from '../components/ReformChip.astro';
+import ReformOutlook from '../components/ReformOutlook.astro';
 import Ring from '../components/Ring.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { BAND_COLOUR, READINESS_BANDS, readinessBand } from '../lib/charts';
+import { loadOutlook } from '../lib/outlook';
 import { asUser } from '../lib/server-db';
 import { dataAsOf, loadLabels } from '../lib/views';
 
@@ -46,13 +49,16 @@ const data = await asUser(user.claims, async (db) => {
       where f.reform_id is distinct from t2.reform_id
       order by d.from_id`,
   );
+  // What each reform delivers and needs (decision 112); programme staff only, like the rest.
+  const outlook = internal ? await loadOutlook(db, reforms.rows.map((r) => r.reform_id).filter((id) => !reformFilter || id === reformFilter)) : [];
   return {
+    outlook,
     reforms: reforms.rows,
     stages: stages.rows,
     readiness: readiness.rows,
     dependencies: dependencies.rows,
     asOf: await dataAsOf(db, 'portfolio'),
-    label: await loadLabels(db, ['confidence', 'delivery_status'], lang),
+    label: await loadLabels(db, ['confidence', 'delivery_status', 'risk_category'], lang),
   };
 });
 
@@ -165,6 +171,19 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
     )
   }
 
+
+  <section>
+    <h2>{t(lang, 'outlook.title')}</h2>
+    <p class="muted">{t(lang, 'outlook.intro')}</p>
+    <ReformOutlook
+      outlook={data.outlook}
+      reformLabel={(id) => {
+        const r = data.reforms.find((x) => x.reform_id === id);
+        return r ? `${id} · ${lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}` : id;
+      }}
+      categoryLabel={(code) => data.label('risk_category', code)}
+    />
+  </section>
 
   <section>
     <h2>{t(lang, 'portfolio.dependencies')}</h2>

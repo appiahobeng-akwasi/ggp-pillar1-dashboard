@@ -1,0 +1,173 @@
+---
+// What each reform delivers and needs (decision 112): benefits (outcome indicators with the latest
+// approved value and Year 1 target), constraints (open financial and delivery-capacity risks) and
+// stakeholders (lead institutions, who is consulted and informed, open stakeholder risks).
+// Programme staff only: it shows risks and indicators. Server-rendered, no script.
+import { formatDate, formatNumber, t } from '../i18n';
+import type { Benefit, Outlook, OutlookRisk } from '../lib/outlook';
+import ReformChip from './ReformChip.astro';
+
+interface Props {
+  outlook: Outlook[];
+  reformLabel: (reformId: string) => string;
+  categoryLabel: (code: string) => string;
+}
+const { outlook, reformLabel, categoryLabel } = Astro.props;
+const { lang } = Astro.locals;
+
+const amount = (b: Benefit, value: number) => `${formatNumber(value, lang)}${b.unit === '%' ? '%' : ''}`;
+const valueText = (b: Benefit) =>
+  b.value === null || b.periodEnd === null
+    ? t(lang, 'outlook.no_value')
+    : t(lang, b.scope === 'reform' ? 'outlook.value_reform' : 'outlook.value_programme', { value: amount(b, b.value), date: formatDate(b.periodEnd, lang) });
+// Year 1 targets only; life-of-programme targets are not confirmed (CLAUDE.md).
+const targetText = (b: Benefit) =>
+  b.targetY1 !== null ? t(lang, 'outlook.target_y1', { value: amount(b, b.targetY1) }) : b.targetY1Text ? t(lang, 'outlook.target_y1_text', { text: b.targetY1Text }) : t(lang, 'outlook.no_target');
+const riskLine = (k: OutlookRisk) =>
+  [categoryLabel(k.category), k.score !== null ? t(lang, 'outlook.score', { score: k.score }) : null, k.owner].filter(Boolean).join(' · ');
+---
+
+<ul class="outlook" data-testid="outlook">
+  {
+    outlook.map((o) => (
+      <li class="card outlook-card" data-reform={o.reformId}>
+        <h3>
+          <ReformChip reformId={o.reformId} label={reformLabel(o.reformId)} />
+        </h3>
+        <div class="outlook-cols">
+          <section data-block="benefits" aria-label={t(lang, 'outlook.benefits')}>
+            <h4>{t(lang, 'outlook.benefits')}</h4>
+            {o.benefits.length === 0 ? (
+              <p class="muted">{t(lang, 'outlook.benefits_none')}</p>
+            ) : (
+              <ul class="outlook-list">
+                {o.benefits.map((b) => (
+                  <li data-indicator={b.code}>
+                    <strong>{b.code}</strong> {lang === 'fr' && b.name.fr ? b.name.fr : b.name.en}
+                    <span class="sub">
+                      {valueText(b)} · {targetText(b)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <a class="more" href={`/merl?reform=${o.reformId}`}>
+              {t(lang, 'outlook.see_merl')}
+            </a>
+          </section>
+
+          <section data-block="constraints" aria-label={t(lang, 'outlook.constraints')}>
+            <h4>{t(lang, 'outlook.constraints')}</h4>
+            {o.constraints.length === 0 ? (
+              <p class="muted">{t(lang, 'outlook.constraints_none')}</p>
+            ) : (
+              <ul class="outlook-list">
+                {o.constraints.map((k) => (
+                  <li data-risk={k.riskId}>
+                    <a href={`/risks?risk=${k.riskId}`}>{k.riskId}</a> {k.description}
+                    <span class="sub">{riskLine(k)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <a class="more" href={`/risks?reform=${o.reformId}`}>
+              {t(lang, 'outlook.see_risks')}
+            </a>
+          </section>
+
+          <section data-block="stakeholders" aria-label={t(lang, 'outlook.stakeholders')}>
+            <h4>{t(lang, 'outlook.stakeholders')}</h4>
+            <dl class="outlook-facts">
+              <dt>{t(lang, 'outlook.lead_institutions')}</dt>
+              <dd>{o.stakeholders.leadInstitutions.length > 0 ? o.stakeholders.leadInstitutions.join(', ') : t(lang, 'outlook.not_recorded')}</dd>
+              <dt>{t(lang, 'outlook.consulted')}</dt>
+              <dd>{o.stakeholders.consulted.length > 0 ? o.stakeholders.consulted.join(', ') : t(lang, 'outlook.not_recorded')}</dd>
+              <dt>{t(lang, 'outlook.informed')}</dt>
+              <dd>{o.stakeholders.informed.length > 0 ? o.stakeholders.informed.join(', ') : t(lang, 'outlook.not_recorded')}</dd>
+            </dl>
+            {o.stakeholders.risks.length > 0 && (
+              <ul class="outlook-list">
+                {o.stakeholders.risks.map((k) => (
+                  <li data-risk={k.riskId}>
+                    <a href={`/risks?risk=${k.riskId}`}>{k.riskId}</a> {k.description}
+                    <span class="sub">{riskLine(k)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <a class="more" href={`/governance?tab=raci&raci=${o.reformId}`}>
+              {t(lang, 'outlook.see_raci')}
+            </a>
+          </section>
+        </div>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .outlook {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .outlook-card h3 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-base);
+  }
+  .outlook-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-4);
+  }
+  .outlook-cols section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+  }
+  .outlook-cols h4 {
+    margin: 0;
+    font-size: var(--text-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+  .outlook-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+  .sub {
+    display: block;
+    color: var(--color-text-muted);
+  }
+  .outlook-facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+  .outlook-facts dt {
+    color: var(--color-text-muted);
+  }
+  .outlook-facts dd {
+    margin: 0;
+  }
+  .more {
+    margin-top: auto;
+    font-size: var(--text-sm);
+  }
+  .muted {
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+</style>

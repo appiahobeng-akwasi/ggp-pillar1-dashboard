@@ -1666,5 +1666,28 @@
     "send_note": "Someone else approves it before it is recorded, as with any change.",
     "send": "Send for approval",
     "summary": "Stage gate, {reform} {stage}: {decision}"
+  },
+  "outlook": {
+    "title": "What each reform delivers and needs",
+    "intro": "For each reform: the outcomes it contributes to, what constrains it, and who it depends on. Built from the indicators, risks and Who does what records.",
+    "benefits": "Benefits",
+    "benefits_none": "No outcome indicator is linked to this reform.",
+    "value_reform": "{value} at {date}",
+    "value_programme": "Programme total {value} at {date}",
+    "no_value": "No approved value yet",
+    "target_y1": "Year 1 target {value}",
+    "target_y1_text": "Year 1 target: {text}",
+    "no_target": "No Year 1 target",
+    "see_merl": "See the indicators on MERL",
+    "constraints": "Constraints",
+    "constraints_none": "No open financial or delivery-capacity risk recorded.",
+    "score": "score {score}",
+    "see_risks": "See all risks for this reform",
+    "stakeholders": "Stakeholders",
+    "lead_institutions": "Lead institutions",
+    "consulted": "Consulted",
+    "informed": "Informed",
+    "not_recorded": "Not recorded",
+    "see_raci": "See who does what"
   }
 }

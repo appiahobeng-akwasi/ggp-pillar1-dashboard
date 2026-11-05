@@ -1666,5 +1666,28 @@
     "send_note": "Une autre personne l'approuve avant qu'elle soit enregistrée, comme pour tout changement.",
     "send": "Envoyer pour approbation",
     "summary": "Passage d'étape, {reform} {stage} : {decision}"
+  },
+  "outlook": {
+    "title": "Ce que chaque réforme apporte et ce dont elle a besoin",
+    "intro": "Pour chaque réforme : les résultats auxquels elle contribue, ce qui la contraint et de qui elle dépend. Établi à partir des indicateurs, des risques et du registre Qui fait quoi.",
+    "benefits": "Bénéfices",
+    "benefits_none": "Aucun indicateur de résultat n'est lié à cette réforme.",
+    "value_reform": "{value} au {date}",
+    "value_programme": "Total du programme {value} au {date}",
+    "no_value": "Pas encore de valeur approuvée",
+    "target_y1": "Cible de l'année 1 : {value}",
+    "target_y1_text": "Cible de l'année 1 : {text}",
+    "no_target": "Pas de cible pour l'année 1",
+    "see_merl": "Voir les indicateurs dans MERL",
+    "constraints": "Contraintes",
+    "constraints_none": "Aucun risque financier ou de capacité de mise en œuvre ouvert.",
+    "score": "score {score}",
+    "see_risks": "Voir tous les risques de cette réforme",
+    "stakeholders": "Parties prenantes",
+    "lead_institutions": "Institutions chefs de file",
+    "consulted": "Consultés",
+    "informed": "Informés",
+    "not_recorded": "Non renseigné",
+    "see_raci": "Voir qui fait quoi"
   }
 }
