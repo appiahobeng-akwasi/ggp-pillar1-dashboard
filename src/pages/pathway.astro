@@ -15,6 +15,10 @@ import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { nextEscalation, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
 import { asUser } from '../lib/server-db';
+import { withoutRowPrefix } from '../lib/gate/messages';
+import { isIsoDate, kinshasaToday } from '../lib/gate/dates';
+import { gateChecklist, gateChoiceOf, gateDecisionRow, gateMet, isGateChoice, GATE_DECISIONS, type GateChoice, type StageGate } from '../lib/stage-gate';
+import { sendUpdate } from '../lib/updates';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fpathway', 303);
@@ -98,7 +102,27 @@ const data = await asUser(user.claims, async (db) => {
     i.can_assign = admin || (user.role === 'reform_lead' && inScope(i.reform_id));
     i.can_change = admin || ((user.role === 'reform_lead' || user.role === 'contributor') && inScope(i.reform_id));
   }
-  return { reforms: reforms.rows, stages: stages.rows, items: items.rows, labels: labels.rows };
+  // The stage gate for the open stage (decision 109): the checklist, the people who may own a
+  // follow-up, and whether a gate decision for it is already waiting for approval.
+  let gate: StageGate | null = null;
+  let people: { person_id: string; full_name: string }[] = [];
+  let gatePending = false;
+  // Programme staff only: counterparts cannot see risks or decisions, so their checklist would mislead.
+  if (openStageId && user.role !== 'viewer_counterpart') {
+    gate = (await db.query<StageGate>('select * from v_stage_gates where stage_record_id = $1', [openStageId])).rows[0] ?? null;
+    people = (await db.query<{ person_id: string; full_name: string }>('select person_id::text, full_name from people where is_active order by full_name')).rows;
+    gatePending =
+      (
+        await db.query(
+          `select 1 from submissions where status = 'proposed'
+              and payload @> jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('entity', 'decision',
+                    'links', jsonb_build_array(jsonb_build_object('object_type', 'reform_stage', 'object_id', $1::text)))))
+            limit 1`,
+          [openStageId],
+        )
+      ).rowCount! > 0;
+  }
+  return { reforms: reforms.rows, stages: stages.rows, items: items.rows, labels: labels.rows, mine: [...mine], gate, people, gatePending };
 });
 
 const label = (list: string, code: string) => {
@@ -108,7 +132,7 @@ const label = (list: string, code: string) => {
 const ragLabel = (rag: string) => label('rag', rag);
 const stageName = (s: Stage) => (lang === 'fr' ? s.label_fr : s.label_en);
 const reformName = (r: { name_en: string; name_fr: string | null }) => (lang === 'fr' && r.name_fr ? r.name_fr : r.name_en);
-const stageHref = (s: Stage) => pathwayLink(params, { stage: s.stage_record_id });
+const stageHref = (s: Stage) => pathwayLink(params, { stage: s.stage_record_id, gate_sent: null });
 const stagesOf = (reformId: string) => data.stages.filter((s) => s.reform_id === reformId);
 const list = new Intl.ListFormat(lang === 'fr' ? 'fr' : 'en-GB', { type: 'conjunction' });
 const positionText = (p: Position) =>
@@ -145,7 +169,72 @@ const counts = (leaves: Item[]) => ({ open: leaves.filter((x) => x.status !== 'c
 
 const openStage = openStageId ? (data.stages.find((s) => s.stage_record_id === openStageId) ?? null) : null;
 const openStageNumber = openStage ? stagesOf(openStage.reform_id).findIndex((s) => s.stage_record_id === openStage.stage_record_id) + 1 : 0;
-const closeHref = pathwayLink(params, { stage: null });
+const closeHref = pathwayLink(params, { stage: null, gate_sent: null });
+
+// --- Recording the gate decision (decision 109) ---------------------------------------------
+// Reform leads in scope and admins may send one; it goes through the gate and approval like any
+// change, so the database checks again. The decision makers may go ahead with checks still open.
+const isAdmin = user.role === 'super_admin' || user.role === 'programme_admin';
+const canRecordGate = openStage !== null && (isAdmin || (user.role === 'reform_lead' && data.mine.includes(openStage.reform_id)));
+const today = kinshasaToday();
+let gateForm = { choice: '' as GateChoice | '', date: today, maker: '', reason: '', followUp: '', followUpOwner: '', followUpDue: '' };
+let gateProblems: { field: string | null; message: string }[] = [];
+let gateChoiceMissing = false;
+if (Astro.request.method === 'POST' && canRecordGate && openStage) {
+  const form = await Astro.request.formData();
+  const text = (name: string) => String(form.get(name) ?? '').trim().slice(0, 4000);
+  const choice = form.get('gate_choice');
+  gateForm = {
+    choice: isGateChoice(choice) ? choice : '',
+    date: text('decision_date'),
+    maker: text('decision_maker'),
+    reason: text('reason'),
+    followUp: text('follow_up_action'),
+    followUpOwner: text('follow_up_owner_person_id'),
+    followUpDue: text('follow_up_due'),
+  };
+  if (!gateForm.choice) {
+    gateChoiceMissing = true;
+  } else {
+    const row = gateDecisionRow({
+      stageRecordId: openStage.stage_record_id,
+      reformId: openStage.reform_id,
+      stage: openStage.stage,
+      choice: gateForm.choice,
+      decisionDate: isIsoDate(gateForm.date) ? gateForm.date : gateForm.date || today,
+      decisionMaker: gateForm.maker,
+      reason: gateForm.reason,
+      followUp: gateForm.followUp,
+      followUpOwner: gateForm.followUpOwner || null,
+      followUpDue: gateForm.followUpDue || null,
+      summary: t(lang, 'gate.summary', { reform: openStage.reform_id, stage: stageName(openStage), decision: t(lang, `gate.choice_${gateForm.choice}` as MessageKey) }),
+    });
+    const sent = await sendUpdate(user, [row], null);
+    if (sent.result.outcome === 'pass') return Astro.redirect(`${pathwayLink(params, { stage: openStage.stage_record_id, gate_sent: '1' })}#gate`, 303);
+    gateProblems = sent.result.findings
+      .filter((f) => f.severity !== 'fixed')
+      .map((f) => ({ field: f.field, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+  }
+}
+const gateSent = params.get('gate_sent') === '1';
+const gate = data.gate;
+const gateRecorded = gate ? gateChoiceOf(gate.gate_decision_type) : null;
+const gateDetail = (g: StageGate, check: string): string => {
+  switch (check) {
+    case 'evidence':
+      return g.evidence_linked === 0 ? t(lang, 'gate.evidence_none') : t(lang, 'gate.evidence_detail', { validated: g.evidence_validated, linked: g.evidence_linked });
+    case 'risks':
+      return g.risks_open === 0 ? t(lang, 'gate.risks_none') : t(lang, 'gate.risks_detail', { due: g.risks_review_due, open: g.risks_open });
+    case 'owners':
+      return g.items_no_owner === 0 ? t(lang, 'gate.owners_all', { open: g.items_open }) : t(lang, 'gate.owners_detail', { missing: g.items_no_owner, open: g.items_open });
+    case 'next':
+      return g.next_stage_record_id === null ? t(lang, 'gate.next_last') : g.check_next ? t(lang, 'gate.next_named') : t(lang, 'gate.next_missing');
+    default:
+      return gateRecorded && g.gate_decision_date
+        ? t(lang, 'gate.decision_detail', { decision: t(lang, `gate.choice_${gateRecorded}` as MessageKey), date: formatDate(g.gate_decision_date, lang) })
+        : t(lang, 'gate.decision_none');
+  }
+};
 const reformLink = (reform: string | null) => pathwayLink(params, { reform, stage: null });
 ---
 
@@ -344,12 +433,201 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
           <dd>{openStage.escalation_needed ? t(lang, 'views.pw_escalation_value', { to: openStage.escalation_to ?? '' }) : t(lang, 'views.pw_none')}</dd>
         </dl>
         {openStage.stalled && <p class="now-warn">{t(lang, 'views.stage_stalled')}</p>}
+        {
+          gate && (
+            <section class="gate" id="gate" aria-labelledby="gate-title" data-testid="stage-gate">
+              <h3 id="gate-title">
+                {t(lang, 'gate.title')} <span class="tab-pill" data-testid="gate-met">{t(lang, 'gate.met', { n: gateMet(gate), total: 5 })}</span>
+              </h3>
+              <p class="meta">{t(lang, 'gate.intro')}</p>
+              <ul class="gate-list">
+                {gateChecklist(gate).map(({ check, met }) => (
+                  <li data-check={check} data-met={String(met)}>
+                    <span class={`gate-mark ${met ? 'is-met' : 'is-open'}`}>
+                      <Icon name={met ? 'check_circle' : 'clock'} />
+                      <span class="visually-hidden">{t(lang, met ? 'gate.state_met' : 'gate.state_open')}</span>
+                    </span>
+                    <span>
+                      <strong>{t(lang, `gate.check_${check}` as MessageKey)}</strong>
+                      <span class="gate-sub">{gateDetail(gate, check)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {gateSent && (
+                <p class="gate-note" role="status" data-testid="gate-sent">
+                  {t(lang, 'gate.sent')}
+                </p>
+              )}
+              {!gateSent && data.gatePending && (
+                <p class="gate-note" data-testid="gate-pending">
+                  {t(lang, 'gate.pending')}
+                </p>
+              )}
+              {canRecordGate && !gateSent && !data.gatePending && (
+                <details class="gate-form" open={gateProblems.length > 0 || gateChoiceMissing}>
+                  <summary>{t(lang, gateRecorded ? 'gate.record_again' : 'gate.record')}</summary>
+                  <form method="post" action={`${pathwayLink(params, { gate_sent: null })}#gate`} data-testid="gate-form">
+                    <fieldset>
+                      <legend>{t(lang, 'gate.choice_label')}</legend>
+                      {(Object.keys(GATE_DECISIONS) as GateChoice[]).map((c) => (
+                        <label class="gate-choice">
+                          <input type="radio" name="gate_choice" value={c} checked={gateForm.choice === c} />
+                          <span>
+                            <strong>{t(lang, `gate.choice_${c}` as MessageKey)}</strong>
+                            <span class="gate-sub">{t(lang, `gate.choice_${c}_help` as MessageKey)}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                    {gateChoiceMissing && <p class="gate-error">{t(lang, 'gate.choice_needed')}</p>}
+                    <label>
+                      {t(lang, 'gate.date')}
+                      <input type="date" name="decision_date" value={gateForm.date} max={today} />
+                    </label>
+                    <label>
+                      {t(lang, 'gate.maker')}
+                      <input type="text" name="decision_maker" value={gateForm.maker} placeholder={t(lang, 'gate.maker_hint')} />
+                    </label>
+                    <label>
+                      {t(lang, 'gate.reason')}
+                      <textarea name="reason" rows="3">{gateForm.reason}</textarea>
+                    </label>
+                    <label>
+                      {t(lang, 'gate.follow_up')}
+                      <textarea name="follow_up_action" rows="2">{gateForm.followUp}</textarea>
+                    </label>
+                    <div class="gate-pair">
+                      <label>
+                        {t(lang, 'gate.follow_up_owner')}
+                        <select name="follow_up_owner_person_id">
+                          <option value="">{t(lang, 'gate.choose')}</option>
+                          {data.people.map((p) => (
+                            <option value={p.person_id} selected={gateForm.followUpOwner === p.person_id}>
+                              {p.full_name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        {t(lang, 'gate.follow_up_due')}
+                        <input type="date" name="follow_up_due" value={gateForm.followUpDue} />
+                      </label>
+                    </div>
+                    {gateProblems.length > 0 && (
+                      <ul class="gate-problems" role="alert" data-testid="gate-problems">
+                        {gateProblems.map((p) => (
+                          <li>{p.message}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <p class="meta">{t(lang, 'gate.send_note')}</p>
+                    <button class="btn" type="submit">
+                      {t(lang, 'gate.send')}
+                    </button>
+                  </form>
+                </details>
+              )}
+            </section>
+          )
+        }
       </SidePanel>
     )
   }
 </Base>
 
 <style>
+  /* Decision 109: the stage gate in the stage panel. */
+  .gate {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+  .gate h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-base);
+  }
+  .gate .meta {
+    margin: 0 0 var(--space-3);
+  }
+  .gate-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .gate-list li,
+  .gate-choice {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2);
+    align-items: start;
+  }
+  .gate-mark {
+    display: inline-flex;
+    margin-top: 0.1rem;
+  }
+  .gate-mark.is-met {
+    color: var(--color-rag-green);
+  }
+  .gate-mark.is-open {
+    color: var(--color-text-muted);
+  }
+  .gate-sub {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .gate-note {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+    font-size: var(--text-sm);
+  }
+  .gate-form summary {
+    cursor: pointer;
+    font-weight: var(--weight-medium);
+  }
+  .gate-form form {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+  .gate-form fieldset {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .gate-form legend {
+    margin-bottom: var(--space-2);
+    font-weight: var(--weight-medium);
+  }
+  .gate-form label:not(.gate-choice) {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .gate-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-3);
+  }
+  .gate-error,
+  .gate-problems {
+    margin: 0;
+    color: var(--color-danger);
+    font-size: var(--text-sm);
+  }
+  .gate-problems {
+    padding-left: var(--space-4);
+  }
   .pw-toolbar {
     display: flex;
     flex-wrap: wrap;
