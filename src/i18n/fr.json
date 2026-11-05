@@ -1389,7 +1389,9 @@
     "fact_means": "Ce que cela signifie",
     "fact_date": "Enregistré le",
     "not_found": "Introuvable. C'est peut-être hors de vos filtres.",
-    "without_number": "{n} autres approuvés sans nombre (À confirmer, N/A ou vide)"
+    "without_number": "{n} autres approuvés sans nombre (À confirmer, N/A ou vide)",
+    "pair_label": "{measure} : femmes {women}, hommes {men}",
+    "pair_legend": "Point plein : femmes. Anneau : hommes. La ligne entre les deux montre l'écart."
   },
   "governance": {
     "title": "Gouvernance et adaptation",

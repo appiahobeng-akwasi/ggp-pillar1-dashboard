@@ -7,6 +7,7 @@
 // Internal users only (spec 01 section 3).
 import DataAsOf from '../components/DataAsOf.astro';
 import EmptyState from '../components/EmptyState.astro';
+import GradBar from '../components/GradBar.astro';
 import LinkTabs from '../components/LinkTabs.astro';
 import ShowNumbers from '../components/ShowNumbers.astro';
 import SidePanel from '../components/SidePanel.astro';
@@ -139,6 +140,69 @@ const levelsShown = [...new Set(indicators.map((i) => i.result_level))];
 const openIndicator = openCode ? (indicators.find((i) => i.indicator_code === openCode) ?? null) : null;
 const openLearning = openLearningId ? ((data?.learning ?? []).find((l) => l.learning_id === openLearningId) ?? null) : null;
 const label = (f: Fact) => [f.province, f.sex && f.sex !== 'all' ? tryT(`merl.sex_${f.sex}`, f.sex) : null].filter(Boolean).join(', ') || t(lang, 'merl.all');
+// Breakdowns on one screen (decision 101). A dimension measured in several provinces becomes a
+// grid (metric by province); gender pairs a "Men ..." and a "Women ..." measure of the same thing
+// on one line so the gap shows; anything else is one bar per measure. Same graduated scale for all.
+type Shape =
+  | { kind: 'grid'; places: string[]; rows: { metric: string; cells: (Fact | null)[] }[] }
+  | { kind: 'pairs'; rows: { label: string; women: Fact | null; men: Fact | null; single: Fact | null }[] }
+  | { kind: 'list'; rows: { label: string; fact: Fact }[] };
+const shapeOf = (dimension: string, facts: Fact[]): Shape => {
+  const places = [...new Set(facts.map((f) => f.province).filter((p): p is string => !!p && p !== 'National'))];
+  if (places.length > 1) {
+    const metrics = [...new Set(facts.map((f) => f.metric))];
+    return { kind: 'grid', places, rows: metrics.map((metric) => ({ metric, cells: places.map((p) => facts.find((f) => f.metric === metric && f.province === p) ?? null) })) };
+  }
+  if (dimension === 'gender' || facts.some((f) => f.sex === 'male' || f.sex === 'female')) {
+    const rows: { key: string; label: string; women: Fact | null; men: Fact | null; single: Fact | null }[] = [];
+    for (const f of facts) {
+      const m = /^(men|women)\s+(.+)$/i.exec(f.metric);
+      const key = m ? m[2]!.toLowerCase() : `single:${f.metric}`;
+      let row = rows.find((r) => r.key === key);
+      if (!row) {
+        row = { key, label: m ? m[2]!.charAt(0).toUpperCase() + m[2]!.slice(1) : f.metric, women: null, men: null, single: null };
+        rows.push(row);
+      }
+      if (m && /^women$/i.test(m[1]!)) row.women = f;
+      else if (m) row.men = f;
+      else row.single = f;
+    }
+    // A measure with only one of the pair keeps its full name ("Women labour force participation").
+    for (const r of rows) {
+      const only = (r.women && !r.men) || (r.men && !r.women) ? (r.women ?? r.men) : null;
+      if (only) {
+        r.single = only;
+        r.label = only.metric;
+        r.women = null;
+        r.men = null;
+      }
+    }
+    return { kind: 'pairs', rows };
+  }
+  return { kind: 'list', rows: facts.map((f) => ({ label: [f.metric, f.province && f.province !== 'National' ? f.province : null].filter(Boolean).join(', '), fact: f })) };
+};
+// Order and placement: the province grid first and full width; the gender pairs on the left,
+// spanning as many rows as there are single-bar cards stacked on the right (decision 101).
+const groupShapes = groups.map((g) => ({ g, shape: shapeOf(g.dimension, g.metrics.flatMap((m) => m.rows)) }));
+const SHAPE_ORDER = { grid: 0, pairs: 1, list: 2 } as const;
+groupShapes.sort((a, b) => SHAPE_ORDER[a.shape.kind] - SHAPE_ORDER[b.shape.kind]);
+const listCards = Math.min(3, groupShapes.filter((x) => x.shape.kind === 'list').length);
+const scaleOf = (facts: Fact[]) => (facts.some((f) => isPercent(f.unit)) ? 100 : Math.max(1, ...facts.map((f) => num(f.value_high) ?? num(f.value_low) ?? 0)));
+const axisOf = (facts: Fact[]) => {
+  const scale = scaleOf(facts);
+  const pct = scale === 100 && facts.some((f) => isPercent(f.unit)) ? '%' : '';
+  return [formatNumber(0, lang), formatNumber(scale / 2, lang), `${formatNumber(scale, lang)}${pct}`];
+};
+const bandOf = (f: Fact | null) => {
+  if (!f) return null;
+  const low = num(f.value_low) ?? num(f.value_high);
+  const high = num(f.value_high) ?? low;
+  return low === null || high === null ? null : { low, high };
+};
+const mid = (f: Fact | null) => {
+  const b = bandOf(f);
+  return b ? (b.low + b.high) / 2 : null;
+};
 const range = (f: Fact) => {
   const low = num(f.value_low);
   const high = num(f.value_high);
@@ -290,39 +354,71 @@ const range = (f: Fact) => {
               <EmptyState icon="people" title={t(lang, 'merl.breakdowns_none_title')} message={t(lang, 'merl.breakdowns_none')} />
             ) : (
               <div class="breakdowns">
-                {groups.map((g) => (
-                  <section class="card dimension" data-dimension={g.dimension} aria-labelledby={`dim-${g.dimension}`}>
+                {groupShapes.map(({ g, shape }) => {
+                  const facts = g.metrics.flatMap((m) => m.rows);
+                  const scale = scaleOf(facts);
+                  const axis = axisOf(facts);
+                  return (
+                  <section class:list={['card', 'dimension', `dimension-${shape.kind}`, shape.kind === 'pairs' && listCards > 1 && `span-${listCards}`]} data-dimension={g.dimension} data-shape={shape.kind} aria-labelledby={`dim-${g.dimension}`}>
                     <h2 id={`dim-${g.dimension}`}>{tryT(`merl.dimension_${g.dimension}`, g.dimension)}</h2>
-                    {g.metrics.map((m) => {
-                      const scale = m.rows.some((r) => isPercent(r.unit)) ? 100 : Math.max(1, ...m.rows.map((r) => num(r.value_high) ?? num(r.value_low) ?? 0));
-                      return (
-                        <div class="metric">
-                          <h3>{m.metric}</h3>
-                          <ul class="ranges">
-                            {m.rows.map((f) => {
-                              const low = num(f.value_low);
-                              const high = num(f.value_high) ?? low;
-                              const from = low === null ? 0 : (low / scale) * 100;
-                              const to = high === null ? from : (high / scale) * 100;
-                              return (
-                                <li>
-                                  <span class="range-label">{label(f)}</span>
-                                  {low !== null ? (
-                                    <svg viewBox="0 0 100 10" preserveAspectRatio="none" class="range" aria-hidden="true">
-                                      <rect x="0" y="3.5" width="100" height="3" rx="1.5" class="track" />
-                                      <rect x={Math.min(from, 98.5)} y="1" width={Math.max(1.5, to - from)} height="8" rx="2" class="fill" />
-                                    </svg>
-                                  ) : (
-                                    <span />
-                                  )}
-                                  <span class="range-value">{range(f)}</span>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </div>
-                      );
-                    })}
+                    {shape.kind === 'grid' && (
+                      <div class="gb-grid-wrap">
+                        <span class="gb-axis gb-axis-phone" aria-hidden="true">{axis.map((a) => <span>{a}</span>)}</span>
+                        <table class="gb-grid">
+                          <thead>
+                            <tr>
+                              <th scope="col" class="gb-corner"><span class="visually-hidden">{t(lang, 'merl.metric')}</span></th>
+                              {shape.places.map((place) => (
+                                <th scope="col">
+                                  <span class="gb-place">{place}</span>
+                                  <span class="gb-axis" aria-hidden="true">{axis.map((a) => <span>{a}</span>)}</span>
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {shape.rows.map((row) => (
+                              <tr>
+                                <th scope="row">{row.metric}</th>
+                                {row.cells.map((cell, i) => (
+                                  <td data-place={shape.places[i]}>{cell && bandOf(cell) ? <GradBar scale={scale} band={bandOf(cell)} label={`${shape.places[i]}: ${range(cell)}`} /> : <span class="muted">{t(lang, 'reviews.none')}</span>}</td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    {shape.kind !== 'grid' && (
+                      <div class="gb-list">
+                        <span />
+                        <span class="gb-axis" aria-hidden="true">{axis.map((a) => <span>{a}</span>)}</span>
+                        {shape.kind === 'pairs' &&
+                          shape.rows.map((row) => {
+                            const w = mid(row.women);
+                            const m = mid(row.men);
+                            const dots = [...(w !== null ? [{ value: w, kind: 'fill' as const }] : []), ...(m !== null ? [{ value: m, kind: 'ring' as const }] : [])];
+                            return (
+                              <>
+                                <span class="gb-label">{row.label}</span>
+                                {row.single ? (
+                                  <GradBar scale={scale} dots={mid(row.single) !== null ? [{ value: mid(row.single)!, kind: row.single.sex === 'male' ? 'ring' : 'fill' }] : []} label={`${row.label}: ${range(row.single)}`} />
+                                ) : (
+                                  <GradBar scale={scale} dots={dots} label={t(lang, 'merl.pair_label', { measure: row.label, women: row.women ? range(row.women) : t(lang, 'reviews.none'), men: row.men ? range(row.men) : t(lang, 'reviews.none') })} />
+                                )}
+                              </>
+                            );
+                          })}
+                        {shape.kind === 'list' &&
+                          shape.rows.map((row) => (
+                            <>
+                              <span class="gb-label">{row.label}</span>
+                              <GradBar scale={scale} band={bandOf(row.fact)} label={`${row.label}: ${range(row.fact)}`} />
+                            </>
+                          ))}
+                      </div>
+                    )}
+                    {shape.kind === 'pairs' && <p class="gb-legend">{t(lang, 'merl.pair_legend')}</p>}
                     <ShowNumbers>
                       <div class="table-wrap">
                         <table class="data-table">
@@ -350,7 +446,8 @@ const range = (f: Fact) => {
                       </div>
                     </ShowNumbers>
                   </section>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
@@ -564,58 +661,154 @@ const range = (f: Fact) => {
     font-weight: var(--weight-bold);
     font-variant-numeric: tabular-nums;
   }
+  /* Breakdowns on one screen (decision 101): the province grid across the top, the rest beside each other. */
   .breakdowns {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    grid-auto-flow: dense;
     gap: var(--space-4);
     align-items: start;
+  }
+  .dimension-grid {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 64rem) {
+    .breakdowns {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+    .dimension-pairs {
+      grid-column: 1;
+    }
+    .dimension-list {
+      grid-column: 2;
+    }
+    .dimension-pairs.span-2 {
+      grid-row: span 2;
+    }
+    .dimension-pairs.span-3 {
+      grid-row: span 3;
+    }
   }
   .dimension h2 {
     margin: 0 0 var(--space-3);
     font-size: var(--text-base);
   }
-  .metric + .metric {
-    margin-top: var(--space-4);
-    padding-top: var(--space-3);
+  .gb-axis.gb-axis-phone {
+    display: none;
+  }
+  .gb-grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--text-sm);
+  }
+  .gb-grid th,
+  .gb-grid td {
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    background: none;
+    vertical-align: middle;
+    text-align: left;
+    font-weight: var(--weight-normal);
+  }
+  .gb-grid tr,
+  .gb-grid tr:hover {
+    background: none;
+  }
+  .gb-corner {
+    width: 14rem;
+  }
+  .gb-grid thead th {
+    vertical-align: bottom;
+    padding-bottom: var(--space-1);
+  }
+  .gb-grid tbody tr + tr th,
+  .gb-grid tbody tr + tr td {
     border-top: 1px solid var(--color-border);
   }
-  .metric h3 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-sm);
+  .gb-place {
+    display: block;
     font-weight: var(--weight-bold);
+    margin-bottom: var(--space-1);
   }
-  .ranges {
+  /* Three equal columns, so "50" sits exactly over the middle tick whatever the end labels' width. */
+  .gb-axis {
     display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 0.6875rem;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
   }
-  .ranges li {
+  .gb-list {
     display: grid;
-    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) minmax(0, 5.5rem);
-    gap: var(--space-3);
+    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+    gap: var(--space-3) var(--space-4);
     align-items: center;
     font-size: var(--text-sm);
   }
-  .range-label {
-    color: var(--color-text-muted);
+  .gb-axis > span:nth-child(2) {
+    text-align: center;
   }
-  .range-value {
-    font-weight: var(--weight-bold);
-    font-variant-numeric: tabular-nums;
+  .gb-axis > span:last-child {
     text-align: right;
   }
-  .range {
-    display: block;
-    width: 100%;
-    height: 0.625rem;
+  .gb-label {
+    line-height: 1.35;
   }
-  .range .track {
-    fill: var(--color-surface-hover);
+  .gb-legend {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
-  .range .fill {
-    fill: #00a57a;
+  @media (max-width: 47.99rem) {
+    .gb-grid,
+    .gb-grid thead,
+    .gb-grid tbody,
+    .gb-grid tr,
+    .gb-grid th,
+    .gb-grid td {
+      display: block;
+    }
+    .gb-grid thead {
+      display: none;
+    }
+    .gb-axis.gb-axis-phone {
+      display: grid;
+      margin-left: calc(7rem + var(--space-3));
+      margin-bottom: var(--space-1);
+    }
+    .gb-grid tbody tr {
+      padding: var(--space-2) 0;
+    }
+    .gb-grid tbody tr + tr th,
+    .gb-grid tbody tr + tr td {
+      border-top: 0;
+    }
+    .gb-grid tbody tr + tr {
+      border-top: 1px solid var(--color-border);
+    }
+    .gb-grid tbody th {
+      font-weight: var(--weight-bold);
+      padding: 0 0 var(--space-1);
+    }
+    .gb-grid td {
+      display: grid;
+      grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+      gap: var(--space-3);
+      align-items: center;
+      padding: var(--space-1) 0;
+    }
+    .gb-grid td::before {
+      content: attr(data-place);
+      color: var(--color-text-muted);
+    }
+    .gb-list {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+    .gb-list > .gb-label {
+      margin-top: var(--space-2);
+    }
   }
   .panel-lead {
     margin: 0 0 var(--space-4);

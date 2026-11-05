@@ -187,3 +187,37 @@ test('Portfolio pathway grid in French, and on a phone without sideways scrollin
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('MERL breakdowns on one graduated scale: province grid, gender gaps, numbers on request (decision 101)', async ({ page }) => {
+  await signIn(page, await createAccount('merlgrid', { role: 'viewer_internal' }));
+  await page.goto('/merl?tab=breakdowns');
+
+  // Climate-smart adoption: one row per practice, one bar per province, ticks at 0, 25, 50, 75, 100.
+  const grid = page.locator('[data-dimension="csa_adoption"][data-shape="grid"]');
+  const chart = grid.locator('.gb-grid');
+  await expect(chart.locator('thead th')).toHaveCount(5);
+  await expect(chart.locator('tbody tr')).toHaveCount(7);
+  await expect(chart.locator('tbody tr').first().locator('svg[role="img"]')).toHaveCount(4);
+  await expect(grid.locator('svg[role="img"]').first().locator('.gb-tick')).toHaveCount(5);
+  await expect(grid.locator('svg[aria-label="Kongo Central: 45% to 60%"]')).toHaveCount(1);
+  await expect(chart.locator('thead .gb-axis').first()).toHaveText('050100%');
+
+  // No figures printed beside the bars; they are in the labels and in "Show the numbers".
+  await expect(page.locator('.range-value')).toHaveCount(0);
+  await grid.getByText('Show the numbers').click();
+  await expect(grid.locator('.data-table')).toContainText('45% to 60%');
+
+  // Gender: women and men of the same measure on one line, so the gap shows.
+  const gender = page.locator('[data-dimension="gender"]');
+  await expect(gender.locator('svg[aria-label^="With a financial account: women 41%, men 53%"]')).toHaveCount(1);
+  await expect(gender.locator('svg[aria-label^="Women labour force participation"]')).toHaveCount(1);
+  await expect(gender).toContainText('Filled dot: women. Ring: men.');
+
+  await page.getByRole('button', { name: 'FR', exact: true }).click();
+  await expect(gender).toContainText('Point plein : femmes.');
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
