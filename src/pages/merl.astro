@@ -696,9 +696,12 @@ const range = (f: Fact) => {
   .gb-axis.gb-axis-phone {
     display: none;
   }
+  /* Each province is its own soft green panel (decision 104): separate cells with a gap between
+     columns, the header and the bars of one province tinted alike. */
   .gb-grid {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: var(--space-2) 0;
     table-layout: fixed;
     font-size: var(--text-sm);
   }
@@ -722,9 +725,29 @@ const range = (f: Fact) => {
     vertical-align: bottom;
     padding-bottom: var(--space-1);
   }
-  .gb-grid tbody tr + tr th,
-  .gb-grid tbody tr + tr td {
+  .gb-grid tbody tr + tr th {
     border-top: 1px solid var(--color-border);
+  }
+  .gb-grid thead th:not(.gb-corner),
+  .gb-grid tbody td {
+    background: var(--color-accent-soft);
+  }
+  .gb-grid thead th:not(.gb-corner) {
+    padding-top: var(--space-3);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+  .gb-grid tbody tr + tr td {
+    border-top: 1px solid #cfe9dd;
+  }
+  .gb-grid tbody tr:last-child td {
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
+  /* The bar tracks a shade darker, so they still show on the green. */
+  .gb-grid :global(.gb-track) {
+    stroke: #c2e2d3;
+  }
+  .gb-grid :global(.gb-tick) {
+    stroke: #9fcdb8;
   }
   .gb-place {
     display: block;
@@ -774,7 +797,8 @@ const range = (f: Fact) => {
     }
     .gb-axis.gb-axis-phone {
       display: grid;
-      margin-left: calc(7rem + var(--space-3));
+      margin-left: calc(7rem + var(--space-3) * 2);
+      padding-right: var(--space-3);
       margin-bottom: var(--space-1);
     }
     .gb-grid tbody tr {
@@ -796,7 +820,13 @@ const range = (f: Fact) => {
       grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
       gap: var(--space-3);
       align-items: center;
-      padding: var(--space-1) 0;
+      padding: var(--space-2) var(--space-3);
+      margin-top: var(--space-1);
+      border-radius: var(--radius-md) !important;
+      border-top: 0 !important;
+    }
+    .gb-grid {
+      border-spacing: 0;
     }
     .gb-grid td::before {
       content: attr(data-place);
