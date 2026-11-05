@@ -1,7 +1,7 @@
 // Helpers behind npm run hosted:setup and the hosted backups (decision 88).
 import { describe, expect, it } from 'vitest';
 import { libpqUrl } from '../../scripts/lib/backup';
-import { cleanPasted, githubSecrets, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, transactionPoolerUrl, updateEnvFile, vercelSecrets, withSslMode } from '../../scripts/lib/hosted';
+import { cleanPasted, githubSecrets, hostingTarget, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, transactionPoolerUrl, updateEnvFile, vercelSecrets, withSslMode } from '../../scripts/lib/hosted';
 
 describe('pooler addresses', () => {
   it('builds a verified session pooler address and escapes the password', () => {
@@ -118,5 +118,34 @@ describe('where each secret goes', () => {
 
   it('stops on an empty value instead of sending a blank secret', () => {
     expect(() => vercelSecrets({ ...env, SUPABASE_SECRET_KEY: '' })).toThrow(/SUPABASE_SECRET_KEY is empty/);
+  });
+});
+
+describe('the hosting target comes from .env.hosted, not the code (decision 95)', () => {
+  const env = {
+    SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
+    S3_REGION: 'eu-west-2',
+    VERCEL_PROJECT: 'my-dashboard',
+    VERCEL_SCOPE: 'my-team',
+    VERCEL_TEAM_ID: 'team_abc123',
+    ADMIN_EMAIL: 'admin@example.org',
+  };
+
+  it('reads the project ref from the Supabase address and the rest from the file', () => {
+    expect(hostingTarget(env)).toEqual({
+      projectRef: 'abcdefghijklmnop',
+      region: 'eu-west-2',
+      vercelProject: 'my-dashboard',
+      vercelScope: 'my-team',
+      vercelTeamId: 'team_abc123',
+      adminEmail: 'admin@example.org',
+    });
+  });
+
+  it('names everything that is missing, and refuses a team ID of the wrong shape', () => {
+    expect(() => hostingTarget({ SUPABASE_URL: 'http://127.0.0.1:54321' })).toThrow(
+      'Set these in .env.hosted first: SUPABASE_URL (https://<project-ref>.supabase.co), VERCEL_PROJECT, VERCEL_SCOPE, VERCEL_TEAM_ID, ADMIN_EMAIL, S3_REGION.',
+    );
+    expect(() => hostingTarget({ ...env, VERCEL_TEAM_ID: 'my-team' })).toThrow('starts with team_');
   });
 });

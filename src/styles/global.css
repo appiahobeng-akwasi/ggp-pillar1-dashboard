@@ -87,6 +87,16 @@ time,
   top: var(--space-2);
 }
 
+/* DEMO_DATA=true (decision 95): sample data is always labelled as sample (CLAUDE.md rule 11). */
+.demo-notice {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-rag-amber-bg);
+  color: var(--color-rag-amber);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
 .muted {
   color: var(--color-text-muted);
 }

@@ -15,14 +15,9 @@ import pg from 'pg';
 import { decodeCa, pgConnection } from '../src/lib/db-ssl';
 import { ROOT } from './lib/db';
 import { askHidden } from './lib/prompt';
-import { cleanPasted, githubSecrets, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, updateEnvFile, vercelSecrets, withSslMode } from './lib/hosted';
+import { cleanPasted, githubSecrets, hostingTarget, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, updateEnvFile, vercelSecrets, withSslMode } from './lib/hosted';
 
-const PROJECT_REF = 'cndckebrjjqzwwxuzafv';
-const REGION = 'eu-west-2';
-const VERCEL_PROJECT = 'ggp-pillar1-dashboard';
-const VERCEL_SCOPE = 'akwasi-appiahs-projects-f9505fd0';
 const ENV_PATH = join(ROOT, '.env.hosted');
-const DASHBOARD = `https://supabase.com/dashboard/project/${PROJECT_REF}`;
 // Supabase's public root certificate, committed with the code (decision 91).
 const CA_PATH = join(ROOT, 'db', 'platform', 'supabase-root-2021.crt');
 
@@ -47,6 +42,14 @@ const save = (updates: Record<string, string>) => {
   writeFileSync(ENV_PATH, fileText, { mode: 0o600 });
 };
 const current = () => readEnvFile(fileText);
+let target: ReturnType<typeof hostingTarget>;
+try {
+  target = hostingTarget(current());
+} catch (error) {
+  fail((error as Error).message);
+}
+const { projectRef: PROJECT_REF, region: REGION, vercelProject: VERCEL_PROJECT, vercelScope: VERCEL_SCOPE } = target;
+const DASHBOARD = `https://supabase.com/dashboard/project/${PROJECT_REF}`;
 
 console.log('\nHosted set-up for the Pillar 1 dashboard. Nothing you type is shown or stored anywhere but .env.hosted, Vercel and GitHub.\n');
 
@@ -59,7 +62,7 @@ save({ DATABASE_SSL_CA: Buffer.from(ca, 'utf8').toString('base64') });
 step(1, 'Supabase secret key');
 const keys = spawnSync('supabase', ['projects', 'api-keys', '--project-ref', PROJECT_REF, '-o', 'json'], { encoding: 'utf8' });
 const secretKey = keys.status === 0 ? pickSecretKey(keys.stdout) : null;
-if (!secretKey) fail('Could not get the secret key. Sign in to the Supabase tool with `supabase login` (the account with the AkwasiAppiah organisation), then run this again.');
+if (!secretKey) fail('Could not get the secret key. Sign in to the Supabase tool with `supabase login` (the account that owns this Supabase project), then run this again.');
 if (!(await secretKeyWorks(current()['SUPABASE_URL']!, secretKey))) fail('Supabase did not accept the secret key it gave. Try again in a minute.');
 save({ SUPABASE_SECRET_KEY: secretKey });
 ok('fetched and checked.');

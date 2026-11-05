@@ -1,5 +1,5 @@
 // Adds a person who owns items but will not sign in (decision 24). Example:
-//   npm run people:add -- --name "Jean Mukendi" --institution MINAGRI --role-title "Director of Land Affairs"
+//   npm run people:add -- --name "Ada Example" --institution "Ministry of Agriculture" --role-title "Director of Planning"
 // To let someone sign in, use users:add instead. A people page comes with the users admin (build step 11).
 import { parseArgs } from 'node:util';
 import { connect, databaseUrl, describeDatabase, loadEnv } from './lib/db';

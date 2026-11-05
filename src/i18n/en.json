@@ -2,6 +2,7 @@
   "app": {
     "name": "Pillar 1 Policy Reform Dashboard",
     "programme": "Green Growth Programme, DRC",
+    "demo_notice": "Demo data: every reform, person, risk and number shown here is fictional.",
     "prototype_badge": "Prototype",
     "short_name": "GGP Pillar 1"
   },

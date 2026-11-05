@@ -2,6 +2,7 @@
   "app": {
     "name": "Tableau de bord des réformes du Pilier 1",
     "programme": "Programme de croissance verte, RDC",
+    "demo_notice": "Données de démonstration : chaque réforme, personne, risque et chiffre affiché ici est fictif.",
     "prototype_badge": "Prototype",
     "short_name": "GGP Pilier 1"
   },

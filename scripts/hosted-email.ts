@@ -35,16 +35,11 @@ import {
   type ExistingDnsRecord,
   type ResendRecord,
 } from './lib/hosted-email';
-import { cleanPasted, readEnvFile, updateEnvFile } from './lib/hosted';
+import { cleanPasted, hostingTarget, readEnvFile, updateEnvFile } from './lib/hosted';
 import { ask, askHidden } from './lib/prompt';
 
-const PROJECT_REF = 'cndckebrjjqzwwxuzafv';
-const VERCEL_PROJECT = 'ggp-pillar1-dashboard';
-const VERCEL_SCOPE = 'akwasi-appiahs-projects-f9505fd0';
 const ENV_PATH = join(ROOT, '.env.hosted');
-const AUTH_CONFIG = `https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth`;
 const SECRET_ONLY = new Set(['SMTP_PASS']);
-const VERCEL_TEAM = 'team_ecPsuatuJFeozOJlarppRqM4';
 const RESEND_API = 'https://api.resend.com';
 
 if (!process.stdin.isTTY) {
@@ -62,6 +57,14 @@ if (spawnSync('sh', ['-c', 'command -v vercel']).status !== 0) {
 
 let fileText = readFileSync(ENV_PATH, 'utf8');
 const env = () => readEnvFile(fileText);
+let target: ReturnType<typeof hostingTarget>;
+try {
+  target = hostingTarget(env());
+} catch (error) {
+  fail((error as Error).message);
+}
+const { projectRef: PROJECT_REF, vercelProject: VERCEL_PROJECT, vercelScope: VERCEL_SCOPE, vercelTeamId: VERCEL_TEAM } = target;
+const AUTH_CONFIG = `https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth`;
 const siteUrl = env()['APP_BASE_URL'];
 if (!siteUrl) fail('APP_BASE_URL is empty in .env.hosted.');
 
@@ -71,7 +74,7 @@ console.log('\nEmail set-up for the Pillar 1 dashboard (Resend). Nothing you typ
 const saved = /^(.*?)\s*<([^>]+)>$/.exec(env()['EMAIL_FROM'] ?? '');
 const savedAddress = saved && !saved[2]!.includes('YOUR-DOMAIN') ? saved[2]! : null;
 const savedDomain = savedAddress && !isTestSender(savedAddress) ? domainOf(savedAddress) : '';
-const domainAnswer = (await ask('Your domain, bought in Vercel (type "none" for Resend\'s test sender, which only reaches you)', savedDomain || 'ggpdashboard.org')).toLowerCase();
+const domainAnswer = (await ask('Your domain, bought in Vercel (type "none" for Resend\'s test sender, which only reaches you)', savedDomain || env()['EMAIL_DOMAIN'] || 'none')).toLowerCase();
 const domain = domainAnswer === 'none' ? null : domainAnswer;
 if (domain) {
   try {
@@ -84,7 +87,7 @@ const senderName = await ask('Sender name', (savedAddress && saved?.[1]) || 'Gre
 const senderAddress = domain ? await ask('Sender address', savedAddress && domainOf(savedAddress) === domain ? savedAddress : `dashboard@${domain}`) : RESEND_TEST_SENDER;
 if (domain && domainOf(senderAddress) !== domain) fail(`The sender address must end in @${domain}.`);
 const emailsPerHour = Number(await ask('Sign-in emails allowed per hour, across the whole site', '100'));
-const testTo = await ask('Send the test email to', 'appiahk4@gmail.com');
+const testTo = await ask('Send the test email to', target.adminEmail);
 
 // 1. Resend API key. A domain set-up needs a Full access key; only a sending-only key is stored.
 step(1, 'Resend API key');
@@ -191,7 +194,7 @@ for (;;) {
     body: JSON.stringify(supabaseAuthEmailConfig(settings)),
   }).catch(() => null);
   if (update?.status === 401 || update?.status === 403) {
-    console.log('   Supabase did not accept that token. Make sure you are signed in to the account with the AkwasiAppiah organisation, then paste a new one.');
+    console.log('   Supabase did not accept that token. Make sure you are signed in to the account that owns this Supabase project, then paste a new one.');
     if (process.env['SUPABASE_ACCESS_TOKEN']) fail('SUPABASE_ACCESS_TOKEN was refused.');
     continue;
   }

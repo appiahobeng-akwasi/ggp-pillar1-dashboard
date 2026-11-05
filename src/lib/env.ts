@@ -27,6 +27,11 @@ export const env = {
     return required('DATABASE_URL');
   },
   /** Root certificate the database's certificate must chain to (PEM or base64 PEM, decision 91). */
+  /** DEMO_DATA=true: every page says the data is fictional (the public copy's demo seed, decision 95). */
+  get demoData(): boolean {
+    return optional('DEMO_DATA') === 'true';
+  },
+
   get databaseSslCa(): string | undefined {
     return optional('DATABASE_SSL_CA');
   },

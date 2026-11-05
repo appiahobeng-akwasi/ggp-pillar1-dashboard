@@ -126,3 +126,22 @@ function need(env: Record<string, string>, key: string): string {
   if (!value) throw new Error(`${key} is empty in .env.hosted.`);
   return value;
 }
+
+/** Where this copy is hosted, from .env.hosted, so no project names live in the code (decision 95). */
+export type HostingTarget = { projectRef: string; region: string; vercelProject: string; vercelScope: string; vercelTeamId: string; adminEmail: string };
+
+export function hostingTarget(env: Record<string, string>): HostingTarget {
+  const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/.exec(env['SUPABASE_URL'] ?? '')?.[1];
+  const missing = ['VERCEL_PROJECT', 'VERCEL_SCOPE', 'VERCEL_TEAM_ID', 'ADMIN_EMAIL', 'S3_REGION'].filter((k) => !env[k]);
+  if (!ref) missing.unshift('SUPABASE_URL (https://<project-ref>.supabase.co)');
+  if (missing.length > 0) throw new Error(`Set these in .env.hosted first: ${missing.join(', ')}.`);
+  if (!/^team_[A-Za-z0-9]+$/.test(env['VERCEL_TEAM_ID']!)) throw new Error('VERCEL_TEAM_ID starts with team_ (Vercel > Settings > General > Team ID).');
+  return {
+    projectRef: ref!,
+    region: env['S3_REGION']!,
+    vercelProject: env['VERCEL_PROJECT']!,
+    vercelScope: env['VERCEL_SCOPE']!,
+    vercelTeamId: env['VERCEL_TEAM_ID']!,
+    adminEmail: env['ADMIN_EMAIL']!,
+  };
+}

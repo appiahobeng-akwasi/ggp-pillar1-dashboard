@@ -13,6 +13,7 @@ import Sidebar from '../components/Sidebar.astro';
 import TopBar from '../components/TopBar.astro';
 import { t } from '../i18n';
 import { needsMfa } from '../lib/auth/access';
+import { env } from '../lib/env';
 import { accessFor, shellCounts } from '../lib/shell';
 
 interface Props {
@@ -41,6 +42,13 @@ const counts = shell && access ? await shellCounts(user.claims, access) : { appr
   </head>
   <body>
     <a class="skip-link" href="#main">{t(lang, 'nav.skip_to_content')}</a>
+    {
+      env.demoData && (
+        <p class="demo-notice" role="note" data-testid="demo-notice">
+          {t(lang, 'app.demo_notice')}
+        </p>
+      )
+    }
     {
       shell && access && focus ? (
         <div class="focus">
