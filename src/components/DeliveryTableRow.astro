@@ -13,6 +13,7 @@ interface Props {
 }
 const { row: x, ragLabel, showType } = Astro.props;
 const { lang } = Astro.locals;
+const item = `/items/${x.object_type}/${x.object_id}`;
 ---
 
 <tr data-item={x.object_id}>
@@ -22,12 +23,33 @@ const { lang } = Astro.locals;
     <a href={`/items/${x.object_type}/${x.object_id}`}>{x.name}</a>
     {x.is_sample && <SampleBadge />}
   </td>
-  <td class:list={['dt-owner', { 'dt-none': !x.owner_name }]}>{x.owner_name ?? t(lang, 'views.no_owner')}</td>
+  <td class:list={['dt-owner', { 'dt-none': !x.owner_name }]} data-owner>
+    {
+      x.owner_name ? (
+        x.owner_name
+      ) : x.can_assign ? (
+        <a class="dt-assign" href={`${item}?focus=owner`}>{t(lang, 'views.assign_owner')}</a>
+      ) : (
+        t(lang, 'views.no_owner')
+      )
+    }
+    {!x.owner_name && x.owner_text && <span class="dt-recorded">{t(lang, 'views.recorded_as', { owner: x.owner_text })}</span>}
+  </td>
   <td class="dt-due">
-    {x.due_date ? formatDate(x.due_date, lang) : <span class="dt-none">{t(lang, 'views.pw_not_set')}</span>}
+    {x.due_date ? <a href={item}>{formatDate(x.due_date, lang)}</a> : <span class="dt-none">{t(lang, 'views.pw_not_set')}</span>}
     {x.days_overdue > 0 && <span class="dt-late">{t(lang, 'items.overdue', { days: x.days_overdue })}</span>}
   </td>
   <td class="dt-rating">
     <RagPill rag={x.rag} label={ragLabel(x.rag)} />
+  </td>
+  <td class="dt-actions">
+    <details class="row-menu" data-menu>
+      <summary aria-label={t(lang, 'views.row_actions', { item: x.object_id })} title={t(lang, 'views.pw_col_actions')}>⋯</summary>
+      <ul>
+        <li><a href={item}>{t(lang, 'views.review_item')}</a></li>
+        {x.can_assign && <li><a href={`${item}?focus=owner`}>{x.owner_name ? t(lang, 'views.change_owner') : t(lang, 'views.assign_owner')}</a></li>}
+        {x.can_change && <li><a href={`${item}?focus=plan`}>{t(lang, 'views.request_date_change')}</a></li>}
+      </ul>
+    </details>
   </td>
 </tr>

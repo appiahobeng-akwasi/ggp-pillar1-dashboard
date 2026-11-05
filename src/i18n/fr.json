@@ -266,7 +266,14 @@
     "as_of_governance_none": "Aucune décision ni adaptation n'est encore enregistrée.",
     "as_of_portfolio": "Maturité évaluée pour la dernière fois le {date}.",
     "as_of_portfolio_none": "Aucune évaluation de maturité n'est encore enregistrée.",
-    "hero_ok_label": "Ni en retard ni non confirmés"
+    "hero_ok_label": "Ni en retard ni non confirmés",
+    "pw_col_actions": "Actions",
+    "assign_owner": "Attribuer un responsable",
+    "change_owner": "Changer de responsable",
+    "recorded_as": "Enregistré : {owner}",
+    "row_actions": "Actions pour {item}",
+    "review_item": "Voir l'élément",
+    "request_date_change": "Demander une nouvelle date"
   },
   "items": {
     "title": "Mes éléments",
@@ -358,7 +365,24 @@
     "action_returned_text": "Une personne qui approuve demande un changement. Corrigez et renvoyez.",
     "action_stopped": "Mises à jour arrêtées par les contrôles : {n}",
     "action_stopped_text": "Elles n'ont pas été envoyées. Corrigez ce que les contrôles ont trouvé et renvoyez.",
-    "action_fix": "Corriger"
+    "action_fix": "Corriger",
+    "baseline": "Plan d'origine",
+    "moved_by": "décalée de {days} jours",
+    "forecast": "Prévue",
+    "actual": "Réalisée le",
+    "plan_changes": "Modifications du plan",
+    "approved_by_on": "approuvée par {name} le {date}",
+    "change_reason": "Pourquoi : {reason}",
+    "change_impact": "Touche : {impact}",
+    "not_set": "non fixée",
+    "tab_exceptions": "Exceptions",
+    "exceptions_intro": "Les éléments ouverts sans responsable nommé, et les éléments en retard, dans les réformes dont vous vous occupez. Attribuez un responsable ou demandez une nouvelle date depuis chaque ligne ; les changements passent par l'approbation comme d'habitude.",
+    "exceptions_none_title": "Aucune exception",
+    "exceptions_none": "Chaque élément ouvert a un responsable nommé et rien n'est en retard.",
+    "exceptions_no_owner": "Sans responsable nommé",
+    "exceptions_no_owner_none": "Chaque élément ouvert a un responsable nommé.",
+    "exceptions_overdue": "En retard",
+    "exceptions_overdue_none": "Rien n'est en retard."
   },
   "card": {
     "title": "Mettre à jour cet élément",
@@ -396,7 +420,13 @@
     "checks_label": "Ce que disent les contrôles pour chaque champ",
     "section_status": "Statut et dates",
     "section_next": "Prochaine action et blocages",
-    "section_evidence": "Preuves"
+    "section_evidence": "Preuves",
+    "section_plan": "Modifier la date prévue",
+    "plan_note": "Seulement si le plan lui-même doit bouger. La date d'origine reste enregistrée, et un responsable de réforme ou un administrateur approuve le changement.",
+    "planned_date": "Nouvelle date prévue",
+    "due_date": "Nouvelle date prévue",
+    "date_change_reason": "Pourquoi le plan change",
+    "date_change_impact": "Ce que cela touche (autres éléments, décisions, étape suivante)"
   },
   "evidence": {
     "title": "Preuves",
@@ -735,7 +765,10 @@
     "on_behalf_of_person_id": "Signalé par",
     "links": "Lié à",
     "evidence_ids": "Preuves",
-    "depends_on": "Dépend de"
+    "depends_on": "Dépend de",
+    "date_change_reason": "Pourquoi la date prévue change",
+    "date_change_impact": "Ce que le changement de date touche",
+    "baseline_date": "Date prévue d'origine"
   },
   "roles": {
     "super_admin": "Super-administrateur",
@@ -1029,7 +1062,8 @@
     "Q21": "Évaluation de maturité incomplète",
     "Q22": "Changement approuvé sans détails",
     "Q23": "Pas mis à jour récemment",
-    "Q24": "Pourcentage sans l'unité %"
+    "Q24": "Pourcentage sans l'unité %",
+    "B17": "Date prévue modifiée sans raison"
   },
   "jobs": {
     "title": "Tâches planifiées",

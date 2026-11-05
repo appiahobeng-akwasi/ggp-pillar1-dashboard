@@ -266,7 +266,14 @@
     "as_of_governance_none": "No decision or adaptation is recorded yet.",
     "as_of_portfolio": "Readiness last assessed on {date}.",
     "as_of_portfolio_none": "No readiness assessment is recorded yet.",
-    "hero_ok_label": "Not overdue or stale"
+    "hero_ok_label": "Not overdue or stale",
+    "pw_col_actions": "Actions",
+    "assign_owner": "Assign owner",
+    "change_owner": "Change owner",
+    "recorded_as": "Recorded as: {owner}",
+    "row_actions": "Actions for {item}",
+    "review_item": "Review item",
+    "request_date_change": "Request a new date"
   },
   "items": {
     "title": "My items",
@@ -358,7 +365,24 @@
     "action_returned_text": "An approver asked for a change. Fix it and send it again.",
     "action_stopped": "Updates the checks stopped: {n}",
     "action_stopped_text": "They were not sent. Fix what the checks found and send again.",
-    "action_fix": "Fix"
+    "action_fix": "Fix",
+    "baseline": "Original plan",
+    "moved_by": "moved by {days} days",
+    "forecast": "Expected",
+    "actual": "Done on",
+    "plan_changes": "Changes to the plan",
+    "approved_by_on": "approved by {name} on {date}",
+    "change_reason": "Why: {reason}",
+    "change_impact": "Affects: {impact}",
+    "not_set": "not set",
+    "tab_exceptions": "Exceptions",
+    "exceptions_intro": "Open items with no named owner, and overdue items, in the reforms you look after. Assign an owner or ask for a new date from each row; changes go through approval as usual.",
+    "exceptions_none_title": "No exceptions",
+    "exceptions_none": "Every open item has a named owner and nothing is overdue.",
+    "exceptions_no_owner": "No named owner",
+    "exceptions_no_owner_none": "Every open item has a named owner.",
+    "exceptions_overdue": "Overdue",
+    "exceptions_overdue_none": "Nothing is overdue."
   },
   "card": {
     "title": "Update this item",
@@ -396,7 +420,13 @@
     "checks_label": "What the checks say about each field",
     "section_status": "Status and dates",
     "section_next": "Next action and blockers",
-    "section_evidence": "Evidence"
+    "section_evidence": "Evidence",
+    "section_plan": "Change the planned date",
+    "plan_note": "Only if the plan itself must move. The original date stays on record, and a reform lead or administrator approves the change.",
+    "planned_date": "New planned date",
+    "due_date": "New planned date",
+    "date_change_reason": "Why the plan changes",
+    "date_change_impact": "What it affects (other items, decisions, the next stage)"
   },
   "evidence": {
     "title": "Evidence",
@@ -735,7 +765,10 @@
     "on_behalf_of_person_id": "Reported by",
     "links": "Linked to",
     "evidence_ids": "Evidence",
-    "depends_on": "Depends on"
+    "depends_on": "Depends on",
+    "date_change_reason": "Why the planned date changes",
+    "date_change_impact": "What the date change affects",
+    "baseline_date": "Original planned date"
   },
   "roles": {
     "super_admin": "Super administrator",
@@ -1029,7 +1062,8 @@
     "Q21": "Readiness assessment incomplete",
     "Q22": "Approved change missing details",
     "Q23": "Not updated recently",
-    "Q24": "Percentage without the % unit"
+    "Q24": "Percentage without the % unit",
+    "B17": "Planned date changed without a reason"
   },
   "jobs": {
     "title": "Scheduled jobs",

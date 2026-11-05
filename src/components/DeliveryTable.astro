@@ -16,6 +16,11 @@ export interface DeliveryRow {
   days_overdue: number;
   owner_name: string | null;
   is_sample: boolean;
+  /** The owner as the source recorded it ("MINAGRI / TBI") when no named person is set yet. */
+  owner_text?: string | null;
+  /** Row actions this person may take (decision 107); the database still decides. */
+  can_assign?: boolean;
+  can_change?: boolean;
 }
 interface Props {
   rows: DeliveryRow[];
@@ -32,6 +37,7 @@ const heads = [
   ['dt-owner', 'views.pw_col_owner'],
   ['dt-due', 'views.pw_col_due'],
   ['dt-rating', 'views.pw_col_rating'],
+  ['dt-actions', 'views.pw_col_actions'],
 ] as const;
 ---
 
@@ -128,6 +134,74 @@ const heads = [
     padding-right: 0;
     text-align: right;
   }
+  .dt :global(.dt-actions) {
+    width: 2.5rem;
+    padding-right: 0;
+    text-align: right;
+  }
+  .dt :global(th.dt-actions) {
+    font-size: 0;
+  }
+  .dt :global(.dt-owner a),
+  .dt :global(.dt-due a) {
+    color: inherit;
+  }
+  .dt :global(.dt-assign) {
+    color: var(--color-link);
+    font-weight: var(--weight-medium);
+  }
+  .dt :global(.dt-recorded) {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .dt :global(.row-menu) {
+    position: relative;
+    display: inline-block;
+  }
+  .dt :global(.row-menu summary) {
+    list-style: none;
+    cursor: pointer;
+    width: 2rem;
+    height: 2rem;
+    display: inline-grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+  }
+  .dt :global(.row-menu summary::-webkit-details-marker) {
+    display: none;
+  }
+  .dt :global(.row-menu summary:hover),
+  .dt :global(.row-menu[open] summary) {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+  .dt :global(.row-menu ul) {
+    position: absolute;
+    right: 0;
+    z-index: 20;
+    min-width: 12rem;
+    margin: var(--space-1) 0 0;
+    padding: var(--space-1);
+    list-style: none;
+    text-align: left;
+    background: var(--color-surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-float);
+  }
+  .dt :global(.row-menu a) {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .dt :global(.row-menu a:hover),
+  .dt :global(.row-menu a:focus-visible) {
+    background: var(--color-accent-soft);
+  }
   .dt :global(.dt-none) {
     color: var(--color-text-muted);
   }
@@ -192,6 +266,11 @@ const heads = [
     .dt :global(.dt-late) {
       display: inline;
       margin-left: var(--space-1);
+    }
+    .dt :global(.dt-actions) {
+      grid-column: 4;
+      grid-row: 2;
+      width: auto;
     }
   }
 </style>

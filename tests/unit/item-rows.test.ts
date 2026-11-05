@@ -55,3 +55,17 @@ describe('update rows', () => {
     });
   });
 });
+
+describe('a new planned date (decision 107)', () => {
+  const item = { entity: 'milestone' as const, id: 'MS-001', version: 'v1', record: { planned_date: '2026-09-15', date_change_reason: 'Earlier reason', date_change_impact: null } };
+
+  it('the card offers the planned date with its reason and impact, for everyone who may send an update', () => {
+    expect(cardFields('milestone', false)).toEqual(expect.arrayContaining(['planned_date', 'date_change_reason', 'date_change_impact']));
+    expect(cardFields('activity', false)).toEqual(expect.arrayContaining(['due_date', 'date_change_reason', 'date_change_impact']));
+  });
+
+  it('a filled reason is always sent with the change, even when it repeats an earlier one', () => {
+    const row = buildUpdateRow(item, { planned_date: '2027-01-31', date_change_reason: 'Earlier reason', date_change_impact: '' }, cardFields('milestone', false));
+    expect(row.fields).toEqual({ planned_date: '2027-01-31', date_change_reason: 'Earlier reason' });
+  });
+});

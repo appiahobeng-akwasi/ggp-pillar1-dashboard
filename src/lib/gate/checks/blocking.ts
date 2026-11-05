@@ -1,4 +1,4 @@
-// Blocking rules B01 to B16. One failure rejects the submission, whatever the score.
+// Blocking rules B01 to B17. One failure rejects the submission, whatever the score.
 import { dateOf, isIsoDate } from '../dates';
 import { entityOfId, textFields } from '../entities';
 import {
@@ -216,5 +216,18 @@ export const BLOCKING: Record<string, RowCheck> = {
     if (row.op === 'create' || row.id === null) return checked([{ field: 'links' }]);
     if (env.context.evidenceWithLinks === undefined) return UNKNOWN;
     return failIf(!env.context.evidenceWithLinks.includes(row.id), { field: 'links' });
+  },
+
+  // Decision 107: a new planned (or due) date needs a reason. The update card sends
+  // date_change_reason; a bulk upload row may give it in comments instead.
+  B17(row, env) {
+    if (row.op !== 'update' || row.id === null) return NA;
+    const dateField = row.entity === 'milestone' ? 'planned_date' : 'due_date';
+    if (!(dateField in row.fields)) return NA;
+    const stored = env.context.stored?.[`${row.entity}:${row.id}`];
+    if (stored === undefined) return UNKNOWN;
+    if (String(row.fields[dateField] ?? '') === String(stored[dateField] ?? '')) return NA;
+    const reason = row.fields['date_change_reason'] ?? (env.route === 'bulk_upload' ? row.fields['comments'] : undefined);
+    return failIf(isBlank(reason), { field: 'date_change_reason' });
   },
 };

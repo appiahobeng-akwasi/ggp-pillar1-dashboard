@@ -154,7 +154,7 @@ Every submission goes through the gate before anyone can approve it (docs/03). T
 - **Staleness (Q23)** does not count at the gate (decision 20).
 - **Owners (B08):** open items need an owner who is a person in the system. Add owners on the users page; people who will not sign in go under **People without accounts** (section 5).
 
-Changing a rule means a new rule set version, tested and approved by the Project Lead (docs/03 section 9). Every rule has a passing and a failing example in `tests/dq/fixtures/`; add or update them with any change. A new rule also needs a short name in `src/i18n/en.json` and `fr.json` under `rules` (a test checks this).
+Changing a rule means a new rule set version, tested and approved by the Project Lead (docs/03 section 9). Every rule has a passing and a failing example in `tests/dq/fixtures/`; add or update them with any change. A new rule also needs a short name in `src/i18n/en.json` and `fr.json` under `rules` (a test checks this). To publish a new version: raise `ruleset_version` and update `checksum_sha256_of_rules` in the rules file, run `npm run build:ruleset-seed` (it writes `db/seed/0110_rule_set_<version>.sql`, a new file per version), then `npm run db:migrate` locally and on the hosted database. Updates waiting for approval must be sent through the gate again on the new version before they can be approved. Rule set 1.1.0 added B17 (a new planned date needs a reason, decision 107).
 
 ### The data quality page
 

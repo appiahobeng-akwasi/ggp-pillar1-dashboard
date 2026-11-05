@@ -5,6 +5,8 @@
 // waiting, on track; each item counted once), and a stat row filters the table; selecting an item opens it in the side
 // panel (decision 69), from where Update opens the full update card. Read through row-level
 // security as the signed-in person; 50 per page.
+import ExceptionQueue from '../components/ExceptionQueue.astro';
+import type { DeliveryRow } from '../components/DeliveryTable.astro';
 import ActivityList from '../components/ActivityList.astro';
 import DueBar from '../components/DueBar.astro';
 import Icon from '../components/Icon.astro';
@@ -250,6 +252,34 @@ const parts = [
   { key: 'waiting', value: ring.waiting, colour: 'sky', label: t(lang, 'items.stat_waiting'), detail: t(lang, 'items.hero_waiting_detail') },
   { key: 'ok', value: ring.ok, colour: 'leaf', label: t(lang, 'items.hero_ok'), detail: t(lang, 'items.hero_ok_detail') },
 ] as const;
+// The exception queue (decision 107): open items with no named owner, and overdue items, in the
+// reforms a lead or admin looks after, with the same row actions as the Pathway table.
+const exceptionsTab = canSeeReforms && params.get('tab') === 'exceptions';
+type ExceptionRow = DeliveryRow & { reform_id: string | null; owner_person_id: string | null };
+const exceptionRows: ExceptionRow[] = canSeeReforms
+  ? await asUser(user.claims, async (db) => {
+      const { rows } = await db.query<ExceptionRow>(
+        `select f.object_type, f.object_id, f.reform_id, f.name, f.due_date::text as due_date, f.rag, f.days_overdue, f.is_sample,
+                f.owner_person_id::text, p.full_name as owner_name,
+                (select m.owner_text from milestones m where f.object_type = 'milestone' and m.milestone_id = f.object_id) as owner_text
+           from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
+          where f.status not in ('complete', 'cancelled')
+            and ((select is_admin()) or f.reform_id = any (my_reform_ids()))
+            and (f.owner_person_id is null or f.days_overdue > 0)
+          order by f.days_overdue desc, f.due_date nulls last, f.object_id`,
+      );
+      const scope = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
+      const mine = new Set(scope.rows[0]?.reforms ?? []);
+      const admin = user.role === 'super_admin' || user.role === 'programme_admin';
+      for (const r of rows) {
+        const inScope = r.reform_id !== null && mine.has(r.reform_id);
+        r.can_assign = admin || (user.role === 'reform_lead' && inScope);
+        r.can_change = admin || (user.role === 'reform_lead' && inScope);
+      }
+      return rows;
+    })
+  : [];
+const ragOf = (rag: string) => label('rag', rag);
 ---
 
 <Base title={t(lang, 'items.title')} action={BULK_ROLES.includes(user.role) ? { href: '/uploads/new', label: t(lang, 'items.action_upload') } : undefined}>
@@ -266,15 +296,24 @@ const parts = [
   {
     canSeeReforms && (
       <nav class="tabs" aria-label={t(lang, 'items.title')}>
-        <a href="/my-items" aria-current={tab === 'mine' ? 'page' : undefined}>
+        <a href="/my-items" aria-current={tab === 'mine' && !exceptionsTab ? 'page' : undefined}>
           {t(lang, 'items.tab_mine')} <span class="tab-pill">{data.tabCounts.mine}</span>
         </a>
         <a href="/my-items?tab=reforms" aria-current={tab === 'reforms' ? 'page' : undefined}>
           {t(lang, 'items.tab_reforms')} <span class="tab-pill">{data.tabCounts.reforms ?? 0}</span>
         </a>
+        <a href="/my-items?tab=exceptions" aria-current={exceptionsTab ? 'page' : undefined} data-tab="exceptions">
+          {t(lang, 'items.tab_exceptions')} <span class="tab-pill">{exceptionRows.length}</span>
+        </a>
       </nav>
     )
   }
+
+  {exceptionsTab && <ExceptionQueue unassigned={exceptionRows.filter((r) => !r.owner_person_id)} overdue={exceptionRows.filter((r) => r.days_overdue > 0)} ragLabel={ragOf} />}
+
+  {
+    !exceptionsTab && (
+      <>
 
   {
     s.total > 0 && (
@@ -630,6 +669,9 @@ const parts = [
           </>
         )}
       </SidePanel>
+    )
+  }
+      </>
     )
   }
 </Base>

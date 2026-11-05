@@ -1,0 +1,71 @@
+// Delivery actions and planned dates under control (decision 107): row actions in the Pathway
+// table, a new planned date only with a reason and someone else's approval, the original plan kept
+// and the change recorded, and the exception queue for leads and admins.
+import { expect, test } from '@playwright/test';
+import { approveAsSecondAdmin, createAccount, prepareMilestone, query, signIn, signInAdmin } from './helpers';
+
+test('assign an owner and request a new date from the Pathway row; approval keeps the original plan and records why', async ({ page }) => {
+  const email = await createAccount('schedadmin', { role: 'programme_admin' });
+  await prepareMilestone('MS-108', null, { status: 'not_started', planned_date: '2026-09-15' });
+  await signInAdmin(page, email);
+
+  // The row says who the source recorded, and offers the actions this admin may take.
+  await page.goto('/pathway?reform=RA2');
+  const row = page.locator('tr[data-item="MS-108"]');
+  await expect(row.locator('[data-owner]')).toContainText('Assign owner');
+  await expect(row.locator('[data-owner]')).toContainText('Recorded as: ARCA');
+  await row.locator('.row-menu summary').click();
+  await expect(row.locator('.row-menu')).toContainText('Review item');
+  await row.getByRole('link', { name: 'Request a new date' }).click();
+
+  // The card opens on the planned date, in its own section.
+  await expect(page).toHaveURL(/\/items\/milestone\/MS-108\?focus=plan$/);
+  await expect(page.getByLabel('New planned date')).toBeFocused();
+  await page.getByLabel('New planned date').fill('2027-02-15');
+  await page.getByLabel('Owner').selectOption({ label: 'E2E schedadmin' });
+
+  // No reason: refused, and the card says why.
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(page.locator('[data-hint-for="date_change_reason"]')).toContainText('The planned date changes, so say why');
+
+  await page.getByLabel('Why the plan changes').fill('The central bank asked for a second review of the draft.');
+  await page.getByLabel('What it affects (other items, decisions, the next stage)').fill('Validation moves to Q1 2027.');
+  await page.getByLabel('Next action').fill('Send the revised draft to the central bank');
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(page.getByTestId('sent')).toBeVisible();
+
+  const [submission] = await query<{ id: string }>(
+    `select s.submission_id::text as id from submissions s join app_users u on u.user_id = s.submitted_by
+      where u.email = $1 and s.status = 'proposed' order by s.created_at desc limit 1`,
+    [email],
+  );
+  await approveAsSecondAdmin(submission!.id);
+
+  await page.goto('/items/milestone/MS-108');
+  await expect(page.getByTestId('baseline')).toContainText('15 Sept 2026');
+  await expect(page.getByTestId('baseline')).toContainText('moved by 153 days');
+  const changes = page.getByTestId('plan-changes');
+  await expect(changes).toContainText('15 Feb 2027');
+  await expect(changes).toContainText('Why: The central bank asked for a second review of the draft.');
+  await expect(changes).toContainText('Affects: Validation moves to Q1 2027.');
+  await expect(changes).toContainText('approved by E2E approver-');
+});
+
+test('the exception queue: leads and admins see items with no named owner and overdue items; contributors do not', async ({ page, browser }) => {
+  await signInAdmin(page, await createAccount('excadmin', { role: 'programme_admin' }));
+  await page.goto('/my-items');
+  await page.getByRole('link', { name: /Exceptions/ }).click();
+  await expect(page).toHaveURL(/tab=exceptions/);
+  const queue = page.getByTestId('exceptions');
+  await expect(queue.locator('[data-exception="no-owner"] tr[data-item]').first()).toBeVisible();
+  await expect(queue.locator('[data-exception="overdue"] tr[data-item]').first()).toBeVisible();
+  await expect(queue.locator('[data-exception="no-owner"]')).toContainText('Recorded as:');
+  await expect(queue.locator('[data-exception="no-owner"] [data-owner] a').first()).toHaveText('Assign owner');
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await signIn(other, await createAccount('excworker', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] }));
+  await other.goto('/my-items');
+  await expect(other.getByRole('link', { name: /Exceptions/ })).toHaveCount(0);
+  await context.close();
+});

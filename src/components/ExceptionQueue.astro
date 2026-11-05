@@ -1,0 +1,58 @@
+---
+// The delivery exception queue (decision 107), for reform leads and admins: open items with no
+// named owner, and overdue items, in the reforms they look after. Each row has the same actions as
+// the Pathway table (assign an owner, ask for a new date, review), so exceptions are worked from
+// one place. Owners recorded only as an organisation ("MINAGRI / TBI") are shown as recorded.
+import { t } from '../i18n';
+import DeliveryTable, { type DeliveryRow } from './DeliveryTable.astro';
+import EmptyState from './EmptyState.astro';
+
+interface Props {
+  unassigned: DeliveryRow[];
+  overdue: DeliveryRow[];
+  ragLabel: (rag: string) => string;
+}
+const { unassigned, overdue, ragLabel } = Astro.props;
+const { lang } = Astro.locals;
+---
+
+<div class="exceptions" data-testid="exceptions">
+  <p class="meta">{t(lang, 'items.exceptions_intro')}</p>
+  {
+    unassigned.length === 0 && overdue.length === 0 ? (
+      <EmptyState icon="items" title={t(lang, 'items.exceptions_none_title')} message={t(lang, 'items.exceptions_none')} />
+    ) : (
+      <>
+        <section class="card" aria-labelledby="exc-owner" data-exception="no-owner">
+          <h2 id="exc-owner">
+            {t(lang, 'items.exceptions_no_owner')} <span class="tab-pill">{unassigned.length}</span>
+          </h2>
+          {unassigned.length === 0 ? <p class="meta">{t(lang, 'items.exceptions_no_owner_none')}</p> : <DeliveryTable rows={unassigned} ragLabel={ragLabel} showType />}
+        </section>
+        <section class="card" aria-labelledby="exc-late" data-exception="overdue">
+          <h2 id="exc-late">
+            {t(lang, 'items.exceptions_overdue')} <span class="tab-pill">{overdue.length}</span>
+          </h2>
+          {overdue.length === 0 ? <p class="meta">{t(lang, 'items.exceptions_overdue_none')}</p> : <DeliveryTable rows={overdue} ragLabel={ragLabel} showType />}
+        </section>
+      </>
+    )
+  }
+</div>
+
+<style>
+  .exceptions {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .exceptions > .meta {
+    margin: 0;
+  }
+  .exceptions h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-base);
+  }
+</style>

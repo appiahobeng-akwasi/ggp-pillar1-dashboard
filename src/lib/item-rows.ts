@@ -15,10 +15,16 @@ export function isDeliveryEntity(value: unknown): value is DeliveryEntity {
   return typeof value === 'string' && value in DELIVERY_ENTITIES;
 }
 
-/** Fields on the update card, in order. Owner only for reform leads and admins (decision 23). */
+/** The planned date of an item: planned_date for milestones, due_date for the rest (decision 107). */
+export function plannedField(entity: DeliveryEntity): 'planned_date' | 'due_date' {
+  return entity === 'milestone' ? 'planned_date' : 'due_date';
+}
+
+/** Fields on the update card, in order. Owner only for reform leads and admins (decision 23); a new
+ * planned date with its reason and impact for anyone who may send an update (decision 107). */
 export function cardFields(entity: DeliveryEntity, canAssignOwner: boolean): string[] {
   const spec = ENTITY_SPECS[entity]!;
-  const fields = ['status', 'progress_pct', 'forecast_date', 'actual_date', 'next_action', 'blocker', 'comments', 'evidence_confidence'];
+  const fields = ['status', 'progress_pct', 'forecast_date', 'actual_date', plannedField(entity), 'date_change_reason', 'date_change_impact', 'next_action', 'blocker', 'comments', 'evidence_confidence'];
   return [...(canAssignOwner ? ['owner_person_id'] : []), ...fields.filter((f) => spec.writable.includes(f))];
 }
 
@@ -48,7 +54,10 @@ export function buildUpdateRow(
   const fields: Record<string, unknown> = {};
   for (const field of allowedFields) {
     if (!(field in values)) continue;
-    if (!sameValue(values[field], item.record[field])) fields[field] = values[field];
+    // The reason and impact belong to this change, not to the record (decision 107): send them
+    // whenever they are filled, even if the same words were given for an earlier change.
+    const perChange = (field === 'date_change_reason' || field === 'date_change_impact') && values[field] !== null && values[field] !== '';
+    if (perChange || !sameValue(values[field], item.record[field])) fields[field] = values[field];
   }
   return { entity: item.entity, op: 'update', id: item.id, fields, base_updated_at: item.version };
 }

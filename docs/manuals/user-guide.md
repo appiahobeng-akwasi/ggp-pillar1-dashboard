@@ -87,6 +87,8 @@ Select an item to open it in a panel on the right, without leaving the list. A c
 
 **Needs your action.** At the top of My items, under the greeting, a short list shows what is waiting for you, each with one button: updates waiting for your approval (oldest first), confirmations you can approve together, updates returned to you, and updates the checks stopped. It disappears when nothing is waiting.
 
+Reform leads and administrators also have an **Exceptions** tab: open items with no named owner, and overdue items, in the reforms they look after. Where the source data named an organisation instead of a person, the row says so ("Recorded as: MINAGRI / TBI"). Each row has **Assign owner** and an actions menu (**Review item**, **Request a new date**), which open the card on that field.
+
 Reform leads and administrators also have a **My reforms** tab with every open item in their reforms. Tick **Show only items with no owner** to find items that still need someone responsible.
 
 ## Updating an item
@@ -108,6 +110,8 @@ If someone else's update to the same item is approved after you opened it, yours
 **An overdue item that still says "on track" cannot be sent as it is.** Change the status (for example to delayed), give a new expected date and say what is blocking it.
 
 **Every open item needs an owner** who is a named person. If the card says the item has no owner, ask your reform lead to set one.
+
+**Changing the planned date.** The planned date is the plan; the expected date is your forecast. If the plan itself has to move, open **Change the planned date** on the card, give the new date, say why it changes and what it affects, then send it. A new planned date without a reason is refused. A reform lead or administrator approves it like any update. The original date is never lost: the item page shows the **original plan** (and how many days it has moved), the current plan, the expected date and the date it was done, and **Changes to the plan** lists every approved change with its reason and who approved it.
 
 ## Attaching evidence
 

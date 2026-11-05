@@ -1,0 +1,34 @@
+{
+  "rule": "B17",
+  "pass": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "milestone",
+        "op": "update",
+        "id": "MS-001",
+        "fields": {
+          "planned_date": "2027-01-31",
+          "date_change_reason": "The ministry moved the validation workshop to January."
+        }
+      }
+    ]
+  },
+  "fail": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "milestone",
+        "op": "update",
+        "id": "MS-001",
+        "fields": {
+          "planned_date": "2027-01-31"
+        }
+      }
+    ],
+    "expect": {
+      "field": "date_change_reason",
+      "value": null
+    }
+  }
+}

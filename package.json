@@ -20,6 +20,7 @@
     "db:migrate": "tsx scripts/db-migrate.ts",
     "check:bundle": "tsx scripts/check-bundle-size.ts",
     "build:email-templates": "tsx scripts/build-email-templates.ts",
+    "build:ruleset-seed": "tsx scripts/build-ruleset-seed.ts",
     "users:add": "tsx scripts/users-add.ts",
     "users:link": "tsx scripts/users-link.ts",
     "hosted:setup": "tsx scripts/hosted-setup.ts",

@@ -1,5 +1,5 @@
 {
-  "ruleset_version": "1.0.0",
+  "ruleset_version": "1.1.0",
   "effective_from": "2026-11-10",
   "status": "draft for Project Lead approval",
   "pass_rule": {
@@ -489,6 +489,23 @@
       "message_fr": "Cette preuve n'est liée à rien. Indiquez le jalon, la décision ou l'indicateur qu'elle appuie."
     },
     {
+      "id": "B17",
+      "tier": "blocking",
+      "applies_to": [
+        "workstream",
+        "deliverable",
+        "activity",
+        "milestone"
+      ],
+      "field": "date_change_reason",
+      "check": "When an update changes the planned date (the due date for workstreams, deliverables and activities), the reason for the change is given: date_change_reason on the update card, or comments in a bulk upload. The original (baseline) date is kept and every approved change is recorded (decision 107).",
+      "weight": null,
+      "routes": "all",
+      "auto_fix": null,
+      "message_en": "Row {row}: the planned date changes, so say why. Give the reason for the new date.",
+      "message_fr": "Ligne {row} : la date prévue change, alors expliquez pourquoi. Indiquez la raison de la nouvelle date."
+    },
+    {
       "id": "X01",
       "tier": "autofix",
       "applies_to": [
@@ -912,5 +929,5 @@
       "message_fr": "Indicateur {value} : un indicateur en pourcentage doit utiliser l’unité %."
     }
   ],
-  "checksum_sha256_of_rules": "e5c4608ca4c8e82366e84810322793d665819c6708d8ee761f2f6dfd6c34c7e8"
+  "checksum_sha256_of_rules": "1da2b879092d0df3035015678cccda5f8d10850861f822066d7807ec38e4a6cd"
 }
