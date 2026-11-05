@@ -59,11 +59,8 @@ const data = await asUser(user.claims, async (db) => {
   );
   const attentionItems = await db.query<{ object_type: string; object_id: string; name: string; due_date: string | null; days_overdue: number; rag: string; owner_name: string | null; owner_text: string | null }>(
     `select f.object_type, f.object_id, f.name, f.due_date::text, f.days_overdue, f.rag, p.full_name as owner_name,
-            case f.object_type
-              when 'workstream' then (select owner_text from workstreams where workstream_id = f.object_id)
-              when 'deliverable' then (select owner_text from deliverables where deliverable_id = f.object_id)
-              when 'activity' then (select owner_text from activities where activity_id = f.object_id)
-              when 'milestone' then (select owner_text from milestones where milestone_id = f.object_id)
+            case when f.object_type = 'milestone'
+              then (select m.owner_text from milestones m where m.milestone_id = f.object_id)
             end as owner_text
        from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
       where f.status not in ('complete', 'cancelled')
