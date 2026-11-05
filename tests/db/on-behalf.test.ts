@@ -60,14 +60,14 @@ describe('who may enter for someone else (decision 30)', () => {
 describe('"entered by A for B" (acceptance 6)', () => {
   it('shows who entered the last applied update and for whom, to internal users only', async () => {
     await withUsers(client, async (users) => {
-      const person = await personWithoutAccount('Marie Kabila (test)');
+      const person = await personWithoutAccount('Marie Example (test)');
       const id = await propose(client, users.programme_admin, [update(ra1[0]!)], { onBehalfOf: person });
       await actAs(client, users.programme_admin_2);
       await client.query(APPROVE, [id, null, false]);
 
       await actAs(client, users.viewer);
       const { rows } = await client.query<{ entered_by: string; entered_for: string; channel: string }>('select entered_by, entered_for, channel from item_last_update($1, $2)', ['milestone', ra1[0]]);
-      expect(rows[0]).toEqual({ entered_by: 'Test user programme_admin', entered_for: 'Marie Kabila (test)', channel: 'phone' });
+      expect(rows[0]).toEqual({ entered_by: 'Test user programme_admin', entered_for: 'Marie Example (test)', channel: 'phone' });
 
       await actAs(client, users.counterpart_ra1);
       expect(await count(client, 'select * from item_last_update($1, $2)', ['milestone', ra1[0]])).toBe(0);

@@ -23,12 +23,12 @@ describe('rule names', () => {
 describe('the add and edit user form', () => {
   it('reads name, email, role, language and reforms', () => {
     const { input, problems } = readAccessForm(
-      form({ name: ' Marie Kabila ', email: ' Marie.K@Gmail.com ', role: 'reform_lead', language: 'fr', scope_RA1: 'on', approve_RA2: 'on' }),
+      form({ name: ' Marie Example ', email: ' Marie.K@Gmail.com ', role: 'reform_lead', language: 'fr', scope_RA1: 'on', approve_RA2: 'on' }),
       ['RA1', 'RA2', 'RA3'],
     );
     expect(problems).toEqual([]);
     expect(input).toEqual({
-      name: 'Marie Kabila',
+      name: 'Marie Example',
       email: 'marie.k@gmail.com',
       role: 'reform_lead',
       language: 'fr',

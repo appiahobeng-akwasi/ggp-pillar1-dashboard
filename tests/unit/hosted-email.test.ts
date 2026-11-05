@@ -21,7 +21,7 @@ const settings: EmailSettings = {
   apiKey: 're_test_1234567890abcdef',
   senderName: 'Green Growth Programme',
   senderAddress: RESEND_TEST_SENDER,
-  siteUrl: 'https://ggp-pillar1-dashboard.vercel.app',
+  siteUrl: 'https://my-dashboard.vercel.app',
   emailsPerHour: 100,
 };
 
@@ -38,7 +38,7 @@ describe('Supabase Auth email settings', () => {
       smtp_sender_name: 'Green Growth Programme',
       rate_limit_email_sent: 100,
       mailer_otp_exp: 3600,
-      site_url: 'https://ggp-pillar1-dashboard.vercel.app',
+      site_url: 'https://my-dashboard.vercel.app',
     });
   });
 
@@ -93,10 +93,10 @@ describe('a programme domain on Vercel DNS', () => {
   const resend: ResendRecord[] = [
     { record: 'SPF', name: 'send', type: 'MX', value: 'feedback-smtp.eu-west-1.amazonses.com', priority: 10 },
     { record: 'SPF', name: 'send', type: 'TXT', value: '"v=spf1 include:amazonses.com ~all"' },
-    { record: 'DKIM', name: 'resend._domainkey.ggpdashboard.org', type: 'TXT', value: 'p=MIGfMA0GCSqGSIb3' },
+    { record: 'DKIM', name: 'resend._domainkey.example-programme.org', type: 'TXT', value: 'p=MIGfMA0GCSqGSIb3' },
     { record: 'Receiving', name: '@', type: 'MX', value: 'inbound-smtp.eu-west-1.amazonaws.com', priority: 10 },
   ];
-  const wanted = dnsRecordsFor('ggpdashboard.org', resend);
+  const wanted = dnsRecordsFor('example-programme.org', resend);
 
   it('gets SPF, DKIM and DMARC, with names relative to the domain and no quotes, and never a receiving record', () => {
     expect(wanted).toEqual([
@@ -127,16 +127,16 @@ describe('a programme domain on Vercel DNS', () => {
 
   it('refuses a domain that is not ours, or Resend records it cannot set', () => {
     expect(() => checkDomain('onboarding.resend.dev')).toThrow('not yours');
-    expect(() => checkDomain('ggp-pillar1-dashboard.vercel.app')).toThrow('not yours');
+    expect(() => checkDomain('my-dashboard.vercel.app')).toThrow('not yours');
     expect(() => checkDomain('not a domain')).toThrow('Not a domain name');
-    expect(() => dnsRecordsFor('ggpdashboard.org', [...resend, { record: 'DKIM', name: 'x', type: 'A', value: '1.2.3.4' }])).toThrow('A record');
-    expect(() => dnsRecordsFor('ggpdashboard.org', resend.slice(2, 3))).toThrow('no SPF');
+    expect(() => dnsRecordsFor('example-programme.org', [...resend, { record: 'DKIM', name: 'x', type: 'A', value: '1.2.3.4' }])).toThrow('A record');
+    expect(() => dnsRecordsFor('example-programme.org', resend.slice(2, 3))).toThrow('no SPF');
   });
 
   it('knows the test sender and the domain of an address', () => {
-    expect(domainOf('dashboard@GGPdashboard.org')).toBe('ggpdashboard.org');
+    expect(domainOf('dashboard@Example-Programme.org')).toBe('example-programme.org');
     expect(isTestSender('Onboarding@resend.dev')).toBe(true);
-    expect(isTestSender('dashboard@ggpdashboard.org')).toBe(false);
+    expect(isTestSender('dashboard@example-programme.org')).toBe(false);
   });
 });
 
@@ -148,14 +148,14 @@ describe('DKIM by CNAME (what Resend asked for on 5 Nov 2026)', () => {
   ];
 
   it('is written as a CNAME without the trailing dot, and found again on a second run', () => {
-    const wanted = dnsRecordsFor('ggpdashboard.org', resend);
+    const wanted = dnsRecordsFor('example-programme.org', resend);
     expect(wanted[2]).toEqual({ name: 'resend._domainkey', type: 'CNAME', value: 'resend._domainkey.example.dkim.resend.com' });
     const there = wanted.map((r) => ({ name: r.name, type: r.type, value: r.type === 'CNAME' ? `${r.value}.` : r.value }));
     expect(planDns(wanted, there).add).toEqual([]);
   });
 
   it('is never added where the name is already taken', () => {
-    const wanted = dnsRecordsFor('ggpdashboard.org', resend);
+    const wanted = dnsRecordsFor('example-programme.org', resend);
     const plan = planDns(wanted, [{ name: 'resend._domainkey', type: 'TXT', value: 'p=OLD' }]);
     expect(plan.conflicts).toEqual(['TXT resend._domainkey already has "p=OLD"']);
   });

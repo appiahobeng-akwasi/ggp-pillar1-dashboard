@@ -19,7 +19,7 @@ export type QueueItem = {
   qualityScore: number | null;
   isConfirmation: boolean;
   fileName: string | null;
-  /** The first item in the update, so the inbox can name it ("MS-008: ARTWG established"). */
+  /** The first item in the update, so the inbox can name it ("MS-008: Working group set up"). */
   first: { type: string; id: string; name: string | null } | null;
 };
 
