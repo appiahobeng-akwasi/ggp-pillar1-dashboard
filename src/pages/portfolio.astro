@@ -170,16 +170,9 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
       {
         shown.map((r) => (
           <li data-reform={r.reform_id}>
-            <div class="track-head">
-              <div class="reform-heading">
-                <span class="reform-code">{r.reform_id}</span>
-                <strong>{reformName(r)}</strong>
-              </div>
-              <a class="current-stage" href={`/pathway?reform=${r.reform_id}`}>
-                <span class="stage-caption">{t(lang, 'portfolio.current_stage')}</span>
-                <span class="stage-name">{stageName(r.current_stage) || t(lang, 'portfolio.no_stage')}</span>
-              </a>
-            </div>
+            <p>
+              <strong>{r.reform_id}</strong> {reformName(r)}: <a href={`/pathway?reform=${r.reform_id}`}>{stageName(r.current_stage) || t(lang, 'portfolio.no_stage')}</a>
+            </p>
             <ol class="track" aria-label={t(lang, 'portfolio.track_label', { reform: r.reform_id })}>
               {data.stages.map((s, i) => (
                 <li
@@ -338,108 +331,45 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
     font-size: var(--text-sm);
   }
   .tracks {
-    margin: var(--space-4) 0 0;
-    padding: 0;
     list-style: none;
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
-  }
-  .tracks > li {
-    padding: var(--space-4) var(--space-5);
+    padding: 0;
   }
   .tracks > li + li {
-    border-top: 1px solid var(--color-border);
+    margin-top: var(--space-4);
   }
   .track {
     display: flex;
-    gap: 0.25rem;
+    gap: var(--space-1);
     list-style: none;
     padding: 0;
-    margin: var(--space-3) 0 0;
+    margin: var(--space-1) 0 0;
+    max-width: 28rem;
   }
-  .track-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+  .tracks > li {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface) var(--gradient-card);
+    box-shadow: var(--shadow-card);
   }
-  .reform-heading {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
+  .tracks > li > p {
+    margin: 0;
   }
-  .reform-heading > strong {
-    min-width: 0;
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
-  }
-  .reform-code {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    min-height: 1.75rem;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--color-accent-soft);
-    color: var(--color-accent);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
-  }
-  .current-stage {
-    display: grid;
-    flex: 0 0 auto;
-    gap: 0.125rem;
-    color: var(--color-text);
-    text-align: right;
-    text-decoration: none;
-  }
-  .current-stage:hover .stage-name {
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-  }
-  .stage-caption {
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-  }
-  .stage-name {
-    color: var(--color-accent);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
+  .track {
+    max-width: none;
+    margin-top: var(--space-2);
   }
   .step {
     flex: 1;
-    height: 0.25rem;
+    height: 0.45rem;
     border-radius: var(--radius-round);
     background: var(--color-surface-hover);
   }
   .step.done {
-    background: var(--color-accent);
+    background: var(--gradient-emerald);
   }
   .step.current {
-    height: 0.375rem;
-    margin-block: -0.0625rem;
-    background: var(--color-forest);
-    box-shadow: 0 0 0 2px var(--color-accent-soft);
-  }
-  @media (max-width: 640px) {
-    .tracks > li {
-      padding: var(--space-3) var(--space-4);
-    }
-    .track-head {
-      align-items: flex-start;
-      flex-direction: column;
-      gap: var(--space-2);
-    }
-    .current-stage {
-      grid-template-columns: auto 1fr;
-      align-items: baseline;
-      text-align: left;
-      margin-left: calc(1.75rem + var(--space-3));
-    }
+    background: var(--gradient-leaf);
+    box-shadow: 0 0 0 2px #d9f0c2;
   }
   /* One reform per card, the ring on top: three side by side, stacked on a narrow phone. */
   .gauges {

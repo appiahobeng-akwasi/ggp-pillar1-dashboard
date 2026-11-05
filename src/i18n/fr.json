@@ -1231,7 +1231,6 @@
     "method_summary": "Comment le score proposé est-il calculé ?",
     "method": "Méthode proposée, pas encore validée : élevé 3, moyen 2, faible 1 ; somme des six notes, divisée par 18, fois 100. Le score de la source n'est affiché qu'à titre d'historique.",
     "stages": "Où en est chaque réforme",
-    "current_stage": "Étape actuelle",
     "no_stage": "Aucune étape enregistrée",
     "track_label": "Étapes du parcours de {reform}",
     "distribution": "Réformes à chaque étape",
