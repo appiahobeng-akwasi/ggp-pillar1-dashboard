@@ -35,7 +35,8 @@ describe('stage gates (decision 109)', () => {
             [stage],
           )
         ).rows[0]!;
-      const person = (await client.query<{ person_id: string }>('select person_id from people order by full_name limit 1')).rows[0]!.person_id;
+      // A person of its own: a fresh database has none until users are added.
+      const person = (await client.query<{ person_id: string }>("insert into people (full_name) values ('Gate test person') returning person_id")).rows[0]!.person_id;
 
       // Start from a known state: nothing linked, risks not reviewed, an owner missing, the next stage unnamed.
       await client.query("delete from evidence_links where object_type = 'reform_stage' and object_id = $1", [stage]);
