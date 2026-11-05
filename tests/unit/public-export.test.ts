@@ -3,7 +3,7 @@
 // Private only: this test and scripts/public/ are never exported.
 import { describe, expect, it } from 'vitest';
 import { buildDemoSeed, parseStatement, serialise, splitStatements } from '../../scripts/public/demo-seed';
-import { applyReplacements, IDENTITY, isExcluded, scanText } from '../../scripts/public/rules';
+import { applyReplacements, IDENTITY, isExcluded, leakPhrases, scanText } from '../../scripts/public/rules';
 
 const REAL = `-- Generated from seed/*.csv by the kit build.
 begin;
@@ -80,6 +80,14 @@ describe('the scan', () => {
     expect(terms).toEqual(
       expect.arrayContaining(['source wording "ARTWG"', expect.stringContaining('Akwasi'), 'personal email jean.m@gmail.com', 'possible Supabase secret key', 'possible database password']),
     );
+  });
+
+  it('finds five words in a row quoted from a longer source sentence', () => {
+    const phrases = leakPhrases(['Ministerial reshuffles disrupt reform momentum across the three areas']);
+    expect(scanText('x.ts', "expect(text).toContain('reshuffles disrupt reform momentum across')", [], phrases)).toEqual([
+      { file: 'x.ts', term: 'source wording fragment "reshuffles disrupt reform momentum across"' },
+    ]);
+    expect(scanText('x.ts', 'reform momentum', [], phrases)).toEqual([]);
   });
 
   it('allows placeholders and fictional test addresses', () => {

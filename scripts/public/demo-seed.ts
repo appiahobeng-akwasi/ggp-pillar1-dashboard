@@ -213,7 +213,8 @@ function fictional(family: Family, value: string, rowKey: string, column: string
   if (GENERIC.has(value)) return value;
   const known = shared.get(value);
   if (known && family !== 'sentence' && family !== 'title') return known;
-  const key = [family, rowKey, column, value];
+  // The same original wording always becomes the same fictional wording, wherever it appears.
+  const key = [family === 'auto' ? 'sentence' : family, value];
   let out: string;
   switch (family) {
     case 'reform':

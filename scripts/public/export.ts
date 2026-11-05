@@ -13,7 +13,7 @@ import { parseArgs } from 'node:util';
 import * as XLSX from 'xlsx';
 import { ROOT } from '../lib/db';
 import { buildDemoSeed } from './demo-seed';
-import { applyReplacements, IDENTITY, isExcluded, scanText, TEXT_FILE, type Finding } from './rules';
+import { applyReplacements, IDENTITY, isExcluded, leakPhrases, scanText, TEXT_FILE, type Finding } from './rules';
 
 const { values } = parseArgs({ options: { out: { type: 'string', default: '~/ggp-public-export' }, copyright: { type: 'string' } } });
 // Build outside a synced folder (iCloud keeps conflict copies such as "env.d 2.ts" when a folder is
@@ -68,6 +68,7 @@ writeFileSync(
 );
 
 // 4. Scan everything that will be published.
+const phrases = leakPhrases(demo.leaks);
 const findings: Finding[] = [];
 for (const file of walk(OUT)) {
   const rel = relative(OUT, file);
@@ -75,9 +76,9 @@ for (const file of walk(OUT)) {
   if (/\.xlsx$/.test(rel)) {
     const wb = XLSX.read(readFileSync(file));
     const text = wb.SheetNames.map((n) => XLSX.utils.sheet_to_csv(wb.Sheets[n]!)).join('\n');
-    findings.push(...scanText(rel, text, demo.leaks));
+    findings.push(...scanText(rel, text, demo.leaks, phrases));
   } else if (TEXT_FILE.test(rel) || /^(LICENSE|\.[a-z]+rc|\.editorconfig|\.gitignore|\.nvmrc)$/.test(rel)) {
-    findings.push(...scanText(rel, readFileSync(file, 'utf8'), demo.leaks));
+    findings.push(...scanText(rel, readFileSync(file, 'utf8'), demo.leaks, phrases));
   } else {
     findings.push({ file: rel, term: 'binary file not checked: remove it or add a check' });
   }

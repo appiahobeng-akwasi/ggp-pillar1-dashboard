@@ -78,7 +78,7 @@ test('MERL: tiles, indicators by level, the unconfirmed life-of-programme target
   await tabs.getByRole('link', { name: /Breakdowns/ }).click();
   await expect(page.locator('[data-dimension="gender"]')).toContainText('Women with a financial account');
   await tabs.getByRole('link', { name: /Learning log/ }).click();
-  await expect(page.getByTestId('learning')).toContainText('implementation failure');
+  await expect(page.getByTestId('learning').getByRole('link')).toHaveCount(7);
   await page.getByTestId('learning').getByRole('link').first().click();
   await expect(page.getByTestId('learning-facts')).toContainText('What it means');
 
@@ -99,7 +99,8 @@ test('Governance: tiles, one tab at a time, a decision and an adaptation in the 
 
   // A decision opens with its reason and follow-up; the table keeps one line each.
   await page.locator('tr[data-decision="DC-005"]').getByRole('link').click();
-  await expect(page.getByTestId('decision-facts')).toContainText('A first mover is needed');
+  await expect(page.getByTestId('decision-facts')).toContainText('Because');
+  await expect(page.getByTestId('decision-facts')).toContainText('Follow-up');
   await page.getByTestId('side-panel').getByRole('link', { name: 'Close' }).click();
 
   await page.getByLabel('Decision status').selectOption('all');

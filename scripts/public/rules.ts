@@ -76,9 +76,32 @@ const SECRETS: [string, RegExp][] = [
 /** Passwords in database addresses that are clearly placeholders (test fixtures, examples). */
 const PLACEHOLDER_PASSWORDS = /^(postgres|secret|password|PASSWORD|p%40ss%3Aw%2Frd%23%3F|change-me|\[?YOUR[-_]PASSWORD\]?|\$\{?[A-Z_]+\}?)$/;
 
+const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) ?? [];
+
+/** Every run of five words in the longer original sentences, to catch quoted fragments too. */
+export function leakPhrases(leaks: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const sentence of leaks) {
+    const w = words(sentence);
+    if (w.length < 6) continue;
+    for (let i = 0; i + 5 <= w.length; i += 1) out.add(w.slice(i, i + 5).join(' '));
+  }
+  return out;
+}
+
 /** Everything in one file that must not be published. */
-export function scanText(file: string, text: string, leaks: string[]): Finding[] {
+export function scanText(file: string, text: string, leaks: string[], phrases: Set<string> = new Set()): Finding[] {
   const out: Finding[] = [];
+  if (phrases.size > 0) {
+    const w = words(text);
+    for (let i = 0; i + 5 <= w.length; i += 1) {
+      const phrase = w.slice(i, i + 5).join(' ');
+      if (phrases.has(phrase)) {
+        out.push({ file, term: `source wording fragment "${phrase}"` });
+        break;
+      }
+    }
+  }
   for (const term of leaks) {
     const found = /^[A-Z]{3,}$/.test(term) ? new RegExp(`\\b${term}\\b`).test(text) : text.includes(term);
     if (found) out.push({ file, term: `source wording "${term.slice(0, 60)}"` });
