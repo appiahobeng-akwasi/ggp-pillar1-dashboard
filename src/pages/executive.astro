@@ -104,6 +104,8 @@ const reasonText = (reason: string) => {
 const internal = data.reforms.some((r) => r.risks_high !== null);
 const DELIVERY = ['workstream', 'deliverable', 'activity', 'milestone'];
 const typeLabel = (type: string) => (DELIVERY.includes(type) ? t(lang, `items.type_${type}` as MessageKey) : type);
+const escalationHref = (type: string, id: string) =>
+  DELIVERY.includes(type) ? `/items/${type}/${id}` : type === 'risk' ? '/risks' : type === 'reform_stage' ? '/pathway' : '/governance';
 const s = data.states;
 const ring = { overdue: s.overdue, stale: s.stale, ok: s.total - s.overdue - s.stale };
 const attention = ring.overdue + ring.stale;
@@ -151,6 +153,31 @@ const lastTrend = data.trend.at(-1);
     </div>
     {(data.asOf?.stale ?? 0) > 0 && <p class="freshness-note">{t(lang, 'views.stale_note')}</p>}
   </section>
+
+  {internal && (
+    <section class="card attention-queue" aria-labelledby="attention-title">
+      <div class="attention-head">
+        <div>
+          <h2 id="attention-title">{t(lang, 'views.escalations')}</h2>
+          <p class="meta">{t(lang, 'views.pw_counts', { open: s.total, overdue: s.overdue })}</p>
+        </div>
+        <a href="/my-items?tab=reforms&show=overdue">{t(lang, 'views.view_all')}</a>
+      </div>
+      {data.escalations.length === 0 ? (
+        <p class="meta">{t(lang, 'views.escalations_none')}</p>
+      ) : (
+        <ul class="rows">
+          {data.escalations.slice(0, 4).map((e) => (
+            <li>
+              <span class="pill pill-red">{t(lang, 'views.level', { n: e.level })}</span>
+              <span class="row-main">{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: reasonText(e.reason) })}</span>
+              <a class="attention-link" href={escalationHref(e.object_type, e.object_id)}>{t(lang, 'views.open_item')}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )}
 
   {
     s.total > 0 && (
@@ -291,25 +318,6 @@ const lastTrend = data.trend.at(-1);
     </section>
   </div>
 
-  {
-    internal && (
-      <section class="card escalations">
-        <h2>{t(lang, 'views.escalations')}</h2>
-        {data.escalations.length === 0 ? (
-          <p>{t(lang, 'views.escalations_none')}</p>
-        ) : (
-          <ul class="rows">
-            {data.escalations.map((e) => (
-              <li>
-                <span class="pill pill-red">{t(lang, 'views.level', { n: e.level })}</span>
-                <span class="row-main">{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: reasonText(e.reason) })}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    )
-  }
 </Base>
 
 <style>
@@ -480,6 +488,29 @@ const lastTrend = data.trend.at(-1);
   .escalations h2 {
     margin: 0 0 var(--space-3);
     font-size: var(--text-lg);
+  }
+  .attention-queue {
+    margin: 0 0 var(--space-6);
+  }
+  .attention-head {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+  .attention-head h2,
+  .attention-head p {
+    margin: 0;
+  }
+  .attention-queue .rows li {
+    align-items: center;
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .attention-link {
+    white-space: nowrap;
+    font-size: var(--text-sm);
   }
   .rows {
     display: grid;

@@ -4,25 +4,25 @@
 :root {
   /* Colour: neutrals */
   --color-bg: #ffffff;
-  --color-canvas: #f2f4f0;
+  --color-canvas: #f6f7f4;
   --color-surface: #ffffff;
   --color-surface-hover: #f1f4ef;
-  --color-border: #e4e8e2;
+  --color-border: #e6e9e4;
   --color-border-strong: #cfd6cf;
-  --color-text: #121815;
-  --color-text-muted: #5e6862;
+  --color-text: #26312b;
+  --color-text-muted: #66716a;
   /* Placeholders only: 3.1:1 on white, below 4.5:1, so never for body text. */
   --color-text-faint: #8a938d;
 
   /* Colour: brand and action. Buttons use the gradient; the solid value is its fallback. */
   --color-forest: #0e3b30;
   --color-forest-text: #bfe8d6;
-  --color-primary: #006b4d;
+  --color-primary: #17634b;
   --color-primary-contrast: #ffffff;
-  --color-accent: #006b4d;
+  --color-accent: #17634b;
   --color-accent-soft: #e3f5ee;
-  --color-link: #006b4d;
-  --color-focus: #006b4d;
+  --color-link: #17634b;
+  --color-focus: #17634b;
   --color-danger: #b42318;
 
   /* Colour: RAG and status. Always shown with a text label, never colour alone. */
@@ -38,9 +38,9 @@
   --color-rag-blue-bg: #e7eef9;
 
   /* Colour: reform areas, fixed everywhere (decision 74). Text colours pass 4.5:1 on white. */
-  --color-ra1: #a84d1b;
-  --color-ra2: #3a68d0;
-  --color-ra3: #1f7d52;
+  --color-ra1: #667b70;
+  --color-ra2: #55766a;
+  --color-ra3: #39765b;
   --color-programme: #5b636e;
 
   /* Risk heatmap cells with risks in them, light to deep; the count in --color-text passes 4.5:1 on both. */
@@ -58,7 +58,7 @@
   /* Gradients, light to deep (docs/08 section 1). Text never sits on the bright chart ones
      (emerald, leaf, sun, coral, sky); text on the others passes 4.5:1 at both ends. */
   --gradient-forest: linear-gradient(145deg, #17604d, #082a22);
-  --gradient-primary: linear-gradient(135deg, #067f5c, #00553d);
+  --gradient-primary: linear-gradient(135deg, #26765a, #176047);
   --gradient-danger: linear-gradient(135deg, #d03c29, #a8281a);
   --gradient-emerald: linear-gradient(135deg, #4fe0ad, #008a63);
   --gradient-leaf: linear-gradient(135deg, #c2ec74, #4fb548);
@@ -66,8 +66,8 @@
   --gradient-coral: linear-gradient(135deg, #ff9b7a, #e0453a);
   --gradient-sky: linear-gradient(135deg, #8db8ff, #3a68dc);
   --gradient-elapsed: linear-gradient(90deg, #e1e7e2, #c9d3cc);
-  --gradient-canvas: linear-gradient(180deg, #f4f6f1, #edf1ea);
-  --gradient-card: linear-gradient(180deg, #ffffff, #fbfcfa);
+  --gradient-canvas: linear-gradient(180deg, #f7f8f5, #f1f4ef);
+  --gradient-card: linear-gradient(180deg, #ffffff, #ffffff);
   --gradient-accent-soft: linear-gradient(135deg, #effaf5, #d9f2e7);
   --gradient-green-soft: linear-gradient(135deg, #f0faf2, #dcf2e2);
   --gradient-amber-soft: linear-gradient(135deg, #fff8e8, #ffeac4);
@@ -93,8 +93,8 @@
   --leading: 1.5;
   --weight-normal: 400;
   --weight-medium: 500;
-  --weight-bold: 600;
-  --weight-heavy: 800; /* hero numbers only */
+  --weight-bold: 500;
+  --weight-heavy: 500; /* hierarchy comes from size and spacing, not bold weight */
 
   /* Space: 4, 8, 12, 16, 24, 32, 48 px */
   --space-1: 0.25rem;
@@ -106,11 +106,11 @@
   --space-12: 3rem;
 
   /* Shape and layout */
-  --radius-sm: 10px; /* inputs, buttons */
-  --radius-md: 20px; /* cards, hero, side panel */
+  --radius-sm: 8px; /* inputs, buttons */
+  --radius-md: 12px; /* cards, hero, side panel */
   --radius-round: 999px; /* pills, chips */
   --focus-ring: 2px solid var(--color-focus);
-  --shadow-card: 0 1px 2px rgb(14 59 48 / 6%), 0 8px 24px rgb(14 59 48 / 6%);
+  --shadow-card: 0 1px 2px rgb(14 59 48 / 3%), 0 4px 14px rgb(14 59 48 / 3%);
   --shadow-float: 0 12px 32px rgb(14 59 48 / 16%), 0 2px 6px rgb(14 59 48 / 8%);
   --content-max: 72rem;
   --reading-max: 45rem; /* 720 px */

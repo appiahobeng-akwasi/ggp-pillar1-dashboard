@@ -1,5 +1,14 @@
 # Design system: "Growth"
 
+## Direction update: action-first, quiet green (5 Nov 2026)
+
+The dashboard now uses a restrained Nordic-inspired treatment: warm pale canvas, white surfaces,
+fine dividers, forest-green interaction accents, smaller radii and minimal shadow. Use regular or
+medium type weights; establish hierarchy with spacing, size and colour rather than bold headings.
+Executive prioritises a compact attention queue before reform summaries. Apply these decisions
+across all signed-in views through the shared tokens and components. This direction supersedes the
+larger, heavier card and typography choices below where they conflict.
+
 Version 0.2, 4 Nov 2026. Supersedes v0.1 (3 Nov 2026, Ramp-inspired).
 
 Direction from Akwasi: keep the Ramp-style workflow (sidebar, search, summary numbers, a table, a side panel), but give it the feel of a health app's summary screens (soft canvas, big rounded cards, bold numbers in rings) with an underlying theme of green growth (deep forest green, emerald, leaf shapes). Show information as charts and visuals wherever that reads better than a list. Use gradients, not flat colours.
