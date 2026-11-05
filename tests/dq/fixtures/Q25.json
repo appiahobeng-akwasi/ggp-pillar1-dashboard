@@ -1,0 +1,33 @@
+{
+  "rule": "Q25",
+  "pass": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "milestone",
+        "op": "update",
+        "id": "MS-001",
+        "fields": {
+          "is_decision_gate": true,
+          "acceptance_criteria": "Decree signed by the minister and published in the Journal officiel"
+        }
+      }
+    ]
+  },
+  "fail": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "milestone",
+        "op": "update",
+        "id": "MS-001",
+        "fields": {
+          "is_decision_gate": true
+        }
+      }
+    ],
+    "expect": {
+      "field": "acceptance_criteria"
+    }
+  }
+}

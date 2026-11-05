@@ -3,7 +3,7 @@
 // the data is escaped; the file has its styles inline and no scripts, so it works offline.
 import { formatDate, formatDateTime, formatNumber, t, type Lang, type MessageKey } from '../../i18n';
 import packCss from '../../styles/pack.css?raw';
-import type { Names, PackData, PackDecision, PackItem, PackValue, ReviewType } from './pack';
+import type { Names, PackData, PackDecision, PackExceptions, PackItem, PackValue, ReviewType } from './pack';
 
 const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const name = (lang: Lang, n: Names | null): string => (n ? (lang === 'fr' && n.fr ? n.fr : n.en) : '');
@@ -49,6 +49,71 @@ function decisionRows(lang: Lang, decisions: PackDecision[]): string[][] {
     `${escape(d.followUpAction ?? t(lang, 'reviews.none'))}${d.followUpOwner ? `<br><span class="muted">${escape(d.followUpOwner)}</span>` : ''}`,
     `${escape(day(lang, d.followUpDue))}${d.followUpOverdue ? ` <span class="badge red">${escape(t(lang, 'reviews.overdue'))}</span>` : ''}`,
   ]);
+}
+
+/** Exceptions (decisions 107 to 109): what the meeting must decide on, not just hear about. */
+function renderExceptions(lang: Lang, x: PackExceptions): string {
+  const parts: string[] = [`<h3>${escape(t(lang, 'reviews.exceptions'))}</h3><p class="muted">${escape(t(lang, 'reviews.exceptions_intro'))}</p>`];
+  const reform = (id: string | null) => escape(id ?? t(lang, 'reviews.programme_wide'));
+
+  parts.push(`<h4>${escape(t(lang, 'reviews.exc_no_owner', { n: x.noOwner.length }))}</h4>`);
+  parts.push(
+    x.noOwner.length === 0
+      ? empty(lang, 'reviews.exc_no_owner_none')
+      : table(
+          [t(lang, 'views.filter_reform'), t(lang, 'reviews.item'), t(lang, 'reviews.due')],
+          x.noOwner.map((i) => [reform(i.reformId), item(lang, i), escape(day(lang, i.dueDate))]),
+        ),
+  );
+
+  parts.push(`<h4>${escape(t(lang, 'reviews.exc_beyond', { n: x.beyond.length }))}</h4>`);
+  parts.push(
+    x.beyond.length === 0
+      ? empty(lang, 'reviews.exc_beyond_none')
+      : table(
+          [t(lang, 'views.filter_reform'), t(lang, 'reviews.item'), t(lang, 'reviews.owner'), t(lang, 'reviews.exc_slip'), t(lang, 'reviews.exc_who_decides')],
+          x.beyond.map((i) => [
+            reform(i.reformId),
+            item(lang, i),
+            escape(i.owner ?? t(lang, 'dq.no_owner')),
+            String(i.slipDays),
+            escape(t(lang, `tolerance.${i.tolerance}` as MessageKey)),
+          ]),
+          [3],
+        ),
+  );
+
+  parts.push(`<h4>${escape(t(lang, 'reviews.exc_date_changes', { n: x.dateChanges.length }))}</h4>`);
+  parts.push(
+    x.dateChanges.length === 0
+      ? empty(lang, 'reviews.exc_date_changes_none')
+      : table(
+          [t(lang, 'views.filter_reform'), t(lang, 'reviews.item'), t(lang, 'reviews.exc_from_to'), t(lang, 'reviews.exc_why'), t(lang, 'reviews.exc_approved_by')],
+          x.dateChanges.map((c) => [
+            reform(c.reformId),
+            `${escape(`${typeLabel(lang, c.objectType)} ${c.objectId}`)}${c.name ? `: ${escape(c.name)}` : ''}`,
+            escape(`${day(lang, c.from)} → ${day(lang, c.to)}`),
+            `${escape(c.reason ?? t(lang, 'reviews.none'))}${c.impact ? `<br><span class="muted">${escape(t(lang, 'reviews.exc_affects', { impact: c.impact }))}</span>` : ''}`,
+            escape(c.approvedBy ?? t(lang, 'reviews.none')),
+          ]),
+        ),
+  );
+
+  parts.push(`<h4>${escape(t(lang, 'reviews.exc_gates'))}</h4>`);
+  parts.push(
+    x.gates.length === 0
+      ? empty(lang, 'reviews.exc_gates_none')
+      : table(
+          [t(lang, 'views.filter_reform'), t(lang, 'reviews.exc_stage'), t(lang, 'reviews.exc_checks_met'), t(lang, 'reviews.exc_gate_decision')],
+          x.gates.map((g) => [
+            escape(g.reformId),
+            escape(name(lang, g.stage)),
+            escape(t(lang, 'gate.met', { n: g.met, total: 5 })),
+            escape(g.decision ? t(lang, `gate.choice_${g.decision === 'continue' ? 'go' : g.decision === 'pause' ? 'hold' : 'stop'}` as MessageKey) : t(lang, 'gate.decision_none')),
+          ]),
+        ),
+  );
+  return parts.join('');
 }
 
 /** The pack's body: four parts in the order the meeting uses them. */
@@ -136,6 +201,7 @@ export function renderPackBody(lang: Lang, pack: PackData, meta: { version: numb
           [4],
         ),
   );
+  if (r.exceptions) parts.push(renderExceptions(lang, r.exceptions));
   parts.push(`<h3>${escape(t(lang, 'reviews.risk_changes'))}</h3>`);
   parts.push(
     r.riskChanges.length === 0

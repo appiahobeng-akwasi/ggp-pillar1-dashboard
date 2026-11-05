@@ -3,6 +3,13 @@
 import { expect, test } from '@playwright/test';
 import { approveAsSecondAdmin, createAccount, query, signIn, signInAdmin } from './helpers';
 
+// The decisions made here would change the counts other views' tests expect.
+test.afterAll(async () => {
+  await query(
+    "delete from decisions where decision_id in (select l.decision_id from decision_links l where l.object_type = 'reform_stage' and l.object_id = 'PT-003') and summary like 'Stage gate, %'",
+  );
+});
+
 test('an admin records a gate decision for a stage; once approved, the checklist shows it', async ({ page }) => {
   const email = await createAccount('gateadmin', { role: 'programme_admin' });
   await signInAdmin(page, email);

@@ -181,6 +181,8 @@
     "trend_runs": "Checks",
     "pass_mark": "Pass mark 80",
     "open_pathway": "See the pathway",
+    "open_item": "Open item",
+    "view_all": "View all",
     "filter_reform": "Reform",
     "filter_rag": "Rating",
     "filter_status": "Status",
@@ -428,7 +430,8 @@
     "planned_date": "New planned date",
     "due_date": "New planned date",
     "date_change_reason": "Why the plan changes",
-    "date_change_impact": "What it affects (other items, decisions, the next stage)"
+    "date_change_impact": "What it affects (other items, decisions, the next stage)",
+    "acceptance_criteria": "Acceptance criteria (what must be true for this to count as done)"
   },
   "evidence": {
     "title": "Evidence",
@@ -770,6 +773,7 @@
     "depends_on": "Depends on",
     "date_change_reason": "Why the planned date changes",
     "date_change_impact": "What the date change affects",
+    "acceptance_criteria": "Acceptance criteria",
     "baseline_date": "Original planned date"
   },
   "roles": {
@@ -1065,6 +1069,8 @@
     "Q22": "Approved change missing details",
     "Q23": "Not updated recently",
     "Q24": "Percentage without the % unit",
+    "Q25": "No acceptance criteria",
+    "Q26": "Gate decision without a reason",
     "B17": "Planned date changed without a reason"
   },
   "jobs": {
@@ -1245,7 +1251,26 @@
     "status": "Status",
     "action_open": "Open",
     "action_done": "Done",
-    "action_cancelled": "Cancelled"
+    "action_cancelled": "Cancelled",
+    "exceptions": "Exceptions",
+    "exceptions_intro": "What needs a decision: items with no named owner, items past the owner's tolerance, planned dates changed since the last review, and the stage gates of stages under way.",
+    "exc_no_owner": "Open items with no named owner ({n})",
+    "exc_no_owner_none": "Every open item has a named owner.",
+    "exc_beyond": "Beyond tolerance ({n})",
+    "exc_beyond_none": "No item is past the owner's tolerance.",
+    "exc_slip": "Days past the original plan",
+    "exc_who_decides": "Who decides",
+    "exc_date_changes": "Planned dates changed since the last review ({n})",
+    "exc_date_changes_none": "No planned date changed since the last review.",
+    "exc_from_to": "From → to",
+    "exc_why": "Why",
+    "exc_affects": "Affects: {impact}",
+    "exc_approved_by": "Approved by",
+    "exc_gates": "Stage gates for stages under way",
+    "exc_gates_none": "No stage is under way.",
+    "exc_stage": "Stage",
+    "exc_checks_met": "Checks met",
+    "exc_gate_decision": "Gate decision"
   },
   "portfolio": {
     "title": "Portfolio",

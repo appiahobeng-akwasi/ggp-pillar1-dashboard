@@ -181,6 +181,8 @@
     "trend_runs": "Vérifications",
     "pass_mark": "Seuil 80",
     "open_pathway": "Voir le parcours",
+    "open_item": "Ouvrir l’élément",
+    "view_all": "Tout afficher",
     "filter_reform": "Réforme",
     "filter_rag": "Évaluation",
     "filter_status": "Statut",
@@ -428,7 +430,8 @@
     "planned_date": "Nouvelle date prévue",
     "due_date": "Nouvelle date prévue",
     "date_change_reason": "Pourquoi le plan change",
-    "date_change_impact": "Ce que cela touche (autres éléments, décisions, étape suivante)"
+    "date_change_impact": "Ce que cela touche (autres éléments, décisions, étape suivante)",
+    "acceptance_criteria": "Critères d'acceptation (ce qui doit être vrai pour que l'élément soit terminé)"
   },
   "evidence": {
     "title": "Preuves",
@@ -770,6 +773,7 @@
     "depends_on": "Dépend de",
     "date_change_reason": "Pourquoi la date prévue change",
     "date_change_impact": "Ce que le changement de date touche",
+    "acceptance_criteria": "Critères d'acceptation",
     "baseline_date": "Date prévue d'origine"
   },
   "roles": {
@@ -1065,6 +1069,8 @@
     "Q22": "Changement approuvé sans détails",
     "Q23": "Pas mis à jour récemment",
     "Q24": "Pourcentage sans l'unité %",
+    "Q25": "Pas de critères d'acceptation",
+    "Q26": "Décision de passage sans raison",
     "B17": "Date prévue modifiée sans raison"
   },
   "jobs": {
@@ -1245,7 +1251,26 @@
     "status": "Statut",
     "action_open": "Ouverte",
     "action_done": "Terminée",
-    "action_cancelled": "Annulée"
+    "action_cancelled": "Annulée",
+    "exceptions": "Exceptions",
+    "exceptions_intro": "Ce qui demande une décision : les éléments sans responsable nommé, les éléments hors de la tolérance du responsable, les dates prévues modifiées depuis la dernière revue et les passages d'étape des étapes en cours.",
+    "exc_no_owner": "Éléments ouverts sans responsable nommé ({n})",
+    "exc_no_owner_none": "Chaque élément ouvert a un responsable nommé.",
+    "exc_beyond": "Hors tolérance ({n})",
+    "exc_beyond_none": "Aucun élément ne dépasse la tolérance du responsable.",
+    "exc_slip": "Jours après le plan initial",
+    "exc_who_decides": "Qui décide",
+    "exc_date_changes": "Dates prévues modifiées depuis la dernière revue ({n})",
+    "exc_date_changes_none": "Aucune date prévue n'a changé depuis la dernière revue.",
+    "exc_from_to": "De → à",
+    "exc_why": "Pourquoi",
+    "exc_affects": "Effet : {impact}",
+    "exc_approved_by": "Approuvé par",
+    "exc_gates": "Passages d'étape des étapes en cours",
+    "exc_gates_none": "Aucune étape n'est en cours.",
+    "exc_stage": "Étape",
+    "exc_checks_met": "Points remplis",
+    "exc_gate_decision": "Décision de passage"
   },
   "portfolio": {
     "title": "Portefeuille",

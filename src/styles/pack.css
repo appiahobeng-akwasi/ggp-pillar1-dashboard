@@ -3,6 +3,7 @@
 .pack{font-family:Arial,sans-serif;line-height:1.45;color:#1a1a1a}
 .pack h2{font-size:1.2rem;margin:1.6rem 0 .4rem;border-bottom:2px solid #1a1a1a;padding-bottom:.2rem}
 .pack h3{font-size:1rem;margin:1.1rem 0 .3rem}
+.pack h4{font-size:.9rem;margin:.9rem 0 .25rem}
 .pack table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.3rem 0 .8rem}
 .pack th,.pack td{text-align:left;vertical-align:top;padding:.3rem .45rem;border:1px solid #c8c8c8}
 .pack th{background:#f1f1f1}.pack .number{text-align:right}

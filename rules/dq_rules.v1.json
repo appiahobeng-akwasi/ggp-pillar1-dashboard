@@ -1,5 +1,5 @@
 {
-  "ruleset_version": "1.1.0",
+  "ruleset_version": "1.2.0",
   "effective_from": "2026-11-10",
   "status": "draft for Project Lead approval",
   "pass_rule": {
@@ -927,7 +927,39 @@
       "auto_fix": null,
       "message_en": "Indicator {value}: a percentage indicator must use the unit %.",
       "message_fr": "Indicateur {value} : un indicateur en pourcentage doit utiliser l’unité %."
+    },
+    {
+      "id": "Q25",
+      "tier": "scored",
+      "applies_to": [
+        "deliverable",
+        "milestone"
+      ],
+      "field": "acceptance_criteria",
+      "check": "Deliverables, and milestones that are decision gates, state their acceptance criteria: what must be true for the item to count as done (decision 110). Cancelled items are not checked. Not checked on bulk upload until the template has a column for it.",
+      "weight": 2,
+      "routes": [
+        "web_form",
+        "on_behalf"
+      ],
+      "auto_fix": null,
+      "message_en": "Row {row}: say what must be true for this to count as done. Add the acceptance criteria.",
+      "message_fr": "Ligne {row} : indiquez ce qui doit être vrai pour que cet élément soit considéré comme terminé. Ajoutez les critères d'acceptation."
+    },
+    {
+      "id": "Q26",
+      "tier": "scored",
+      "applies_to": [
+        "decision"
+      ],
+      "field": "reason",
+      "check": "A stage gate decision (go, hold or stop, linked to a stage of the pathway) gives its reason (decision 109).",
+      "weight": 3,
+      "routes": "all",
+      "auto_fix": null,
+      "message_en": "Row {row}: a gate decision needs its reason. Say why the reform goes ahead, holds or stops.",
+      "message_fr": "Ligne {row} : une décision de passage doit donner sa raison. Dites pourquoi la réforme continue, est suspendue ou s'arrête."
     }
   ],
-  "checksum_sha256_of_rules": "1da2b879092d0df3035015678cccda5f8d10850861f822066d7807ec38e4a6cd"
+  "checksum_sha256_of_rules": "27cbd00806f2d1bb8a9b25618293fd3f788e7b2b80af8c0f2bc98929fca769f2"
 }

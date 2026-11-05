@@ -205,7 +205,7 @@ const SECTIONS = [
   { key: 'card.section_status', fields: ['owner_person_id', 'status', 'progress_pct', 'forecast_date', 'actual_date'], evidence: false },
   { key: 'card.section_plan', fields: ['planned_date', 'due_date', 'date_change_reason', 'date_change_impact'], evidence: false },
   { key: 'card.section_next', fields: ['next_action', 'blocker', 'comments'], evidence: false },
-  { key: 'card.section_evidence', fields: ['evidence_confidence'], evidence: true },
+  { key: 'card.section_evidence', fields: ['acceptance_criteria', 'evidence_confidence'], evidence: true },
 ] as const;
 const sections = SECTIONS.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => fields.includes(f)) }));
 const chipState = (field: string) => (problemsFor(field).some((p) => p.severity === 'error') ? 'error' : problemsFor(field).length > 0 ? 'warning' : 'ok');

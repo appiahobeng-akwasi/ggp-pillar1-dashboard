@@ -97,6 +97,30 @@ describe('what the pack holds', () => {
     });
   });
 
+  it('exceptions: no named owner, beyond tolerance, planned dates changed since the last review, gates of stages under way', async () => {
+    await withUsers(client, async (users) => {
+      await actAsServer(client);
+      await client.query("update milestones set owner_person_id = null where milestone_id = 'MS-103'");
+      // Moving the plan records a change (decision 107); the original plan stays as the baseline.
+      await client.query("update milestones set planned_date = baseline_date + 45, date_change_reason = 'Second review asked' where milestone_id = 'MS-104'");
+
+      await actAs(client, users.programme_admin);
+      const pack = await buildPackData(client, 'monthly_pillar_review', REVIEW);
+      const x = pack.review.exceptions!;
+      expect(x.noOwner.map((i) => i.objectId)).toContain('MS-103');
+      expect(x.beyond.every((i) => i.slipDays > 14 && (i.tolerance === 'lead' || i.tolerance === 'director'))).toBe(true);
+      expect(x.beyond.map((i) => i.objectId)).toContain('MS-104');
+      // Only changes since the last review: the 2031 pack's window starts in 2031, so today's change is not in it.
+      expect(x.dateChanges.map((c) => c.objectId)).not.toContain('MS-104');
+      const today = (await client.query<{ d: string }>("select (now() at time zone 'Africa/Kinshasa')::date::text as d")).rows[0]!.d;
+      const current = await buildPackData(client, 'quarterly_strategy_review', today);
+      expect(current.review.exceptions!.dateChanges.find((c) => c.objectId === 'MS-104')).toMatchObject({ reformId: 'RA1', reason: 'Second review asked' });
+      const gates = (await client.query<{ id: string }>("select stage_record_id as id from reform_stages where status in ('in_progress', 'blocked') order by 1")).rows.map((r) => r.id);
+      expect(x.gates.map((g) => g.stageRecordId).sort()).toEqual(gates);
+      expect(x.gates.every((g) => g.met >= 0 && g.met <= 5)).toBe(true);
+    });
+  });
+
   it('one row per decision, however many reforms it links to; open in Decide, implemented in Track', async () => {
     await withUsers(client, async (users) => {
       await actAsServer(client);

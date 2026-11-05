@@ -24,7 +24,7 @@ export function plannedField(entity: DeliveryEntity): 'planned_date' | 'due_date
  * planned date with its reason and impact for anyone who may send an update (decision 107). */
 export function cardFields(entity: DeliveryEntity, canAssignOwner: boolean): string[] {
   const spec = ENTITY_SPECS[entity]!;
-  const fields = ['status', 'progress_pct', 'forecast_date', 'actual_date', plannedField(entity), 'date_change_reason', 'date_change_impact', 'next_action', 'blocker', 'comments', 'evidence_confidence'];
+  const fields = ['status', 'progress_pct', 'forecast_date', 'actual_date', plannedField(entity), 'date_change_reason', 'date_change_impact', 'next_action', 'blocker', 'comments', 'acceptance_criteria', 'evidence_confidence'];
   return [...(canAssignOwner ? ['owner_person_id'] : []), ...fields.filter((f) => spec.writable.includes(f))];
 }
 

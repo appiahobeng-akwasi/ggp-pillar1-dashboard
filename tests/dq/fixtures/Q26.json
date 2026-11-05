@@ -1,0 +1,59 @@
+{
+  "rule": "Q26",
+  "pass": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "decision",
+        "op": "create",
+        "fields": {
+          "decision_date": "2026-11-12",
+          "decision_type": "continue",
+          "summary": "Stage gate, RA1 Problem identified: Go",
+          "status": "implemented",
+          "governance_tier": 3,
+          "reason": "The problem statement was validated by the ministry and partners."
+        },
+        "links": [
+          {
+            "object_type": "reform_stage",
+            "object_id": "PT-001"
+          },
+          {
+            "object_type": "reform",
+            "object_id": "RA1"
+          }
+        ]
+      }
+    ]
+  },
+  "fail": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "decision",
+        "op": "create",
+        "fields": {
+          "decision_date": "2026-11-12",
+          "decision_type": "continue",
+          "summary": "Stage gate, RA1 Problem identified: Go",
+          "status": "implemented",
+          "governance_tier": 3
+        },
+        "links": [
+          {
+            "object_type": "reform_stage",
+            "object_id": "PT-001"
+          },
+          {
+            "object_type": "reform",
+            "object_id": "RA1"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "field": "reason"
+    }
+  }
+}

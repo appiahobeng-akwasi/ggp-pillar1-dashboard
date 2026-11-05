@@ -114,6 +114,8 @@ If someone else's update to the same item is approved after you opened it, yours
 
 **Changing the planned date.** The planned date is the plan; the expected date is your forecast. If the plan itself has to move, open **Change the planned date** on the card, give the new date, say why it changes and what it affects, then send it. A new planned date without a reason is refused. A reform lead or administrator approves it like any update. The original date is never lost: the item page shows the **original plan** (and how many days it has moved), the current plan, the expected date and the date it was done, and **Changes to the plan** lists every approved change with its reason and who approved it.
 
+**Acceptance criteria.** Deliverables, and milestones that are decision gates, say what must be true for them to count as done (for example: "Decree signed by the minister and published"). Write it in **Acceptance criteria** in the Evidence section of the update card. Without it the check costs quality score, and with other gaps it can send your update back.
+
 **Tolerance.** How far an item has slipped is measured against its original plan: by its expected date, or its planned date, and never earlier than today while it is open. Up to 14 days late, the owner manages it. From 15 to 30 days, the reform lead decides what happens, with an exception note. Beyond 30 days, the Programme Director decides. Items past the owner's tolerance show a **+N days** chip in the delivery tables, and the item page names who decides. These bands are proposed until the Project Lead confirms them.
 
 ## Attaching evidence
@@ -161,6 +163,8 @@ You get at most one reminder email a day. To stop the daily email, open **My acc
 ## Review packs
 
 **Reviews** in the menu lists the packs prepared for the monthly Pillar 1 review and the Quarterly Strategy Review. Each pack is kept exactly as it was prepared. Open one to read it in your language; **Print or save as PDF** gives a printable copy, and **Download the file** gives a copy to keep or email. Review packs are for programme staff only.
+
+In part 2 (Review), the **Exceptions** section lists what needs a decision rather than a report: open items with no named owner, items beyond tolerance with who decides, planned dates changed since the last review with why and who approved, and the stage gate checks for each stage under way.
 
 ## My data quality
 

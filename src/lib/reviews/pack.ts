@@ -65,6 +65,11 @@ export type PackDecision = {
   followUpOverdue: boolean;
   reforms: string[];
 };
+/** Exceptions for the meeting (decisions 107 to 109): what needs a decision rather than a report. */
+export type PackBeyond = PackItem & { slipDays: number; tolerance: 'lead' | 'director' };
+export type PackDateChange = { objectType: string; objectId: string; name: string | null; reformId: string | null; from: string | null; to: string | null; reason: string | null; impact: string | null; approvedBy: string | null; at: string };
+export type PackGate = { stageRecordId: string; reformId: string; stage: Names; met: number; decision: string | null };
+export type PackExceptions = { noOwner: PackItem[]; beyond: PackBeyond[]; dateChanges: PackDateChange[]; gates: PackGate[] };
 export type PackAction = { actionId: string; description: string; owner: string | null; dueDate: string | null; status: string; overdue: boolean };
 
 export type PackData = {
@@ -79,7 +84,15 @@ export type PackData = {
     staleTotal: number;
     quality: { attempts: number; firstTimePassRate: number | null; averageScore: number | null };
   };
-  review: { escalations: PackEscalation[]; overdue: PackItem[]; riskChanges: PackRiskChange[]; highRisks: PackRisk[]; indicators: PackIndicator[] };
+  review: {
+    escalations: PackEscalation[];
+    overdue: PackItem[];
+    /** Absent from packs prepared before decision 110. */
+    exceptions?: PackExceptions;
+    riskChanges: PackRiskChange[];
+    highRisks: PackRisk[];
+    indicators: PackIndicator[];
+  };
   decide: { open: PackDecision[] };
   track: { implemented: PackDecision[]; actions: PackAction[] };
 };
@@ -190,6 +203,40 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
             round(avg(quality_score), 1) as score
        from dq_runs where started_at >= $1::timestamptz`,
     [start],
+  );
+
+  // Exceptions (decisions 107 to 109): open items with no named owner, items past the owner's
+  // tolerance, planned dates changed since the last review, and the gates of stages under way.
+  const noOwner = await db.query<ItemRow>(
+    `${ITEM_SELECT} where f.owner_person_id is null and f.status not in ('complete', 'cancelled') order by f.reform_id nulls last, f.due_date nulls last, f.object_id`,
+  );
+  const beyond = await db.query<ItemRow & { slip_days: number; tolerance: 'lead' | 'director' }>(
+    `select f.object_type, f.object_id, f.name, f.reform_id, p.full_name as owner, f.due_date, f.days_overdue::int, f.is_stale, f.rag, f.is_sample, f.slip_days, f.tolerance
+       from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
+      where f.tolerance in ('lead', 'director') order by f.slip_days desc, f.object_id`,
+  );
+  const dateChanges = await db.query<{
+    object_type: string;
+    object_id: string;
+    name: string | null;
+    reform_id: string | null;
+    from_date: string | null;
+    to_date: string | null;
+    reason: string | null;
+    impact: string | null;
+    approved_by_name: string | null;
+    changed_at: string;
+  }>(
+    `select c.object_type, c.object_id, i.name, c.reform_id, c.from_date::text, c.to_date::text, c.reason, c.impact, c.approved_by_name, c.changed_at::text
+       from v_schedule_changes c left join v_delivery_items i on i.object_type = c.object_type and i.object_id = c.object_id
+      where c.changed_at >= $1::timestamptz order by c.changed_at, c.change_id`,
+    [start],
+  );
+  const gates = await db.query<{ stage_record_id: string; reform_id: string; label_en: string; label_fr: string; met: number; gate_decision_type: string | null }>(
+    `select g.stage_record_id, g.reform_id, ps.label_en, ps.label_fr,
+            (g.check_evidence::int + g.check_risks::int + g.check_owners::int + g.check_next::int + g.check_decision::int) as met, g.gate_decision_type
+       from v_stage_gates g join pathway_stages ps on ps.code = g.stage
+      where g.status in ('in_progress', 'blocked') order by g.reform_id, ps.sort_order`,
   );
 
   // Level 3 is the Programme Director's list; a monthly review also takes level 2 (spec 01 section 10).
@@ -334,6 +381,23 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
         raisedAt: e.raised_at,
       })),
       overdue: overdue.rows.map(toItem),
+      exceptions: {
+        noOwner: noOwner.rows.map(toItem),
+        beyond: beyond.rows.map((x) => ({ ...toItem(x), slipDays: x.slip_days, tolerance: x.tolerance })),
+        dateChanges: dateChanges.rows.map((c) => ({
+          objectType: c.object_type,
+          objectId: c.object_id,
+          name: c.name,
+          reformId: c.reform_id,
+          from: c.from_date,
+          to: c.to_date,
+          reason: c.reason,
+          impact: c.impact,
+          approvedBy: c.approved_by_name,
+          at: c.changed_at,
+        })),
+        gates: gates.rows.map((g) => ({ stageRecordId: g.stage_record_id, reformId: g.reform_id, stage: { en: g.label_en, fr: g.label_fr }, met: g.met, decision: g.gate_decision_type })),
+      },
       riskChanges: riskChanges.rows.flatMap((c): PackRiskChange[] => {
         const before = state(c.before);
         const after = state(c.after)!;

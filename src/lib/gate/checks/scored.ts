@@ -1,4 +1,4 @@
-// Scored rules Q01 to Q24. Each (row, rule) pair that applies adds the rule's weight to the
+// Scored rules Q01 to Q26. Each (row, rule) pair that applies adds the rule's weight to the
 // total; a pass adds it to the passed total too (docs/03 section 2).
 import { daysBetween, dateOf, isIsoDate } from '../dates';
 import { entityOfId, READINESS_DIMENSIONS } from '../entities';
@@ -27,6 +27,8 @@ import {
 const PLACEHOLDERS = new Set(['tbc', 'tbd', 'n/a', 'na', 'x', 'xx', 'xxx', 'test', 'todo', '-', '--', '?', 'poc placeholder', 'placeholder', 'name', 'description', 'title', 'summary']);
 const NAME_MIN_LENGTH = 10;
 const STALE_DAYS = 30;
+/** Decision types that record a stage gate: go, hold and stop (decision 109). */
+const GATE_TYPES = new Set(['continue', 'pause', 'stop']);
 
 function isPlaceholder(value: unknown, row: CheckRow): boolean {
   const name = text(value)?.trim().toLowerCase() ?? '';
@@ -245,5 +247,19 @@ export const SCORED: Record<string, RowCheck> = {
     const name = text(row.merged['name_en']);
     if (name === null || !name.toLowerCase().startsWith('percentage')) return NA;
     return failIf(text(row.merged['unit']) !== '%', { field: 'unit', value: row.id ?? '' });
+  },
+
+  // Decision 110: deliverables, and milestones that are decision gates, say what "done" means.
+  Q25(row) {
+    if (status(row) === 'cancelled') return NA;
+    if (row.entity === 'milestone' && !isTrue(row.merged['is_decision_gate'])) return NA;
+    return failIf(isBlank(row.merged['acceptance_criteria']), { field: 'acceptance_criteria' });
+  },
+
+  // Decision 109: a go, hold or stop decision linked to a stage gives its reason.
+  Q26(row) {
+    const atGate = (row.row.links ?? []).some((l) => l.object_type === 'reform_stage');
+    if (!atGate || !GATE_TYPES.has(String(row.merged['decision_type'] ?? ''))) return NA;
+    return failIf(isBlank(row.merged['reason']), { field: 'reason' });
   },
 };
