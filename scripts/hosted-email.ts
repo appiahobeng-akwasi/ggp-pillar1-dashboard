@@ -130,7 +130,12 @@ if (domain) {
   const details = (await (await resend('GET', `/domains/${id}`, setupKey)).json()) as { status: string; records: ResendRecord[] };
 
   // Vercel DNS: Resend's sending records and DMARC, never a second SPF record.
-  const wanted = dnsRecordsFor(domain, details.records);
+  let wanted: ReturnType<typeof dnsRecordsFor>;
+  try {
+    wanted = dnsRecordsFor(domain, details.records);
+  } catch (error) {
+    fail((error as Error).message);
+  }
   const existing = ((vercelApi('GET', `/v4/domains/${domain}/records?limit=100`).json as { records?: ExistingDnsRecord[] }).records ?? []);
   const { add, conflicts } = planDns(wanted, existing);
   if (conflicts.length > 0) fail(`The domain already has records that clash: ${conflicts.join('; ')}. Remove them in Vercel (Domains > ${domain}), then run this again.`);

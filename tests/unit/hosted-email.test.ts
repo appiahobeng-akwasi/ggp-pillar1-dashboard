@@ -129,7 +129,7 @@ describe('a programme domain on Vercel DNS', () => {
     expect(() => checkDomain('onboarding.resend.dev')).toThrow('not yours');
     expect(() => checkDomain('ggp-pillar1-dashboard.vercel.app')).toThrow('not yours');
     expect(() => checkDomain('not a domain')).toThrow('Not a domain name');
-    expect(() => dnsRecordsFor('ggpdashboard.org', [...resend, { record: 'DKIM', name: 'x', type: 'CNAME', value: 'y' }])).toThrow('CNAME');
+    expect(() => dnsRecordsFor('ggpdashboard.org', [...resend, { record: 'DKIM', name: 'x', type: 'A', value: '1.2.3.4' }])).toThrow('A record');
     expect(() => dnsRecordsFor('ggpdashboard.org', resend.slice(2, 3))).toThrow('no SPF');
   });
 
@@ -137,5 +137,26 @@ describe('a programme domain on Vercel DNS', () => {
     expect(domainOf('dashboard@GGPdashboard.org')).toBe('ggpdashboard.org');
     expect(isTestSender('Onboarding@resend.dev')).toBe(true);
     expect(isTestSender('dashboard@ggpdashboard.org')).toBe(false);
+  });
+});
+
+describe('DKIM by CNAME (what Resend asked for on 5 Nov 2026)', () => {
+  const resend: ResendRecord[] = [
+    { record: 'SPF', name: 'send', type: 'MX', value: 'feedback-smtp.eu-west-1.amazonses.com', priority: 10 },
+    { record: 'SPF', name: 'send', type: 'TXT', value: 'v=spf1 include:amazonses.com ~all' },
+    { record: 'DKIM', name: 'resend._domainkey', type: 'CNAME', value: 'resend._domainkey.example.dkim.resend.com.' },
+  ];
+
+  it('is written as a CNAME without the trailing dot, and found again on a second run', () => {
+    const wanted = dnsRecordsFor('ggpdashboard.org', resend);
+    expect(wanted[2]).toEqual({ name: 'resend._domainkey', type: 'CNAME', value: 'resend._domainkey.example.dkim.resend.com' });
+    const there = wanted.map((r) => ({ name: r.name, type: r.type, value: r.type === 'CNAME' ? `${r.value}.` : r.value }));
+    expect(planDns(wanted, there).add).toEqual([]);
+  });
+
+  it('is never added where the name is already taken', () => {
+    const wanted = dnsRecordsFor('ggpdashboard.org', resend);
+    const plan = planDns(wanted, [{ name: 'resend._domainkey', type: 'TXT', value: 'p=OLD' }]);
+    expect(plan.conflicts).toEqual(['TXT resend._domainkey already has "p=OLD"']);
   });
 });

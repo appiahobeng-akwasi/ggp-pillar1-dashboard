@@ -107,7 +107,7 @@ export const SENDING_KEY_NAME = 'dashboard sending';
 export const DMARC_VALUE = 'v=DMARC1; p=quarantine; adkim=r; aspf=r';
 
 export type ResendRecord = { record?: string; name: string; type: string; value: string; priority?: number | null };
-export type DnsRecord = { name: string; type: 'MX' | 'TXT'; value: string; mxPriority?: number };
+export type DnsRecord = { name: string; type: 'MX' | 'TXT' | 'CNAME'; value: string; mxPriority?: number };
 export type ExistingDnsRecord = { name: string; type: string; value: string };
 
 export function domainOf(address: string): string {
@@ -133,6 +133,7 @@ function relativeName(name: string, domain: string): string {
 }
 
 const unquote = (value: string) => value.trim().replace(/^"(.*)"$/, '$1');
+const normal = (value: string) => unquote(value).replace(/\.$/, '').toLowerCase();
 
 /**
  * The DNS records to create on Vercel: Resend's sending records (SPF as MX and TXT, DKIM), never
@@ -144,19 +145,19 @@ export function dnsRecordsFor(domain: string, resend: ResendRecord[]): DnsRecord
   for (const r of resend) {
     if (r.record && !['SPF', 'DKIM'].includes(r.record)) continue;
     const type = r.type.toUpperCase();
-    if (type !== 'MX' && type !== 'TXT') throw new Error(`Resend asked for a ${r.type} record, which this command does not set. Add it by hand in Vercel.`);
-    const record: DnsRecord = { name: relativeName(r.name, domain), type, value: unquote(r.value) };
+    if (type !== 'MX' && type !== 'TXT' && type !== 'CNAME') throw new Error(`Resend asked for a ${r.type} record, which this command does not set. Add it by hand in Vercel.`);
+    const value = type === 'CNAME' ? unquote(r.value).replace(/\.$/, '') : unquote(r.value);
+    const record: DnsRecord = { name: relativeName(r.name, domain), type, value };
     if (type === 'MX') record.mxPriority = r.priority ?? 10;
     wanted.push(record);
   }
-  if (!wanted.some((r) => r.type === 'TXT' && r.value.startsWith('v=spf1'))) throw new Error('Resend gave no SPF record.');
+  if (!wanted.some((r) => (r.type === 'TXT' && r.value.startsWith('v=spf1')) || r.type === 'MX')) throw new Error('Resend gave no SPF record.');
   if (!wanted.some((r) => r.name.includes('_domainkey'))) throw new Error('Resend gave no DKIM record.');
   wanted.push({ name: '_dmarc', type: 'TXT', value: DMARC_VALUE });
   return wanted;
 }
 
-const same = (a: ExistingDnsRecord, b: DnsRecord) =>
-  a.type.toUpperCase() === b.type && a.name.toLowerCase() === b.name && unquote(a.value).toLowerCase() === b.value.toLowerCase();
+const same = (a: ExistingDnsRecord, b: DnsRecord) => a.type.toUpperCase() === b.type && a.name.toLowerCase() === b.name && normal(a.value) === normal(b.value);
 
 /**
  * What to add, and what is in the way: an SPF or DMARC record already there with another value
@@ -167,6 +168,12 @@ export function planDns(wanted: DnsRecord[], existing: ExistingDnsRecord[]): { a
   const conflicts: string[] = [];
   for (const record of wanted) {
     if (existing.some((e) => same(e, record))) continue;
+    // A CNAME cannot share its name with any other record.
+    const taken = existing.find((e) => e.name.toLowerCase() === record.name && (record.type === 'CNAME' || e.type.toUpperCase() === 'CNAME'));
+    if (taken) {
+      conflicts.push(`${taken.type} ${record.name || '@'} already has "${unquote(taken.value).slice(0, 60)}"`);
+      continue;
+    }
     const kind = record.value.startsWith('v=spf1') ? 'v=spf1' : record.value.startsWith('v=DMARC1') ? 'v=DMARC1' : record.name.includes('_domainkey') ? '' : null;
     const clash =
       kind !== null &&
