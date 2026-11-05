@@ -14,6 +14,7 @@ import SplitBar from '../components/SplitBar.astro';
 import StageTrack from '../components/StageTrack.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 
@@ -132,10 +133,24 @@ const lastTrend = data.trend.at(-1);
     <h1>{t(lang, 'views.executive_title')}</h1>
     <p class="question">{t(lang, 'views.executive_question')}</p>
   </div>
-  <div class="notice" data-testid="as-of" data-kind="delivery">
-    {data.asOf?.as_of && <p>{t(lang, 'views.data_as_of', { date: formatDate(data.asOf.as_of, lang) })}</p>}
-    <p>{t(lang, 'views.stale_count', { n: data.asOf?.stale ?? 0 })} {t(lang, 'views.stale_note')}</p>
-  </div>
+  <section class="notice freshness-strip" data-testid="as-of" data-kind="delivery" aria-label={t(lang, 'views.freshness_label')}>
+    <div class="freshness-date">
+      <span class="freshness-icon" aria-hidden="true"><Icon name="calendar" /></span>
+      <span class="freshness-copy">
+        <span class="freshness-label">{t(lang, 'views.latest_confirmed')}</span>
+        <strong>{data.asOf?.as_of ? formatDate(data.asOf.as_of, lang) : t(lang, 'views.no_confirmed')}</strong>
+      </span>
+    </div>
+    <span class="freshness-divider" aria-hidden="true"></span>
+    <div class="freshness-stale">
+      <strong class="freshness-count">{data.asOf?.stale ?? 0}</strong>
+      <span class="freshness-copy">
+        <strong>{t(lang, 'views.stale_items')}</strong>
+        <span class="freshness-label">{t(lang, 'views.stale_window')}</span>
+      </span>
+    </div>
+    {(data.asOf?.stale ?? 0) > 0 && <p class="freshness-note">{t(lang, 'views.stale_note')}</p>}
+  </section>
 
   {
     s.total > 0 && (
@@ -298,6 +313,67 @@ const lastTrend = data.trend.at(-1);
 </Base>
 
 <style>
+  .freshness-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-5);
+    margin-bottom: var(--space-6);
+    padding: var(--space-3) var(--space-4);
+  }
+  .freshness-date,
+  .freshness-stale {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .freshness-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-md);
+    color: var(--color-accent);
+    background: var(--color-accent-soft) var(--gradient-accent-soft);
+  }
+  .freshness-copy {
+    display: grid;
+    gap: 0.125rem;
+  }
+  .freshness-label {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .freshness-date .freshness-copy > strong,
+  .freshness-stale .freshness-copy > strong {
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+    line-height: 1.3;
+  }
+  .freshness-divider {
+    width: 1px;
+    height: 2.5rem;
+    background: var(--color-border);
+  }
+  .freshness-count {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--color-rag-amber-bg) var(--gradient-amber-soft);
+    color: var(--color-rag-amber);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+  }
+  .freshness-note {
+    margin: 0 0 0 auto;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
   .question {
     color: var(--color-text-muted);
     font-size: var(--text-lg);
@@ -433,6 +509,17 @@ const lastTrend = data.trend.at(-1);
     text-align: center;
   }
   @media (max-width: 767px) {
+    .freshness-strip {
+      align-items: flex-start;
+      gap: var(--space-3);
+    }
+    .freshness-divider {
+      display: none;
+    }
+    .freshness-note {
+      flex-basis: 100%;
+      margin-left: 3.25rem;
+    }
     .lower {
       grid-template-columns: minmax(0, 1fr);
     }
