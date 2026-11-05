@@ -96,6 +96,13 @@ describe('colour contrast of text (at least 4.5:1)', () => {
     });
   }
 
+  // Decision 115: the icon glyph colours that sit on those chips, 3:1 at both ends too.
+  for (const key of ['ra1', 'ra2', 'ra3']) {
+    it(`the ${key} icon glyph on both ends of its chip (3:1)`, () => {
+      for (const end of stops(`gradient-${key}-soft`)) expect(contrast(token(`color-${key}-icon`), end)).toBeGreaterThanOrEqual(3);
+    });
+  }
+
   it('the faint grey is too light for text, so it is kept for placeholders only', () => {
     expect(ratio('color-text-faint', 'color-bg')).toBeLessThan(4.5);
     const global = readFileSync(join(import.meta.dirname, '../../src/styles/global.css'), 'utf8');

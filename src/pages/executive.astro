@@ -7,7 +7,7 @@ import StageTrack from '../components/StageTrack.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { formatDate, t } from '../i18n';
+import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 
 const { lang, user } = Astro.locals;
@@ -51,6 +51,10 @@ const data = await asUser(user.claims, async (db) => {
   );
   const trend = await db.query<{ month: string; average_score: string; runs: number }>("select to_char(month, 'YYYY-MM-DD') as month, average_score, runs from quality_trend()");
   const labels = await db.query<{ code: string; label_en: string; label_fr: string }>("select code, label_en, label_fr from lookup_values where list_name = 'rag'");
+  // The Programme Director's list (spec 01 section 10): shown only while one is open (decision 115).
+  const escalations = await db.query<{ level: number; object_type: string; object_id: string; reason: string }>(
+    'select level, object_type, object_id, reason from escalations where level >= 3 and resolved_at is null order by level desc, raised_at',
+  );
   return {
     reforms: reforms.rows,
     programme: programme.rows,
@@ -58,6 +62,7 @@ const data = await asUser(user.claims, async (db) => {
     trend: trend.rows,
     labels: labels.rows,
     stages: stages.rows,
+    escalations: escalations.rows,
   };
 });
 const ragLabel = (code: string) => {
@@ -65,6 +70,21 @@ const ragLabel = (code: string) => {
   return l ? (lang === 'fr' ? l.label_fr : l.label_en) : code;
 };
 const internal = data.reforms.some((r) => r.risks_high !== null);
+// Escalations raised by the scheduled jobs carry a code (migration 0015); older ones, plain text.
+const reasonText = (reason: string) => {
+  try {
+    return t(lang, `views.reason_${reason}` as MessageKey);
+  } catch {
+    return reason;
+  }
+};
+const typeLabel = (type: string) => {
+  try {
+    return t(lang, `items.type_${type}` as MessageKey);
+  } catch {
+    return type;
+  }
+};
 const stageState = (status: string) => (status === 'complete' ? 'done' : status === 'in_progress' || status === 'blocked' ? 'current' : 'todo');
 const trackFor = (reformId: string) =>
   data.stages
@@ -89,7 +109,7 @@ const chartMonths = Array.from({ length: 6 }, (_, index) => {
     runs: trendPoint?.runs ?? 0,
   };
 });
-const chart = { width: 660, height: 236, left: 42, right: 8, top: 10, bottom: 30 };
+const chart = { width: 660, height: 280, left: 42, right: 8, top: 10, bottom: 30 };
 const chartY = (score: number) => chart.top + ((100 - Math.max(50, Math.min(100, score))) / 50) * (chart.height - chart.top - chart.bottom);
 const chartX = (index: number) => chart.left + (index * (chart.width - chart.left - chart.right)) / (chartMonths.length - 1);
 const chartPoints = chartMonths.flatMap((point, index) => point.score === null ? [] : [{ x: chartX(index), y: chartY(point.score), ...point }]);
@@ -107,8 +127,9 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
       <h1>{t(lang, 'views.report_title')}</h1>
       <p>{t(lang, 'views.report_subtitle')}</p>
     </div>
-    <div class="report-date" data-testid="as-of" aria-label={t(lang, 'views.latest_confirmed')}>
+    <div class="report-date" data-testid="as-of" data-kind="delivery">
       <Icon name="calendar" />
+      <span class="visually-hidden">{t(lang, 'views.latest_confirmed')}:</span>
       <time datetime={data.asOf?.as_of?.slice(0, 10)}>{data.asOf?.as_of ? formatDate(data.asOf.as_of, lang) : t(lang, 'views.no_confirmed')}</time>
     </div>
   </header>
@@ -182,7 +203,8 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
                     {m.days_overdue > 0 && <> · {t(lang, 'items.overdue', { days: m.days_overdue })}</>}
                   </span>
                 </span>
-                <RagPill rag={m.rag} label={ragLabel(m.rag)} />
+                {/* As in the agreed design (decision 115): a rating only where it needs attention. */}
+                {m.rag !== 'green' ? <RagPill rag={m.rag} label={ragLabel(m.rag)} /> : <span />}
               </li>
             ))}
           </ul>
@@ -205,8 +227,8 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
           {chartPoints.length > 1 && <polyline points={chartPoints.map((point) => `${point.x},${point.y}`).join(' ')} class="quality-line" />}
           {chartPoints.map((point) => <circle cx={point.x} cy={point.y} r="3.5" class="quality-point" />)}
           {chartMonths.map((month, index) => <text x={chartX(index)} y={chart.height - 6} class="quality-axis" text-anchor="middle">{month.label}</text>)}
-          {chartPoints.length === 0 && <text x={(chart.left + chart.width - chart.right) / 2} y={(chart.height - chart.bottom + chart.top) / 2} class="quality-empty" text-anchor="middle">{t(lang, 'views.trend_none')}</text>}
         </svg>
+        {chartPoints.length === 0 && <figcaption class="quality-empty">{t(lang, 'views.trend_none')}</figcaption>}
         <div class="visually-hidden">
           <table>
             <thead><tr><th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th></tr></thead>
@@ -217,6 +239,22 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     </section>
   </div>
 
+  {
+    internal && data.escalations.length > 0 && (
+      <section class="escalations" data-testid="escalations">
+        <h2>{t(lang, 'views.escalations')}</h2>
+        <ul>
+          {data.escalations.map((e) => (
+            <li>
+              <span class="pill pill-red">{t(lang, 'views.level', { n: e.level })}</span>
+              <span>{t(lang, 'views.escalation_item', { level: e.level, item: `${typeLabel(e.object_type)} ${e.object_id}`, reason: reasonText(e.reason) })}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+  {!internal && <p class="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
 </Base>
 
 <style>
@@ -225,7 +263,7 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     align-items: center;
     justify-content: space-between;
     gap: var(--space-5);
-    padding: 0 0 var(--space-4);
+    padding: var(--space-2) 0 var(--space-5);
     border-bottom: 1px solid var(--color-border-strong);
   }
   .report-heading {
@@ -242,7 +280,7 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
   .report-heading h1 {
     margin: 0;
     color: var(--color-forest);
-    font-size: clamp(1.65rem, 2.2vw, 2rem);
+    font-size: clamp(1.75rem, 2.4vw, 2.25rem);
     font-weight: var(--weight-normal);
     line-height: 1.2;
     letter-spacing: -0.025em;
@@ -268,24 +306,27 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
   }
   .report-date :global(.icon) { color: var(--color-forest); }
 
+  /* The three columns share rows (subgrid), so headings, figures and links line up across reforms. */
   .reform-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
     align-items: stretch;
-    margin: var(--space-5) 0 0;
-    padding-bottom: var(--space-5);
+    margin: var(--space-8) 0 0;
+    padding-bottom: var(--space-8);
     border-bottom: 1px solid var(--color-border-strong);
   }
   .reform-card {
     display: grid;
-    grid-template-rows: auto auto auto 1fr auto;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
     align-content: start;
-    gap: var(--space-4);
+    gap: var(--space-5);
     min-width: 0;
-    padding-right: var(--space-5);
+    padding-right: var(--space-8);
   }
   .reform-card + .reform-card {
-    padding-left: var(--space-5);
+    padding-left: var(--space-8);
     border-left: 1px solid var(--color-border-strong);
   }
   .reform-name {
@@ -302,9 +343,12 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
   .reform-name h2 {
     margin: 0;
     color: var(--color-forest);
-    font-size: var(--text-lg);
+    font-size: clamp(1.1rem, 1.45vw, 1.4rem);
     font-weight: var(--weight-normal);
-    line-height: 1.35;
+    line-height: 1.3;
+    overflow-wrap: normal;
+    hyphens: manual;
+    letter-spacing: -0.01em;
   }
   .reform-name :global(.pill) {
     display: inline-flex;
@@ -327,15 +371,13 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     gap: var(--space-1);
     margin: 0;
     color: var(--color-rag-red);
-    font-size: var(--text-2xl);
+    font-size: 2rem;
     font-weight: var(--weight-normal);
     line-height: 1.2;
+    letter-spacing: -0.01em;
   }
   .reform-overdue span {
-    font-size: 1.8em;
-    font-weight: var(--weight-normal);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.035em;
   }
   .reform-stage {
     min-width: 0;
@@ -355,8 +397,8 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     margin: 0;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border-strong);
   }
   .counts[data-internal='false'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .counts > div {
@@ -364,20 +406,22 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     padding-right: var(--space-2);
   }
   .counts > div + div {
-    padding-left: var(--space-2);
-    border-left: 1px solid var(--color-border);
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--color-border-strong);
   }
   .counts dt {
-    min-height: 2.3em;
+    min-height: 2.8em;
+    overflow-wrap: normal;
+    hyphens: manual;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     line-height: 1.4;
   }
   .counts dd {
     margin: var(--space-1) 0 0;
-    color: var(--color-forest);
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-normal);
+    color: var(--color-text);
+    font-size: 1.85rem;
+    font-weight: 300;
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
   }
@@ -393,28 +437,30 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     align-items: center;
     gap: var(--space-2);
     color: var(--color-accent);
-    font-size: var(--text-md);
+    font-size: var(--text-base);
+    text-underline-offset: 0.25em;
   }
   .reform-footer :global(.icon) { width: 1rem; height: 1rem; }
 
   .lower {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
-    gap: var(--space-6);
-    margin-top: var(--space-5);
+    gap: var(--space-8);
+    margin-top: var(--space-8);
   }
   .programme-panel,
   .quality-panel { min-width: 0; }
   .programme-panel h2,
   .quality-panel h2 {
-    margin: 0 0 var(--space-4);
+    margin: 0 0 var(--space-5);
     color: var(--color-forest);
-    font-size: var(--text-xl);
+    font-size: 1.6rem;
     font-weight: var(--weight-normal);
-    line-height: 1.35;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
   }
   .quality-panel {
-    padding-left: var(--space-6);
+    padding-left: var(--space-8);
     border-left: 1px solid var(--color-border-strong);
   }
   .milestones {
@@ -427,9 +473,9 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
   }
   .milestones::before {
     position: absolute;
-    top: 0.85rem;
-    bottom: 1rem;
-    left: 0.42rem;
+    top: 2rem;
+    bottom: 2rem;
+    left: calc(0.75rem - 0.5px);
     width: 1px;
     background: var(--color-border-strong);
     content: '';
@@ -437,20 +483,27 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
   .milestones li {
     position: relative;
     display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-3);
-    min-height: 4.3rem;
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--color-border);
+    gap: var(--space-5);
+    min-height: 5.25rem;
+    padding: var(--space-3) 0;
+  }
+  .milestones li + li::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: calc(1.5rem + var(--space-5));
+    border-top: 1px solid var(--color-border-strong);
+    content: '';
   }
   .milestones li:last-child { border-bottom: 0; }
   .milestone-dot {
     z-index: 1;
     justify-self: center;
-    width: 0.8rem;
-    height: 0.8rem;
-    border: 1px solid var(--color-forest);
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 1.5px solid var(--color-forest);
     border-radius: 50%;
     background: var(--color-forest);
   }
@@ -461,12 +514,17 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     min-width: 0;
   }
   .milestones .row-main > a {
-    color: var(--color-accent);
-    font-size: var(--text-md);
-    line-height: 1.4;
+    color: var(--color-forest);
+    font-size: 1.15rem;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .milestones .row-main > a:hover {
+    text-decoration: underline;
   }
   .milestones .meta {
-    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
     line-height: 1.4;
   }
   .milestones :global(.pill) {
@@ -485,7 +543,7 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     overflow: visible;
   }
   .quality-grid-line {
-    stroke: var(--color-border);
+    stroke: var(--color-border-strong);
     stroke-width: 1;
     stroke-dasharray: 3 3;
   }
@@ -496,7 +554,7 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
   .quality-axis {
     fill: var(--color-text-muted);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 15px;
   }
   .quality-line {
     fill: none;
@@ -511,9 +569,37 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     stroke-width: 2.5;
   }
   .quality-empty {
-    fill: var(--color-text-muted);
-    font-family: inherit;
-    font-size: 12px;
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .escalations {
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border-strong);
+  }
+  .escalations h2 {
+    margin: 0 0 var(--space-4);
+    color: var(--color-forest);
+    font-size: 1.6rem;
+    font-weight: var(--weight-normal);
+  }
+  .escalations ul {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .escalations li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .counterpart-note {
+    margin: var(--space-8) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
   @media (max-width: 1120px) {
     .report-heading {
@@ -527,7 +613,8 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
       border: 0;
       font-size: var(--text-md);
     }
-    .reform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .reform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+    .reform-card { grid-row: auto; grid-template-rows: none; }
     .reform-card { padding: 0 var(--space-4) var(--space-4) 0; }
     .reform-card + .reform-card { padding-left: var(--space-4); }
     .reform-card:nth-child(3) {
@@ -567,8 +654,13 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     .reform-name { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); }
     .reform-name :global(.reform-icon) { width: 2.75rem; height: 2.75rem; }
     .reform-name h2 { font-size: var(--text-md); }
-    .reform-overdue { font-size: var(--text-xl); }
-    .reform-overdue span { font-size: 1.7em; }
+    .reform-overdue { font-size: 1.6rem; }
+    .milestones .row-main > a { font-size: var(--text-base); }
+    .milestones .meta { font-size: var(--text-sm); }
+    .programme-panel h2,
+    .quality-panel h2 { font-size: var(--text-lg); }
+    /* The chart scales down with the screen; larger label text keeps it readable on a phone. */
+    .quality-axis { font-size: 24px; }
     .counts dt { font-size: var(--text-xs); }
     .milestones li { grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--space-2); }
     .quality-panel { padding-top: var(--space-4); }

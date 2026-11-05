@@ -42,29 +42,33 @@ const current = stages.filter((s) => s.state === 'current');
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
-    gap: 4px;
+    gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  /* Decision 115: done in teal, under way in light green, to come in warm grey; no rings. */
   .stage-track li {
-    height: 0.4rem;
+    height: 0.45rem;
     border-radius: var(--radius-round);
-    background: var(--color-surface-hover);
+    background: #e4e6df;
   }
   .stage-track li.step-done {
-    background: var(--gradient-emerald);
+    background: linear-gradient(90deg, #1f9a76, #2fae84);
   }
   .stage-track li.step-current {
-    background: var(--gradient-leaf);
-    box-shadow: 0 0 0 2px #d9f0c2;
+    background: linear-gradient(90deg, #6cc45a, #92d26a);
   }
   .stage-now {
-    margin: var(--space-2) 0 0;
+    margin: var(--space-3) 0 0;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
   .stage-now strong {
     color: var(--color-text);
+    font-weight: var(--weight-medium);
+  }
+  .stage-now-item {
+    white-space: nowrap;
   }
 </style>

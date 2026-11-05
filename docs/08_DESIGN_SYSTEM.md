@@ -1,13 +1,30 @@
 # Design system: "Growth"
 
-## Direction update: action-first, quiet green (5 Nov 2026)
+## Direction v0.3: Nordic (6 Nov 2026, decision 115)
 
-The dashboard now uses a restrained Nordic-inspired treatment: warm pale canvas, white surfaces,
-fine dividers, forest-green interaction accents, smaller radii and minimal shadow. Use regular or
-medium type weights; establish hierarchy with spacing, size and colour rather than bold headings.
-Executive prioritises a compact attention queue before reform summaries. Apply these decisions
-across all signed-in views through the shared tokens and components. This direction supersedes the
-larger, heavier card and typography choices below where they conflict.
+The agreed reference is Akwasi's Executive mock-up of 6 Nov 2026 (reform columns, milestone
+timeline, quality chart). It supersedes the card, gradient and ring choices below where they
+conflict, and replaces the "action-first" update of 5 Nov.
+
+- **Surface.** One warm off-white page (`--color-canvas` #f8f7f3). No cards and no shadows on
+  views: sections are separated by hairline rules (`--color-border-strong` #d4d4ce), vertical
+  between columns, horizontal between bands.
+- **Type.** Regular weight throughout; hierarchy from size and space. Page title about 36 px in
+  forest green, section titles about 26 px, figures about 30 px in a light weight, labels 13 px
+  muted. Links are green and underlined; item names in lists are green and underline on hover.
+- **Space.** Generous: 32 px between bands and inside columns (`--space-8`), 20 px within a
+  column (`--space-5`).
+- **Colour.** Green for brand and links, red only for what is late (the overdue line and the
+  rating pill). Each reform keeps its own icon hue on a soft disc: orange RA1, teal RA2, green
+  RA3 (`--color-ra*-icon`, 3:1 on the disc, tested).
+- **Stage track.** Eight rounded segments: done teal, under way light green, to come warm grey,
+  with the stages under way named underneath.
+- **Charts.** Hand-drawn SVG, dashed hairline gridlines, large axis labels, the numbers in a
+  hidden table for screen readers.
+- **Show only what needs attention.** A rating pill appears on a milestone only when it is not
+  green; the Programme Director's escalation list appears only while one is open.
+
+The shared tokens carry this to every page; each view then moves from cards to ruled sections.
 
 Version 0.2, 4 Nov 2026. Supersedes v0.1 (3 Nov 2026, Ramp-inspired).
 

@@ -2,7 +2,7 @@
 // when real data is missing), counterparts' limited view, and the Slow 3G budget (spec 13.3,
 // decision 41).
 import { expect, test } from '@playwright/test';
-import { createAccount, sampleData, signIn } from './helpers';
+import { createAccount, query, sampleData, signIn } from './helpers';
 
 test('the Executive view: a card per reform, programme-wide milestones apart, data as of, the trend', async ({ page }) => {
   const viewer = await createAccount('exviewer', { role: 'viewer_internal' });
@@ -10,14 +10,22 @@ test('the Executive view: a card per reform, programme-wide milestones apart, da
   await expect(page).toHaveURL(/\/executive$/);
   for (const reform of ['RA1', 'RA2', 'RA3']) await expect(page.locator(`[data-reform="${reform}"]`)).toBeVisible();
   await expect(page.locator('[data-reform="RA1"]')).toContainText('Open high risks');
-  // The freshness strip: when items were last confirmed, and how many are stale (over 30 days).
+  // The date in the header is when items were last confirmed; screen readers hear what it is.
   const asOf = page.getByTestId('as-of');
   await expect(asOf).toContainText('Latest confirmed update');
-  await expect(asOf).toContainText('Not confirmed for 30+ days');
-  await expect(asOf.locator('.freshness-count')).toHaveText(/^\d+$/);
   await expect(page.getByRole('heading', { name: 'Programme-wide milestones' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: "Escalations at level 3 (Programme Director's list)" })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Quality score of updates, by month' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Update quality score, by month' })).toBeVisible();
+  // The Programme Director's list shows only while an escalation at level 3 is open (decision 115).
+  const [open] = await query<{ n: number }>('select count(*)::int as n from escalations where level >= 3 and resolved_at is null');
+  if (open!.n === 0) await expect(page.getByTestId('escalations')).toHaveCount(0);
+  await query("insert into escalations (object_type, object_id, level, reason) values ('milestone', 'MS-101', 3, 'overdue_14')");
+  try {
+    await page.reload();
+    await expect(page.getByRole('heading', { name: "Escalations at level 3 (Programme Director's list)" })).toBeVisible();
+    await expect(page.getByTestId('escalations')).toContainText('MS-101');
+  } finally {
+    await query("delete from escalations where object_type = 'milestone' and object_id = 'MS-101' and level = 3");
+  }
   await page.locator('[data-reform="RA2"]').getByRole('link', { name: 'See the pathway' }).click();
   await expect(page).toHaveURL(/\/pathway\?reform=RA2$/);
 });

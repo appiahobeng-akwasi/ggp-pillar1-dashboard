@@ -3,16 +3,17 @@
 import { expect, test } from '@playwright/test';
 import { createAccount, signIn, signInAdmin } from './helpers';
 
-test('Executive: a ring of open items by state, a stage track and a ratings bar per reform', async ({ page }) => {
+test('Executive (decision 115): per reform, the overdue count and an eight-stage track that names its stages', async ({ page }) => {
   await signIn(page, await createAccount('chartexec', { role: 'viewer_internal' }));
   await page.goto('/executive');
-  const hero = page.getByTestId('exec-hero');
-  await expect(hero.getByRole('img')).toHaveAttribute('aria-label', /Open items across the programme by state: \d+ overdue, \d+ stale, \d+ neither overdue nor stale, out of \d+\./);
   for (const reform of ['RA1', 'RA2', 'RA3']) {
     const card = page.locator(`[data-reform="${reform}"]`);
+    await expect(card.locator('[data-count="overdue"]')).toHaveText(/^\d+ overdue$/);
     await expect(card.locator('.stage-track li')).toHaveCount(8);
-    await expect(card.getByRole('img', { name: /Ratings of open items/ })).toBeVisible();
+    await expect(card.getByRole('list', { name: new RegExp(`${reform}`) })).toBeVisible();
   }
+  // The quality chart says what it shows, with the numbers in a table for screen readers.
+  await expect(page.getByRole('img', { name: /quality/i })).toBeVisible();
 });
 
 test('Portfolio, Risks and Governance lead with their charts', async ({ page }) => {

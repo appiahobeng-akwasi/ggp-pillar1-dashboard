@@ -4,11 +4,11 @@
 :root {
   /* Colour: neutrals */
   --color-bg: #ffffff;
-  --color-canvas: #f6f7f4;
+  --color-canvas: #f8f7f3; /* warm off-white page (decision 115) */
   --color-surface: #ffffff;
   --color-surface-hover: #f1f4ef;
   --color-border: #e6e9e4;
-  --color-border-strong: #cfd6cf;
+  --color-border-strong: #d4d4ce; /* hairline rules between sections */
   --color-text: #26312b;
   --color-text-muted: #66716a;
   /* Placeholders only: 3.1:1 on white, below 4.5:1, so never for body text. */
@@ -42,6 +42,10 @@
   --color-ra2: #55766a;
   --color-ra3: #39765b;
   --color-programme: #5b636e;
+  /* Reform icon glyphs on their soft discs (decision 115): decorative, 3:1 or more on the disc. */
+  --color-ra1-icon: #c0622a;
+  --color-ra2-icon: #2b7566;
+  --color-ra3-icon: #3b8550;
 
   /* Risk heatmap cells with risks in them, light to deep; the count in --color-text passes 4.5:1 on both. */
   --color-heat-high-a: #ffc2ae;
@@ -66,7 +70,7 @@
   --gradient-coral: linear-gradient(135deg, #ff9b7a, #e0453a);
   --gradient-sky: linear-gradient(135deg, #8db8ff, #3a68dc);
   --gradient-elapsed: linear-gradient(90deg, #e1e7e2, #c9d3cc);
-  --gradient-canvas: linear-gradient(180deg, #f7f8f5, #f1f4ef);
+  --gradient-canvas: linear-gradient(180deg, #f8f7f3, #f8f7f3);
   --gradient-card: linear-gradient(180deg, #ffffff, #ffffff);
   --gradient-accent-soft: linear-gradient(135deg, #effaf5, #d9f2e7);
   --gradient-green-soft: linear-gradient(135deg, #f0faf2, #dcf2e2);
@@ -75,7 +79,7 @@
   --gradient-grey-soft: linear-gradient(135deg, #f3f4f5, #e4e7ea);
   --gradient-blue-soft: linear-gradient(135deg, #f1f6fe, #d8e5fb);
   --gradient-ra1-soft: linear-gradient(135deg, #fdf3ec, #f8dcc9);
-  --gradient-ra2-soft: linear-gradient(135deg, #f1f6fe, #d8e5fb);
+  --gradient-ra2-soft: linear-gradient(135deg, #eef7f4, #d3ebe4);
   --gradient-ra3-soft: linear-gradient(135deg, #eefaf3, #d2efdf);
   --gradient-programme-soft: linear-gradient(135deg, #f3f4f5, #e4e7ea);
 
@@ -96,11 +100,12 @@
   --weight-bold: 500;
   --weight-heavy: 500; /* hierarchy comes from size and spacing, not bold weight */
 
-  /* Space: 4, 8, 12, 16, 24, 32, 48 px */
+  /* Space: 4, 8, 12, 16, 20, 24, 32, 48 px */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
   --space-12: 3rem;

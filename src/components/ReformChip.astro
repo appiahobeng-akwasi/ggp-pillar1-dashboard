@@ -45,4 +45,13 @@ const theme = reformTheme(reformId);
   .reform-ra2 .reform-icon { background: var(--gradient-ra2-soft); }
   .reform-ra3 .reform-icon { background: var(--gradient-ra3-soft); }
   .reform-programme .reform-icon { background: var(--gradient-programme-soft); }
+  /* Decision 115: each reform's icon keeps its own hue (orange, teal, green), at least 3:1 on its
+     disc. The icon is decorative; the reform is always named in text beside it. */
+  .reform-ra1 .reform-icon { color: var(--color-ra1-icon); }
+  .reform-ra2 .reform-icon { color: var(--color-ra2-icon); }
+  .reform-ra3 .reform-icon { color: var(--color-ra3-icon); }
+  .reform-icon :global(.icon) {
+    width: 55%;
+    height: 55%;
+  }
 </style>
