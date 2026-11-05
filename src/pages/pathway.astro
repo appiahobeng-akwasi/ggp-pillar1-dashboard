@@ -42,6 +42,8 @@ type Item = {
   owner_person_id: string | null;
   owner_name: string | null;
   owner_text: string | null;
+  slip_days: number | null;
+  tolerance: string | null;
   can_assign?: boolean;
   can_change?: boolean;
   workstream_id: string | null;
@@ -78,7 +80,7 @@ const data = await asUser(user.claims, async (db) => {
   );
   const items = await db.query<Item>(
     `select f.object_type, f.object_id, f.reform_id, f.name, f.status, f.due_date, f.rag, f.days_overdue, f.days_to_due, f.next_action,
-            f.owner_person_id::text, p.full_name as owner_name, f.workstream_id, f.deliverable_id, f.is_sample,
+            f.owner_person_id::text, p.full_name as owner_name, f.workstream_id, f.deliverable_id, f.is_sample, f.slip_days, f.tolerance,
             (select m.owner_text from milestones m where f.object_type = 'milestone' and m.milestone_id = f.object_id) as owner_text
        from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
       order by f.due_date nulls last, f.object_id`,

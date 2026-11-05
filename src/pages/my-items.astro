@@ -260,13 +260,13 @@ const exceptionRows: ExceptionRow[] = canSeeReforms
   ? await asUser(user.claims, async (db) => {
       const { rows } = await db.query<ExceptionRow>(
         `select f.object_type, f.object_id, f.reform_id, f.name, f.due_date::text as due_date, f.rag, f.days_overdue, f.is_sample,
-                f.owner_person_id::text, p.full_name as owner_name,
+                f.owner_person_id::text, p.full_name as owner_name, f.slip_days, f.tolerance,
                 (select m.owner_text from milestones m where f.object_type = 'milestone' and m.milestone_id = f.object_id) as owner_text
            from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
           where f.status not in ('complete', 'cancelled')
             and ((select is_admin()) or f.reform_id = any (my_reform_ids()))
-            and (f.owner_person_id is null or f.days_overdue > 0)
-          order by f.days_overdue desc, f.due_date nulls last, f.object_id`,
+            and (f.owner_person_id is null or f.days_overdue > 0 or f.tolerance in ('lead', 'director'))
+          order by f.slip_days desc nulls last, f.days_overdue desc, f.due_date nulls last, f.object_id`,
       );
       const scope = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
       const mine = new Set(scope.rows[0]?.reforms ?? []);
@@ -309,7 +309,16 @@ const ragOf = (rag: string) => label('rag', rag);
     )
   }
 
-  {exceptionsTab && <ExceptionQueue unassigned={exceptionRows.filter((r) => !r.owner_person_id)} overdue={exceptionRows.filter((r) => r.days_overdue > 0)} ragLabel={ragOf} />}
+  {
+    exceptionsTab && (
+      <ExceptionQueue
+        unassigned={exceptionRows.filter((r) => !r.owner_person_id)}
+        beyond={exceptionRows.filter((r) => r.tolerance === 'lead' || r.tolerance === 'director')}
+        overdue={exceptionRows.filter((r) => r.days_overdue > 0 && r.tolerance !== 'lead' && r.tolerance !== 'director')}
+        ragLabel={ragOf}
+      />
+    )
+  }
 
   {
     !exceptionsTab && (

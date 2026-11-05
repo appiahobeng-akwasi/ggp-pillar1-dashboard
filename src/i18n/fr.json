@@ -376,13 +376,15 @@
     "change_impact": "Touche : {impact}",
     "not_set": "non fixée",
     "tab_exceptions": "Exceptions",
-    "exceptions_intro": "Les éléments ouverts sans responsable nommé, et les éléments en retard, dans les réformes dont vous vous occupez. Attribuez un responsable ou demandez une nouvelle date depuis chaque ligne ; les changements passent par l'approbation comme d'habitude.",
+    "exceptions_intro": "Les éléments ouverts sans responsable nommé, les éléments hors tolérance et les éléments en retard, dans les réformes dont vous vous occupez. Attribuez un responsable ou demandez une nouvelle date depuis chaque ligne ; les changements passent par l'approbation comme d'habitude.",
     "exceptions_none_title": "Aucune exception",
     "exceptions_none": "Chaque élément ouvert a un responsable nommé et rien n'est en retard.",
     "exceptions_no_owner": "Sans responsable nommé",
     "exceptions_no_owner_none": "Chaque élément ouvert a un responsable nommé.",
-    "exceptions_overdue": "En retard",
-    "exceptions_overdue_none": "Rien n'est en retard."
+    "exceptions_overdue": "En retard, dans la tolérance",
+    "exceptions_overdue_none": "Rien n'est en retard.",
+    "exceptions_beyond": "Hors tolérance",
+    "exceptions_beyond_none": "Rien n'a plus de 14 jours de retard sur son plan d'origine."
   },
   "card": {
     "title": "Mettre à jour cet élément",
@@ -1581,5 +1583,17 @@
       "prev": "[valeur précédente]",
       "row": "[ligne]"
     }
+  },
+  "tolerance": {
+    "within": "Dans la tolérance",
+    "lead": "Décision du responsable de réforme",
+    "director": "Décision du Directeur du programme",
+    "chip": "+{days} jours",
+    "lead_title": "Plus de 14 jours après le plan d'origine : le responsable de réforme décide de la suite, avec une note d'exception.",
+    "director_title": "Plus de 30 jours après le plan d'origine : le Directeur du programme décide.",
+    "within_title": "Jusqu'à 14 jours après le plan d'origine : le responsable gère.",
+    "label": "Tolérance",
+    "detail": "{days} jours après le plan d'origine",
+    "rule": "Seuils proposés, à confirmer avec le chef de projet : jusqu'à {owner} jours le responsable gère ; jusqu'à {lead} jours le responsable de réforme décide ; au-delà, le Directeur du programme décide."
   }
 }

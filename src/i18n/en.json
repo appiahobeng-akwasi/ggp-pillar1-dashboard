@@ -376,13 +376,15 @@
     "change_impact": "Affects: {impact}",
     "not_set": "not set",
     "tab_exceptions": "Exceptions",
-    "exceptions_intro": "Open items with no named owner, and overdue items, in the reforms you look after. Assign an owner or ask for a new date from each row; changes go through approval as usual.",
+    "exceptions_intro": "Open items with no named owner, items beyond tolerance, and overdue items, in the reforms you look after. Assign an owner or ask for a new date from each row; changes go through approval as usual.",
     "exceptions_none_title": "No exceptions",
     "exceptions_none": "Every open item has a named owner and nothing is overdue.",
     "exceptions_no_owner": "No named owner",
     "exceptions_no_owner_none": "Every open item has a named owner.",
-    "exceptions_overdue": "Overdue",
-    "exceptions_overdue_none": "Nothing is overdue."
+    "exceptions_overdue": "Overdue, within tolerance",
+    "exceptions_overdue_none": "Nothing is overdue.",
+    "exceptions_beyond": "Beyond tolerance",
+    "exceptions_beyond_none": "Nothing is more than 14 days past its original plan."
   },
   "card": {
     "title": "Update this item",
@@ -1581,5 +1583,17 @@
       "prev": "[previous value]",
       "row": "[row]"
     }
+  },
+  "tolerance": {
+    "within": "Within tolerance",
+    "lead": "Reform lead to decide",
+    "director": "Programme Director to decide",
+    "chip": "+{days} days",
+    "lead_title": "More than 14 days past the original plan: the reform lead decides what happens, with an exception note.",
+    "director_title": "More than 30 days past the original plan: the Programme Director decides.",
+    "within_title": "Up to 14 days past the original plan: the owner manages it.",
+    "label": "Tolerance",
+    "detail": "{days} days past the original plan",
+    "rule": "Proposed bands, to confirm with the project lead: up to {owner} days the owner manages it; up to {lead} days the reform lead decides; beyond that the Programme Director decides."
   }
 }

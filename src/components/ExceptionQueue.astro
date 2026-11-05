@@ -6,20 +6,23 @@
 import { t } from '../i18n';
 import DeliveryTable, { type DeliveryRow } from './DeliveryTable.astro';
 import EmptyState from './EmptyState.astro';
+import { TOLERANCE_DAYS } from '../lib/tolerance';
 
 interface Props {
   unassigned: DeliveryRow[];
+  /** Past the owner's tolerance (decision 108): the reform lead or the Programme Director decides. */
+  beyond: DeliveryRow[];
   overdue: DeliveryRow[];
   ragLabel: (rag: string) => string;
 }
-const { unassigned, overdue, ragLabel } = Astro.props;
+const { unassigned, beyond, overdue, ragLabel } = Astro.props;
 const { lang } = Astro.locals;
 ---
 
 <div class="exceptions" data-testid="exceptions">
   <p class="meta">{t(lang, 'items.exceptions_intro')}</p>
   {
-    unassigned.length === 0 && overdue.length === 0 ? (
+    unassigned.length === 0 && beyond.length === 0 && overdue.length === 0 ? (
       <EmptyState icon="items" title={t(lang, 'items.exceptions_none_title')} message={t(lang, 'items.exceptions_none')} />
     ) : (
       <>
@@ -28,6 +31,13 @@ const { lang } = Astro.locals;
             {t(lang, 'items.exceptions_no_owner')} <span class="tab-pill">{unassigned.length}</span>
           </h2>
           {unassigned.length === 0 ? <p class="meta">{t(lang, 'items.exceptions_no_owner_none')}</p> : <DeliveryTable rows={unassigned} ragLabel={ragLabel} showType />}
+        </section>
+        <section class="card" aria-labelledby="exc-beyond" data-exception="beyond">
+          <h2 id="exc-beyond">
+            {t(lang, 'items.exceptions_beyond')} <span class="tab-pill">{beyond.length}</span>
+          </h2>
+          <p class="meta">{t(lang, 'tolerance.rule', { owner: TOLERANCE_DAYS.owner, lead: TOLERANCE_DAYS.lead })}</p>
+          {beyond.length === 0 ? <p class="meta">{t(lang, 'items.exceptions_beyond_none')}</p> : <DeliveryTable rows={beyond} ragLabel={ragLabel} showType />}
         </section>
         <section class="card" aria-labelledby="exc-late" data-exception="overdue">
           <h2 id="exc-late">
@@ -47,6 +57,9 @@ const { lang } = Astro.locals;
   }
   .exceptions > .meta {
     margin: 0;
+  }
+  .exceptions .card > .meta {
+    margin: 0 0 var(--space-3);
   }
   .exceptions h2 {
     display: flex;

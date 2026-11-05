@@ -326,6 +326,19 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
         </div>
       )
     }
+    {
+      item.tolerance && item.slipDays != null && item.slipDays > 0 && (
+        <div data-testid="tolerance" data-tolerance={item.tolerance}>
+          <dt>{t(lang, 'tolerance.label')}</dt>
+          <dd>
+            <span class={`tol-badge tol-${item.tolerance}`} title={t(lang, `tolerance.${item.tolerance}_title` as MessageKey)}>
+              {t(lang, `tolerance.${item.tolerance}` as MessageKey)}
+            </span>
+            <span class="sub-slip">{t(lang, 'tolerance.detail', { days: item.slipDays })}</span>
+          </dd>
+        </div>
+      )
+    }
     <div>
       <dt>{t(lang, 'card.rag')}</dt>
       <dd><RagPill rag={item.rag} label={ragLabel} /></dd>
@@ -691,6 +704,26 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     display: block;
     color: var(--color-rag-amber);
     font-size: var(--text-sm);
+  }
+  /* Decision 108: the tolerance band, in the rating colours. */
+  .tol-badge {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+  .tol-within {
+    background: var(--color-rag-green-bg);
+    color: var(--color-rag-green);
+  }
+  .tol-lead {
+    background: var(--color-rag-amber-bg);
+    color: var(--color-rag-amber);
+  }
+  .tol-director {
+    background: var(--color-rag-red-bg);
+    color: var(--color-rag-red);
   }
   /* Decision 107: how far the plan has moved from the original date, and the record of changes. */
   .sub-slip {

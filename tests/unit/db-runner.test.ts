@@ -53,6 +53,7 @@ describe('sqlFiles()', () => {
       'migration:0023_sidebar_preference.sql',
       'migration:0024_current_stage_from_records.sql',
       'migration:0025_baseline_and_date_changes.sql',
+      'migration:0026_tolerances.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
     ]);

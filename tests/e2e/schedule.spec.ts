@@ -49,18 +49,30 @@ test('assign an owner and request a new date from the Pathway row; approval keep
   await expect(changes).toContainText('Why: The central bank asked for a second review of the draft.');
   await expect(changes).toContainText('Affects: Validation moves to Q1 2027.');
   await expect(changes).toContainText('approved by E2E approver-');
+
+  // 153 days past the original plan is beyond the reform lead's tolerance (decision 108).
+  await expect(page.getByTestId('tolerance')).toHaveAttribute('data-tolerance', 'director');
+  await expect(page.getByTestId('tolerance')).toContainText('Programme Director to decide');
+  await page.goto('/pathway?reform=RA2');
+  await expect(page.locator('tr[data-item="MS-108"] [data-tolerance="director"]')).toContainText(/^\+\d+ days$/);
 });
 
-test('the exception queue: leads and admins see items with no named owner and overdue items; contributors do not', async ({ page, browser }) => {
+test('the exception queue: leads and admins see items with no named owner, beyond tolerance and overdue; contributors do not', async ({ page, browser }) => {
   await signInAdmin(page, await createAccount('excadmin', { role: 'programme_admin' }));
   await page.goto('/my-items');
   await page.getByRole('link', { name: /Exceptions/ }).click();
   await expect(page).toHaveURL(/tab=exceptions/);
   const queue = page.getByTestId('exceptions');
   await expect(queue.locator('[data-exception="no-owner"] tr[data-item]').first()).toBeVisible();
-  await expect(queue.locator('[data-exception="overdue"] tr[data-item]').first()).toBeVisible();
+  // Seeded items are months late, so they sit beyond tolerance rather than in "overdue, within tolerance".
+  await expect(queue.locator('[data-exception="overdue"]')).toBeVisible();
   await expect(queue.locator('[data-exception="no-owner"]')).toContainText('Recorded as:');
   await expect(queue.locator('[data-exception="no-owner"] [data-owner] a').first()).toHaveText('Assign owner');
+  // Beyond tolerance: each row carries its band; the rule is stated above the table.
+  const beyond = queue.locator('[data-exception="beyond"]');
+  await expect(beyond).toContainText('up to 14 days the owner manages it');
+  await expect(beyond.locator('tr[data-item] [data-tolerance]').first()).toBeVisible();
+  await expect(queue.locator('[data-exception="overdue"] [data-tolerance]')).toHaveCount(0);
 
   const context = await browser.newContext();
   const other = await context.newPage();
