@@ -1,6 +1,6 @@
 ---
 // Upload a filled-in template. With JavaScript the file goes by resumable upload; without, with the form.
-import templateUrl from '../../../templates/Bulk_Upload_Template_v1.0.0.xlsx?url';
+import templateUrl from '../../../templates/Bulk_Upload_Template_v1.1.0.xlsx?url';
 import manifest from '../../../templates/template_manifest.v1.json';
 import Base from '../../layouts/Base.astro';
 import { t } from '../../i18n';
@@ -50,7 +50,7 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
       ) : (
         <div class="card stack">
           <p class="template">
-            <a class="btn btn-secondary" href={templateUrl} download="Bulk_Upload_Template_v1.0.0.xlsx">
+            <a class="btn btn-secondary" href={templateUrl} download="Bulk_Upload_Template_v1.1.0.xlsx">
               {t(lang, 'bulk.download_template', { version: manifest.version })}
             </a>
           </p>

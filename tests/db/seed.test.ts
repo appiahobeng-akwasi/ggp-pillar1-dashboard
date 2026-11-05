@@ -51,7 +51,7 @@ describe('seed', () => {
     ['learning_log', 7],
     ['reform_status_snapshots', 6],
     ['publications', 1],
-    ['dq_rulesets', 3],
+    ['dq_rulesets', 4],
     ['reporting_periods', 1],
   ])('%s has %i rows', async (table, expected) => {
     expect(await count(`select count(*) as n from ${table}`)).toBe(expected);
@@ -81,12 +81,12 @@ describe('seed', () => {
     expect(await count('select count(*) as n from reporting_periods where is_locked')).toBe(1);
   });
 
-  it('stores the rule set in rules/dq_rules.v1.json (1.2.0) as current, after 1.0.0 and 1.1.0', async () => {
+  it('stores the rule set in rules/dq_rules.v1.json (1.3.0) as current, after 1.0.0, 1.1.0 and 1.2.0', async () => {
     const { rows } = await client.query<{ ruleset_version: string; rules: unknown }>(
       'select ruleset_version, rules from dq_rulesets where is_current',
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.ruleset_version).toBe('1.2.0');
+    expect(rows[0]?.ruleset_version).toBe('1.3.0');
     const fromFile: unknown = JSON.parse(readFileSync(join(ROOT, 'rules/dq_rules.v1.json'), 'utf8'));
     expect(rows[0]?.rules).toEqual(fromFile);
   });

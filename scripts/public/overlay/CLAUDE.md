@@ -37,7 +37,7 @@ Auth: PKCE flow only. After sign-in call `is_allowed_email()`; sign out and show
 db/migrations/        0001 core, 0002 workflow/dq/audit/views, 0003 RLS, 0004+ yours
 db/seed/              0100 fictional demo seed (replace with your own data: docs/ADOPTING.md)
 rules/                dq_rules.v1.json (rule set 1.0.0)
-templates/            Bulk_Upload_Template_v1.0.0.xlsx + template_manifest.v1.json
+templates/            Bulk_Upload_Template_v1.1.0.xlsx + template_manifest.v1.json
 docs/                 02 data model, 03 gate, 04 architecture, 08 design system, ADOPTING
 docs/manuals/         user guide, admin guide, SOPs (update with every feature)
 src/                  app code

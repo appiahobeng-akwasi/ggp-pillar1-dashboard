@@ -38,7 +38,7 @@ export const SHEETS: Record<string, SheetMap> = {
     entity: 'deliverable',
     idColumn: 'deliverable_id',
     columns: {
-      ...same('deliverable_id', 'workstream_id', 'name', 'description', 'start_date', 'due_date', 'forecast_date', 'actual_date', 'status', 'progress_pct', 'evidence_confidence', 'next_action', 'blocker', 'comments'),
+      ...same('deliverable_id', 'workstream_id', 'name', 'description', 'start_date', 'due_date', 'forecast_date', 'actual_date', 'status', 'progress_pct', 'evidence_confidence', 'next_action', 'blocker', 'comments', 'acceptance_criteria'),
       owner_email: { person: 'owner_person_id' },
       evidence_ids: { list: 'evidence_ids' },
       depends_on: { list: 'depends_on' },
@@ -59,7 +59,7 @@ export const SHEETS: Record<string, SheetMap> = {
     entity: 'milestone',
     idColumn: 'milestone_id',
     columns: {
-      ...same('milestone_id', 'reform_id', 'deliverable_id', 'name', 'milestone_type', 'pathway_stage', 'planned_date', 'forecast_date', 'actual_date', 'status', 'evidence_confidence', 'next_action', 'blocker', 'comments'),
+      ...same('milestone_id', 'reform_id', 'deliverable_id', 'name', 'milestone_type', 'pathway_stage', 'planned_date', 'forecast_date', 'actual_date', 'status', 'evidence_confidence', 'next_action', 'blocker', 'comments', 'acceptance_criteria'),
       is_decision_gate: { yesNo: 'is_decision_gate' },
       owner_email: { person: 'owner_person_id' },
       evidence_ids: { list: 'evidence_ids' },

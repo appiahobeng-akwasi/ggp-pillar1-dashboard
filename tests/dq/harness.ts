@@ -69,7 +69,7 @@ export function baseContext(rowCount: number): GateContext {
 
 export function baseWorkbook(): WorkbookInfo {
   return {
-    fileName: 'Bulk_Upload_Template_v1.0.0.xlsx',
+    fileName: 'Bulk_Upload_Template_v1.1.0.xlsx',
     bytes: 48_000,
     sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     hasMacros: false,

@@ -1,5 +1,6 @@
 // Bulk upload: reading real workbooks safely, the file rules on what was read, and turning
 // template rows into submission rows (build step 7).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import manifest from '../../templates/template_manifest.v1.json';
 import { csvCell } from '../../src/lib/bulk/csv';
@@ -76,6 +77,17 @@ describe('file rules on real files (docs/03 section 11)', () => {
   });
 });
 
+describe('the template people download (decision 114)', () => {
+  it('is the version and has exactly the headings the manifest and file rules expect', () => {
+    const shipped = readFileSync(new URL(`../../templates/Bulk_Upload_Template_v${manifest.version}.xlsx`, import.meta.url));
+    const { workbook: info } = read(shipped, `Bulk_Upload_Template_v${manifest.version}.xlsx`);
+    expect(info.templateVersion).toBe(manifest.version);
+    for (const [sheet, columns] of Object.entries(manifest.sheets)) expect(info.sheets.find((s) => s.name === sheet)?.headers, sheet).toEqual(columns);
+    expect(manifest.sheets.Deliverables).toContain('acceptance_criteria');
+    expect(manifest.sheets.Milestones).toContain('acceptance_criteria');
+  });
+});
+
 describe('template rows to submission rows', () => {
   const person = '11111111-1111-4111-8111-111111111111';
   const lookups: Lookups = {
@@ -103,6 +115,11 @@ describe('template rows to submission rows', () => {
   it('an unknown ID is a new item with that ID; a blank ID a new item without one', () => {
     expect(map('Milestones', { milestone_id: 'MS-300', name: 'Decree published' })).toMatchObject({ op: 'create', id: 'MS-300', fields: { name: 'Decree published' } });
     expect(map('Milestones', { milestone_id: null, name: 'Decree published' })).not.toHaveProperty('id');
+  });
+
+  it('carries acceptance criteria on milestones and deliverables (decision 114)', () => {
+    expect(map('Milestones', { milestone_id: 'MS-300', acceptance_criteria: 'Decree signed and published' }).fields).toMatchObject({ acceptance_criteria: 'Decree signed and published' });
+    expect(map('Deliverables', { deliverable_id: null, acceptance_criteria: 'Report validated by the ministry' }).fields).toMatchObject({ acceptance_criteria: 'Report validated by the ministry' });
   });
 
   it('turns owner emails into people, and keeps an unknown email so B03 can flag it', () => {

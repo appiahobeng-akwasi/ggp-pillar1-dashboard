@@ -88,7 +88,7 @@ Select an item to open it in a panel on the right, without leaving the list. A c
 
 **Needs your action.** At the top of My items, under the greeting, a short list shows what is waiting for you, each with one button: updates waiting for your approval (oldest first), confirmations you can approve together, updates returned to you, and updates the checks stopped. It disappears when nothing is waiting.
 
-Reform leads and administrators also have an **Exceptions** tab: open items with no named owner, items **beyond tolerance**, and overdue items still within tolerance, in the reforms they look after. Where the source data named an organisation instead of a person, the row says so ("Recorded as: MINAGRI / TBI"). Each row has **Assign owner** and an actions menu (**Review item**, **Request a new date**), which open the card on that field.
+Reform leads and administrators also have an **Exceptions** tab: open items with no named owner, items **beyond tolerance** (more than 30 days past the original plan), and overdue items still within tolerance, in the reforms they look after. Where the source data named an organisation instead of a person, the row says so ("Recorded as: MINAGRI / TBI"). Each row has **Assign owner** and an actions menu (**Review item**, **Request a new date**), which open the card on that field.
 
 Reform leads and administrators also have a **My reforms** tab with every open item in their reforms. Tick **Show only items with no owner** to find items that still need someone responsible.
 
@@ -114,9 +114,9 @@ If someone else's update to the same item is approved after you opened it, yours
 
 **Changing the planned date.** The planned date is the plan; the expected date is your forecast. If the plan itself has to move, open **Change the planned date** on the card, give the new date, say why it changes and what it affects, then send it. A new planned date without a reason is refused. A reform lead or administrator approves it like any update. The original date is never lost: the item page shows the **original plan** (and how many days it has moved), the current plan, the expected date and the date it was done, and **Changes to the plan** lists every approved change with its reason and who approved it.
 
-**Acceptance criteria.** Deliverables, and milestones that are decision gates, say what must be true for them to count as done (for example: "Decree signed by the minister and published"). Write it in **Acceptance criteria** in the Evidence section of the update card. Without it the check costs quality score, and with other gaps it can send your update back.
+**Acceptance criteria.** Deliverables, and milestones that are decision gates, say what must be true for them to count as done (for example: "Decree signed by the minister and published"). Write it in **Acceptance criteria** in the Evidence section of the update card, or in the acceptance_criteria column of the Deliverables and Milestones sheets in a bulk upload. Without it the check costs quality score, and with other gaps it can send your update back.
 
-**Tolerance.** How far an item has slipped is measured against its original plan: by its expected date, or its planned date, and never earlier than today while it is open. Up to 14 days late, the owner manages it. From 15 to 30 days, the reform lead decides what happens, with an exception note. Beyond 30 days, the Programme Director decides. Items past the owner's tolerance show a **+N days** chip in the delivery tables, and the item page names who decides. These bands are proposed until the Project Lead confirms them.
+**Tolerance.** How far an item has slipped is measured against its original plan: by its expected date, or its planned date, and never earlier than today while it is open. Up to 30 days late, the owner manages it. Beyond 30 days, the Programme Director decides. Items past 30 days show a **+N days** chip in the delivery tables, and the item page says the Programme Director decides.
 
 ## Attaching evidence
 
@@ -190,7 +190,7 @@ People who do not sign in must first be added to the system (see the administrat
 
 For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card.
 
-1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it.
+1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it. Use template 1.1.0: older copies are refused, so download it again if yours says 1.0.0 on its README sheet.
 2. Fill only the sheets you need. Do not rename sheets or change the headings. Pick values from the drop-down lists, type dates as dates, and do not use formulas.
 3. To update an item, give its existing ID and only the cells that change. **A blank cell leaves the stored value as it is.** To clear a value, use the update card.
 4. Each owner is given by email address, and must already be in the system.

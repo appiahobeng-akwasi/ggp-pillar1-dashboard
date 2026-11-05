@@ -4,7 +4,7 @@
 // update is approved), and your initials for the account menu; then the page's primary action.
 // Menus are <details>, so they work without JavaScript. On phones a floating tab bar at the
 // bottom holds My items, Approvals (people who approve), Views, and Menu for the full sidebar.
-import templateUrl from '../../templates/Bulk_Upload_Template_v1.0.0.xlsx?url';
+import templateUrl from '../../templates/Bulk_Upload_Template_v1.1.0.xlsx?url';
 import { t, type MessageKey } from '../i18n';
 import type { Access } from '../lib/shell';
 import Icon from './Icon.astro';
@@ -43,7 +43,7 @@ const starts: Start[] = [
   ...(access.bulk
     ? ([
         { href: '/uploads/new', icon: 'upload', title: 'new.upload', text: 'new.upload_text' },
-        { href: templateUrl, icon: 'file', title: 'new.template', text: 'new.template_text', download: 'Bulk_Upload_Template_v1.0.0.xlsx' },
+        { href: templateUrl, icon: 'file', title: 'new.template', text: 'new.template_text', download: 'Bulk_Upload_Template_v1.1.0.xlsx' },
       ] as Start[])
     : []),
   ...(access.admin
