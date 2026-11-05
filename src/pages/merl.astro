@@ -257,6 +257,7 @@ const range = (f: Fact) => {
         </ul>
 
         <LinkTabs
+          shaded
           label={t(lang, 'merl.tabs_label')}
           current={tab}
           tabs={[
@@ -748,6 +749,10 @@ const range = (f: Fact) => {
   }
   .gb-grid :global(.gb-tick) {
     stroke: #9fcdb8;
+  }
+  .gb-grid :global(.gb-minor),
+  .gb-list :global(.gb-minor) {
+    stroke: #a9d4c0;
   }
   .gb-place {
     display: block;

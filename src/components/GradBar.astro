@@ -1,6 +1,6 @@
 ---
 // A bar on a graduated scale (decision 101): a track with ticks at 0, 25, 50, 75 and 100 per cent
-// of the scale, and either a band (a range such as 45% to 60%) or dots (a single value, or two
+// of the scale and hairlines every 5% between them (decision 106), and either a band (a range such as 45% to 60%) or dots (a single value, or two
 // to show a gap: filled for women, a ring for men). No numbers on the bar: the exact values are
 // in the label (hover and screen readers) and in "Show the numbers".
 // Pure SVG, no inline styles (strict CSP). Dots are zero-length round-capped lines with a
@@ -16,6 +16,8 @@ interface Props {
 const { scale, band = null, dots = [], label } = Astro.props;
 const at = (v: number) => Math.max(0, Math.min(100, (v / (scale || 1)) * 100));
 const ticks = [0, 25, 50, 75, 100];
+// Hairline marks every 5%, between the main ones, like a ruler (decision 106).
+const minors = Array.from({ length: 19 }, (_, i) => (i + 1) * 5).filter((x) => x % 25 !== 0);
 const from = band ? at(Math.min(band.low, band.high)) : 0;
 const to = band ? at(Math.max(band.low, band.high)) : 0;
 // A range too narrow to see is drawn as a dot, so a single value never disappears.
@@ -27,6 +29,7 @@ const gap = sorted.length > 1 ? { x1: at(sorted[0]!.value), x2: at(sorted[sorted
 <svg class="gradbar" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label={label}>
   <title>{label}</title>
   <line class="gb-track" x1="0" y1="6" x2="100" y2="6" vector-effect="non-scaling-stroke" />
+  {minors.map((x) => <line class="gb-minor" x1={x} y1="4.25" x2={x} y2="7.75" vector-effect="non-scaling-stroke" />)}
   {ticks.map((x) => <line class="gb-tick" x1={x} y1="2.5" x2={x} y2="9.5" vector-effect="non-scaling-stroke" />)}
   {band && !bandAsDot && <rect class="gb-band" x={from} y="3" width={to - from} height="6" rx="1" />}
   {band && bandAsDot && <line class="gb-dot" x1={(from + to) / 2} y1="6" x2={(from + to) / 2} y2="6" vector-effect="non-scaling-stroke" />}
@@ -59,6 +62,11 @@ const gap = sorted.length > 1 ? { x1: at(sorted[0]!.value), x2: at(sorted[sorted
   .gb-tick {
     stroke: var(--color-border-strong);
     stroke-width: 1;
+  }
+  .gb-minor {
+    stroke: var(--color-border-strong);
+    stroke-width: 0.6;
+    opacity: 0.7;
   }
   .gb-band {
     fill: #00a57a;

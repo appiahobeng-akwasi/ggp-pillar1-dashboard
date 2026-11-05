@@ -13,11 +13,13 @@ interface Props {
   current: string;
   /** What the tabs choose between, for screen readers ("Sections of the risk view"). */
   label: string;
+  /** Folder tabs, each in its own shade of soft green, the open one raised (decision 106). */
+  shaded?: boolean;
 }
-const { tabs, current, label } = Astro.props;
+const { tabs, current, label, shaded = false } = Astro.props;
 ---
 
-<nav class="tabs link-tabs" aria-label={label}>
+<nav class:list={['tabs', 'link-tabs', { shaded }]} aria-label={label}>
   {
     tabs.map((tab) => (
       <a href={tab.href} aria-current={tab.key === current ? 'page' : undefined} data-tab={tab.key}>
@@ -46,5 +48,61 @@ const { tabs, current, label } = Astro.props;
   }
   .link-tabs a:hover {
     color: var(--color-text);
+  }
+
+  /* Folder tabs (decision 106): three shades of soft green in turn; the open tab is white,
+     raised and joined to the content below by having no bottom edge. */
+  .link-tabs.shaded {
+    gap: var(--space-1);
+    border-bottom: 1px solid #cfe9dd;
+    padding: 0 var(--space-1);
+  }
+  .link-tabs.shaded a {
+    position: relative;
+    padding: var(--space-3) var(--space-5, 1.25rem);
+    margin-bottom: -1px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    color: #0b5a40;
+    transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  }
+  .link-tabs.shaded a:nth-child(3n + 1) {
+    background: #eef8f3;
+  }
+  .link-tabs.shaded a:nth-child(3n + 2) {
+    background: #e2f3ea;
+  }
+  .link-tabs.shaded a:nth-child(3n) {
+    background: #d4ecdf;
+  }
+  .link-tabs.shaded a:hover {
+    transform: translateY(-1px);
+    color: var(--color-accent);
+  }
+  .link-tabs.shaded a[aria-current='page'] {
+    z-index: 1;
+    background: var(--color-surface);
+    border-color: #cfe9dd;
+    color: var(--color-text);
+    font-weight: var(--weight-bold);
+    box-shadow: inset 0 3px 0 0 var(--color-accent), 0 -2px 8px rgb(0 107 77 / 0.08);
+    transform: none;
+  }
+  .link-tabs.shaded a[aria-current='page'] .tab-pill {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+  .link-tabs.shaded a:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .link-tabs.shaded a {
+      transition: none;
+    }
+    .link-tabs.shaded a:hover {
+      transform: none;
+    }
   }
 </style>

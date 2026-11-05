@@ -193,6 +193,13 @@ test('MERL breakdowns on one graduated scale: province grid, gender gaps, number
   await expect(chart.locator('tbody tr')).toHaveCount(7);
   await expect(chart.locator('tbody tr').first().locator('svg[role="img"]')).toHaveCount(4);
   await expect(grid.locator('svg[role="img"]').first().locator('.gb-tick')).toHaveCount(5);
+  // Hairlines every 5% between the main marks (decision 106): 19 inner marks, less the 3 main ones.
+  await expect(grid.locator('svg[role="img"]').first().locator('.gb-minor')).toHaveCount(16);
+
+  // The MERL sections are folder tabs in three shades of green, the open one marked (decision 106).
+  const tabNav = page.getByRole('navigation', { name: 'Sections of the MERL view' });
+  await expect(tabNav).toHaveClass(/shaded/);
+  await expect(tabNav.getByRole('link', { name: /Breakdowns/ })).toHaveAttribute('aria-current', 'page');
   await expect(grid.locator('svg[aria-label="Kongo Central: 45% to 60%"]')).toHaveCount(1);
   await expect(chart.locator('thead .gb-axis').first()).toHaveText('050100%');
 
