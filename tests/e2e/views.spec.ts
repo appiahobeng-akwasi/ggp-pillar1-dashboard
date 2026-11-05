@@ -26,9 +26,8 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
   const viewer = await createAccount('pwviewer', { role: 'viewer_internal' });
   await signIn(page, viewer);
   await page.goto('/pathway?reform=RA1');
-  // The board always shows every reform; the sections below only the one chosen.
-  await expect(page.locator('[data-board-reform]')).toHaveCount(3);
-  await expect(page.locator('[data-board-reform="RA1"] td[data-stage]')).toHaveCount(8);
+  // No all-reforms board (decision 103): the chosen reform's own stepper, nothing else.
+  await expect(page.locator('[data-board-reform]')).toHaveCount(0);
   await expect(page.locator('[data-reform="RA1"] .stepper [data-stage]')).toHaveCount(8);
   await expect(page.locator('[data-reform="RA2"]')).toHaveCount(0);
   await expect(page.locator('[data-reform="programme"]')).toHaveCount(0);
@@ -52,8 +51,10 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
   await page.goto('/pathway?stage=PT-999');
   await expect(page.getByTestId('side-panel')).toContainText('That stage was not found.');
 
+  // Programme-wide milestones are on Executive only (decision 103).
   await page.goto('/pathway');
-  await expect(page.locator('[data-reform="programme"]')).toBeVisible();
+  await expect(page.locator('[data-reform="programme"]')).toHaveCount(0);
+  await expect(page.locator('section.reform[data-reform]')).toHaveCount(3);
   await page.getByRole('navigation', { name: 'Reform' }).getByRole('link', { name: 'RA3', exact: true }).click();
   await expect(page).toHaveURL(/\/pathway\?reform=RA3$/);
   await page.getByLabel('Status', { exact: true }).selectOption('complete');
@@ -65,20 +66,16 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
   for (let i = 0; i < count; i++) await expect(items.nth(i).locator('.rag')).toHaveText('Blue');
 });
 
-test('the Pathway delivery table: overdue first, the first five, the rest behind Show more, in French too', async ({ page }) => {
+test('the Pathway delivery table: overdue first, six rows or fewer all shown, in French too', async ({ page }) => {
   const viewer = await createAccount('pwtable', { role: 'viewer_internal' });
   await signIn(page, viewer);
   await page.goto('/pathway');
-  const programme = page.locator('[data-reform="programme"]');
+  // RA1 has six milestones: a table never folds one row away, so all six show and there is no
+  // "Show more" (the folding rule itself is in tests/unit/pathway.test.ts).
+  const programme = page.locator('[data-reform="RA1"]');
   const rows = programme.locator('[data-item]');
-  const total = await rows.count();
-  expect(total).toBeGreaterThan(6);
-  await expect(programme.locator('table.dt').first().locator('[data-item]')).toHaveCount(5);
-  const more = programme.locator('details.dt-more');
-  await expect(more.locator('summary')).toHaveText(`Show ${total - 5} more`);
-  await expect(more.locator('[data-item]').first()).toBeHidden();
-  await more.locator('summary').click();
-  await expect(more.locator('[data-item]').first()).toBeVisible();
+  await expect(rows).toHaveCount(6);
+  await expect(programme.locator('details.dt-more')).toHaveCount(0);
 
   // Overdue rows come first, the most overdue at the top.
   const late = await rows.evaluateAll((all) => all.map((r) => Number(/\d+/.exec(r.querySelector('.dt-late')?.textContent ?? '')?.[0] ?? 0)));
@@ -87,26 +84,22 @@ test('the Pathway delivery table: overdue first, the first five, the rest behind
   expect(overdue).toEqual([...overdue].sort((a, b) => b - a));
   if (firstOnTime !== -1) expect(late.slice(firstOnTime).every((d) => d === 0)).toBe(true);
 
-  // The side panel in French, from a dot on the board.
+  // The side panel in French, from a step of RA2's stepper.
   // (The open panel covers the header, so switch language first.)
   await page.getByRole('button', { name: 'FR', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await page.locator('[data-board-reform="RA2"] td[data-stage] a').nth(2).click();
+  await page.locator('[data-reform="RA2"] .stepper [data-stage] a.step-link').nth(2).click();
   await expect(page.getByTestId('stage-facts')).toContainText('Étape 3 sur 8');
-  await expect(page.getByTestId('side-panel').getByRole('heading', { level: 2 })).toHaveText(/^RA2 : /);
-  await expect(page.getByTestId('pathway-board')).toContainText('Toutes les réformes');
+  await expect(page.getByTestId('side-panel').getByRole('heading', { level: 2 })).toHaveText(/^RA2 : Conception technique/);
 });
 
-test('the Pathway view on a phone: no sideways scrolling, the board as rows, the stepper as a list', async ({ browser }) => {
+test('the Pathway view on a phone: no sideways scrolling, the stepper as a list', async ({ browser }) => {
   const viewer = await createAccount('pwphone', { role: 'viewer_internal' });
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await signIn(page, viewer);
   await page.goto('/pathway');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-  // The board's stage dots give way to each reform's place in words.
-  await expect(page.locator('[data-board-reform="RA1"] .pw-row-position')).toBeVisible();
-  await expect(page.locator('[data-board-reform="RA1"] td[data-stage]').first()).toBeHidden();
   // The stepper stacks: each step sits below the one before it.
   const steps = page.locator('[data-reform="RA1"] .stepper [data-stage]');
   const first = await steps.nth(0).boundingBox();

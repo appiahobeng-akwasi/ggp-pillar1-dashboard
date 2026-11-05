@@ -1239,34 +1239,7 @@
     "waits_for": "for this item",
     "gauge_label": "{reform}: proposed readiness score {score} out of 100",
     "proposed_label": "Proposed method, not confirmed",
-    "grid_title": "Where each reform is on its pathway",
-    "grid_caption": "Each reform's progress through the eight pathway stages, with how many reforms are at each stage now.",
-    "grid_reform": "Reform",
-    "grid_stage_count": "{stage}: {n} reforms now",
-    "grid_now": "Stage {n} of {total} · {stage}",
-    "grid_done": "Done",
-    "grid_current": "Current stage",
-    "grid_ahead": "Not reached",
-    "stage_short": {
-      "problem_identified": "Problem",
-      "reform_agreed": "Agreed",
-      "technical_design": "Design",
-      "consultation": "Consult",
-      "validation": "Validate",
-      "approval": "Approve",
-      "implementation": "Implement",
-      "institutionalised": "Embedded"
-    },
-    "stage_full": {
-      "problem_identified": "Problem identified",
-      "reform_agreed": "Reform agreed",
-      "technical_design": "Technical design",
-      "consultation": "Consultation",
-      "validation": "Validation",
-      "approval": "Approval",
-      "implementation": "Implementation",
-      "institutionalised": "Institutionalised"
-    }
+    "not_allowed": "Readiness and dependencies are for programme staff only. Executive and Pathway show where your reform is."
   },
   "risks": {
     "title": "Risks and bottlenecks",
@@ -1432,8 +1405,6 @@
     "forum": "Forum and gate",
     "calendar": "Review calendar",
     "calendar_none": "No review meeting is in the calendar yet. Dates come once the reporting calendar is agreed.",
-    "packs": "Latest review packs",
-    "pack_version": "version {version}",
     "all_packs": "All review packs",
     "summary_label": "Decisions and actions at a glance",
     "ring_label": "Decisions by status: {parts}.",
@@ -1466,8 +1437,7 @@
     "adaptations_none_title": "No adaptations yet",
     "raci_none_title": "No roles recorded",
     "raci_reform": "Which reform",
-    "calendar_none_title": "No reviews scheduled",
-    "packs_none_title": "No review packs yet"
+    "calendar_none_title": "No reviews scheduled"
   },
   "search": {
     "label": "Search",

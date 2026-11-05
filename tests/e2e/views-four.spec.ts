@@ -11,19 +11,13 @@ test('Portfolio: readiness with the proposed score, stages and the distribution'
   await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA1"]')).toContainText('78');
   await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA1"]')).toContainText('Source: 72');
   await expect(page.getByTestId('score-method')).toContainText('Proposed method, not yet agreed');
-  // One pathway grid (decision 100): a row per reform, its current stage marked, counts on top.
-  const grid = page.getByTestId('pathway-grid');
-  await expect(grid.locator('tbody tr')).toHaveCount(3);
-  await expect(grid.locator('tr[data-reform="RA1"] td[aria-current="step"]')).toHaveCount(1);
-  await expect(grid.locator('tr[data-reform="RA1"]')).toContainText('Stage 3 of 8 · Technical design');
-  await expect(grid.locator('thead th[data-stage="technical_design"] .pg-count')).toHaveText('2');
-  await expect(grid.locator('thead th[data-stage="technical_design"]')).toHaveAttribute('title', 'Technical design');
+  // Where each reform is on its pathway is on Executive and Pathway, not here (decision 103).
+  await expect(page.locator('[data-testid="pathway-grid"], .tracks')).toHaveCount(0);
   await expect(page.getByText('No item waits for an item in another reform.')).toBeVisible();
   await page.getByLabel('Reform', { exact: true }).selectOption('RA3');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(grid.locator('tbody tr')).toHaveCount(1);
-  await grid.getByRole('link', { name: /RA3/ }).click();
-  await expect(page).toHaveURL(/\/pathway\?reform=RA3$/);
+  await expect(page.locator('[data-testid="readiness"] tbody tr')).toHaveCount(1);
+  await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA3"]')).toHaveCount(1);
 });
 
 test('Risks: level tiles, the register with its side panel, one heatmap at a time, bottlenecks (decision 90)', async ({ page }) => {
@@ -128,14 +122,14 @@ test('Governance: tiles, one tab at a time, a decision and an adaptation in the 
   await expect(page.getByText('No review meeting is in the calendar yet.')).toBeVisible();
 });
 
-test('counterparts see Portfolio stages only; the other three views are closed to them', async ({ page }) => {
+test('counterparts see Executive and Pathway; Portfolio and the other three views are closed to them (decision 103)', async ({ page }) => {
   await signIn(page, await createAccount('cpviews', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
   const views = page.getByTestId('nav-views');
-  for (const name of ['Executive', 'Portfolio', 'Pathway']) await expect(views.getByRole('link', { name })).toBeVisible();
-  for (const name of ['Risks', 'MERL', 'Governance']) await expect(views.getByRole('link', { name })).toHaveCount(0);
+  for (const name of ['Executive', 'Pathway']) await expect(views.getByRole('link', { name })).toBeVisible();
+  for (const name of ['Portfolio', 'Risks', 'MERL', 'Governance']) await expect(views.getByRole('link', { name })).toHaveCount(0);
   await page.goto('/portfolio');
   await expect(page.getByTestId('readiness')).toHaveCount(0);
-  await expect(page.getByTestId('pathway-grid').locator('tbody tr')).toHaveCount(1);
+  await expect(page.getByText('Readiness and dependencies are for programme staff only.')).toBeVisible();
   for (const [path, text] of [
     ['/risks', 'Risks are for programme staff only.'],
     ['/merl', 'Indicators and learning are for programme staff only.'],
@@ -173,19 +167,12 @@ test('each view dates its own data (decision 92)', async ({ page }) => {
   }
 });
 
-test('Portfolio pathway grid in French, and on a phone without sideways scrolling (decision 100)', async ({ page }) => {
-  await signIn(page, await createAccount('pfgrid', { role: 'viewer_internal' }));
-  await page.goto('/portfolio');
+test('one source for the current stage: Executive names every stage in progress, in French too (decision 103)', async ({ page }) => {
+  await signIn(page, await createAccount('stagesource', { role: 'viewer_internal' }));
+  await page.goto('/executive');
+  await expect(page.locator('[data-reform="RA1"] [data-testid="stage-now"]')).toHaveText(/^Technical design · .+ \+ Consultation · /);
   await page.getByRole('button', { name: 'FR', exact: true }).click();
-  const grid = page.getByTestId('pathway-grid');
-  await expect(grid.locator('thead th[data-stage="problem_identified"] .pg-short')).toHaveText('Problème');
-  await expect(grid.locator('tr[data-reform="RA3"]')).toContainText('Étape 4 sur 8 · Consultation');
-
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.reload();
-  await expect(grid.locator('tbody tr')).toHaveCount(3);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expect(page.locator('[data-reform="RA1"] [data-testid="stage-now"]')).toHaveText(/^Conception technique · .+ \+ Consultation · /);
 });
 
 test('MERL breakdowns on one graduated scale: province grid, gender gaps, numbers on request (decision 101)', async ({ page }) => {

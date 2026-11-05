@@ -2,7 +2,7 @@
 // Governance and adaptation view (spec 01 section 8, decision 90): what decision or change is
 // required? Four tiles, then one tab at a time: the decision log (one row per decision, CLAUDE.md),
 // follow-up actions, adaptations, who does what (RACI, one reform at a time) and the review
-// calendar with its packs. A decision or adaptation opens in the side panel with its full text.
+// calendar, with a link to the review packs on the Reviews page (decision 103). A decision or adaptation opens in the side panel with its full text.
 // Internal users only.
 import DataAsOf from '../components/DataAsOf.astro';
 import EmptyState from '../components/EmptyState.astro';
@@ -13,8 +13,6 @@ import SidePanel from '../components/SidePanel.astro';
 import StatCard from '../components/StatCard.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
-import { listPacks } from '../lib/reviews/pack';
-import { reviewTypeLabel } from '../lib/reviews/render';
 import { asUser } from '../lib/server-db';
 import { dataAsOf, loadLabels } from '../lib/views';
 
@@ -142,7 +140,6 @@ const data = internal
       };
     })
   : null;
-const packs = data ? (await listPacks(user.claims)).slice(0, 5) : [];
 const tier = (n: number | null) => (n ? t(lang, `reviews.tier_${n}` as MessageKey) : t(lang, 'reviews.tier_unset'));
 const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
 const statusCount = (status: string) => data?.byStatus.find((b) => b.status === status)?.n ?? 0;
@@ -420,28 +417,9 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
                   ))}
                 </ol>
               )}
-            </section>
-            <section class="card" aria-labelledby="packs-title">
-              <h2 id="packs-title">{t(lang, 'governance.packs')}</h2>
-              {packs.length === 0 ? (
-                <EmptyState icon="reviews" title={t(lang, 'governance.packs_none_title')} message={t(lang, 'reviews.none_yet')} action={{ href: '/reviews', label: t(lang, 'governance.all_packs') }} />
-              ) : (
-                <>
-                  <ul class="packs">
-                    {packs.map((p) => (
-                      <li>
-                        <a href={`/reviews/${p.packId}`}>
-                          {reviewTypeLabel(lang, p.reviewType)}, {formatDate(p.reviewDate, lang)}
-                        </a>{' '}
-                        <span class="muted">{t(lang, 'governance.pack_version', { version: p.version })}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p>
-                    <a href="/reviews">{t(lang, 'governance.all_packs')}</a>
-                  </p>
-                </>
-              )}
+              <p class="calendar-foot">
+                <a href="/reviews">{t(lang, 'governance.all_packs')}</a>
+              </p>
             </section>
           </div>
         )}
@@ -641,9 +619,8 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
     min-width: 8rem;
     font-weight: var(--weight-bold);
   }
-  .packs {
-    margin: 0 0 var(--space-3);
-    padding-left: var(--space-4);
+  .calendar-foot {
+    margin: var(--space-4) 0 0;
   }
   .panel-lead {
     margin: 0 0 var(--space-3);

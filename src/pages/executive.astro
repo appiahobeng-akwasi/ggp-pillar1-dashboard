@@ -39,11 +39,12 @@ type Reform = {
 };
 const data = await asUser(user.claims, async (db) => {
   const reforms = await db.query<Reform>(
-    `select s.reform_id, s.name_en, (select x.name_fr from reforms x where x.reform_id = s.reform_id) as name_fr, ps.label_en as stage_en, ps.label_fr as stage_fr,
+    `select s.reform_id, s.name_en, (select x.name_fr from reforms x where x.reform_id = s.reform_id) as name_fr, (select string_agg(ps.label_en, ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_en,
+            (select string_agg(coalesce(ps.label_fr, ps.label_en), ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_fr,
             s.milestones_due_30d::int, s.items_overdue::int, s.items_stale::int, s.items_red::int, s.items_amber::int,
             s.risks_high::int, s.decisions_open::int, s.rag,
             exists (select 1 from v_delivery_items i where i.reform_id = s.reform_id and i.is_sample) as has_sample
-       from v_reform_summary s left join pathway_stages ps on ps.code = s.current_stage
+       from v_reform_summary s
       order by s.reform_id`,
   );
   const programme = await db.query<{ object_id: string; name: string; due_date: string | null; rag: string; days_overdue: number; days_to_due: number | null; is_stale: boolean; is_sample: boolean }>(

@@ -1239,34 +1239,7 @@
     "waits_for": "cet élément",
     "gauge_label": "{reform} : note de maturité proposée {score} sur 100",
     "proposed_label": "Méthode proposée, non confirmée",
-    "grid_title": "Où en est chaque réforme sur son parcours",
-    "grid_caption": "La progression de chaque réforme dans les huit étapes du parcours, avec le nombre de réformes à chaque étape aujourd'hui.",
-    "grid_reform": "Réforme",
-    "grid_stage_count": "{stage} : {n} réformes actuellement",
-    "grid_now": "Étape {n} sur {total} · {stage}",
-    "grid_done": "Terminée",
-    "grid_current": "Étape actuelle",
-    "grid_ahead": "Pas encore atteinte",
-    "stage_short": {
-      "problem_identified": "Problème",
-      "reform_agreed": "Accord",
-      "technical_design": "Conception",
-      "consultation": "Consultation",
-      "validation": "Validation",
-      "approval": "Approbation",
-      "implementation": "Mise en œuvre",
-      "institutionalised": "Ancrage"
-    },
-    "stage_full": {
-      "problem_identified": "Problème identifié",
-      "reform_agreed": "Réforme convenue",
-      "technical_design": "Conception technique",
-      "consultation": "Consultation",
-      "validation": "Validation",
-      "approval": "Approbation",
-      "implementation": "Mise en œuvre",
-      "institutionalised": "Institutionnalisée"
-    }
+    "not_allowed": "La maturité et les dépendances sont réservées au personnel du programme. Les vues Direction et Parcours montrent où en est votre réforme."
   },
   "risks": {
     "title": "Risques et blocages",
@@ -1432,8 +1405,6 @@
     "forum": "Instance et étape",
     "calendar": "Calendrier des revues",
     "calendar_none": "Aucune réunion de revue n'est encore au calendrier. Les dates viendront une fois le calendrier de rapportage validé.",
-    "packs": "Derniers dossiers de revue",
-    "pack_version": "version {version}",
     "all_packs": "Tous les dossiers de revue",
     "summary_label": "Décisions et actions d'un coup d'œil",
     "ring_label": "Décisions par statut : {parts}.",
@@ -1466,8 +1437,7 @@
     "adaptations_none_title": "Pas encore d'adaptation",
     "raci_none_title": "Aucun rôle enregistré",
     "raci_reform": "Quelle réforme",
-    "calendar_none_title": "Aucune revue planifiée",
-    "packs_none_title": "Pas encore de dossier de revue"
+    "calendar_none_title": "Aucune revue planifiée"
   },
   "search": {
     "label": "Rechercher",

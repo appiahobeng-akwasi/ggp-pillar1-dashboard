@@ -1,11 +1,9 @@
 ---
 // Portfolio view (spec 01 section 8): which reform is ready, and how do reforms interact?
-// Readiness (six ratings and the proposed score, decision 58), the current pathway stage of each
-// reform, how many reforms sit at each stage, and dependencies that cross reforms. Server-rendered,
-// no page JavaScript. Counterparts see their reforms' stages only (decision 59): row-level security
-// gives them no readiness rows.
+// Readiness (six ratings and the proposed score, decision 58) and dependencies that cross reforms.
+// Where each reform is on its pathway is on Executive and Pathway, not here (decision 103), so
+// Portfolio is for programme staff only: counterparts never had readiness rows. Server-rendered.
 import DataAsOf from '../components/DataAsOf.astro';
-import PathwayGrid from '../components/PathwayGrid.astro';
 import ReformChip from '../components/ReformChip.astro';
 import Ring from '../components/Ring.astro';
 import Base from '../layouts/Base.astro';
@@ -57,26 +55,6 @@ const data = await asUser(user.claims, async (db) => {
   };
 });
 
-const shown = data.reforms.filter((r) => !reformFilter || r.reform_id === reformFilter);
-const stageIndex = (code: string | null) => data.stages.findIndex((s) => s.code === code);
-const reformName = (r: { name_en: string; name_fr: string | null }) => (lang === 'fr' && r.name_fr ? r.name_fr : r.name_en);
-// The pathway grid (decision 100): stage names come from the catalogues (some French stage
-// labels in the data are only codes); counts are how many of the shown reforms sit at each stage.
-const stageText = (code: string, kind: 'short' | 'full', fallback: string) => {
-  const key = `portfolio.stage_${kind}.${code}` as MessageKey;
-  try {
-    return t(lang, key);
-  } catch {
-    return fallback;
-  }
-};
-const gridStages = data.stages.map((st) => ({
-  code: st.code,
-  short: stageText(st.code, 'short', st.label_en),
-  full: stageText(st.code, 'full', st.label_en),
-  count: shown.filter((r) => r.current_stage === st.code).length,
-}));
-const gridReforms = shown.map((r) => ({ id: r.reform_id, name: reformName(r), stageIndex: stageIndex(r.current_stage), href: `/pathway?reform=${r.reform_id}` }));
 const latestReadiness = data.readiness.filter((r) => !reformFilter || r.reform_id === reformFilter);
 const rating = (value: string | null) => (value ? data.label('confidence', value) : t(lang, 'portfolio.not_rated'));
 ---
@@ -84,6 +62,11 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
 <Base title={t(lang, 'portfolio.title')}>
   <h1>{t(lang, 'portfolio.title')}</h1>
   <p class="question">{t(lang, 'portfolio.question')}</p>
+  {
+    !internal ? (
+      <p class="notice">{t(lang, 'portfolio.not_allowed')}</p>
+    ) : (
+  <>
   <DataAsOf value={data.asOf} />
 
   <form method="get" class="filters">
@@ -174,10 +157,6 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
     )
   }
 
-  <section>
-    <h2>{t(lang, 'portfolio.grid_title')}</h2>
-    <PathwayGrid stages={gridStages} reforms={gridReforms} />
-  </section>
 
   <section>
     <h2>{t(lang, 'portfolio.dependencies')}</h2>
@@ -212,6 +191,9 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
       )
     }
   </section>
+  </>
+    )
+  }
 </Base>
 
 <style>

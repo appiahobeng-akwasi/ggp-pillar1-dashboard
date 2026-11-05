@@ -6,7 +6,6 @@
 // Filters by link: reform (pills), rating, status, owner (form).
 import DeliveryTable from '../components/DeliveryTable.astro';
 import Icon from '../components/Icon.astro';
-import PathwayBoard from '../components/PathwayBoard.astro';
 import PathwayStepper from '../components/PathwayStepper.astro';
 import RagPill from '../components/RagPill.astro';
 import ReformChip from '../components/ReformChip.astro';
@@ -14,7 +13,7 @@ import SampleBadge from '../components/SampleBadge.astro';
 import SidePanel from '../components/SidePanel.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
-import { nextEscalation, orderLeaves, pathwayLink, position, stageState, type Position, type StageState } from '../lib/pathway';
+import { nextEscalation, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
 import { asUser } from '../lib/server-db';
 
 const { lang, user } = Astro.locals;
@@ -95,7 +94,6 @@ const stageName = (s: Stage) => (lang === 'fr' ? s.label_fr : s.label_en);
 const reformName = (r: { name_en: string; name_fr: string | null }) => (lang === 'fr' && r.name_fr ? r.name_fr : r.name_en);
 const stageHref = (s: Stage) => pathwayLink(params, { stage: s.stage_record_id });
 const stagesOf = (reformId: string) => data.stages.filter((s) => s.reform_id === reformId);
-const statesOf = (reformId: string): StageState[] => stagesOf(reformId).map((s) => stageState(s.status));
 const list = new Intl.ListFormat(lang === 'fr' ? 'fr' : 'en-GB', { type: 'conjunction' });
 const positionText = (p: Position) =>
   p.kind === 'complete'
@@ -127,21 +125,7 @@ const owners = [...new Map(data.items.filter((i) => i.owner_person_id).map((i) =
 const typeLabel = (type: string) => t(lang, `items.type_${type}` as MessageKey);
 const isLeaf = (i: Item) => i.object_type === 'activity' || i.object_type === 'milestone';
 const counts = (leaves: Item[]) => ({ open: leaves.filter((x) => x.status !== 'complete').length, overdue: leaves.filter((x) => x.days_overdue > 0).length });
-const programme = orderLeaves(data.items.filter((i) => i.object_type === 'milestone' && i.reform_id === null && visible(i)));
-
-const boardRows = data.reforms.map((r) => ({
-  reformId: r.reform_id,
-  position: positionText(position(statesOf(r.reform_id))),
-  cells: stagesOf(r.reform_id).map((s) => ({
-    code: s.stage,
-    label: stageName(s),
-    state: stageState(s.status),
-    statusLabel: label('stage_status', s.status),
-    escalation: s.escalation_needed && s.status !== 'complete',
-    href: stageHref(s),
-  })),
-}));
-const boardStageLabels = stagesOf(data.reforms[0]?.reform_id ?? '').map(stageName);
+// Programme-wide milestones are listed on Executive only (decision 103), not here.
 
 const openStage = openStageId ? (data.stages.find((s) => s.stage_record_id === openStageId) ?? null) : null;
 const openStageNumber = openStage ? stagesOf(openStage.reform_id).findIndex((s) => s.stage_record_id === openStage.stage_record_id) + 1 : 0;
@@ -186,8 +170,6 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
       <button class="btn btn-secondary" type="submit">{t(lang, 'views.apply')}</button>
     </form>
   </div>
-
-  {data.reforms.length > 1 && <PathwayBoard stageLabels={boardStageLabels} rows={boardRows} />}
 
   {
     shownReforms.map((reform) => {
@@ -308,20 +290,6 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
     })
   }
 
-  {
-    !filter.reform && (
-      <section class="reform" data-reform="programme" aria-labelledby="title-programme">
-        <header class="reform-head">
-          <h2 class="reform-title" id="title-programme">
-            <ReformChip reformId={null} label={t(lang, 'views.programme')} compact />
-            <span>{t(lang, 'views.programme')}</span>
-          </h2>
-          {programme.length > 0 && <p class="reform-position">{t(lang, 'views.pw_counts', counts(programme))}</p>}
-        </header>
-        {programme.length === 0 ? <p class="meta">{t(lang, 'views.programme_none')}</p> : <DeliveryTable rows={programme} ragLabel={ragLabel} />}
-      </section>
-    )
-  }
   <p class="meta legend">{t(lang, 'views.rag_legend')}</p>
 
   {

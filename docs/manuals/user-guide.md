@@ -31,17 +31,16 @@ Until you finish this step you cannot see any data. If a code is refused, wait f
 When you sign in you land on the **Executive** view. The green card at the top shows every open item in the programme as a ring: overdue, not confirmed for over 30 days, and neither overdue nor stale, each counted once. Items in that last group can still be rated amber or red, with the reform that has the most overdue items named. Then one card per reform with its rating, how many items are overdue, its pathway as a track of eight steps, a bar of its items' ratings, and how many are due in the next 30 days, stale, open high risks and decisions pending. Below are the programme-wide milestones with their due bars, the monthly quality score as a chart with this month's score in a ring, and escalations at levels 3 and 4. The box at the top says when an item was last confirmed and how many items have not been confirmed for over 30 days. Each view dates its own data in the same place: Risks by the last change to an open risk, MERL by the latest approved indicator value, Governance by the last change to a decision or adaptation, and Portfolio by the last readiness assessment. If more than one stage of a reform is in progress, its card names them all.
 
 **Pathway** answers "where is each reform in its journey?".
-- At the top, **All reforms** shows every reform against the eight stages: a filled dot is complete, a ringed dot is in progress, a hollow dot has not started, and a small warning sign means escalation is flagged. The line turns green as far as the reform has got.
-- Below, each reform has its own row of numbered steps, with dates under each one. The stages in progress get a small card (since when, who is responsible, validation and evidence), and a line names the next stage that needs escalation.
+- Each reform has its own row of numbered steps, with dates under each one. The stages in progress get a small card (since when, who is responsible, validation and evidence), and a line names the next stage that needs escalation.
 - Select any dot, step or card to open that stage on the right: its place on the pathway, dates, who is responsible, validation, evidence and escalation. Close it with the cross or Esc. When a panel opens, the keyboard focus moves to its title, and Tab moves through the panel only until you close it.
-- **Workstreams, deliverables, activities and milestones** lists each reform's items in one table: ID, item, owner, due date (with how many days late) and rating. Overdue items come first. The first five show; select **Show more** for the rest. Workstreams and deliverables open and close like folders.
-- Pick a reform with the buttons at the top (**All**, **RA1**, **RA2**, **RA3**). Filter by rating, status or owner and select **Apply**. Programme-wide milestones have their own section at the bottom.
+- **Workstreams, deliverables, activities and milestones** lists each reform's items in one table: ID, item, owner, due date (with how many days late) and rating. Overdue items come first. When there are more than six, the first five show; select **Show more** for the rest. Workstreams and deliverables open and close like folders.
+- Pick a reform with the buttons at the top (**All**, **RA1**, **RA2**, **RA3**). Filter by rating, status or owner and select **Apply**. Programme-wide milestones are on **Executive**.
 
-On a phone, the overview shows each reform's place in words, and the steps run down the screen.
+On a phone, the steps run down the screen.
 
 Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stale, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 
-**Portfolio** answers "which reform is ready?". It shows each reform's readiness score in a ring, then its ratings on six dimensions, then one pathway chart: the eight stages across the top with how many reforms are at each, and a line per reform with filled dots for stages done and a ring on its current stage (select a reform to open its pathway). Last come items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so.
+**Portfolio** answers "which reform is ready?" (programme staff only). It shows each reform's readiness score in a ring, then its ratings on six dimensions, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so. Where each reform is on its pathway is on **Executive** (the track in each reform card) and **Pathway**.
 
 **Risks** opens with four tiles: open risks that are high (15 and over), medium (8 to 14) and low (under 8), and reviews overdue. Select **Reviews overdue** to list only those. Below are three tabs:
 - **Register**: one row per risk with its ID, category and reforms, the score as inherent → residual, the owner and the review date (overdue in red). Select a risk to open it on the right with its likelihood and impact, trigger, mitigation, owner and review date.
@@ -58,7 +57,7 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - **Follow-up actions**: what was agreed, who owns it and when it is due.
 - **Adaptations**: what triggered each change and what was asked for, with its status. Select one to see the original plan, the decision and why.
 - **Who does what**: for one reform at a time (choose it with the buttons), who is responsible, accountable, consulted and informed for each activity, with its forum and gate.
-- **Reviews**: the review calendar and the latest review packs.
+- **Reviews**: the review calendar, with a link to the review packs on the **Reviews** page.
 
 Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
 

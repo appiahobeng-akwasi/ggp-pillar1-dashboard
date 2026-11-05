@@ -168,10 +168,12 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
     decisions_open: number | null;
     has_sample: boolean;
   }>(
-    `select s.reform_id, r.name_en, r.name_fr, ps.label_en as stage_en, ps.label_fr as stage_fr, s.rag, s.items_overdue::int, s.milestones_due_30d::int,
+    `select s.reform_id, r.name_en, r.name_fr,
+            (select string_agg(ps.label_en, ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_en,
+            (select string_agg(coalesce(ps.label_fr, ps.label_en), ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_fr, s.rag, s.items_overdue::int, s.milestones_due_30d::int,
             s.items_stale::int, s.risks_high::int, s.decisions_open::int,
             exists (select 1 from v_delivery_items i where i.reform_id = s.reform_id and i.is_sample) as has_sample
-       from v_reform_summary s join reforms r using (reform_id) left join pathway_stages ps on ps.code = s.current_stage
+       from v_reform_summary s join reforms r using (reform_id)
       order by s.reform_id`,
   );
   // Programme-wide milestones have no reform and are shown apart (CLAUDE.md).
