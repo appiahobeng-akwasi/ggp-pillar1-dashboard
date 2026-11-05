@@ -150,7 +150,6 @@
   },
   "views": {
     "executive_title": "Executive view",
-    "executive_question": "Are we moving? Where is attention needed?",
     "freshness_label": "Data freshness",
     "latest_confirmed": "Latest confirmed update",
     "no_confirmed": "No confirmed update yet",

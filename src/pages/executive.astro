@@ -131,7 +131,6 @@ const lastTrend = data.trend.at(-1);
 <Base title={t(lang, 'views.executive_title')}>
   <div class="page-head">
     <h1>{t(lang, 'views.executive_title')}</h1>
-    <p class="question">{t(lang, 'views.executive_question')}</p>
   </div>
   <section class="notice freshness-strip" data-testid="as-of" data-kind="delivery" aria-label={t(lang, 'views.freshness_label')}>
     <div class="freshness-date">
@@ -373,10 +372,6 @@ const lastTrend = data.trend.at(-1);
     margin: 0 0 0 auto;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
-  }
-  .question {
-    color: var(--color-text-muted);
-    font-size: var(--text-lg);
   }
   .notice {
     margin-bottom: var(--space-6);
