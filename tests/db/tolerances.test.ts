@@ -14,9 +14,9 @@ afterAll(async () => {
   await client.end();
 });
 
-describe('tolerances (decision 108)', () => {
+describe('tolerances (decisions 108 and 113)', () => {
   it('the database bands match the ones shown on screen', async () => {
-    for (const days of [0, 1, TOLERANCE_DAYS.owner, TOLERANCE_DAYS.owner + 1, TOLERANCE_DAYS.lead, TOLERANCE_DAYS.lead + 1, 400]) {
+    for (const days of [0, 1, 14, 15, TOLERANCE_DAYS.owner, TOLERANCE_DAYS.owner + 1, 400]) {
       const { rows } = await client.query<{ band: string }>('select delivery_tolerance($1) as band', [days]);
       expect(rows[0]!.band, `${days} days`).toBe(toleranceOf(days));
     }
@@ -36,7 +36,7 @@ describe('tolerances (decision 108)', () => {
       expect(await slip()).toEqual({ slip_days: 10, tolerance: 'within' });
 
       await client.query('update milestones set planned_date = current_date + 50, forecast_date = null where milestone_id = $1', [ms]);
-      expect(await slip()).toEqual({ slip_days: 20, tolerance: 'lead' });
+      expect(await slip()).toEqual({ slip_days: 20, tolerance: 'within' });
 
       await client.query('update milestones set planned_date = current_date + 75 where milestone_id = $1', [ms]);
       expect(await slip()).toEqual({ slip_days: 45, tolerance: 'director' });

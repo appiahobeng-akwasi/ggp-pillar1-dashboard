@@ -10,7 +10,7 @@ import { TOLERANCE_DAYS } from '../lib/tolerance';
 
 interface Props {
   unassigned: DeliveryRow[];
-  /** Past the owner's tolerance (decision 108): the reform lead or the Programme Director decides. */
+  /** Past the owner's tolerance (decision 113): the Programme Director decides. */
   beyond: DeliveryRow[];
   overdue: DeliveryRow[];
   ragLabel: (rag: string) => string;
@@ -36,7 +36,7 @@ const { lang } = Astro.locals;
           <h2 id="exc-beyond">
             {t(lang, 'items.exceptions_beyond')} <span class="tab-pill">{beyond.length}</span>
           </h2>
-          <p class="meta">{t(lang, 'tolerance.rule', { owner: TOLERANCE_DAYS.owner, lead: TOLERANCE_DAYS.lead })}</p>
+          <p class="meta">{t(lang, 'tolerance.rule', { owner: TOLERANCE_DAYS.owner })}</p>
           {beyond.length === 0 ? <p class="meta">{t(lang, 'items.exceptions_beyond_none')}</p> : <DeliveryTable rows={beyond} ragLabel={ragLabel} showType />}
         </section>
         <section class="card" aria-labelledby="exc-late" data-exception="overdue">

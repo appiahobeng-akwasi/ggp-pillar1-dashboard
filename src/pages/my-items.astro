@@ -265,7 +265,7 @@ const exceptionRows: ExceptionRow[] = canSeeReforms
            from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
           where f.status not in ('complete', 'cancelled')
             and ((select is_admin()) or f.reform_id = any (my_reform_ids()))
-            and (f.owner_person_id is null or f.days_overdue > 0 or f.tolerance in ('lead', 'director'))
+            and (f.owner_person_id is null or f.days_overdue > 0 or f.tolerance = 'director')
           order by f.slip_days desc nulls last, f.days_overdue desc, f.due_date nulls last, f.object_id`,
       );
       const scope = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
@@ -313,8 +313,8 @@ const ragOf = (rag: string) => label('rag', rag);
     exceptionsTab && (
       <ExceptionQueue
         unassigned={exceptionRows.filter((r) => !r.owner_person_id)}
-        beyond={exceptionRows.filter((r) => r.tolerance === 'lead' || r.tolerance === 'director')}
-        overdue={exceptionRows.filter((r) => r.days_overdue > 0 && r.tolerance !== 'lead' && r.tolerance !== 'director')}
+        beyond={exceptionRows.filter((r) => r.tolerance === 'director')}
+        overdue={exceptionRows.filter((r) => r.days_overdue > 0 && r.tolerance !== 'director')}
         ragLabel={ragOf}
       />
     )

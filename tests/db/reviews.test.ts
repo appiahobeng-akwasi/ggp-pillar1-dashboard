@@ -108,7 +108,7 @@ describe('what the pack holds', () => {
       const pack = await buildPackData(client, 'monthly_pillar_review', REVIEW);
       const x = pack.review.exceptions!;
       expect(x.noOwner.map((i) => i.objectId)).toContain('MS-103');
-      expect(x.beyond.every((i) => i.slipDays > 14 && (i.tolerance === 'lead' || i.tolerance === 'director'))).toBe(true);
+      expect(x.beyond.every((i) => i.slipDays > 30 && i.tolerance === 'director')).toBe(true);
       expect(x.beyond.map((i) => i.objectId)).toContain('MS-104');
       // Only changes since the last review: the 2031 pack's window starts in 2031, so today's change is not in it.
       expect(x.dateChanges.map((c) => c.objectId)).not.toContain('MS-104');

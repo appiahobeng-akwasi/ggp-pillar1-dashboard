@@ -39,7 +39,7 @@ const item = `/items/${x.object_type}/${x.object_id}`;
     {x.due_date ? <a href={item}>{formatDate(x.due_date, lang)}</a> : <span class="dt-none">{t(lang, 'views.pw_not_set')}</span>}
     {x.days_overdue > 0 && <span class="dt-late">{t(lang, 'items.overdue', { days: x.days_overdue })}</span>}
     {
-      (x.tolerance === 'lead' || x.tolerance === 'director') && x.slip_days != null && (
+      x.tolerance === 'director' && x.slip_days != null && (
         <span class={`tol tol-${x.tolerance}`} title={t(lang, `tolerance.${x.tolerance}_title` as MessageKey)} data-tolerance={x.tolerance}>
           {t(lang, 'tolerance.chip', { days: x.slip_days })}
         </span>

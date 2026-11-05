@@ -66,7 +66,7 @@ export type PackDecision = {
   reforms: string[];
 };
 /** Exceptions for the meeting (decisions 107 to 109): what needs a decision rather than a report. */
-export type PackBeyond = PackItem & { slipDays: number; tolerance: 'lead' | 'director' };
+export type PackBeyond = PackItem & { slipDays: number; tolerance: 'director' };
 export type PackDateChange = { objectType: string; objectId: string; name: string | null; reformId: string | null; from: string | null; to: string | null; reason: string | null; impact: string | null; approvedBy: string | null; at: string };
 export type PackGate = { stageRecordId: string; reformId: string; stage: Names; met: number; decision: string | null };
 export type PackExceptions = { noOwner: PackItem[]; beyond: PackBeyond[]; dateChanges: PackDateChange[]; gates: PackGate[] };
@@ -210,10 +210,10 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
   const noOwner = await db.query<ItemRow>(
     `${ITEM_SELECT} where f.owner_person_id is null and f.status not in ('complete', 'cancelled') order by f.reform_id nulls last, f.due_date nulls last, f.object_id`,
   );
-  const beyond = await db.query<ItemRow & { slip_days: number; tolerance: 'lead' | 'director' }>(
+  const beyond = await db.query<ItemRow & { slip_days: number; tolerance: 'director' }>(
     `select f.object_type, f.object_id, f.name, f.reform_id, p.full_name as owner, f.due_date, f.days_overdue::int, f.is_stale, f.rag, f.is_sample, f.slip_days, f.tolerance
        from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
-      where f.tolerance in ('lead', 'director') order by f.slip_days desc, f.object_id`,
+      where f.tolerance = 'director' order by f.slip_days desc, f.object_id`,
   );
   const dateChanges = await db.query<{
     object_type: string;

@@ -1,17 +1,16 @@
-// Tolerances, management by exception (decision 108, PRINCE2): how far an item's expected finish
-// has slipped past its baseline decides who acts. The bands are computed in the database
-// (delivery_tolerance() in migration 0026); this mirror is for explanations on screen, and a test
-// checks the two agree. Proposed until the project lead confirms them.
-export const TOLERANCE_DAYS = { owner: 14, lead: 30 } as const;
-export type Tolerance = 'within' | 'lead' | 'director';
+// Tolerances, management by exception (decisions 108 and 113, PRINCE2): how far an item's expected
+// finish has slipped past its baseline decides who acts. Up to 30 days the owner manages it;
+// beyond that the Programme Director decides. The bands are computed in the database
+// (delivery_tolerance(), migration 0029); this mirror is for explanations on screen, and a test
+// checks the two agree.
+export const TOLERANCE_DAYS = { owner: 30 } as const;
+export type Tolerance = 'within' | 'director';
 
 export function toleranceOf(slipDays: number | null): Tolerance | null {
   if (slipDays === null || !Number.isFinite(slipDays)) return null;
-  if (slipDays <= TOLERANCE_DAYS.owner) return 'within';
-  if (slipDays <= TOLERANCE_DAYS.lead) return 'lead';
-  return 'director';
+  return slipDays <= TOLERANCE_DAYS.owner ? 'within' : 'director';
 }
 
 export function isTolerance(value: unknown): value is Tolerance {
-  return value === 'within' || value === 'lead' || value === 'director';
+  return value === 'within' || value === 'director';
 }

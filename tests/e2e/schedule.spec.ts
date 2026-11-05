@@ -70,7 +70,7 @@ test('the exception queue: leads and admins see items with no named owner, beyon
   await expect(queue.locator('[data-exception="no-owner"] [data-owner] a').first()).toHaveText('Assign owner');
   // Beyond tolerance: each row carries its band; the rule is stated above the table.
   const beyond = queue.locator('[data-exception="beyond"]');
-  await expect(beyond).toContainText('up to 14 days the owner manages it');
+  await expect(beyond).toContainText('Up to 30 days past the original plan, the owner manages it');
   await expect(beyond.locator('tr[data-item] [data-tolerance]').first()).toBeVisible();
   await expect(queue.locator('[data-exception="overdue"] [data-tolerance]')).toHaveCount(0);
 

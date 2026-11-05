@@ -183,6 +183,7 @@
     "open_pathway": "Voir le parcours",
     "open_item": "Ouvrir l’élément",
     "view_all": "Tout afficher",
+    "owner_needed": "Responsable à désigner",
     "filter_reform": "Réforme",
     "filter_rag": "Évaluation",
     "filter_status": "Statut",
@@ -1611,15 +1612,13 @@
   },
   "tolerance": {
     "within": "Dans la tolérance",
-    "lead": "Décision du responsable de réforme",
     "director": "Décision du Directeur du programme",
     "chip": "+{days} jours",
-    "lead_title": "Plus de 14 jours après le plan d'origine : le responsable de réforme décide de la suite, avec une note d'exception.",
     "director_title": "Plus de 30 jours après le plan d'origine : le Directeur du programme décide.",
-    "within_title": "Jusqu'à 14 jours après le plan d'origine : le responsable gère.",
+    "within_title": "Jusqu'à 30 jours après le plan d'origine : le responsable de l'élément s'en occupe.",
     "label": "Tolérance",
     "detail": "{days} jours après le plan d'origine",
-    "rule": "Seuils proposés, à confirmer avec le chef de projet : jusqu'à {owner} jours le responsable gère ; jusqu'à {lead} jours le responsable de réforme décide ; au-delà, le Directeur du programme décide."
+    "rule": "Jusqu'à {owner} jours après le plan d'origine, le responsable de l'élément s'en occupe. Au-delà, le Directeur du programme décide."
   },
   "gate": {
     "title": "Passage d'étape",
