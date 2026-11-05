@@ -6,5 +6,5 @@ import type { APIRoute } from 'astro';
 // the drafts database when the sign-out form is sent.
 export const POST: APIRoute = async ({ locals }) => {
   await locals.auth.signOut();
-  return new Response(null, { status: 303, headers: { location: '/', 'clear-site-data': '"storage"' } });
+  return new Response(null, { status: 303, headers: { location: '/sign-in', 'clear-site-data': '"storage"' } });
 };

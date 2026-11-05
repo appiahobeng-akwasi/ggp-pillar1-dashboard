@@ -1,15 +1,6 @@
 ---
-import Base from '../layouts/Base.astro';
-import { t } from '../i18n';
-
-const { lang, user } = Astro.locals;
-// Signed-in people land on the Executive view (decision 40).
-if (user) return Astro.redirect('/executive', 303);
+// The bare address has no page of its own: signed-in people land on the Executive view
+// (decision 40), everyone else on the sign-in page, which says what the dashboard is (decision 98).
+const { user } = Astro.locals;
+return Astro.redirect(user ? '/executive' : '/sign-in', 303);
 ---
-
-<Base title={t(lang, 'home.title')}>
-  <h1>{t(lang, 'home.title')}</h1>
-  <p class="notice">{t(lang, 'home.intro')}</p>
-  {!user && <p><a class="button" href="/sign-in">{t(lang, 'home.sign_in_prompt')}</a></p>}
-  <p>{t(lang, 'home.language_note')}</p>
-</Base>

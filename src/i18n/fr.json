@@ -64,12 +64,6 @@
     "switch_to": "Afficher le site en {name}",
     "invalid": "Cette langue n'est pas disponible. Choisissez l'anglais ou le français."
   },
-  "home": {
-    "title": "Tableau de bord des réformes du Pilier 1",
-    "intro": "Ceci est un prototype. Les vues du tableau de bord sont en cours de construction.",
-    "language_note": "Choisissez EN ou FR en haut de la page. Le site retient votre choix.",
-    "sign_in_prompt": "Connectez-vous pour utiliser le tableau de bord."
-  },
   "auth": {
     "sign_in": "Se connecter",
     "sign_out": "Se déconnecter",

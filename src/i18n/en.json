@@ -64,12 +64,6 @@
     "switch_to": "Show the site in {name}",
     "invalid": "This language is not available. Choose English or French."
   },
-  "home": {
-    "title": "Pillar 1 Policy Reform Dashboard",
-    "intro": "This is a prototype. The dashboard views are being built.",
-    "language_note": "Choose EN or FR at the top of the page. The site remembers your choice.",
-    "sign_in_prompt": "Sign in to use the dashboard."
-  },
   "auth": {
     "sign_in": "Sign in",
     "sign_out": "Sign out",

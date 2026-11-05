@@ -122,7 +122,8 @@ test('signing out ends the session', async ({ page }) => {
   await signIn(page, email);
   await page.getByTestId('account-menu').locator('summary').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible();
   await page.goto('/account');
   await expect(page).toHaveURL(/\/sign-in/);
 });
@@ -217,4 +218,14 @@ test('the open-source notice: on sign-in, on signed-in pages in both languages, 
   await page.goto('/about');
   await expect(page.getByRole('heading', { name: 'À propos de ce tableau de bord', level: 1 })).toBeVisible();
   await expect(page.getByText('Le texte de la licence ci-dessous est en anglais')).toBeVisible();
+});
+
+test('the bare address goes to sign-in when signed out and to the Executive view when signed in (decision 98)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible();
+
+  await signIn(page, await createAccount('home', { role: 'viewer_internal' }));
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/executive$/);
 });
