@@ -4,8 +4,8 @@
 // reform, how many reforms sit at each stage, and dependencies that cross reforms. Server-rendered,
 // no page JavaScript. Counterparts see their reforms' stages only (decision 59): row-level security
 // gives them no readiness rows.
-import BarList from '../components/BarList.astro';
 import DataAsOf from '../components/DataAsOf.astro';
+import PathwayGrid from '../components/PathwayGrid.astro';
 import ReformChip from '../components/ReformChip.astro';
 import Ring from '../components/Ring.astro';
 import Base from '../layouts/Base.astro';
@@ -58,15 +58,25 @@ const data = await asUser(user.claims, async (db) => {
 });
 
 const shown = data.reforms.filter((r) => !reformFilter || r.reform_id === reformFilter);
-const stageName = (code: string | null) => {
-  const s = data.stages.find((x) => x.code === code);
-  return s ? (lang === 'fr' && s.label_fr ? s.label_fr : s.label_en) : '';
-};
 const stageIndex = (code: string | null) => data.stages.findIndex((s) => s.code === code);
 const reformName = (r: { name_en: string; name_fr: string | null }) => (lang === 'fr' && r.name_fr ? r.name_fr : r.name_en);
-// Stage distribution: how many of the shown reforms sit at each stage.
-const counts = data.stages.map((s) => shown.filter((r) => r.current_stage === s.code).length);
-const distribution = data.stages.map((st, i) => ({ label: lang === 'fr' && st.label_fr ? st.label_fr : st.label_en, value: counts[i] ?? 0 }));
+// The pathway grid (decision 100): stage names come from the catalogues (some French stage
+// labels in the data are only codes); counts are how many of the shown reforms sit at each stage.
+const stageText = (code: string, kind: 'short' | 'full', fallback: string) => {
+  const key = `portfolio.stage_${kind}.${code}` as MessageKey;
+  try {
+    return t(lang, key);
+  } catch {
+    return fallback;
+  }
+};
+const gridStages = data.stages.map((st) => ({
+  code: st.code,
+  short: stageText(st.code, 'short', st.label_en),
+  full: stageText(st.code, 'full', st.label_en),
+  count: shown.filter((r) => r.current_stage === st.code).length,
+}));
+const gridReforms = shown.map((r) => ({ id: r.reform_id, name: reformName(r), stageIndex: stageIndex(r.current_stage), href: `/pathway?reform=${r.reform_id}` }));
 const latestReadiness = data.readiness.filter((r) => !reformFilter || r.reform_id === reformFilter);
 const rating = (value: string | null) => (value ? data.label('confidence', value) : t(lang, 'portfolio.not_rated'));
 ---
@@ -165,36 +175,8 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
   }
 
   <section>
-    <h2>{t(lang, 'portfolio.stages')}</h2>
-    <ul class="tracks">
-      {
-        shown.map((r) => (
-          <li data-reform={r.reform_id}>
-            <p>
-              <strong>{r.reform_id}</strong> {reformName(r)}: <a href={`/pathway?reform=${r.reform_id}`}>{stageName(r.current_stage) || t(lang, 'portfolio.no_stage')}</a>
-            </p>
-            <ol class="track" aria-label={t(lang, 'portfolio.track_label', { reform: r.reform_id })}>
-              {data.stages.map((s, i) => (
-                <li
-                  class:list={['step', { done: i < stageIndex(r.current_stage), current: i === stageIndex(r.current_stage) }]}
-                  aria-current={i === stageIndex(r.current_stage) ? 'step' : undefined}
-                  title={lang === 'fr' && s.label_fr ? s.label_fr : s.label_en}
-                >
-                  <span class="visually-hidden">{lang === 'fr' && s.label_fr ? s.label_fr : s.label_en}</span>
-                </li>
-              ))}
-            </ol>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
-
-  <section>
-    <h2>{t(lang, 'portfolio.distribution')}</h2>
-    <div class="card">
-      <BarList items={distribution} tone="emerald" testId="distribution" />
-    </div>
+    <h2>{t(lang, 'portfolio.grid_title')}</h2>
+    <PathwayGrid stages={gridStages} reforms={gridReforms} />
   </section>
 
   <section>
@@ -329,47 +311,6 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
     margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
-  }
-  .tracks {
-    list-style: none;
-    padding: 0;
-  }
-  .tracks > li + li {
-    margin-top: var(--space-4);
-  }
-  .track {
-    display: flex;
-    gap: var(--space-1);
-    list-style: none;
-    padding: 0;
-    margin: var(--space-1) 0 0;
-    max-width: 28rem;
-  }
-  .tracks > li {
-    padding: var(--space-4);
-    border-radius: var(--radius-md);
-    background: var(--color-surface) var(--gradient-card);
-    box-shadow: var(--shadow-card);
-  }
-  .tracks > li > p {
-    margin: 0;
-  }
-  .track {
-    max-width: none;
-    margin-top: var(--space-2);
-  }
-  .step {
-    flex: 1;
-    height: 0.45rem;
-    border-radius: var(--radius-round);
-    background: var(--color-surface-hover);
-  }
-  .step.done {
-    background: var(--gradient-emerald);
-  }
-  .step.current {
-    background: var(--gradient-leaf);
-    box-shadow: 0 0 0 2px #d9f0c2;
   }
   /* One reform per card, the ring on top: three side by side, stacked on a narrow phone. */
   .gauges {

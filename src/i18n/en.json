@@ -1230,11 +1230,7 @@
     "source_score": "Source: {score}",
     "method_summary": "How is the proposed score calculated?",
     "method": "Proposed method, not yet agreed: High 3, Medium 2, Low 1; the six ratings added up, divided by 18, times 100. The source score is shown as history only.",
-    "stages": "Where each reform is",
     "no_stage": "No stage recorded",
-    "track_label": "Pathway stages of {reform}",
-    "distribution": "Reforms at each stage",
-    "distribution_alt": "Number of reforms at each of the eight pathway stages.",
     "stage": "Stage",
     "reforms_count": "Reforms",
     "dependencies": "Dependencies across reforms",
@@ -1242,7 +1238,35 @@
     "waiting": "This item waits",
     "waits_for": "for this item",
     "gauge_label": "{reform}: proposed readiness score {score} out of 100",
-    "proposed_label": "Proposed method, not confirmed"
+    "proposed_label": "Proposed method, not confirmed",
+    "grid_title": "Where each reform is on its pathway",
+    "grid_caption": "Each reform's progress through the eight pathway stages, with how many reforms are at each stage now.",
+    "grid_reform": "Reform",
+    "grid_stage_count": "{stage}: {n} reforms now",
+    "grid_now": "Stage {n} of {total} · {stage}",
+    "grid_done": "Done",
+    "grid_current": "Current stage",
+    "grid_ahead": "Not reached",
+    "stage_short": {
+      "problem_identified": "Problem",
+      "reform_agreed": "Agreed",
+      "technical_design": "Design",
+      "consultation": "Consult",
+      "validation": "Validate",
+      "approval": "Approve",
+      "implementation": "Implement",
+      "institutionalised": "Embedded"
+    },
+    "stage_full": {
+      "problem_identified": "Problem identified",
+      "reform_agreed": "Reform agreed",
+      "technical_design": "Technical design",
+      "consultation": "Consultation",
+      "validation": "Validation",
+      "approval": "Approval",
+      "implementation": "Implementation",
+      "institutionalised": "Institutionalised"
+    }
   },
   "risks": {
     "title": "Risks and bottlenecks",

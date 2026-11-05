@@ -11,12 +11,19 @@ test('Portfolio: readiness with the proposed score, stages and the distribution'
   await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA1"]')).toContainText('78');
   await expect(page.locator('[data-testid="readiness"] tr[data-reform="RA1"]')).toContainText('Source: 72');
   await expect(page.getByTestId('score-method')).toContainText('Proposed method, not yet agreed');
-  await expect(page.locator('.tracks > li')).toHaveCount(3);
-  await expect(page.locator('.tracks > li[data-reform="RA1"] .step.current')).toHaveCount(1);
+  // One pathway grid (decision 100): a row per reform, its current stage marked, counts on top.
+  const grid = page.getByTestId('pathway-grid');
+  await expect(grid.locator('tbody tr')).toHaveCount(3);
+  await expect(grid.locator('tr[data-reform="RA1"] td[aria-current="step"]')).toHaveCount(1);
+  await expect(grid.locator('tr[data-reform="RA1"]')).toContainText('Stage 3 of 8 · Technical design');
+  await expect(grid.locator('thead th[data-stage="technical_design"] .pg-count')).toHaveText('2');
+  await expect(grid.locator('thead th[data-stage="technical_design"]')).toHaveAttribute('title', 'Technical design');
   await expect(page.getByText('No item waits for an item in another reform.')).toBeVisible();
   await page.getByLabel('Reform', { exact: true }).selectOption('RA3');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.locator('.tracks > li')).toHaveCount(1);
+  await expect(grid.locator('tbody tr')).toHaveCount(1);
+  await grid.getByRole('link', { name: /RA3/ }).click();
+  await expect(page).toHaveURL(/\/pathway\?reform=RA3$/);
 });
 
 test('Risks: level tiles, the register with its side panel, one heatmap at a time, bottlenecks (decision 90)', async ({ page }) => {
@@ -128,7 +135,7 @@ test('counterparts see Portfolio stages only; the other three views are closed t
   for (const name of ['Risks', 'MERL', 'Governance']) await expect(views.getByRole('link', { name })).toHaveCount(0);
   await page.goto('/portfolio');
   await expect(page.getByTestId('readiness')).toHaveCount(0);
-  await expect(page.locator('.tracks > li')).toHaveCount(1);
+  await expect(page.getByTestId('pathway-grid').locator('tbody tr')).toHaveCount(1);
   for (const [path, text] of [
     ['/risks', 'Risks are for programme staff only.'],
     ['/merl', 'Indicators and learning are for programme staff only.'],
@@ -164,4 +171,19 @@ test('each view dates its own data (decision 92)', async ({ page }) => {
     await expect(asOf).toHaveAttribute('data-kind', kind);
     await expect(asOf).toContainText(text);
   }
+});
+
+test('Portfolio pathway grid in French, and on a phone without sideways scrolling (decision 100)', async ({ page }) => {
+  await signIn(page, await createAccount('pfgrid', { role: 'viewer_internal' }));
+  await page.goto('/portfolio');
+  await page.getByRole('button', { name: 'FR', exact: true }).click();
+  const grid = page.getByTestId('pathway-grid');
+  await expect(grid.locator('thead th[data-stage="problem_identified"] .pg-short')).toHaveText('Problème');
+  await expect(grid.locator('tr[data-reform="RA3"]')).toContainText('Étape 4 sur 8 · Consultation');
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload();
+  await expect(grid.locator('tbody tr')).toHaveCount(3);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

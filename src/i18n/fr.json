@@ -1230,11 +1230,7 @@
     "source_score": "Source : {score}",
     "method_summary": "Comment le score proposé est-il calculé ?",
     "method": "Méthode proposée, pas encore validée : élevé 3, moyen 2, faible 1 ; somme des six notes, divisée par 18, fois 100. Le score de la source n'est affiché qu'à titre d'historique.",
-    "stages": "Où en est chaque réforme",
     "no_stage": "Aucune étape enregistrée",
-    "track_label": "Étapes du parcours de {reform}",
-    "distribution": "Réformes à chaque étape",
-    "distribution_alt": "Nombre de réformes à chacune des huit étapes du parcours.",
     "stage": "Étape",
     "reforms_count": "Réformes",
     "dependencies": "Dépendances entre réformes",
@@ -1242,7 +1238,35 @@
     "waiting": "Cet élément attend",
     "waits_for": "cet élément",
     "gauge_label": "{reform} : note de maturité proposée {score} sur 100",
-    "proposed_label": "Méthode proposée, non confirmée"
+    "proposed_label": "Méthode proposée, non confirmée",
+    "grid_title": "Où en est chaque réforme sur son parcours",
+    "grid_caption": "La progression de chaque réforme dans les huit étapes du parcours, avec le nombre de réformes à chaque étape aujourd'hui.",
+    "grid_reform": "Réforme",
+    "grid_stage_count": "{stage} : {n} réformes actuellement",
+    "grid_now": "Étape {n} sur {total} · {stage}",
+    "grid_done": "Terminée",
+    "grid_current": "Étape actuelle",
+    "grid_ahead": "Pas encore atteinte",
+    "stage_short": {
+      "problem_identified": "Problème",
+      "reform_agreed": "Accord",
+      "technical_design": "Conception",
+      "consultation": "Consultation",
+      "validation": "Validation",
+      "approval": "Approbation",
+      "implementation": "Mise en œuvre",
+      "institutionalised": "Ancrage"
+    },
+    "stage_full": {
+      "problem_identified": "Problème identifié",
+      "reform_agreed": "Réforme convenue",
+      "technical_design": "Conception technique",
+      "consultation": "Consultation",
+      "validation": "Validation",
+      "approval": "Approbation",
+      "implementation": "Mise en œuvre",
+      "institutionalised": "Institutionnalisée"
+    }
   },
   "risks": {
     "title": "Risques et blocages",

@@ -20,7 +20,7 @@ test('Portfolio, Risks and Governance lead with their charts', async ({ page }) 
   await page.goto('/portfolio');
   // Readiness is shown as a proposed method until question 12 is settled.
   await expect(page.getByTestId('readiness-gauges')).toContainText('Proposed method, not confirmed');
-  await expect(page.getByTestId('distribution').locator('li')).toHaveCount(8);
+  await expect(page.getByTestId('pathway-grid').locator('thead th[data-stage]')).toHaveCount(8);
 
   await page.goto('/risks');
   await expect(page.getByTestId('risk-levels')).toHaveAttribute('aria-label', /Open risks by level: \d+ high, \d+ medium, \d+ low\./);
