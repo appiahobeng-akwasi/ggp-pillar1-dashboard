@@ -14,6 +14,7 @@ import { ListBucketsCommand, S3Client } from '@aws-sdk/client-s3';
 import pg from 'pg';
 import { decodeCa, pgConnection } from '../src/lib/db-ssl';
 import { ROOT } from './lib/db';
+import { askHidden } from './lib/prompt';
 import { cleanPasted, githubSecrets, pickSecretKey, poolerHosts, poolerUrl, readEnvFile, updateEnvFile, vercelSecrets, withSslMode } from './lib/hosted';
 
 const PROJECT_REF = 'cndckebrjjqzwwxuzafv';
@@ -156,40 +157,6 @@ function ok(message: string): void {
 function fail(message: string): never {
   console.error(`\n   Stopped: ${message}`);
   process.exit(1);
-}
-
-/** Reads a line without showing it; says how many characters arrived instead. */
-function askHidden(question: string): Promise<string> {
-  return new Promise((resolve) => {
-    const stdin = process.stdin;
-    let value = '';
-    // Echo off before the question appears, so nothing typed at once is shown.
-    stdin.setRawMode(true);
-    stdin.setEncoding('utf8');
-    stdin.resume();
-    process.stdout.write(question);
-    const onData = (chunk: string) => {
-      for (const ch of chunk) {
-        if (ch === '\u0003') {
-          stdin.setRawMode(false);
-          process.stdout.write('\n');
-          process.exit(130);
-        } else if (ch === '\r' || ch === '\n') {
-          stdin.setRawMode(false);
-          stdin.pause();
-          stdin.off('data', onData);
-          process.stdout.write(`(${value.length} characters received)\n`);
-          resolve(value);
-          return;
-        } else if (ch === '\u007f' || ch === '\b') {
-          value = value.slice(0, -1);
-        } else {
-          value += ch;
-        }
-      }
-    };
-    stdin.on('data', onData);
-  });
 }
 
 async function secretKeyWorks(supabaseUrl: string, key: string): Promise<boolean> {
