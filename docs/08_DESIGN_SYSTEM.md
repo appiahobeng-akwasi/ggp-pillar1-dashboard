@@ -192,7 +192,7 @@ As v0.1: instant feedback, Ctrl/Cmd + K and / for search, Esc closes, numbers an
 
 ### Tabs (decision 118)
 
-Page tab rows (`.tabs`, and `LinkTabs`) look like tabs: soft green tabs with rounded tops; the open one is white, joins the content below and has a 3 px green bar along its top; counts sit in a pill. Tabs inside a side panel (`.panel-tabs`) keep the quiet underline.
+Page tab rows (`.tabs`, and `LinkTabs`) look like tabs: soft green tabs with rounded tops; the open one is white, outlined in green on its top and sides and joined to the content below; counts sit in a pill. Tabs inside a side panel (`.panel-tabs`) keep the quiet underline.
 
 ### Motion (decision 117)
 
@@ -207,7 +207,7 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
 | Current stage | The current Pathway step pulses twice, then stops | Arriving from another page |
 | Hover and press | Rows tint; arrow icons in links nudge 3 px; buttons press in to 98% | Always |
 | Graduated bars (MERL sliders) | Band, dots and gap sweep out from the 0 mark to their value, row by row (700 ms) | Arriving on a page or tab |
-| Page tabs (decision 118) | A closed tab lifts 2 px on hover; the open tab slides to the new one on a tab change; its top bar grows from the centre | Hover; tab change; arrival |
+| Page tabs (decision 118) | A closed tab lifts 2 px on hover; the open tab slides to the new one on a tab change; its green outline settles around it on arrival | Hover; tab change; arrival |
 
 Rules:
 

@@ -188,7 +188,8 @@ const countsText = (counts: Record<string, number> | null) =>
                     <form method="post" data-submit-once>
                       <input type="hidden" name="job" value={s.job} />
                       <input type="hidden" name="action" value="resume" />
-                      <button class="btn" type="submit" data-resume={s.job}>
+                      <button class="ctl ctl-resume" type="submit" data-resume={s.job}>
+                        <svg class="ctl-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" /></svg>
                         {t(lang, 'jobs.resume')}
                       </button>
                     </form>
@@ -196,7 +197,10 @@ const countsText = (counts: Record<string, number> | null) =>
 
                   {state === 'active' && (
                     <details class="job-menu" data-menu>
-                      <summary class="btn btn-secondary" data-pause={s.job}>{t(lang, 'jobs.pause')}</summary>
+                      <summary class="ctl ctl-pause" data-pause={s.job}>
+                        <svg class="ctl-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3.5" width="2.75" height="9" rx="0.6" /><rect x="9.25" y="3.5" width="2.75" height="9" rx="0.6" /></svg>
+                        {t(lang, 'jobs.pause')}
+                      </summary>
                       <form method="post" class="job-form" data-submit-once>
                         <input type="hidden" name="job" value={s.job} />
                         <input type="hidden" name="action" value="pause" />
@@ -214,14 +218,20 @@ const countsText = (counts: Record<string, number> | null) =>
                           <input type="text" name="reason" required minlength="3" maxlength="300" />
                         </label>
                         <p class="hint">{t(lang, 'jobs.pause_hint')}</p>
-                        <button class="btn" type="submit">{t(lang, 'jobs.pause_confirm')}</button>
+                        <button class="ctl ctl-pause-solid" type="submit">
+                          <svg class="ctl-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3.5" width="2.75" height="9" rx="0.6" /><rect x="9.25" y="3.5" width="2.75" height="9" rx="0.6" /></svg>
+                          {t(lang, 'jobs.pause_confirm')}
+                        </button>
                       </form>
                     </details>
                   )}
 
                   {state !== 'stopped' && (
                     <details class="job-menu" data-menu>
-                      <summary class="btn btn-secondary" data-stop={s.job}>{t(lang, 'jobs.stop')}</summary>
+                      <summary class="ctl ctl-stop" data-stop={s.job}>
+                        <svg class="ctl-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.2" /></svg>
+                        {t(lang, 'jobs.stop')}
+                      </summary>
                       <form method="post" class="job-form" data-submit-once>
                         <input type="hidden" name="job" value={s.job} />
                         <input type="hidden" name="action" value="stop" />
@@ -230,7 +240,10 @@ const countsText = (counts: Record<string, number> | null) =>
                           <input type="text" name="reason" required minlength="3" maxlength="300" />
                         </label>
                         <p class="hint">{t(lang, s.job === 'month_end' ? 'jobs.stop_hint_month_end' : 'jobs.stop_hint')}</p>
-                        <button class="btn btn-danger" type="submit">{t(lang, 'jobs.stop_confirm')}</button>
+                        <button class="ctl ctl-stop-solid" type="submit">
+                          <svg class="ctl-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.2" /></svg>
+                          {t(lang, 'jobs.stop_confirm')}
+                        </button>
                       </form>
                     </details>
                   )}
@@ -407,6 +420,100 @@ const countsText = (counts: Record<string, number> | null) =>
   h2 {
     margin-top: var(--space-8);
   }
+  /* Pause, Stop and Resume look like what they do (decision 119): amber with the pause bars, red
+     with the stop square, green with the play arrow, matching Run now. Text passes 4.5:1. */
+  .ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: 0 var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+  }
+  .ctl:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .ctl:active {
+    transform: scale(0.97);
+  }
+  .ctl-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: currentColor;
+    flex: none;
+  }
+  .ctl-pause {
+    background: var(--color-rag-amber-bg);
+    border-color: #f2d49b;
+    color: var(--color-rag-amber);
+  }
+  .ctl-pause:hover,
+  .job-menu[open] > .ctl-pause {
+    background: #ffe9c2;
+    border-color: #e5b964;
+    color: #8a5100;
+  }
+  .ctl-stop {
+    background: var(--color-rag-red-bg);
+    border-color: #f3c3bd;
+    color: var(--color-rag-red);
+  }
+  .ctl-stop:hover,
+  .job-menu[open] > .ctl-stop {
+    background: #fbd9d5;
+    border-color: #e79a91;
+    color: #a01f15;
+  }
+  .ctl-resume {
+    background: var(--color-accent);
+    color: var(--color-primary-contrast);
+  }
+  .ctl-resume:hover {
+    filter: brightness(0.92);
+  }
+  .ctl-pause-solid {
+    background: var(--color-rag-amber);
+    color: #ffffff;
+  }
+  .ctl-stop-solid {
+    background: var(--color-rag-red);
+    color: #ffffff;
+  }
+  .ctl-pause-solid:hover,
+  .ctl-stop-solid:hover {
+    filter: brightness(0.92);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ctl-pause:hover .ctl-icon {
+      animation: ctl-breathe 900ms ease-in-out;
+    }
+    .ctl-stop:hover .ctl-icon {
+      transform: scale(0.85);
+      transition: transform 160ms ease;
+    }
+    .ctl-resume:hover .ctl-icon {
+      transform: translateX(2px);
+      transition: transform 200ms ease;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ctl,
+    .ctl:active {
+      transition: none;
+      transform: none;
+    }
+  }
+  @keyframes ctl-breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
   /* One block per job (decision 119): state, schedule, next and last run, then the controls. */
   .job-list {
     display: grid;
@@ -482,8 +589,21 @@ const countsText = (counts: Record<string, number> | null) =>
   .job-menu > summary::-webkit-details-marker {
     display: none;
   }
-  .job-menu[open] > summary {
-    border-color: var(--color-accent);
+  /* On wider screens a form drops down under its button, so the other buttons stay in place; on a
+     phone it sits in the page flow, so nothing runs off the screen. */
+  @media (min-width: 640px) {
+    .job-menu {
+      position: relative;
+    }
+    .job-menu > .job-form {
+      position: absolute;
+      top: calc(100% + var(--space-1));
+      left: 0;
+      z-index: 20;
+      width: 22rem;
+      max-width: calc(100vw - 20rem);
+      box-shadow: 0 8px 24px rgb(20 40 30 / 12%);
+    }
   }
   .job-form {
     display: grid;

@@ -446,7 +446,7 @@ fieldset {
 }
 
 /* Page tabs look like tabs (decision 118): soft green tabs with rounded tops; the open one is
-   white, joins the content below and has a green bar along its top. Tabs inside a side panel keep
+   white, outlined in green and joined to the content below. Tabs inside a side panel keep
    the quiet underline above. Motion is in motion.css. */
 .tabs:not(.panel-tabs) {
   gap: var(--space-1);
@@ -484,17 +484,20 @@ fieldset {
 }
 .tabs:not(.panel-tabs) a[aria-current='page'] {
   background: var(--color-surface);
-  border-color: var(--color-border-strong);
+  border-color: transparent;
   color: var(--color-forest);
   padding-bottom: calc(var(--space-2) + 1px);
 }
+/* The open tab is outlined in green on its top and sides, open at the bottom where it joins the
+   content (its white background covers the row's rule there). */
 .tabs:not(.panel-tabs) a[aria-current='page']::before {
   content: '';
   position: absolute;
-  inset: -1px -1px auto;
-  height: 3px;
+  inset: -1px -1px 0;
+  border: 2px solid var(--color-accent);
+  border-bottom: 0;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: var(--color-accent);
+  pointer-events: none;
 }
 .tabs:not(.panel-tabs) a[aria-current='page'] .tab-pill {
   background: var(--color-accent-soft);

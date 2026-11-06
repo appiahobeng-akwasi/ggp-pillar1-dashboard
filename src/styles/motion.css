@@ -59,6 +59,12 @@
     transform: scaleX(0);
   }
 }
+@keyframes motion-tab-outline {
+  from {
+    opacity: 0;
+    transform: scale(1.06, 1.12);
+  }
+}
 @keyframes motion-pulse {
   0% {
     box-shadow: 0 0 0 0 rgb(31 154 118 / 40%);
@@ -180,7 +186,7 @@
   }
 
   /* Page tabs (decision 118): a tab lifts on hover; on a tab change the open tab slides across
-     to the new one (view transition); arriving on a tab grows its green bar from the centre. */
+     to the new one (view transition); arriving on a tab, its green outline settles around it. */
   .tabs:not(.panel-tabs) a {
     transition:
       transform 160ms var(--ease-out-soft),
@@ -194,8 +200,8 @@
     view-transition-name: open-tab;
   }
   [data-motion='enter'] .tabs:not(.panel-tabs) a[aria-current='page']::before {
-    transform-origin: center;
-    animation: motion-grow-x 420ms var(--ease-out-soft) 80ms backwards;
+    transform-origin: center bottom;
+    animation: motion-tab-outline 380ms var(--ease-out-soft) 80ms backwards;
   }
 
   /* Hover and press feedback. */

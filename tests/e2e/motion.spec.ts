@@ -85,8 +85,13 @@ test.describe('tabs and sliders (decision 118)', () => {
 
     const open = page.locator('.tabs a[aria-current="page"]');
     expect(await open.evaluate((el) => getComputedStyle(el).getPropertyValue('view-transition-name'))).toBe('open-tab');
-    expect(await open.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('motion-grow-x');
-    // Looks like a tab: rounded top, a top bar, and the closed tabs tinted.
+    expect(await open.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('motion-tab-outline');
+    // Looks like a tab: rounded top, outlined on its top and sides (not the bottom), the closed tabs tinted.
+    const outline = await open.evaluate((el) => {
+      const b = getComputedStyle(el, '::before');
+      return [b.borderTopWidth, b.borderLeftWidth, b.borderRightWidth, b.borderBottomWidth];
+    });
+    expect(outline).toEqual(['2px', '2px', '2px', '0px']);
     expect(await open.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).not.toBe('0px');
     const closed = page.locator('.tabs a:not([aria-current])').first();
     expect(await closed.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
