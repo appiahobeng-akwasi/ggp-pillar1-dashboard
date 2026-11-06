@@ -18,4 +18,8 @@ end $$;
 comment on function hook_before_user_created(jsonb) is 'internal: Supabase sign-in hook';
 
 revoke execute on function hook_before_user_created(jsonb) from public, anon, authenticated;
+-- The sign-in service must be able to reach the schema. A new database grants this to everyone
+-- by default; a database restored from a backup (pg_restore --no-privileges) does not, and then
+-- nobody can sign in (Quality Gate issue QG-ISS-07).
+grant usage on schema public to supabase_auth_admin;
 grant execute on function hook_before_user_created(jsonb) to supabase_auth_admin;

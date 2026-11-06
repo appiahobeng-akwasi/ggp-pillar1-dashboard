@@ -21,3 +21,22 @@ describe('backup tools', () => {
     expect(major).toBeGreaterThanOrEqual(15);
   });
 });
+
+describe('sign-in after a restore', () => {
+  it('the platform step lets the sign-in service reach the schema, even when a restore dropped the default grant', async () => {
+    const { readFileSync } = await import('node:fs');
+    await client.query('begin');
+    try {
+      // What pg_restore --no-privileges leaves: no usage for everyone, none for the sign-in service.
+      await client.query('revoke usage on schema public from public');
+      await client.query('revoke usage on schema public from supabase_auth_admin');
+      const before = await client.query<{ ok: boolean }>("select has_schema_privilege('supabase_auth_admin', 'public', 'usage') as ok");
+      expect(before.rows[0]!.ok).toBe(false);
+      await client.query(readFileSync('db/platform/supabase_auth_hook.sql', 'utf8'));
+      const after = await client.query<{ ok: boolean }>("select has_schema_privilege('supabase_auth_admin', 'public', 'usage') as ok");
+      expect(after.rows[0]!.ok).toBe(true);
+    } finally {
+      await client.query('rollback');
+    }
+  });
+});
