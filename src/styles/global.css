@@ -445,6 +445,62 @@ fieldset {
   border-bottom-color: var(--color-accent);
 }
 
+/* Page tabs look like tabs (decision 118): soft green tabs with rounded tops; the open one is
+   white, joins the content below and has a green bar along its top. Tabs inside a side panel keep
+   the quiet underline above. Motion is in motion.css. */
+.tabs:not(.panel-tabs) {
+  gap: var(--space-1);
+  align-items: flex-end;
+  /* On a phone the row scrolls sideways inside itself; the page never does. Room above for the
+     hover lift. */
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  padding-top: 3px;
+}
+.tabs:not(.panel-tabs)::-webkit-scrollbar {
+  display: none;
+}
+.tabs:not(.panel-tabs) a {
+  flex: none;
+  white-space: nowrap;
+}
+.tabs:not(.panel-tabs) a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: color-mix(in srgb, var(--color-accent-soft) 60%, transparent);
+  color: var(--color-text-muted);
+}
+.tabs:not(.panel-tabs) a:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+.tabs:not(.panel-tabs) a[aria-current='page'] {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-forest);
+  padding-bottom: calc(var(--space-2) + 1px);
+}
+.tabs:not(.panel-tabs) a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 3px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-accent);
+}
+.tabs:not(.panel-tabs) a[aria-current='page'] .tab-pill {
+  background: var(--color-accent-soft);
+  color: var(--color-forest);
+}
+
 /* ---------------------------------------------------------------------------
    Table: on the page itself between hairline rules, sticky header, 40 px rows, hover tint,
    right-aligned numbers.

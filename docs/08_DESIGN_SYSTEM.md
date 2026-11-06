@@ -190,6 +190,10 @@ DueBar scale: a full bar is 90 days or more. Overdue items fill coral by days ov
 
 As v0.1: instant feedback, Ctrl/Cmd + K and / for search, Esc closes, numbers and dates in the reader's language, 150 ms ease-out motion for the panel and menus only, and `prefers-reduced-motion` respected.
 
+### Tabs (decision 118)
+
+Page tab rows (`.tabs`, and `LinkTabs`) look like tabs: soft green tabs with rounded tops; the open one is white, joins the content below and has a 3 px green bar along its top; counts sit in a pill. Tabs inside a side panel (`.panel-tabs`) keep the quiet underline.
+
 ### Motion (decision 117)
 
 Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motion.css` and `src/scripts/motion.ts`.
@@ -202,12 +206,14 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
 | Bars | Stage segments, bar lists, due bars, MERL progress and graduated bands grow from the left (600 ms) | Arriving from another page |
 | Current stage | The current Pathway step pulses twice, then stops | Arriving from another page |
 | Hover and press | Rows tint; arrow icons in links nudge 3 px; buttons press in to 98% | Always |
+| Graduated bars (MERL sliders) | Band, dots and gap sweep out from the 0 mark to their value, row by row (700 ms) | Arriving on a page or tab |
+| Page tabs (decision 118) | A closed tab lifts 2 px on hover; the open tab slides to the new one on a tab change; its top bar grows from the centre | Hover; tab change; arrival |
 
 Rules:
 
 - Only opacity and transform move, so the layout never shifts. Nothing loops forever.
 - The real value is always in the page. The count-up only animates the text (whole numbers 1 to 9999), does nothing if the script runs late, and holds each number's width while it counts. It shares the one small script, which must stay under the size at which it is embedded in the page (about 4 KB), so the Slow 3G test sees no script download.
-- Entrance animations play only when a person arrives from another page. The server sets `<html data-motion="enter">` by comparing the referring path. A filter, a side panel or a form result reloads the same page, and nothing replays.
+- Entrance animations play only when a person arrives from another page or another tab (`?tab=`). The server sets `<html data-motion="enter">` by comparing the referring path and tab. A filter, a side panel or a form result reloads the same page, and nothing replays.
 - `prefers-reduced-motion: reduce` turns all of it off, including page transitions. The browser tests run with reduced motion; `tests/e2e/motion.spec.ts` runs with motion on.
 - Add new motion here and in `motion.css`, not in components.
 

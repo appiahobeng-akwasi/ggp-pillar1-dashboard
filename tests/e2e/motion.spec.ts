@@ -71,6 +71,28 @@ test.describe('with motion', () => {
   });
 });
 
+test.describe('tabs and sliders (decision 118)', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('a new tab counts as arriving: MERL breakdown sliders sweep in from 0; the open tab is a real tab that slides', async ({ page }) => {
+    await signIn(page, await createAccount('motion4', { role: 'viewer_internal' }));
+    await page.goto('/merl');
+    await page.getByRole('link', { name: /Breakdowns/ }).click();
+    await expect(page).toHaveURL(/tab=breakdowns/);
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'enter');
+    const mark = page.locator('.gradbar :is(.gb-band, .gb-dot)').first();
+    expect(await mark.evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).transformBox])).toEqual(['motion-grow-x', 'view-box']);
+
+    const open = page.locator('.tabs a[aria-current="page"]');
+    expect(await open.evaluate((el) => getComputedStyle(el).getPropertyValue('view-transition-name'))).toBe('open-tab');
+    expect(await open.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('motion-grow-x');
+    // Looks like a tab: rounded top, a top bar, and the closed tabs tinted.
+    expect(await open.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).not.toBe('0px');
+    const closed = page.locator('.tabs a:not([aria-current])').first();
+    expect(await closed.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 

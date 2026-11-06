@@ -3,10 +3,10 @@
    device asks for reduced motion. Only opacity and transform move, so nothing
    shifts the layout, and every page reads the same if no animation runs.
 
-   Entrance animations play only when a person arrives on a page from another
-   page: the server marks <html data-motion="enter"> by comparing the referring
-   path (src/layouts/Base.astro). Opening a side panel, filtering or sending a
-   form reloads the same page, and then nothing replays.
+   Entrance animations play only when a person arrives on a page or a tab from
+   another one: the server marks <html data-motion="enter"> by comparing the
+   referring path and tab (src/layouts/Base.astro). Opening a side panel,
+   filtering or sending a form reloads the same view, and nothing replays.
    --------------------------------------------------------------------------- */
 
 :root {
@@ -31,6 +31,10 @@
 ::view-transition-new(root) {
   animation-duration: var(--motion-page);
   animation-timing-function: ease-out;
+}
+::view-transition-group(open-tab) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-out-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -128,14 +132,36 @@
   [data-motion='enter'] .stage-track li:nth-child(6) { animation-delay: 350ms; }
   [data-motion='enter'] .stage-track li:nth-child(7) { animation-delay: 390ms; }
   [data-motion='enter'] .stage-track li:nth-child(n + 8) { animation-delay: 430ms; }
-  /* Graduated bars (SVG): the band grows, the dots appear once it has. */
-  [data-motion='enter'] .gb-band {
-    transform-box: fill-box;
-    transform-origin: left center;
-    animation: motion-grow-x var(--motion-grow) var(--ease-out-soft) 150ms backwards;
+  /* Graduated bars (SVG sliders, MERL breakdowns): band, dots and gap sweep out from the 0 mark
+     to their value. Scaling from the scale's left edge moves each mark along the track; the
+     strokes do not scale (vector-effect), so dots stay round. Rows follow one another. */
+  [data-motion='enter'] :is(.gb-band, .gb-dot, .gb-ring-hole, .gb-gap) {
+    transform-box: view-box;
+    transform-origin: 0 50%;
+    animation: motion-grow-x 700ms var(--ease-out-soft) 120ms backwards;
   }
-  [data-motion='enter'] :is(.gb-dot, .gb-ring-hole, .gb-gap) {
-    animation: motion-fade 240ms ease-out 450ms backwards;
+  [data-motion='enter'] tr:nth-child(2) .gradbar *,
+  [data-motion='enter'] .gb-cell:nth-of-type(2) .gradbar * {
+    animation-delay: 180ms;
+  }
+  [data-motion='enter'] tr:nth-child(3) .gradbar *,
+  [data-motion='enter'] .gb-cell:nth-of-type(3) .gradbar * {
+    animation-delay: 240ms;
+  }
+  [data-motion='enter'] tr:nth-child(4) .gradbar *,
+  [data-motion='enter'] .gb-cell:nth-of-type(4) .gradbar * {
+    animation-delay: 300ms;
+  }
+  [data-motion='enter'] tr:nth-child(5) .gradbar *,
+  [data-motion='enter'] .gb-cell:nth-of-type(5) .gradbar * {
+    animation-delay: 360ms;
+  }
+  [data-motion='enter'] tr:nth-child(n + 6) .gradbar *,
+  [data-motion='enter'] .gb-cell:nth-of-type(n + 6) .gradbar * {
+    animation-delay: 420ms;
+  }
+  [data-motion='enter'] .gradbar :is(.gb-track, .gb-tick, .gb-minor) {
+    animation: none;
   }
 
   /* Headline numbers: they fade in while the count-up (src/scripts/motion.ts) runs.
@@ -151,6 +177,25 @@
   /* The current stage on the Pathway stepper pulses twice, then stops. */
   [data-motion='enter'] .step-current .step-node {
     animation: motion-pulse 1400ms ease-out 500ms 2;
+  }
+
+  /* Page tabs (decision 118): a tab lifts on hover; on a tab change the open tab slides across
+     to the new one (view transition); arriving on a tab grows its green bar from the centre. */
+  .tabs:not(.panel-tabs) a {
+    transition:
+      transform 160ms var(--ease-out-soft),
+      background-color var(--motion),
+      color var(--motion);
+  }
+  .tabs:not(.panel-tabs) a:not([aria-current='page']):hover {
+    transform: translateY(-2px);
+  }
+  .tabs:not(.panel-tabs) a[aria-current='page'] {
+    view-transition-name: open-tab;
+  }
+  [data-motion='enter'] .tabs:not(.panel-tabs) a[aria-current='page']::before {
+    transform-origin: center;
+    animation: motion-grow-x 420ms var(--ease-out-soft) 80ms backwards;
   }
 
   /* Hover and press feedback. */

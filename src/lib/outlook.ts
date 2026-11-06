@@ -120,3 +120,55 @@ export async function loadOutlook(db: pg.ClientBase, reformIds: string[]): Promi
     },
   }));
 }
+
+/** What every reform shown has in common, said once (decision 118). */
+export type SharedOutlook = { benefits: Benefit[]; consulted: string[]; informed: string[] };
+
+/**
+ * Splits the outlook into what all the reforms shown share and what is particular to each, so the
+ * page says each thing once. An outcome is shared when every reform links to it and shows the same
+ * programme figure (an outcome with a reform's own value stays with that reform). Consulted and
+ * informed names are shared when every reform lists them. With one reform shown, nothing is shared.
+ */
+export function splitShared(outlook: Outlook[]): { shared: SharedOutlook; reforms: Outlook[] } {
+  const none = { shared: { benefits: [], consulted: [], informed: [] }, reforms: outlook };
+  if (outlook.length < 2) return none;
+  const key = (b: Benefit) => `${b.code}|${b.scope === 'reform' ? 'own' : `${b.value}|${b.periodEnd}`}`;
+  const inAll = <T>(lists: T[][], id: (x: T) => string) => {
+    const [first, ...rest] = lists;
+    return (first ?? []).filter((x) => rest.every((l) => l.some((y) => id(y) === id(x))));
+  };
+  const benefits = inAll(
+    outlook.map((o) => o.benefits),
+    key,
+  ).filter((b) => b.scope !== 'reform');
+  const lower = (s: string) => s.toLowerCase();
+  const consulted = inAll(
+    outlook.map((o) => o.stakeholders.consulted),
+    lower,
+  );
+  const informed = inAll(
+    outlook.map((o) => o.stakeholders.informed),
+    lower,
+  );
+  const sharedCodes = new Set(benefits.map(key));
+  const notIn = (names: string[]) => (s: string) => !names.some((n) => lower(n) === lower(s));
+  return {
+    shared: { benefits, consulted, informed },
+    reforms: outlook.map((o) => ({
+      ...o,
+      benefits: o.benefits.filter((b) => !sharedCodes.has(key(b))),
+      stakeholders: {
+        ...o.stakeholders,
+        consulted: o.stakeholders.consulted.filter(notIn(consulted)),
+        informed: o.stakeholders.informed.filter(notIn(informed)),
+      },
+    })),
+  };
+}
+
+/** Progress to the Year 1 target in 5% steps (0 to 100) for a bar, or null when there is no value or target. */
+export function progressStep(b: Benefit): number | null {
+  if (b.value === null || b.targetY1 === null || b.targetY1 <= 0) return null;
+  return Math.round(Math.min(1, Math.max(0, b.value / b.targetY1)) * 20) * 5;
+}

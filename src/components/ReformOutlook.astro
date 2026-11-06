@@ -1,10 +1,12 @@
 ---
-// What each reform delivers and needs (decision 112): benefits (outcome indicators with the latest
-// approved value and Year 1 target), constraints (open financial and delivery-capacity risks) and
-// stakeholders (lead institutions, who is consulted and informed, open stakeholder risks).
-// Programme staff only: it shows risks and indicators. Server-rendered, no script.
+// What each reform delivers and needs (decisions 112 and 118). What every reform shares (outcomes
+// with the same programme figure, the parties consulted and informed on all of them) is said once,
+// in a band at the top; then one compact column per reform with only what is particular to it: the
+// outcomes it also delivers, the open risks that constrain it (financial, delivery-capacity and
+// stakeholder) and who leads it. Each chip links to its detail on MERL or Risks; the full name and
+// figures are in the chip's accessible name and tooltip. Programme staff only. No script.
 import { formatDate, formatNumber, t } from '../i18n';
-import type { Benefit, Outlook, OutlookRisk } from '../lib/outlook';
+import { progressStep, splitShared, type Benefit, type Outlook, type OutlookRisk } from '../lib/outlook';
 import ReformChip from './ReformChip.astro';
 
 interface Props {
@@ -14,7 +16,10 @@ interface Props {
 }
 const { outlook, reformLabel, categoryLabel } = Astro.props;
 const { lang } = Astro.locals;
+const { shared, reforms } = splitShared(outlook);
+const hasShared = shared.benefits.length + shared.consulted.length + shared.informed.length > 0;
 
+const name = (b: Benefit) => (lang === 'fr' && b.name.fr ? b.name.fr : b.name.en);
 const amount = (b: Benefit, value: number) => `${formatNumber(value, lang)}${b.unit === '%' ? '%' : ''}`;
 const valueText = (b: Benefit) =>
   b.value === null || b.periodEnd === null
@@ -23,148 +28,313 @@ const valueText = (b: Benefit) =>
 // Year 1 targets only; life-of-programme targets are not confirmed (CLAUDE.md).
 const targetText = (b: Benefit) =>
   b.targetY1 !== null ? t(lang, 'outlook.target_y1', { value: amount(b, b.targetY1) }) : b.targetY1Text ? t(lang, 'outlook.target_y1_text', { text: b.targetY1Text }) : t(lang, 'outlook.no_target');
-const riskLine = (k: OutlookRisk) =>
-  [categoryLabel(k.category), k.score !== null ? t(lang, 'outlook.score', { score: k.score }) : null, k.owner].filter(Boolean).join(' · ');
+const benefitDetail = (b: Benefit) => `${b.code} ${name(b)}: ${valueText(b)} · ${targetText(b)}`;
+const level = (score: number | null) => (score === null ? 'none' : score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low');
+const riskDetail = (k: OutlookRisk) =>
+  `${k.riskId} ${k.description}: ${[categoryLabel(k.category), k.score !== null ? t(lang, 'outlook.score', { score: k.score }) : null, k.owner].filter(Boolean).join(' · ')}`;
+// Lead institutions are not listed again as consulted or informed.
+const others = (o: Outlook, names: string[]) => names.filter((n) => !o.stakeholders.leadInstitutions.some((l) => l.toLowerCase() === n.toLowerCase()));
+const risksOf = (o: Outlook) => [...o.constraints, ...o.stakeholders.risks].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.riskId.localeCompare(b.riskId));
 ---
 
-<ul class="outlook" data-testid="outlook">
+<div class="outlook" data-testid="outlook">
   {
-    outlook.map((o) => (
-      <li class="card outlook-card" data-reform={o.reformId}>
-        <h3>
-          <ReformChip reformId={o.reformId} label={reformLabel(o.reformId)} />
+    hasShared && (
+      <section class="outlook-shared" data-testid="outlook-shared" aria-labelledby="outlook-shared-title">
+        <h3 id="outlook-shared-title" class="eyebrow">
+          {t(lang, 'outlook.shared', { n: reforms.length })}
         </h3>
-        <div class="outlook-cols">
-          <section data-block="benefits" aria-label={t(lang, 'outlook.benefits')}>
-            <h4>{t(lang, 'outlook.benefits')}</h4>
-            {o.benefits.length === 0 ? (
-              <p class="muted">{t(lang, 'outlook.benefits_none')}</p>
-            ) : (
-              <ul class="outlook-list">
-                {o.benefits.map((b) => (
-                  <li data-indicator={b.code}>
-                    <strong>{b.code}</strong> {lang === 'fr' && b.name.fr ? b.name.fr : b.name.en}
-                    <span class="sub">
-                      {valueText(b)} · {targetText(b)}
+        {shared.benefits.length > 0 && (
+          <ul class="chips">
+            {shared.benefits.map((b) => (
+              <li>
+                <a class="ochip" href={`/merl?indicator=${encodeURIComponent(b.code)}`} data-indicator={b.code} title={benefitDetail(b)}>
+                  <strong>{b.code}</strong>
+                  <span class="ochip-name" aria-hidden="true">{name(b)}</span>
+                  {progressStep(b) !== null && b.value !== null && b.targetY1 !== null && (
+                    <span class="ochip-progress" aria-hidden="true">
+                      <span class="mini-track">
+                        <span class={`mini-fill w-${progressStep(b)}`} />
+                      </span>
+                      {t(lang, 'outlook.progress_of', { value: amount(b, b.value), target: amount(b, b.targetY1) })}
                     </span>
-                  </li>
-                ))}
-              </ul>
+                  )}
+                  <span class="visually-hidden">{benefitDetail(b)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {(shared.consulted.length > 0 || shared.informed.length > 0) && (
+          <p class="parties">
+            {shared.consulted.length > 0 && (
+              <span>
+                <span class="parties-label">{t(lang, 'outlook.consulted')}</span> {shared.consulted.join(', ')}
+              </span>
             )}
-            <a class="more" href={`/merl?reform=${o.reformId}`}>
-              {t(lang, 'outlook.see_merl')}
-            </a>
-          </section>
-
-          <section data-block="constraints" aria-label={t(lang, 'outlook.constraints')}>
-            <h4>{t(lang, 'outlook.constraints')}</h4>
-            {o.constraints.length === 0 ? (
-              <p class="muted">{t(lang, 'outlook.constraints_none')}</p>
-            ) : (
-              <ul class="outlook-list">
-                {o.constraints.map((k) => (
-                  <li data-risk={k.riskId}>
-                    <a href={`/risks?risk=${k.riskId}`}>{k.riskId}</a> {k.description}
-                    <span class="sub">{riskLine(k)}</span>
-                  </li>
-                ))}
-              </ul>
+            {shared.informed.length > 0 && (
+              <span>
+                <span class="parties-label">{t(lang, 'outlook.informed')}</span> {shared.informed.join(', ')}
+              </span>
             )}
-            <a class="more" href={`/risks?reform=${o.reformId}`}>
-              {t(lang, 'outlook.see_risks')}
-            </a>
-          </section>
-
-          <section data-block="stakeholders" aria-label={t(lang, 'outlook.stakeholders')}>
-            <h4>{t(lang, 'outlook.stakeholders')}</h4>
-            <dl class="outlook-facts">
-              <dt>{t(lang, 'outlook.lead_institutions')}</dt>
-              <dd>{o.stakeholders.leadInstitutions.length > 0 ? o.stakeholders.leadInstitutions.join(', ') : t(lang, 'outlook.not_recorded')}</dd>
-              <dt>{t(lang, 'outlook.consulted')}</dt>
-              <dd>{o.stakeholders.consulted.length > 0 ? o.stakeholders.consulted.join(', ') : t(lang, 'outlook.not_recorded')}</dd>
-              <dt>{t(lang, 'outlook.informed')}</dt>
-              <dd>{o.stakeholders.informed.length > 0 ? o.stakeholders.informed.join(', ') : t(lang, 'outlook.not_recorded')}</dd>
-            </dl>
-            {o.stakeholders.risks.length > 0 && (
-              <ul class="outlook-list">
-                {o.stakeholders.risks.map((k) => (
-                  <li data-risk={k.riskId}>
-                    <a href={`/risks?risk=${k.riskId}`}>{k.riskId}</a> {k.description}
-                    <span class="sub">{riskLine(k)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <a class="more" href={`/governance?tab=raci&raci=${o.reformId}`}>
-              {t(lang, 'outlook.see_raci')}
-            </a>
-          </section>
-        </div>
-      </li>
-    ))
+          </p>
+        )}
+      </section>
+    )
   }
-</ul>
+
+  <ul class="outlook-reforms">
+    {
+      reforms.map((o) => {
+        const risks = risksOf(o);
+        return (
+          <li class="outlook-col" data-reform={o.reformId}>
+            <h3>
+              <ReformChip reformId={o.reformId} label={reformLabel(o.reformId)} />
+            </h3>
+
+            <div class="block" data-block="benefits">
+              <h4>{t(lang, hasShared ? 'outlook.also_delivers' : 'outlook.delivers')}</h4>
+              {o.benefits.length === 0 ? (
+                <p class="none">{t(lang, hasShared ? 'outlook.nothing_else' : 'outlook.benefits_none')}</p>
+              ) : (
+                <ul class="chips">
+                  {o.benefits.map((b) => (
+                    <li>
+                      <a class="ochip" href={`/merl?reform=${o.reformId}&indicator=${encodeURIComponent(b.code)}`} data-indicator={b.code} title={benefitDetail(b)}>
+                        <strong>{b.code}</strong>
+                        <span class="ochip-name" aria-hidden="true">{name(b)}</span>
+                        {progressStep(b) !== null && b.value !== null && b.targetY1 !== null && (
+                          <span class="ochip-progress" aria-hidden="true">
+                            <span class="mini-track">
+                              <span class={`mini-fill w-${progressStep(b)}`} />
+                            </span>
+                            {t(lang, 'outlook.progress_of', { value: amount(b, b.value), target: amount(b, b.targetY1) })}
+                          </span>
+                        )}
+                        <span class="visually-hidden">{benefitDetail(b)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div class="block" data-block="constraints">
+              <h4>{t(lang, 'outlook.constrained_by')}</h4>
+              {risks.length === 0 ? (
+                <p class="none">{t(lang, 'outlook.constraints_none')}</p>
+              ) : (
+                <ul class="chips">
+                  {risks.map((k) => (
+                    <li>
+                      <a class="ochip" href={`/risks?risk=${k.riskId}`} data-risk={k.riskId} title={riskDetail(k)}>
+                        <span class={`level-dot level-${level(k.score)}`} aria-hidden="true" />
+                        <strong>{k.riskId}</strong>
+                        <span class="ochip-name" aria-hidden="true">{k.description}</span>
+                        {k.score !== null && (
+                          <span class="ochip-score" aria-hidden="true">
+                            {k.score}
+                          </span>
+                        )}
+                        <span class="visually-hidden">{riskDetail(k)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div class="block" data-block="stakeholders">
+              <h4>{t(lang, 'outlook.led_by')}</h4>
+              {o.stakeholders.leadInstitutions.length === 0 ? (
+                <p class="none">{t(lang, 'outlook.not_recorded')}</p>
+              ) : (
+                <ul class="chips">
+                  {o.stakeholders.leadInstitutions.map((n) => (
+                    <li class="tag">{n}</li>
+                  ))}
+                </ul>
+              )}
+              {others(o, o.stakeholders.consulted).length > 0 && (
+                <p class="extra">
+                  <span class="parties-label">{t(lang, hasShared ? 'outlook.also_consulted' : 'outlook.consulted')}</span> {others(o, o.stakeholders.consulted).join(', ')}
+                </p>
+              )}
+              {others(o, o.stakeholders.informed).length > 0 && (
+                <p class="extra">
+                  <span class="parties-label">{t(lang, hasShared ? 'outlook.also_informed' : 'outlook.informed')}</span> {others(o, o.stakeholders.informed).join(', ')}
+                </p>
+              )}
+            </div>
+
+            <p class="links">
+              <a href={`/merl?reform=${o.reformId}`}>{t(lang, 'outlook.link_merl')}</a>
+              <a href={`/risks?reform=${o.reformId}`}>{t(lang, 'outlook.link_risks')}</a>
+              <a href={`/governance?tab=raci&raci=${o.reformId}`}>{t(lang, 'outlook.link_raci')}</a>
+            </p>
+          </li>
+        );
+      })
+    }
+  </ul>
+</div>
 
 <style>
   .outlook {
     display: grid;
-    gap: var(--space-4);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .outlook-shared {
+    min-width: 0;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-hover);
+  }
+  .eyebrow,
+  .outlook-col h4 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .outlook-reforms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-6) var(--space-8);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .outlook-card h3 {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-base);
-  }
-  .outlook-cols {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: var(--space-6) var(--space-8);
-  }
-  .outlook-cols section {
+  .outlook-col {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border-strong);
+    min-width: 0;
   }
-  .outlook-cols h4 {
+  .outlook-col h3 {
     margin: 0;
-    font-size: var(--text-sm);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--color-text-muted);
+    font-size: var(--text-base);
   }
-  .outlook-list {
-    display: grid;
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--text-sm);
   }
-  .sub {
-    display: block;
+  .chips > li {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ochip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: 2rem;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1.1rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    text-decoration: none;
+    transition: border-color var(--motion);
+  }
+  .ochip:hover,
+  .ochip:focus-visible {
+    border-color: var(--color-accent);
+  }
+  .ochip strong {
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+  .ochip-name {
+    min-width: 0;
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--color-text-muted);
   }
-  .outlook-facts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-1) var(--space-3);
-    margin: 0;
+  .ochip-progress,
+  .ochip-score {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .mini-track {
+    position: relative;
+    display: inline-block;
+    width: 2.75rem;
+    height: 0.3rem;
+    border-radius: var(--radius-round);
+    background: var(--color-border);
+    overflow: hidden;
+  }
+  .mini-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: var(--radius-round);
+    background: #1f9a76;
+  }
+  .level-dot {
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--color-text-faint);
+  }
+  .level-high {
+    background: var(--color-rag-red);
+  }
+  .level-medium {
+    background: #d98a00;
+  }
+  .level-low {
+    background: var(--color-rag-green);
+  }
+  .tag {
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--radius-round);
+    background: var(--color-surface-hover);
     font-size: var(--text-sm);
   }
-  .outlook-facts dt {
+  .parties {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+  }
+  .parties-label {
     color: var(--color-text-muted);
   }
-  .outlook-facts dd {
-    margin: 0;
-  }
-  .more {
-    margin-top: auto;
+  .extra {
+    margin: var(--space-2) 0 0;
     font-size: var(--text-sm);
   }
-  .muted {
+  .none {
     margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: auto 0 0;
     font-size: var(--text-sm);
   }
 </style>
