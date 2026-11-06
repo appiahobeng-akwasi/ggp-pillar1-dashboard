@@ -91,8 +91,14 @@ export { libpqUrl };
  * pg_dump or pg_restore for this database: installed tools if they are at least the server's
  * version, otherwise (local Supabase only) the tools inside its database container.
  */
+/** The server's major version, such as 17. */
+export async function serverMajorVersion(client: pg.ClientBase): Promise<number> {
+  const { rows } = await client.query<{ v: string }>("select current_setting('server_version_num') as v");
+  return Math.floor(Number(rows[0]!.v) / 10000);
+}
+
 export async function pgTool(binary: 'pg_dump' | 'pg_restore', url: string, client: pg.Client): Promise<Tool> {
-  const serverMajor = Math.floor(Number((await client.query<{ v: string }>('show server_version_num')).rows[0]!.v) / 10000);
+  const serverMajor = await serverMajorVersion(client);
   const path = onPath(binary);
   if (path && majorOf(path) >= serverMajor) return { how: path, run: (args, io) => runProcess(path, [...args, `--dbname=${libpqUrl(url, caFile())}`], io, process.env) };
   const container = isLocalDatabase(url) ? localContainer() : null;
