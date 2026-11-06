@@ -97,5 +97,5 @@ begin
   return v_row;
 end $$;
 comment on function set_job_schedule(text, text, text, int, int, int, text) is 'Admins change a job''s schedule, pause, stop or resume it (decision 119). Audited.';
-revoke execute on function set_job_schedule(text, text, text, int, int, int, text) from public, anon;
-grant execute on function set_job_schedule(text, text, text, int, int, int, text) to authenticated;
+-- Who may call it is the platform's business (db/platform: Supabase grants execute on every
+-- function to its signed-in role, none to anonymous); the function checks is_admin() itself.

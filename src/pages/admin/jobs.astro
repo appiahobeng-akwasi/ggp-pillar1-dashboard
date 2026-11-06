@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, t, type MessageKey } from '../../i18n';
 import { ADMIN_ROLES } from '../../lib/admin/users';
 import { env } from '../../lib/env';
-import { isJob, JOBS, runJob, type JobName } from '../../lib/jobs/run';
+import { isJob, runJob, type JobName } from '../../lib/jobs/run';
 import { effectiveState, FREQUENCIES, isFrequencyFor, nextRun, PAUSE_HOURS, type Frequency } from '../../lib/jobs/schedule';
 import { alertJobStopped, loadSchedules, type ScheduleRow } from '../../lib/jobs/tick';
 import { createMailer } from '../../lib/platform/smtp-email';

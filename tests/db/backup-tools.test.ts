@@ -23,7 +23,10 @@ describe('backup tools', () => {
 });
 
 describe('sign-in after a restore', () => {
-  it('the platform step lets the sign-in service reach the schema, even when a restore dropped the default grant', async () => {
+  it('the platform step lets the sign-in service reach the schema, even when a restore dropped the default grant', async (ctx) => {
+    // Supabase only: plain Postgres (CI's fresh-database job) has no sign-in service role.
+    const role = await client.query("select 1 from pg_roles where rolname = 'supabase_auth_admin'");
+    if (role.rowCount === 0) ctx.skip();
     const { readFileSync } = await import('node:fs');
     await client.query('begin');
     try {
