@@ -36,20 +36,24 @@ const Tag = href ? 'a' : 'div';
     flex-direction: column;
     gap: 2px;
     height: 100%;
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface) var(--gradient-card);
-    border: 2px solid transparent;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-card);
+    padding: var(--space-3) 0 var(--space-2);
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--color-border-strong);
+    border-radius: 0;
     color: var(--color-text);
     text-decoration: none;
   }
+  /* A figure that filters the table: the rule turns green on hover and stays green when chosen. */
   a.stat:hover {
-    border-color: var(--color-border);
+    border-top-color: var(--color-accent);
   }
   .stat.selected {
-    border-color: var(--color-accent);
-    background: var(--color-accent-soft) var(--gradient-accent-soft);
+    border-top: 2px solid var(--color-accent);
+    padding-top: calc(var(--space-3) - 1px);
+  }
+  .stat.selected .stat-label {
+    color: var(--color-forest);
   }
   .stat-label {
     display: inline-flex;
@@ -73,9 +77,9 @@ const Tag = href ? 'a' : 'div';
     background: var(--gradient-leaf);
   }
   .stat-value {
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-heavy);
-    letter-spacing: -0.02em;
+    font-size: 1.85rem;
+    font-weight: 300;
+    letter-spacing: -0.01em;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
   }

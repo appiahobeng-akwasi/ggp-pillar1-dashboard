@@ -219,8 +219,9 @@ const shortcuts: [string, MessageKey][] = [
     gap: var(--space-3);
     min-height: 4rem;
     padding: var(--space-3) var(--space-8);
-    background: rgb(242 244 240 / 85%);
+    background: rgb(248 247 243 / 92%);
     backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--color-border-strong);
   }
   .search {
     position: relative;
@@ -237,8 +238,7 @@ const shortcuts: [string, MessageKey][] = [
   .search input {
     padding-left: 2.25rem;
     padding-right: 3.5rem;
-    border-color: transparent;
-    box-shadow: var(--shadow-card);
+    border-color: var(--color-border-strong);
   }
   .shortcut {
     position: absolute;
@@ -266,8 +266,8 @@ const shortcuts: [string, MessageKey][] = [
     height: var(--control-height);
     border-radius: 50%;
     color: var(--color-text);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
+    background: transparent;
+    border: 1px solid var(--color-border-strong);
     cursor: pointer;
     list-style: none;
   }
@@ -279,9 +279,10 @@ const shortcuts: [string, MessageKey][] = [
   }
   .avatar-button {
     font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-medium);
     color: #ffffff;
-    background: var(--color-forest) var(--gradient-forest);
+    background: var(--color-forest);
+    border-color: var(--color-forest);
   }
   .count-pill,
   .tab-count {
@@ -289,7 +290,7 @@ const shortcuts: [string, MessageKey][] = [
     min-width: 1.125rem;
     padding: 0 0.3rem;
     border-radius: var(--radius-round);
-    background: var(--color-danger) var(--gradient-danger);
+    background: var(--color-danger);
     color: #ffffff;
     font-size: 0.6875rem;
     font-weight: var(--weight-bold);
@@ -348,9 +349,7 @@ const shortcuts: [string, MessageKey][] = [
   .lang-narrow {
     display: none;
   }
-  .primary-action {
-    box-shadow: 0 6px 18px rgb(0 85 61 / 22%);
-  }
+
   .tabbar {
     display: none;
   }
@@ -393,8 +392,9 @@ const shortcuts: [string, MessageKey][] = [
       max-width: calc(100vw - 2rem);
       padding: 0.375rem;
       border-radius: var(--radius-round);
-      background: rgb(255 255 255 / 92%);
+      background: rgb(255 255 255 / 94%);
       backdrop-filter: blur(12px);
+      border: 1px solid var(--color-border-strong);
       box-shadow: var(--shadow-float);
     }
     .tabbar a {
@@ -412,7 +412,7 @@ const shortcuts: [string, MessageKey][] = [
       white-space: nowrap;
     }
     .tabbar a[aria-current='page'] {
-      background: var(--color-accent-soft) var(--gradient-accent-soft);
+      background: var(--color-accent-soft);
       color: var(--color-accent);
     }
     .tab-count {

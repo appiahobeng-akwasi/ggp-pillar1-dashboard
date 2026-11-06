@@ -18,13 +18,24 @@ test('the Executive view: a card per reform, programme-wide milestones apart, da
   // The Programme Director's list shows only while an escalation at level 3 is open (decision 115).
   const [open] = await query<{ n: number }>('select count(*)::int as n from escalations where level >= 3 and resolved_at is null');
   if (open!.n === 0) await expect(page.getByTestId('escalations')).toHaveCount(0);
-  await query("insert into escalations (object_type, object_id, level, reason) values ('milestone', 'MS-101', 3, 'overdue_14')");
+  // An open milestone with no open level 3 escalation (earlier tests may have opened some); only
+  // the row this test adds is removed afterwards.
+  const [target] = await query<{ id: string }>(
+    `select m.milestone_id as id from milestones m
+      where m.status not in ('complete', 'cancelled')
+        and not exists (select 1 from escalations e where e.object_type = 'milestone' and e.object_id = m.milestone_id and e.level = 3 and e.resolved_at is null)
+      order by m.milestone_id limit 1`,
+  );
+  const [added] = await query<{ escalation_id: string }>(
+    "insert into escalations (object_type, object_id, level, reason) values ('milestone', $1, 3, 'overdue_14') returning escalation_id",
+    [target!.id],
+  );
   try {
     await page.reload();
     await expect(page.getByRole('heading', { name: "Escalations at level 3 (Programme Director's list)" })).toBeVisible();
-    await expect(page.getByTestId('escalations')).toContainText('MS-101');
+    await expect(page.getByTestId('escalations')).toContainText(target!.id);
   } finally {
-    await query("delete from escalations where object_type = 'milestone' and object_id = 'MS-101' and level = 3");
+    await query('delete from escalations where escalation_id = $1', [added!.escalation_id]);
   }
   await page.locator('[data-reform="RA2"]').getByRole('link', { name: 'See the pathway' }).click();
   await expect(page).toHaveURL(/\/pathway\?reform=RA2$/);

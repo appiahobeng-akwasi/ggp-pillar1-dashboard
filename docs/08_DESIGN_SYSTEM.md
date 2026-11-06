@@ -24,7 +24,21 @@ conflict, and replaces the "action-first" update of 5 Nov.
 - **Show only what needs attention.** A rating pill appears on a milestone only when it is not
   green; the Programme Director's escalation list appears only while one is open.
 
-The shared tokens carry this to every page; each view then moves from cards to ruled sections.
+Applied to every page on 6 Nov 2026 (decision 116):
+
+- **Cards are ruled sections.** `.card`, stat figures (`StatCard`, `.figures`), `.table-wrap`,
+  the data quality tiles and the update card sit on the page with a hairline above (and below,
+  for tables); no white box, no shadow. `--shadow-card` is now `none`; only floating things
+  (menus, the side panel, the phone tab bar, toasts) keep `--shadow-float`.
+- **Flat colour.** Buttons, pills and forest surfaces are flat. The `--gradient-primary`,
+  `--gradient-forest`, `--gradient-danger` and `--gradient-*-soft` tokens keep their names with
+  both stops the same, so the contrast tests still read them. Chart gradients are unchanged.
+- **Type.** Page titles (h1) regular weight in forest green, about 36 px; section titles (h2)
+  22 px forest; figures 30 px in a light weight.
+- **Shell, restyled quietly.** Sidebar and top bar keep their layout. Hairline edges, a faint
+  green tint (not a white raised box) for the page you are on, outlined icon buttons and search.
+- **Tabs and controls.** Underlined tabs everywhere (MERL's folder tabs included); segmented
+  controls are outlined; the selected option is forest.
 
 Version 0.2, 4 Nov 2026. Supersedes v0.1 (3 Nov 2026, Ramp-inspired).
 

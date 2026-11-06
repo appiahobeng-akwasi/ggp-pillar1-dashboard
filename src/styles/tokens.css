@@ -1,6 +1,7 @@
-/* Design tokens (docs/08_DESIGN_SYSTEM.md v0.2 "Growth", section 1). Components use these
-   variables, never raw values. A soft canvas, white rounded cards, forest-green hero cards and
-   every colour as a light-to-deep gradient. Variable names from v0.1 are kept. */
+/* Design tokens (docs/08_DESIGN_SYSTEM.md, direction v0.3 "Nordic", decision 115). Components
+   use these variables, never raw values. One warm off-white page, hairline rules, flat colour
+   for actions and pills; the gradient names from v0.2 are kept, and the action and pill ones are
+   now flat (both stops the same). Chart gradients stay. */
 :root {
   /* Colour: neutrals */
   --color-bg: #ffffff;
@@ -59,11 +60,11 @@
   --color-notice-bg: #fff8db;
   --color-notice-border: #e3c75a;
 
-  /* Gradients, light to deep (docs/08 section 1). Text never sits on the bright chart ones
+  /* Gradients (docs/08 section 1). Text never sits on the bright chart ones
      (emerald, leaf, sun, coral, sky); text on the others passes 4.5:1 at both ends. */
-  --gradient-forest: linear-gradient(145deg, #17604d, #082a22);
-  --gradient-primary: linear-gradient(135deg, #26765a, #176047);
-  --gradient-danger: linear-gradient(135deg, #d03c29, #a8281a);
+  --gradient-forest: linear-gradient(145deg, #0e3b30, #0e3b30);
+  --gradient-primary: linear-gradient(135deg, #17634b, #17634b);
+  --gradient-danger: linear-gradient(135deg, #b42318, #b42318);
   --gradient-emerald: linear-gradient(135deg, #4fe0ad, #008a63);
   --gradient-leaf: linear-gradient(135deg, #c2ec74, #4fb548);
   --gradient-sun: linear-gradient(135deg, #ffd66e, #f0971c);
@@ -72,12 +73,12 @@
   --gradient-elapsed: linear-gradient(90deg, #e1e7e2, #c9d3cc);
   --gradient-canvas: linear-gradient(180deg, #f8f7f3, #f8f7f3);
   --gradient-card: linear-gradient(180deg, #ffffff, #ffffff);
-  --gradient-accent-soft: linear-gradient(135deg, #effaf5, #d9f2e7);
-  --gradient-green-soft: linear-gradient(135deg, #f0faf2, #dcf2e2);
-  --gradient-amber-soft: linear-gradient(135deg, #fff8e8, #ffeac4);
-  --gradient-red-soft: linear-gradient(135deg, #fff2ee, #fde2da);
-  --gradient-grey-soft: linear-gradient(135deg, #f3f4f5, #e4e7ea);
-  --gradient-blue-soft: linear-gradient(135deg, #f1f6fe, #d8e5fb);
+  --gradient-accent-soft: linear-gradient(135deg, #e3f5ee, #e3f5ee);
+  --gradient-green-soft: linear-gradient(135deg, #e6f4ea, #e6f4ea);
+  --gradient-amber-soft: linear-gradient(135deg, #fff4e0, #fff4e0);
+  --gradient-red-soft: linear-gradient(135deg, #fdecea, #fdecea);
+  --gradient-grey-soft: linear-gradient(135deg, #eef0f3, #eef0f3);
+  --gradient-blue-soft: linear-gradient(135deg, #e7eef9, #e7eef9);
   --gradient-ra1-soft: linear-gradient(135deg, #fdf3ec, #f8dcc9);
   --gradient-ra2-soft: linear-gradient(135deg, #eef7f4, #d3ebe4);
   --gradient-ra3-soft: linear-gradient(135deg, #eefaf3, #d2efdf);
@@ -115,8 +116,8 @@
   --radius-md: 12px; /* cards, hero, side panel */
   --radius-round: 999px; /* pills, chips */
   --focus-ring: 2px solid var(--color-focus);
-  --shadow-card: 0 1px 2px rgb(14 59 48 / 3%), 0 4px 14px rgb(14 59 48 / 3%);
-  --shadow-float: 0 12px 32px rgb(14 59 48 / 16%), 0 2px 6px rgb(14 59 48 / 8%);
+  --shadow-card: none; /* v0.3: views have no shadows; the name is kept for older rules */
+  --shadow-float: 0 12px 32px rgb(14 59 48 / 10%), 0 2px 6px rgb(14 59 48 / 5%); /* menus, the phone tab bar */
   --content-max: 72rem;
   --reading-max: 45rem; /* 720 px */
   --sidebar-width: 232px;

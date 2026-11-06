@@ -337,15 +337,15 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
     gap: var(--space-3);
     text-align: center;
   }
-  /* Readiness bands (decision 105): a soft rating tint behind the card, its ring and name to match. */
-  .gauge-card.band-ready {
-    background: var(--gradient-green-soft);
+  /* Readiness bands (decision 105): the ring and the band name carry the rating colour. The soft
+     tint behind the card was dropped in v0.3 (decision 115): columns sit between hairline rules. */
+  .gauge-card + .gauge-card {
+    border-left: 1px solid var(--color-border-strong);
   }
-  .gauge-card.band-getting_there {
-    background: var(--gradient-amber-soft);
-  }
-  .gauge-card.band-not_ready {
-    background: var(--gradient-red-soft);
+  @media (max-width: 767px) {
+    .gauge-card + .gauge-card {
+      border-left: 0;
+    }
   }
   .band-name {
     margin: calc(var(--space-2) * -1) 0 0;

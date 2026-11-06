@@ -641,8 +641,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
     gap: var(--space-1);
     padding: 0.2rem;
     border-radius: var(--radius-round);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
+    border: 1px solid var(--color-border-strong);
   }
   .pw-pills a {
     padding: var(--space-1) var(--space-4);
@@ -680,11 +679,9 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
     min-width: 7rem;
   }
   .reform {
-    margin-top: var(--space-6);
-    padding: var(--space-6);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
+    margin-top: var(--space-8);
+    padding: var(--space-6) 0 0;
+    border-top: 1px solid var(--color-border-strong);
   }
   .reform-head {
     display: flex;

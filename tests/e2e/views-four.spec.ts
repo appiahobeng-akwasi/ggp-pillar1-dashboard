@@ -196,7 +196,7 @@ test('MERL breakdowns on one graduated scale: province grid, gender gaps, number
   // Hairlines every 5% between the main marks (decision 106): 19 inner marks, less the 3 main ones.
   await expect(grid.locator('svg[role="img"]').first().locator('.gb-minor')).toHaveCount(16);
 
-  // The MERL sections are folder tabs in three shades of green, the open one marked (decision 106).
+  // The MERL sections are tabs, the open one marked (decision 106; plain underlined since decision 115).
   const tabNav = page.getByRole('navigation', { name: 'Sections of the MERL view' });
   await expect(tabNav).toHaveClass(/shaded/);
   await expect(tabNav.getByRole('link', { name: /Breakdowns/ })).toHaveAttribute('aria-current', 'page');

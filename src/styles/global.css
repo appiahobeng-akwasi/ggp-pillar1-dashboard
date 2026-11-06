@@ -1,8 +1,9 @@
 @import './tokens.css';
 
-/* Shared styles (docs/08_DESIGN_SYSTEM.md v0.2): a soft canvas, white rounded cards with a light
-   shadow, green gradient actions and soft gradient pills. Class names that pages already use are
-   kept, so every page takes the new look; new pages use the component classes below. */
+/* Shared styles (docs/08_DESIGN_SYSTEM.md, direction v0.3 "Nordic", decision 115): one warm
+   off-white page, sections separated by hairline rules instead of cards and shadows, flat green
+   actions, regular-weight type. Class names that pages already use are kept, so every page takes
+   the look; new pages use the component classes below. */
 
 *,
 *::before,
@@ -32,13 +33,17 @@ h4 {
 }
 
 h1 {
-  font-size: var(--text-2xl);
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  font-weight: var(--weight-normal);
   letter-spacing: -0.01em;
+  color: var(--color-forest);
 }
 
 h2 {
-  font-size: var(--text-lg);
+  font-size: 1.375rem;
+  font-weight: var(--weight-normal);
   margin-top: var(--space-8);
+  color: var(--color-forest);
 }
 
 h3 {
@@ -113,7 +118,7 @@ time,
 }
 
 /* ---------------------------------------------------------------------------
-   Buttons: primary (green gradient), secondary (white), ghost, danger.
+   Buttons: primary (flat green), secondary (white with a hairline), ghost, danger.
    .button and .button-quiet are the older names for primary and secondary.
    --------------------------------------------------------------------------- */
 .button,
@@ -129,7 +134,7 @@ time,
   padding: 0 var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--color-primary) var(--gradient-primary);
+  background: var(--color-primary);
   color: var(--color-primary-contrast);
   text-decoration: none;
   white-space: nowrap;
@@ -145,8 +150,7 @@ time,
 .btn-secondary {
   background: var(--color-surface);
   color: var(--color-text);
-  border-color: var(--color-border);
-  box-shadow: var(--shadow-card);
+  border-color: var(--color-border-strong);
 }
 
 .button-quiet:hover,
@@ -167,7 +171,7 @@ time,
 }
 
 .btn-danger {
-  background: var(--color-danger) var(--gradient-danger);
+  background: var(--color-danger);
 }
 
 .button:disabled,
@@ -250,12 +254,13 @@ input[type='file'] {
   font-size: var(--text-md);
 }
 
+/* A group of fields: no box (v0.3); the legend reads as the group's label. */
 fieldset {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  padding: 0;
   margin: 0;
+  min-width: 0;
 }
 
 /* Field help and the gate's messages next to a field: red blocks sending, amber lowers the score. */
@@ -299,8 +304,8 @@ fieldset {
 }
 
 .notice {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
 }
 
 /* ---------------------------------------------------------------------------
@@ -317,28 +322,28 @@ fieldset {
   font-weight: var(--weight-medium);
   line-height: 1.5;
   white-space: nowrap;
-  background: var(--color-rag-grey-bg) var(--gradient-grey-soft);
+  background: var(--color-rag-grey-bg);
   color: var(--color-text);
   border: 0;
 }
 
-.pill-green { background: var(--color-rag-green-bg) var(--gradient-green-soft); color: var(--color-rag-green); }
-.pill-amber { background: var(--color-rag-amber-bg) var(--gradient-amber-soft); color: var(--color-rag-amber); }
-.pill-red { background: var(--color-rag-red-bg) var(--gradient-red-soft); color: var(--color-rag-red); }
-.pill-grey { background: var(--color-rag-grey-bg) var(--gradient-grey-soft); color: var(--color-rag-grey); }
-.pill-blue { background: var(--color-rag-blue-bg) var(--gradient-blue-soft); color: var(--color-rag-blue); }
-.pill-accent { background: var(--color-accent-soft) var(--gradient-accent-soft); color: var(--color-accent); }
+.pill-green { background: var(--color-rag-green-bg); color: var(--color-rag-green); }
+.pill-amber { background: var(--color-rag-amber-bg); color: var(--color-rag-amber); }
+.pill-red { background: var(--color-rag-red-bg); color: var(--color-rag-red); }
+.pill-grey { background: var(--color-rag-grey-bg); color: var(--color-rag-grey); }
+.pill-blue { background: var(--color-rag-blue-bg); color: var(--color-rag-blue); }
+.pill-accent { background: var(--color-accent-soft); color: var(--color-accent); }
 
 /* ---------------------------------------------------------------------------
    Page pattern (docs/08 section 3): title row, stat row, filter bar, table.
    --------------------------------------------------------------------------- */
 .page-head {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-8);
 }
 
 .page-head h1 {
   margin-bottom: var(--space-1);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .page-head p {
@@ -386,18 +391,16 @@ fieldset {
 }
 
 .figures li {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface) var(--gradient-card);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--color-border-strong);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
 .figures strong {
   display: block;
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  font-size: 1.85rem;
+  font-weight: 300;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
@@ -406,7 +409,7 @@ fieldset {
 .tabs {
   display: flex;
   gap: var(--space-6);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-strong);
   margin-bottom: var(--space-4);
 }
 
@@ -437,19 +440,19 @@ fieldset {
 }
 
 .tabs a[aria-current='page'] {
-  color: var(--color-text);
+  color: var(--color-forest);
   border-bottom-color: var(--color-accent);
 }
 
 /* ---------------------------------------------------------------------------
-   Table: one white rounded card, sticky header, 40 px rows, hover tint, right-aligned numbers.
+   Table: on the page itself between hairline rules, sticky header, 40 px rows, hover tint,
+   right-aligned numbers.
    --------------------------------------------------------------------------- */
 .table-wrap {
   overflow-x: auto;
   max-width: 100%;
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
 }
 
 .data-table {
@@ -471,7 +474,8 @@ fieldset {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--color-surface);
+  background: var(--color-canvas);
+  border-bottom-color: var(--color-border-strong);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   /* docs/08 asks for the faint grey; it is 3.3:1, under the 4.5:1 rule, so the muted grey. */
@@ -484,11 +488,11 @@ fieldset {
 }
 
 .data-table tbody tr:hover {
-  background: var(--color-surface-hover);
+  background: rgb(14 59 48 / 3.5%);
 }
 
 .data-table tbody tr[aria-selected='true'] {
-  background: var(--color-accent-soft) var(--gradient-accent-soft);
+  background: var(--color-accent-soft);
 }
 
 .data-table td.number,
@@ -545,12 +549,12 @@ fieldset {
   vertical-align: middle;
 }
 
-/* Card: a white rounded box with a soft shadow. */
+/* Card (v0.3): no longer a box. A ruled section on the page: a hairline above, space around. */
 .card {
-  background: var(--color-surface) var(--gradient-card);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  padding: var(--space-4) var(--space-6);
+  background: transparent;
+  border-top: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  padding: var(--space-5) 0 var(--space-4);
 }
 
 /* Reading pages (item detail, forms) are capped at 720 px; tables use the full width. */
@@ -615,7 +619,7 @@ fieldset {
   width: 3rem;
   height: 3rem;
   border-radius: var(--radius-sm);
-  background: var(--color-accent-soft) var(--gradient-accent-soft);
+  background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 
@@ -651,9 +655,8 @@ fieldset {
 }
 
 /* ---------------------------------------------------------------------------
-   Hero card (docs/08 section 3): forest gradient, the page's main number in a ring, a breakdown,
-   and leaf shapes in a column of their own, so no text ever sits on them. Text on the card uses
-   white and --color-forest-text (both pass 4.5:1 on the gradient).
+   Hero band (v0.3): the page's main number in a ring and a breakdown, on the page between
+   hairline rules. The leaf shapes of v0.2 are no longer shown.
    --------------------------------------------------------------------------- */
 .hero {
   position: relative;
@@ -662,15 +665,15 @@ fieldset {
   grid-template-columns: auto minmax(0, 1fr) 15rem;
   gap: var(--space-6) var(--space-8);
   align-items: center;
-  margin-bottom: var(--space-6);
-  padding: var(--space-6) var(--space-8);
-  border-radius: var(--radius-md);
-  background: var(--color-forest) var(--gradient-forest);
-  color: #ffffff;
-  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-8);
+  padding: var(--space-6) 0;
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+  color: var(--color-text);
 }
 
 .hero .hero-leaves {
+  display: none;
   grid-column: 3;
   grid-row: 1;
   align-self: end;
@@ -684,21 +687,17 @@ fieldset {
   .hero {
     grid-template-columns: auto minmax(0, 1fr);
   }
-
-  .hero .hero-leaves {
-    display: none;
-  }
 }
 
 .hero h2 {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-lg);
+  font-size: 1.6rem;
   letter-spacing: -0.01em;
 }
 
 .hero .hero-lead {
   margin: 0 0 var(--space-3);
-  color: var(--color-forest-text);
+  color: var(--color-text-muted);
   font-size: var(--text-md);
 }
 
@@ -716,7 +715,7 @@ fieldset {
   gap: 0 var(--space-3);
   align-items: center;
   padding: var(--space-2) 0;
-  border-top: 1px solid rgb(255 255 255 / 12%);
+  border-top: 1px solid var(--color-border);
 }
 
 .breakdown li:first-child {
@@ -724,7 +723,7 @@ fieldset {
 }
 
 .breakdown .part {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-normal);
   font-size: var(--text-md);
 }
 
@@ -735,7 +734,7 @@ fieldset {
 
 .breakdown .detail {
   grid-column: 2 / 4;
-  color: var(--color-forest-text);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
@@ -757,7 +756,7 @@ fieldset {
   .hero {
     grid-template-columns: 1fr;
     justify-items: center;
-    padding: var(--space-6) var(--space-4);
+    padding: var(--space-6) 0;
   }
 
   .hero .hero-text {
@@ -813,9 +812,10 @@ fieldset {
   width: 16rem;
   max-width: calc(100vw - 2rem);
   padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: var(--shadow-float);
+  box-shadow: 0 12px 32px rgb(14 59 48 / 10%);
   animation: menu-in var(--motion);
 }
 .menu-panel.wide {
@@ -848,7 +848,7 @@ fieldset {
   height: 2.25rem;
   border-radius: 50%;
   color: var(--color-accent);
-  background: var(--color-accent-soft) var(--gradient-accent-soft);
+  background: var(--color-accent-soft);
 }
 .compact .menu-icon {
   width: 1.75rem;

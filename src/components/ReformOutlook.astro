@@ -120,15 +120,12 @@ const riskLine = (k: OutlookRisk) =>
   .outlook-cols {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: var(--space-4);
+    gap: var(--space-6) var(--space-8);
   }
   .outlook-cols section {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-hover);
   }
   .outlook-cols h4 {
     margin: 0;
