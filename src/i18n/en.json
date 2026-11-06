@@ -278,7 +278,8 @@
     "recorded_as": "Recorded as: {owner}",
     "row_actions": "Actions for {item}",
     "review_item": "Review item",
-    "request_date_change": "Request a new date"
+    "request_date_change": "Request a new date",
+    "fold_stages": "Stages"
   },
   "items": {
     "title": "My items",
@@ -1748,6 +1749,11 @@
     "progress_of": "{value} of {target}",
     "link_merl": "Indicators",
     "link_risks": "Risks",
-    "link_raci": "Who does what"
+    "link_raci": "Who does what",
+    "fold_meta": "{outcomes} outcomes · {risks} risks"
+  },
+  "folds": {
+    "expand_all": "Expand all",
+    "collapse_all": "Collapse all"
   }
 }

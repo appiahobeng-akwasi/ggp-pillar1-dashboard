@@ -204,6 +204,26 @@
     animation: motion-tab-outline 380ms var(--ease-out-soft) 80ms backwards;
   }
 
+  /* Folding sections (decision 120): the chevron turns; the content slides open and closed where
+     the browser can animate <details> (others open at once). */
+  .fold-chevron {
+    transition:
+      transform 200ms var(--ease-out-soft),
+      background-color var(--motion);
+  }
+  .fold {
+    interpolate-size: allow-keywords;
+  }
+  .fold::details-content {
+    overflow: clip;
+    transition:
+      height 260ms var(--ease-out-soft),
+      content-visibility 260ms allow-discrete;
+  }
+  .fold:not([open])::details-content {
+    height: 0;
+  }
+
   /* Hover and press feedback. */
   :is(.data-table, .dt) tbody tr {
     transition: background-color var(--motion);

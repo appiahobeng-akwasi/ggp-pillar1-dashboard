@@ -3,6 +3,9 @@
 // Server-rendered, no page JavaScript, and read through row-level security as the viewer.
 import RagPill from '../components/RagPill.astro';
 import ReformChip from '../components/ReformChip.astro';
+import Fold from '../components/Fold.astro';
+import FoldAll from '../components/FoldAll.astro';
+import { foldId } from '../lib/folds';
 import StageTrack from '../components/StageTrack.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import Base from '../layouts/Base.astro';
@@ -134,6 +137,7 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     </div>
   </header>
 
+  <FoldAll />
   <section class="reform-grid" aria-label={t(lang, 'views.pw_board_title')}>
     {
       data.reforms.map((r) => {
@@ -145,7 +149,12 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
               <h2>{r.reform_id}: {lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}</h2>
               <RagPill rag={r.rag} label={ragLabel(r.rag)} />
             </header>
-            <p class="reform-overdue" data-count="overdue"><span>{r.items_overdue}</span> {t(lang, 'views.overdue_word')}</p>
+            <Fold id={foldId('reform', r.reform_id)} level={3} class="reform-fold">
+              <span slot="title" class="reform-overdue" data-count="overdue">
+                <span>{r.items_overdue}</span> {t(lang, 'views.overdue_word')}
+              </span>
+              {/* Sample data stays labelled even when the card is folded (CLAUDE.md rule 11). */}
+              <Fragment slot="head">{r.has_sample && <SampleBadge />}</Fragment>
             <div class="reform-stage">
               {track.length > 0 && <StageTrack stages={track} label={t(lang, 'views.stage_track_label', { reform: r.reform_id })} labels />}
               {(r.stage_en || r.stage_fr) && track.length === 0 && <p class="meta">{t(lang, 'views.stage', { stage: (lang === 'fr' ? r.stage_fr : r.stage_en) ?? '' })}</p>}
@@ -173,11 +182,11 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
               )}
             </dl>
             <div class="reform-footer">
-              {r.has_sample && <SampleBadge />}
               <a href={`/pathway?reform=${r.reform_id}`}>
                 {t(lang, 'views.open_pathway')} <Icon name="arrow_right" />
               </a>
             </div>
+            </Fold>
           </article>
         );
       })
@@ -310,15 +319,15 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
   .reform-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(5, auto);
-    align-items: stretch;
+    grid-template-rows: repeat(2, auto);
+    align-items: start;
     margin: var(--space-8) 0 0;
     padding-bottom: var(--space-8);
     border-bottom: 1px solid var(--color-border-strong);
   }
   .reform-card {
     display: grid;
-    grid-row: span 5;
+    grid-row: span 2;
     grid-template-rows: subgrid;
     align-content: start;
     gap: var(--space-5);
@@ -364,6 +373,14 @@ const chartPoints = chartMonths.flatMap((point, index) => point.score === null ?
     border-radius: 50%;
     background: currentColor;
     content: '';
+  }
+  /* The overdue figure is the bar that folds the card's detail away (decision 120). */
+  .reform-card :global(.reform-fold > .fold-body) {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .reform-card :global(.reform-fold[open] > .fold-body) {
+    margin-top: var(--space-5);
   }
   .reform-overdue {
     display: flex;

@@ -13,6 +13,9 @@ import ShowNumbers from '../components/ShowNumbers.astro';
 import SidePanel from '../components/SidePanel.astro';
 import StatCard from '../components/StatCard.astro';
 import Base from '../layouts/Base.astro';
+import Fold from '../components/Fold.astro';
+import FoldAll from '../components/FoldAll.astro';
+import { foldId } from '../lib/folds';
 import { formatDate, t } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { dataAsOf, loadLabels } from '../lib/views';
@@ -232,9 +235,11 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
             { key: 'bottlenecks', label: t(lang, 'risks.tab_bottlenecks'), count: data.byOwner.reduce((n, g) => n + g.blocked + g.overdue, 0), href: link({ tab: 'bottlenecks', map: null }) },
           ]}
         />
+        <FoldAll />
 
         {tab === 'register' && (
           <section id="risk-list" aria-label={t(lang, 'risks.list')}>
+            <Fold id="risk-register" title={t(lang, 'risks.list')} level={2} class="tab-fold">
             {filter.cell && (
               <p class="notice">
                 {t(lang, filter.cell.kind === 'inherent' ? 'risks.cell_filter_inherent' : 'risks.cell_filter_residual', { likelihood: filter.cell.likelihood, impact: filter.cell.impact })}{' '}
@@ -300,6 +305,7 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
                 {filter.page < pages && <a href={`${link({ page: String(filter.page + 1) })}`}>{t(lang, 'items.next')}</a>}
               </nav>
             )}
+            </Fold>
           </section>
         )}
 
@@ -326,7 +332,8 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
               const groups = by === 'owner' ? data.byOwner : data.byInstitution;
               return (
                 <section class="card bottleneck-card" aria-labelledby={`by-${by}`}>
-                  <h2 id={`by-${by}`}>{t(lang, by === 'owner' ? 'risks.by_owner' : 'risks.by_institution')}</h2>
+                  <Fold id={foldId('bottlenecks', by)} level={2}>
+                  <span slot="title" id={`by-${by}`}>{t(lang, by === 'owner' ? 'risks.by_owner' : 'risks.by_institution')}</span>
                   {groups.length === 0 ? (
                     <EmptyState icon="approvals" title={t(lang, 'risks.no_bottlenecks_title')} message={t(lang, 'risks.no_bottlenecks')} />
                   ) : (
@@ -376,6 +383,7 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
                       </ShowNumbers>
                     </>
                   )}
+                  </Fold>
                 </section>
               );
             })}

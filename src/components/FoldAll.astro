@@ -1,0 +1,14 @@
+---
+// Expand all / Collapse all for the folding sections on this page (decision 120). Plain links
+// through /api/folds, which remembers the choice for this page and comes straight back, so they
+// work without JavaScript.
+import { t } from '../i18n';
+
+const { lang } = Astro.locals;
+const back = encodeURIComponent(`${Astro.url.pathname}${Astro.url.search}`);
+---
+
+<p class="fold-all" data-testid="fold-all">
+  <a href={`/api/folds?to=open&back=${back}`} data-fold-all="open">{t(lang, 'folds.expand_all')}</a>
+  <a href={`/api/folds?to=closed&back=${back}`} data-fold-all="closed">{t(lang, 'folds.collapse_all')}</a>
+</p>

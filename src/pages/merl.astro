@@ -14,6 +14,9 @@ import SidePanel from '../components/SidePanel.astro';
 import Sparkline from '../components/Sparkline.astro';
 import StatCard from '../components/StatCard.astro';
 import Base from '../layouts/Base.astro';
+import Fold from '../components/Fold.astro';
+import FoldAll from '../components/FoldAll.astro';
+import { foldId } from '../lib/folds';
 import { formatDate, formatNumber, t, type MessageKey } from '../i18n';
 import { progressToTarget } from '../lib/charts';
 import { asUser } from '../lib/server-db';
@@ -351,6 +354,7 @@ const range = (f: Fact) => {
 
         {tab === 'breakdowns' && (
           <section aria-label={t(lang, 'merl.breakdowns')}>
+            <FoldAll />
             {groups.length === 0 ? (
               <EmptyState icon="people" title={t(lang, 'merl.breakdowns_none_title')} message={t(lang, 'merl.breakdowns_none')} />
             ) : (
@@ -361,7 +365,8 @@ const range = (f: Fact) => {
                   const axis = axisOf(facts);
                   return (
                   <section class:list={['card', 'dimension', `dimension-${shape.kind}`, shape.kind === 'pairs' && listCards > 1 && `span-${listCards}`]} data-dimension={g.dimension} data-shape={shape.kind} aria-labelledby={`dim-${g.dimension}`}>
-                    <h2 id={`dim-${g.dimension}`}>{tryT(`merl.dimension_${g.dimension}`, g.dimension)}</h2>
+                    <Fold id={foldId('dim', g.dimension)} level={2}>
+                    <span slot="title" id={`dim-${g.dimension}`}>{tryT(`merl.dimension_${g.dimension}`, g.dimension)}</span>
                     {shape.kind === 'grid' && (
                       <div class="gb-grid-wrap">
                         <span class="gb-axis gb-axis-phone" aria-hidden="true">{axis.map((a) => <span>{a}</span>)}</span>
@@ -446,6 +451,7 @@ const range = (f: Fact) => {
                         </table>
                       </div>
                     </ShowNumbers>
+                    </Fold>
                   </section>
                   );
                 })}

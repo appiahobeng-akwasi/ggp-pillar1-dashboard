@@ -278,7 +278,8 @@
     "recorded_as": "Enregistré : {owner}",
     "row_actions": "Actions pour {item}",
     "review_item": "Voir l'élément",
-    "request_date_change": "Demander une nouvelle date"
+    "request_date_change": "Demander une nouvelle date",
+    "fold_stages": "Étapes"
   },
   "items": {
     "title": "Mes éléments",
@@ -1748,6 +1749,11 @@
     "progress_of": "{value} sur {target}",
     "link_merl": "Indicateurs",
     "link_risks": "Risques",
-    "link_raci": "Qui fait quoi"
+    "link_raci": "Qui fait quoi",
+    "fold_meta": "{outcomes} résultats · {risks} risques"
+  },
+  "folds": {
+    "expand_all": "Tout déplier",
+    "collapse_all": "Tout replier"
   }
 }

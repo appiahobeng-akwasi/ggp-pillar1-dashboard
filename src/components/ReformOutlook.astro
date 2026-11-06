@@ -8,6 +8,8 @@
 import { formatDate, formatNumber, t } from '../i18n';
 import { progressStep, splitShared, type Benefit, type Outlook, type OutlookRisk } from '../lib/outlook';
 import ReformChip from './ReformChip.astro';
+import Fold from './Fold.astro';
+import { foldId } from '../lib/folds';
 
 interface Props {
   outlook: Outlook[];
@@ -40,10 +42,10 @@ const risksOf = (o: Outlook) => [...o.constraints, ...o.stakeholders.risks].sort
 <div class="outlook" data-testid="outlook">
   {
     hasShared && (
-      <section class="outlook-shared" data-testid="outlook-shared" aria-labelledby="outlook-shared-title">
-        <h3 id="outlook-shared-title" class="eyebrow">
+      <Fold id="outlook-shared" level={3} class="outlook-shared" testId="outlook-shared">
+        <span slot="title" class="eyebrow">
           {t(lang, 'outlook.shared', { n: reforms.length })}
-        </h3>
+        </span>
         {shared.benefits.length > 0 && (
           <ul class="chips">
             {shared.benefits.map((b) => (
@@ -79,7 +81,7 @@ const risksOf = (o: Outlook) => [...o.constraints, ...o.stakeholders.risks].sort
             )}
           </p>
         )}
-      </section>
+      </Fold>
     )
   }
 
@@ -89,9 +91,8 @@ const risksOf = (o: Outlook) => [...o.constraints, ...o.stakeholders.risks].sort
         const risks = risksOf(o);
         return (
           <li class="outlook-col" data-reform={o.reformId}>
-            <h3>
-              <ReformChip reformId={o.reformId} label={reformLabel(o.reformId)} />
-            </h3>
+            <Fold id={foldId('outlook', o.reformId)} level={3} class="col-fold" meta={t(lang, 'outlook.fold_meta', { outcomes: o.benefits.length, risks: risks.length })}>
+              <ReformChip slot="title" reformId={o.reformId} label={reformLabel(o.reformId)} />
 
             <div class="block" data-block="benefits">
               <h4>{t(lang, hasShared ? 'outlook.also_delivers' : 'outlook.delivers')}</h4>
@@ -173,6 +174,7 @@ const risksOf = (o: Outlook) => [...o.constraints, ...o.stakeholders.risks].sort
               <a href={`/risks?reform=${o.reformId}`}>{t(lang, 'outlook.link_risks')}</a>
               <a href={`/governance?tab=raci&raci=${o.reformId}`}>{t(lang, 'outlook.link_raci')}</a>
             </p>
+            </Fold>
           </li>
         );
       })
@@ -191,6 +193,15 @@ const risksOf = (o: Outlook) => [...o.constraints, ...o.stakeholders.risks].sort
     padding: var(--space-4) var(--space-5);
     border-radius: var(--radius-md);
     background: var(--color-surface-hover);
+  }
+  .outlook-col :global(.col-fold > .fold-body) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .outlook-shared :global(.fold-title),
+  .outlook-col :global(.fold-title) {
+    font-size: var(--text-base);
   }
   .eyebrow,
   .outlook-col h4 {
@@ -216,10 +227,6 @@ const risksOf = (o: Outlook) => [...o.constraints, ...o.stakeholders.risks].sort
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-border-strong);
     min-width: 0;
-  }
-  .outlook-col h3 {
-    margin: 0;
-    font-size: var(--text-base);
   }
   .chips {
     display: flex;

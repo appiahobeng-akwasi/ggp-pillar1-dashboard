@@ -194,6 +194,10 @@ As v0.1: instant feedback, Ctrl/Cmd + K and / for search, Esc closes, numbers an
 
 Page tab rows (`.tabs`, and `LinkTabs`) look like tabs: soft green tabs with rounded tops; the open one is white, outlined in green on its top and sides and joined to the content below; counts sit in a pill. Tabs inside a side panel (`.panel-tabs`) keep the quiet underline.
 
+### Folding sections (decision 120)
+
+`Fold` (src/components/Fold.astro) is a section the viewer can fold away: a heading bar with a chevron and, optionally, a short line that stays visible when closed ("18 open", "2 outcomes · 1 risk"). Everything starts open; each viewer's choice is remembered per page. Put `FoldAll` (Expand all / Collapse all) above a page's folding sections. Keep anything that must always be seen, such as a Sample label or a headline figure, in the bar, not the body.
+
 ### Motion (decision 117)
 
 Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motion.css` and `src/scripts/motion.ts`.

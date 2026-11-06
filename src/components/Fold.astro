@@ -1,0 +1,36 @@
+---
+// A section the viewer can fold away and open again (decision 120). The browser's own
+// <details>/<summary>, so it works with the keyboard, screen readers and without JavaScript; the
+// page renders it open or closed from the viewer's remembered choice for this page (src/lib/folds).
+// The title goes in the "title" slot (or the title prop); `meta` is a short line kept beside the
+// title, such as "18 open", so a closed section still says what is in it.
+import { FOLD_COOKIE, isOpen, readFolds } from '../lib/folds';
+
+interface Props {
+  /** Unique on the page: letters, digits and hyphens (see foldId). */
+  id: string;
+  title?: string;
+  /** Heading level of the title, so the page outline stays right. */
+  level?: 2 | 3 | 4;
+  meta?: string | null | undefined;
+  class?: string;
+  testId?: string;
+}
+const { id, title, level = 2, meta, class: extra, testId } = Astro.props;
+const open = isOpen(readFolds(Astro.cookies.get(FOLD_COOKIE)?.value), id);
+const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
+---
+
+<details class:list={['fold', extra]} data-fold={id} open={open} data-testid={testId}>
+  <summary class="fold-head">
+    <Heading class="fold-title">
+      {title}<slot name="title" />
+    </Heading>
+    {meta && <span class="fold-meta">{meta}</span>}
+    <slot name="head" />
+    <svg class="fold-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+  </summary>
+  <div class="fold-body">
+    <slot />
+  </div>
+</details>

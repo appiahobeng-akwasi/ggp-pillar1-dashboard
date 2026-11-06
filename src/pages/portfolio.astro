@@ -7,6 +7,7 @@
 import DataAsOf from '../components/DataAsOf.astro';
 import ReformChip from '../components/ReformChip.astro';
 import ReformOutlook from '../components/ReformOutlook.astro';
+import FoldAll from '../components/FoldAll.astro';
 import Ring from '../components/Ring.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
@@ -175,6 +176,7 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
   <section>
     <h2>{t(lang, 'outlook.title')}</h2>
     <p class="muted">{t(lang, 'outlook.intro')}</p>
+    <FoldAll />
     <ReformOutlook
       outlook={data.outlook}
       reformLabel={(id) => {

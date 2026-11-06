@@ -12,6 +12,8 @@ import ReformChip from '../components/ReformChip.astro';
 import SidePanel from '../components/SidePanel.astro';
 import StatCard from '../components/StatCard.astro';
 import Base from '../layouts/Base.astro';
+import Fold from '../components/Fold.astro';
+import FoldAll from '../components/FoldAll.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { dataAsOf, loadLabels } from '../lib/views';
@@ -216,9 +218,11 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
             { key: 'reviews', label: t(lang, 'governance.tab_reviews'), count: data.reviews.length, href: link({ tab: 'reviews' }) },
           ]}
         />
+        <FoldAll />
 
         {tab === 'decisions' && (
           <section aria-label={t(lang, 'governance.tab_decisions')}>
+            <Fold id="gov-decisions" title={t(lang, 'governance.tab_decisions')} level={2} class="tab-fold">
             {data.decisions.length === 0 ? (
               <EmptyState icon="governance" title={t(lang, 'governance.decisions_none_title')} message={t(lang, 'governance.decisions_none')} />
             ) : (
@@ -264,11 +268,13 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
               </div>
             )}
             <p class="muted small-note">{t(lang, 'reviews.tiers')}</p>
+            </Fold>
           </section>
         )}
 
         {tab === 'actions' && (
           <section aria-label={t(lang, 'reviews.actions')}>
+            <Fold id="gov-actions" title={t(lang, 'reviews.actions')} level={2} class="tab-fold">
             {data.actions.length === 0 ? (
               <EmptyState icon="checklist" title={t(lang, 'governance.actions_none_title')} message={t(lang, 'reviews.actions_none')} />
             ) : (
@@ -303,11 +309,13 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
                 </table>
               </div>
             )}
+            </Fold>
           </section>
         )}
 
         {tab === 'adaptations' && (
           <section aria-label={t(lang, 'governance.adaptations')}>
+            <Fold id="gov-adaptations" title={t(lang, 'governance.adaptations')} level={2} class="tab-fold">
             {data.adaptations.length === 0 ? (
               <EmptyState icon="returned" title={t(lang, 'governance.adaptations_none_title')} message={t(lang, 'governance.adaptations_none')} />
             ) : (
@@ -345,11 +353,13 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
                 </table>
               </div>
             )}
+            </Fold>
           </section>
         )}
 
         {tab === 'raci' && (
           <section aria-label={t(lang, 'governance.raci')}>
+            <Fold id="gov-raci" title={t(lang, 'governance.raci')} level={2} class="tab-fold">
             {data.raci.length === 0 ? (
               <EmptyState icon="people" title={t(lang, 'governance.raci_none_title')} message={t(lang, 'governance.raci_none')} />
             ) : (
@@ -395,13 +405,15 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
                 </div>
               </>
             )}
+            </Fold>
           </section>
         )}
 
         {tab === 'reviews' && (
           <div class="reviews-grid">
             <section class="card" aria-labelledby="calendar-title">
-              <h2 id="calendar-title">{t(lang, 'governance.calendar')}</h2>
+              <Fold id="gov-calendar" level={2} class="tab-fold">
+              <span slot="title" id="calendar-title">{t(lang, 'governance.calendar')}</span>
               {data.reviews.length === 0 ? (
                 <EmptyState icon="calendar" title={t(lang, 'governance.calendar_none_title')} message={t(lang, 'governance.calendar_none')} />
               ) : (
@@ -420,6 +432,7 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
               <p class="calendar-foot">
                 <a href="/reviews">{t(lang, 'governance.all_packs')}</a>
               </p>
+              </Fold>
             </section>
           </div>
         )}

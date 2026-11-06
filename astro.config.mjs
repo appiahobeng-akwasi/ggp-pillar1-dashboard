@@ -15,6 +15,10 @@ export default defineConfig({
   output: 'server',
   adapter: adapterName === 'vercel' ? vercel() : node({ mode: 'standalone' }),
   integrations: [react()],
+  // The one shared script (decision 70) is embedded in each page while it is under this size, so a
+  // phone on a slow line downloads no script file (decision 41). Raised from Vite's 4 KB to 6 KB
+  // when folding sections were added (decision 120).
+  vite: { build: { assetsInlineLimit: 6144 } },
   security: {
     checkOrigin: true,
     // Strict Content Security Policy (spec 01 section 11, decision 62): Astro hashes its own

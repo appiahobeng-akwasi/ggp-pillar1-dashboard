@@ -9,6 +9,9 @@ import Icon from '../components/Icon.astro';
 import PathwayStepper from '../components/PathwayStepper.astro';
 import RagPill from '../components/RagPill.astro';
 import ReformChip from '../components/ReformChip.astro';
+import Fold from '../components/Fold.astro';
+import FoldAll from '../components/FoldAll.astro';
+import { foldId } from '../lib/folds';
 import SampleBadge from '../components/SampleBadge.astro';
 import SidePanel from '../components/SidePanel.astro';
 import Base from '../layouts/Base.astro';
@@ -276,6 +279,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
     </form>
   </div>
 
+  <FoldAll />
   {
     shownReforms.map((reform) => {
       const stages = stagesOf(reform.reform_id);
@@ -299,6 +303,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
           </header>
           {hasSample && <p class="notice">{t(lang, 'views.sample_note')}</p>}
 
+          <Fold id={foldId(reform.reform_id, 'stages')} level={3} title={t(lang, 'views.fold_stages')} class="stages-fold">
           <PathwayStepper
             label={t(lang, 'views.stage_track_label', { reform: reform.reform_id })}
             steps={steps.map(({ stage: s, state }) => ({
@@ -338,12 +343,15 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
               {t(lang, 'views.pw_next_escalation', { stage: stageName(next.stage), to: next.stage.escalation_to ?? '' })}
             </p>
           )}
+          </Fold>
 
-          <div class="delivery">
-            <div class="delivery-head">
-              <h3>{t(lang, 'views.delivery')}</h3>
-              {leaves.length > 0 && <span class="delivery-counts">{t(lang, 'views.pw_counts', tally)}</span>}
-            </div>
+          <Fold
+            id={foldId(reform.reform_id, 'delivery')}
+            level={3}
+            title={t(lang, 'views.delivery')}
+            meta={leaves.length > 0 ? t(lang, 'views.pw_counts', tally) : null}
+            class="delivery"
+          >
             {!anyStructure && <p class="meta">{t(lang, 'views.no_structure')}</p>}
             {filtering && workstreams.length === 0 && looseMilestones.length === 0 && <p>{t(lang, 'views.no_match')}</p>}
             {workstreams.map((ws) => (
@@ -389,7 +397,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
                 <DeliveryTable rows={looseMilestones} ragLabel={ragLabel} />
               </>
             )}
-          </div>
+          </Fold>
         </section>
       );
     })
@@ -762,21 +770,15 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
   .delivery {
     margin-top: var(--space-8);
   }
-  .delivery-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-  }
-  .delivery-head h3 {
-    margin: 0;
+  /* Folding parts of each reform (decision 120): stages, then delivery. */
+  .reform :global(.fold > .fold-head .fold-title) {
     font-size: var(--text-md);
   }
-  .delivery-counts {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+  .reform :global(.stages-fold) {
+    margin-top: var(--space-4);
+  }
+  .reform :global(.fold.delivery) {
+    margin-top: var(--space-6);
   }
   .meta {
     color: var(--color-text-muted);

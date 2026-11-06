@@ -931,3 +931,61 @@ fieldset {
     transform: translateY(-4px);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Folding sections (decision 120): a heading bar with a chevron; the viewer opens or closes it.
+   --------------------------------------------------------------------------- */
+.fold > .fold-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.fold > .fold-head::-webkit-details-marker {
+  display: none;
+}
+.fold > .fold-head:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.fold-title {
+  margin: 0;
+}
+.fold-meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.fold-chevron {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-left: auto;
+  padding: 0.2rem;
+  border-radius: 50%;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  box-sizing: content-box;
+}
+.fold > .fold-head:hover .fold-chevron {
+  background: var(--color-accent-soft);
+  stroke: var(--color-forest);
+}
+.fold:not([open]) > .fold-head .fold-chevron {
+  transform: rotate(-90deg);
+}
+.fold[open] > .fold-body {
+  margin-top: var(--space-3);
+}
+.fold-all {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+}
