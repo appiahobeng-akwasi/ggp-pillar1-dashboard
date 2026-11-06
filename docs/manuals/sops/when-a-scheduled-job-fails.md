@@ -6,11 +6,11 @@ Who does it: a programme administrator, with the technical lead for server probl
 
 - **Jobs** in the menu shows the run as *Failed*, with the error.
 - The server's scheduler reports a failed command (exit code 1) or a failed web call (status 500).
-- Nobody got their Monday summary, or the reminders stopped.
+- Nobody got their weekly summary, or the reminders stopped.
 
 ## Steps
 
-1. Open **Jobs** and read the error on the failed run. Nothing the failed run did was kept, so it is safe to run again.
+1. Open **Jobs**. First check the job is not simply paused or stopped (decision 119): the banner at the top and the job's state say so, with who did it and why. If it should be running, select **Resume**. Otherwise read the error on the failed run. Nothing the failed run did was kept, so it is safe to run again.
 2. If the error mentions the database or the connection, ask the technical lead to check the server is up. Wait until it is.
 3. Select **Run now** for that job. Check the new run says *Finished*.
 4. If the failed run was for an earlier day (the server was down), ask the technical lead to run it for that day: `npm run jobs -- daily --date YYYY-MM-DD`. Do this for each missed day, oldest first. Nothing is sent twice.

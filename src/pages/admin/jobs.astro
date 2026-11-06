@@ -1,12 +1,17 @@
 ---
 // Scheduled jobs (build step 12): when each last ran, what it did, and any failure, with Run now
-// for the demo and for catching up after downtime. Admins only. The scheduler itself runs
-// `npm run jobs` or calls POST /api/jobs/<name> (decision 50).
+// for the demo and for catching up after downtime. Admins only. Decision 119: each job's schedule
+// is set here (frequency and hour, Kinshasa time), and it can be paused for 24 hours, 3 days or
+// 7 days, stopped, or resumed; pausing and stopping need a reason, and stopping emails the super
+// administrators. The scheduler calls the app every hour (`npm run jobs -- tick` or
+// POST /api/jobs/tick) and the app starts what is due. Every change is in the audit log.
 import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, t, type MessageKey } from '../../i18n';
 import { ADMIN_ROLES } from '../../lib/admin/users';
 import { env } from '../../lib/env';
-import { isJob, JOBS, runJob } from '../../lib/jobs/run';
+import { isJob, JOBS, runJob, type JobName } from '../../lib/jobs/run';
+import { effectiveState, FREQUENCIES, isFrequencyFor, nextRun, PAUSE_HOURS, type Frequency } from '../../lib/jobs/schedule';
+import { alertJobStopped, loadSchedules, type ScheduleRow } from '../../lib/jobs/tick';
 import { createMailer } from '../../lib/platform/smtp-email';
 import { asUser } from '../../lib/server-db';
 
@@ -14,11 +19,45 @@ const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fjobs', 303);
 const allowed = ADMIN_ROLES.includes(user.role);
 
+const ACTIONS = ['run', 'schedule', 'pause', 'stop', 'resume'] as const;
+type Action = (typeof ACTIONS)[number];
 if (allowed && Astro.request.method === 'POST') {
-  const job = (await Astro.request.formData()).get('job');
-  if (isJob(job)) {
-    const result = await runJob(job, { triggeredBy: 'admin', userId: user.userId, mailer: createMailer() });
-    return Astro.redirect(`/admin/jobs?ran=${result.jobRunId}`, 303);
+  const form = await Astro.request.formData();
+  const job = form.get('job');
+  const action = (form.get('action') ?? 'run') as Action;
+  if (isJob(job) && (ACTIONS as readonly string[]).includes(action)) {
+    if (action === 'run') {
+      const result = await runJob(job, { triggeredBy: 'admin', userId: user.userId, mailer: createMailer() });
+      return Astro.redirect(`/admin/jobs?ran=${result.jobRunId}`, 303);
+    }
+    const reason = String(form.get('reason') ?? '').trim();
+    const frequency = form.get('frequency');
+    const hour = Number(form.get('hour'));
+    const weekday = Number(form.get('weekday') || 1);
+    const pauseHours = Number(form.get('pause_hours'));
+    // Checked here first, so the person gets the message in their own language.
+    const problem =
+      (action === 'pause' || action === 'stop') && reason.length < 3
+        ? 'reason'
+        : action === 'pause' && !(PAUSE_HOURS as readonly number[]).includes(pauseHours)
+          ? 'pause'
+          : action === 'schedule' && (!isFrequencyFor(job, frequency) || !Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(weekday) || weekday < 1 || weekday > 7)
+            ? 'schedule'
+            : null;
+    if (problem) return Astro.redirect(`/admin/jobs?problem=${problem}&job=${job}#job-${job}`, 303);
+    await asUser(user.claims, (db) =>
+      db.query('select set_job_schedule($1, $2, $3, $4, $5, $6, $7)', [
+        job,
+        action,
+        action === 'schedule' ? frequency : null,
+        action === 'schedule' ? hour : null,
+        action === 'schedule' ? weekday : null,
+        action === 'pause' ? pauseHours : null,
+        action === 'pause' || action === 'stop' ? reason : null,
+      ]),
+    );
+    if (action === 'stop') await alertJobStopped(job, reason, user.name || user.email, createMailer());
+    return Astro.redirect(`/admin/jobs?saved=${action}&job=${job}#job-${job}`, 303);
   }
 }
 
@@ -33,6 +72,19 @@ const runs = allowed
       return rows;
     })
   : null;
+const schedules: ScheduleRow[] = allowed ? await asUser(user.claims, (db) => loadSchedules(db)) : [];
+const lastRuns = new Map<JobName, Run>();
+for (const r of runs ?? []) if (!lastRuns.has(r.job as JobName)) lastRuns.set(r.job as JobName, r);
+const now = new Date();
+const savedAction = Astro.url.searchParams.get('saved');
+const problem = Astro.url.searchParams.get('problem');
+const focusJob = Astro.url.searchParams.get('job');
+const two = (n: number) => String(n).padStart(2, '0');
+const timeText = (hour: number) => t(lang, 'jobs.at_time', { time: `${two(hour)}:00` });
+// ISO weekday 1 to 7 as a name in the reader's language (5 Jan 2026 was a Monday).
+const dayName = (weekday: number) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 4 + weekday)));
+const scheduleText = (s: ScheduleRow) => t(lang, `jobs.freq_${s.frequency}` as MessageKey, { time: timeText(s.hour), day: s.weekday ? dayName(s.weekday) : '' });
+const paused = schedules.filter((s) => effectiveState(s, now) !== 'active');
 const ran = Astro.url.searchParams.get('ran');
 const justRan = runs?.find((r) => r.job_run_id === ran) ?? null;
 const emailOn = env.smtp !== null;
@@ -67,36 +119,168 @@ const countsText = (counts: Record<string, number> | null) =>
           </p>
         )}
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col">{t(lang, 'jobs.job')}</th>
-                <th scope="col">{t(lang, 'jobs.when_scheduled')}</th>
-                <th scope="col">{t(lang, 'jobs.run_now')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {JOBS.map((job) => (
-                <tr>
-                  <th scope="row">{t(lang, `jobs.job_${job}` as MessageKey)}</th>
-                  <td>{t(lang, `jobs.schedule_${job}` as MessageKey)}</td>
-                  <td>
-                    <form method="post" class="run-form" data-submit-once>
-                      <input type="hidden" name="job" value={job} />
-                      <button class="run-button" type="submit" data-job={job}>
-                        <svg class="run-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" /></svg>
-                        <span class="run-spinner" aria-hidden="true"></span>
-                        <span class="run-label">{t(lang, 'jobs.run_now')}</span>
-                        <span class="run-busy">{t(lang, 'jobs.status_running')}</span>
+        {paused.length > 0 && (
+          <p class="error" role="status" data-testid="jobs-paused">
+            {t(lang, 'jobs.banner_off', { jobs: paused.map((s) => t(lang, `jobs.job_${s.job}` as MessageKey)).join(', ') })}
+          </p>
+        )}
+        {savedAction && focusJob && isJob(focusJob) && (
+          <p class="notice" role="status" data-testid="schedule-saved">
+            {t(lang, `jobs.saved_${savedAction}` as MessageKey, { job: t(lang, `jobs.job_${focusJob}` as MessageKey) })}
+          </p>
+        )}
+        {problem && (
+          <p class="error" role="alert" data-testid="schedule-problem">
+            {t(lang, `jobs.problem_${problem}` as MessageKey)}
+          </p>
+        )}
+
+        <ul class="job-list">
+          {schedules.map((s) => {
+            const state = effectiveState(s, now);
+            const next = nextRun(s, now);
+            const last = lastRuns.get(s.job);
+            const choices = FREQUENCIES[s.job];
+            return (
+              <li class="job" id={`job-${s.job}`} data-job={s.job} data-state={state}>
+                <div class="job-head">
+                  <h2 class="job-name">{t(lang, `jobs.job_${s.job}` as MessageKey)}</h2>
+                  <span class={`job-state state-${state}`} data-testid={`state-${s.job}`}>
+                    {state === 'paused' && s.pausedUntil
+                      ? t(lang, 'jobs.state_paused', { until: formatDateTime(s.pausedUntil, lang) })
+                      : t(lang, `jobs.state_${state}` as MessageKey)}
+                  </span>
+                </div>
+                <p class="job-what">{t(lang, `jobs.what_${s.job}` as MessageKey)}</p>
+                <dl class="job-facts">
+                  <div>
+                    <dt>{t(lang, 'jobs.when_scheduled')}</dt>
+                    <dd data-testid={`schedule-${s.job}`}>{scheduleText(s)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t(lang, 'jobs.next_run')}</dt>
+                    <dd data-testid={`next-${s.job}`}>{next ? formatDateTime(next, lang) : t(lang, 'jobs.next_none')}</dd>
+                  </div>
+                  <div>
+                    <dt>{t(lang, 'jobs.last_run')}</dt>
+                    <dd>{last ? `${formatDateTime(last.started_at, lang)} · ${t(lang, `jobs.status_${last.status}` as MessageKey)}` : t(lang, 'jobs.last_none')}</dd>
+                  </div>
+                </dl>
+                {state !== 'active' && s.reason && (
+                  <p class="job-reason" data-testid={`reason-${s.job}`}>
+                    {t(lang, 'jobs.why_off', { reason: s.reason, by: s.updatedByName ?? t(lang, 'jobs.by_schedule'), when: formatDateTime(s.updatedAt, lang) })}
+                  </p>
+                )}
+
+                <div class="job-actions">
+                  <form method="post" class="run-form" data-submit-once>
+                    <input type="hidden" name="job" value={s.job} />
+                    <input type="hidden" name="action" value="run" />
+                    <button class="run-button" type="submit" data-job={s.job}>
+                      <svg class="run-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" /></svg>
+                      <span class="run-spinner" aria-hidden="true"></span>
+                      <span class="run-label">{t(lang, 'jobs.run_now')}</span>
+                      <span class="run-busy">{t(lang, 'jobs.status_running')}</span>
+                    </button>
+                  </form>
+
+                  {state !== 'active' && (
+                    <form method="post" data-submit-once>
+                      <input type="hidden" name="job" value={s.job} />
+                      <input type="hidden" name="action" value="resume" />
+                      <button class="btn" type="submit" data-resume={s.job}>
+                        {t(lang, 'jobs.resume')}
                       </button>
                     </form>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  )}
+
+                  {state === 'active' && (
+                    <details class="job-menu" data-menu>
+                      <summary class="btn btn-secondary" data-pause={s.job}>{t(lang, 'jobs.pause')}</summary>
+                      <form method="post" class="job-form" data-submit-once>
+                        <input type="hidden" name="job" value={s.job} />
+                        <input type="hidden" name="action" value="pause" />
+                        <fieldset>
+                          <legend>{t(lang, 'jobs.pause_for')}</legend>
+                          {PAUSE_HOURS.map((h, i) => (
+                            <label class="choice">
+                              <input type="radio" name="pause_hours" value={h} checked={i === 0} />
+                              {t(lang, `jobs.pause_${h}` as MessageKey)}
+                            </label>
+                          ))}
+                        </fieldset>
+                        <label>
+                          {t(lang, 'jobs.reason')}
+                          <input type="text" name="reason" required minlength="3" maxlength="300" />
+                        </label>
+                        <p class="hint">{t(lang, 'jobs.pause_hint')}</p>
+                        <button class="btn" type="submit">{t(lang, 'jobs.pause_confirm')}</button>
+                      </form>
+                    </details>
+                  )}
+
+                  {state !== 'stopped' && (
+                    <details class="job-menu" data-menu>
+                      <summary class="btn btn-secondary" data-stop={s.job}>{t(lang, 'jobs.stop')}</summary>
+                      <form method="post" class="job-form" data-submit-once>
+                        <input type="hidden" name="job" value={s.job} />
+                        <input type="hidden" name="action" value="stop" />
+                        <label>
+                          {t(lang, 'jobs.reason')}
+                          <input type="text" name="reason" required minlength="3" maxlength="300" />
+                        </label>
+                        <p class="hint">{t(lang, s.job === 'month_end' ? 'jobs.stop_hint_month_end' : 'jobs.stop_hint')}</p>
+                        <button class="btn btn-danger" type="submit">{t(lang, 'jobs.stop_confirm')}</button>
+                      </form>
+                    </details>
+                  )}
+
+                  <details class="job-menu" data-menu>
+                    <summary class="btn btn-ghost" data-reschedule={s.job}>{t(lang, 'jobs.change_schedule')}</summary>
+                    <form method="post" class="job-form" data-submit-once>
+                      <input type="hidden" name="job" value={s.job} />
+                      <input type="hidden" name="action" value="schedule" />
+                      <label>
+                        {t(lang, 'jobs.how_often')}
+                        <select name="frequency">
+                          {choices.map((f: Frequency) => (
+                            <option value={f} selected={f === s.frequency}>
+                              {t(lang, `jobs.opt_${f}` as MessageKey)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {s.job === 'weekly' && (
+                        <label>
+                          {t(lang, 'jobs.which_day')}
+                          <select name="weekday">
+                            {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                              <option value={d} selected={d === (s.weekday ?? 1)}>
+                                {dayName(d)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      <label>
+                        {t(lang, s.frequency === 'every_6h' || s.frequency === 'every_12h' ? 'jobs.first_hour' : 'jobs.which_hour')}
+                        <select name="hour">
+                          {Array.from({ length: 24 }, (_, h) => (
+                            <option value={h} selected={h === s.hour}>
+                              {two(h)}:00
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <p class="hint">{t(lang, 'jobs.schedule_hint')}</p>
+                      <button class="btn" type="submit">{t(lang, 'jobs.save_schedule')}</button>
+                    </form>
+                  </details>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
 
         <h2>{t(lang, 'jobs.history')}</h2>
         {runs.length === 0 ? (
@@ -222,5 +406,129 @@ const countsText = (counts: Record<string, number> | null) =>
   }
   h2 {
     margin-top: var(--space-8);
+  }
+  /* One block per job (decision 119): state, schedule, next and last run, then the controls. */
+  .job-list {
+    display: grid;
+    gap: var(--space-6);
+    margin: var(--space-6) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .job {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border-strong);
+    scroll-margin-top: var(--space-8);
+  }
+  .job-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  h2.job-name {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+  .job-state {
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--radius-round);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .state-active {
+    background: var(--color-accent-soft);
+    color: var(--color-forest);
+  }
+  .state-paused {
+    background: var(--color-rag-amber-bg);
+    color: var(--color-rag-amber);
+  }
+  .state-stopped {
+    background: var(--color-rag-red-bg);
+    color: var(--color-rag-red);
+  }
+  .job-what {
+    margin: var(--space-1) 0 var(--space-3);
+    color: var(--color-text-muted);
+  }
+  .job-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-2) var(--space-6);
+    margin: 0 0 var(--space-3);
+  }
+  .job-facts dt {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .job-facts dd {
+    margin: 0;
+  }
+  .job-reason {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .job-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .job-menu > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .job-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .job-menu[open] > summary {
+    border-color: var(--color-accent);
+  }
+  .job-form {
+    display: grid;
+    gap: var(--space-3);
+    width: min(24rem, 100%);
+    margin-top: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .job-form fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .job-form legend {
+    margin-bottom: var(--space-2);
+  }
+  .job-form label {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .job-form .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .hint {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .job-menu[open] > .job-form {
+      animation: job-form-in 180ms ease-out;
+    }
+  }
+  @keyframes job-form-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
   }
 </style>

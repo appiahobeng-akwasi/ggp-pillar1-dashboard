@@ -221,7 +221,19 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 
 ## 12. Scheduled jobs and email
 
-Four jobs keep reminders, escalations and snapshots going (spec 01 section 10, decisions 47 to 52). **Jobs** in the menu shows when each last ran, what it did and any failure, with **Run now**.
+Four jobs keep reminders, escalations and snapshots going (spec 01 section 10, decisions 47 to 52). **Jobs** in the menu shows each job's state, when it runs, its next and last run, what it did and any failure, with **Run now**.
+
+**Setting when jobs run (decision 119).** Each job has its own controls on the Jobs page:
+
+- **Change schedule:** how often and at what hour (Kinshasa time). Nightly checks: every day, every 12 hours or every 6 hours. Daily reminders: every day or Monday to Friday. Weekly summary: every week or every 2 weeks, on any day. Month-end snapshot: always the 1st; only the hour changes.
+- **Pause:** for 24 hours, 3 days or 7 days, with a reason. It starts again on its own. Scheduled times inside the pause are skipped, not made up later.
+- **Stop:** off until someone presses **Resume**, with a reason. The super administrators get an email. Stopping the month-end snapshot leaves that month without a frozen snapshot for reporting.
+- **Resume:** back on its schedule at once.
+- **Run now** works whatever the state.
+
+A banner at the top says when any job is paused or stopped. Every change is in the audit log with who made it and why.
+
+The defaults, as before:
 
 | Job | When (Kinshasa) | What it does |
 |---|---|---|
@@ -234,20 +246,17 @@ Running a job twice in a day sends nothing twice, and two copies never run toget
 
 If some emails could not be sent, the run ends as **Partial**: everything else it did is kept, the Jobs page says how many emails failed, and the command and the GitHub run end in failure so someone looks. The daily job tries each failed email again on the next two days, up to three attempts in all, and the Jobs page counts the retries. An email that was sent is never sent again (decision 92).
 
-**Starting them on a server**, either way (hosting is not decided, so both work anywhere):
+**Starting them on a server.** The scheduler only needs to call the app once an hour; the app starts what is due on the schedules above. A tick up to 3 hours late still starts a job that was due; later than that, it waits for the next time. Hosting is not decided, so any of these works anywhere:
 
-1. System cron, with the times in UTC:
+1. System cron (this runs whatever is due):
 
    ```
-   0 1 * * *  cd /srv/dashboard && npm run jobs -- nightly
-   0 6 * * *  cd /srv/dashboard && npm run jobs -- daily
-   0 6 * * 1  cd /srv/dashboard && npm run jobs -- weekly
-   0 0 1 * *  cd /srv/dashboard && npm run jobs -- month_end
+   2 * * * *  cd /srv/dashboard && npm run jobs -- tick
    ```
 
-   The command exits with 1 if the job failed or was partial, so cron can alert.
-2. A hosting platform's scheduler: `POST /api/jobs/<nightly|daily|weekly|month_end>` with the header `Authorization: Bearer <JOBS_SECRET>`. It answers 500 on failure. Without `JOBS_SECRET` set, the address is closed.
-3. On the hosted trial (decision 88), GitHub Actions does this for you: the **Scheduled jobs** workflow calls the address at the times above. To run one by hand or catch up a day, open the repository's **Actions** tab, choose **Scheduled jobs**, then **Run workflow**. A failed run turns red and GitHub emails the repository owner. GitHub may start a run up to about 30 minutes late.
+   The command exits with 1 if a job failed or was partial, so cron can alert.
+2. A hosting platform's scheduler: `POST /api/jobs/tick` every hour with the header `Authorization: Bearer <JOBS_SECRET>`. It answers 500 if a job failed. Without `JOBS_SECRET` set, the address is closed. `POST /api/jobs/<nightly|daily|weekly|month_end>` still runs one job at once.
+3. On the hosted trial (decision 88), GitHub Actions does this for you: the **Scheduled jobs** workflow calls the tick every hour. To run one job by hand or catch up a day, open the repository's **Actions** tab, choose **Scheduled jobs**, then **Run workflow**. A failed run turns red and GitHub emails the repository owner. GitHub may start a run up to about 30 minutes late.
 
 To catch up a missed day: `npm run jobs -- daily --date 2026-11-03`, or `?date=2026-11-03` on the address.
 

@@ -1,7 +1,9 @@
-# Starts the four scheduled jobs on the hosted app (decision 88): reminders, escalations, the
-# Monday digest and the month-end snapshot. It calls POST /api/jobs/<name> with the jobs secret,
-# so it works with any host. Times are UTC (Kinshasa is UTC+1). GitHub may start a scheduled run
-# up to about 30 minutes late; running a job twice in a day sends nothing twice.
+# Starts the scheduled jobs on the hosted app (decisions 88 and 119): reminders, escalations, the
+# weekly digest and the month-end snapshot. Every hour it calls POST /api/jobs/tick with the jobs
+# secret, and the app starts whatever is due on the schedules set on its Jobs page (where admins
+# can also pause or stop a job), so it works with any host. GitHub may start a scheduled run up to
+# about 30 minutes late; the app catches up a late tick, and running a job twice in a day sends
+# nothing twice. Run a single job by hand with "Run workflow".
 #
 # Set up once, in the repository settings:
 #   Variables: APP_BASE_URL   the hosted address, for example https://ggp-pillar1.vercel.app
@@ -11,17 +13,14 @@ name: Scheduled jobs
 
 on:
   schedule:
-    - cron: '0 1 * * *' # nightly, 02:00 Kinshasa
-    - cron: '0 6 * * *' # daily, 07:00 Kinshasa
-    - cron: '0 6 * * 1' # weekly, Mondays 07:00 Kinshasa
-    - cron: '0 0 1 * *' # month_end, the 1st 01:00 Kinshasa
+    - cron: '2 * * * *' # every hour, two minutes past: the app decides what is due
   workflow_dispatch:
     inputs:
       job:
-        description: Job to run
+        description: Job to run (tick runs whatever is due now)
         required: true
         type: choice
-        options: [nightly, daily, weekly, month_end]
+        options: [tick, nightly, daily, weekly, month_end]
       date:
         description: Run for another day (YYYY-MM-DD), to catch up. Leave empty for today.
         required: false
@@ -58,14 +57,9 @@ jobs:
       - name: Call the job
         if: steps.setup.outputs.ready == 'true'
         run: |
-          case "$SCHEDULE" in
-            '0 1 * * *') job=nightly ;;
-            '0 6 * * *') job=daily ;;
-            '0 6 * * 1') job=weekly ;;
-            '0 0 1 * *') job=month_end ;;
-            *) job="$JOB_INPUT" ;;
-          esac
-          case "$job" in nightly|daily|weekly|month_end) ;; *) echo "Unknown job: $job"; exit 1 ;; esac
+          if [ -n "$SCHEDULE" ]; then job=tick; else job="$JOB_INPUT"; fi
+          case "$job" in tick|nightly|daily|weekly|month_end) ;; *) echo "Unknown job: $job"; exit 1 ;; esac
+          if [ "$job" = "tick" ] && [ -n "$DATE_INPUT" ]; then echo "A date can only be given for a single job."; exit 1; fi
           query=""
           if [ -n "$DATE_INPUT" ]; then
             if ! printf '%s' "$DATE_INPUT" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then echo "Date must be YYYY-MM-DD."; exit 1; fi
