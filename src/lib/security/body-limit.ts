@@ -15,6 +15,10 @@ const WITH_BODY = new Set(['POST', 'PUT', 'PATCH']);
 export function bodyLimitFor(method: string, pathname: string): number | null {
   if (!WITH_BODY.has(method.toUpperCase())) return null;
   if (pathname === '/api/uploads' || pathname.startsWith('/api/uploads/')) return null;
+  // The scheduler's calls (decisions 50 and 119) carry no body and the app never reads one; they
+  // need only the secret. On Vercel an empty POST arrives without Content-Length, which the check
+  // below refused, so no scheduled run ever got through (found 6 Nov 2026).
+  if (pathname.startsWith('/api/jobs/')) return null;
   // Bulk upload (and its fixes form, which can carry many edited cells), the update card.
   if (pathname.startsWith('/uploads/') || pathname === '/api/bulk/receive' || pathname.startsWith('/items/')) return FILE_FORM_LIMIT;
   return FORM_LIMIT;

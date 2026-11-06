@@ -37,4 +37,10 @@ describe('checkBody', () => {
     expect(checkBody('GET', '/api/lang', null)).toBe('ok');
     expect(checkBody('PATCH', '/api/uploads/x', null)).toBe('ok');
   });
+
+  it('lets the scheduler call the jobs addresses with an empty POST (no Content-Length on Vercel)', () => {
+    expect(checkBody('POST', '/api/jobs/tick', null)).toBe('ok');
+    expect(checkBody('POST', '/api/jobs/daily', null)).toBe('ok');
+    expect(checkBody('POST', '/admin/jobs', null)).toBe('length_required');
+  });
 });
