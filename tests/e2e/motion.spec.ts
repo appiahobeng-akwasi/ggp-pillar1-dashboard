@@ -1,0 +1,88 @@
+// Motion (decision 117): entrance animations when arriving from another page, not when the same page
+// reloads; headline numbers count up to their real value; the current stage pulses twice; arrows
+// nudge on hover; and nothing moves for people who ask for reduced motion.
+import { expect, test, type Page } from '@playwright/test';
+import { createAccount, signIn } from './helpers';
+
+const animationOf = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { name: s.animationName, count: s.animationIterationCount };
+  });
+
+// Records every value the RA1 overdue figure shows, from before the page's own scripts run.
+const recordOverdue = (page: Page) =>
+  page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __overdue: string[] }).__overdue = seen;
+    new MutationObserver(() => {
+      const el = document.querySelector('[data-reform="RA1"] .reform-overdue > span');
+      const text = el?.textContent ?? null;
+      if (text !== null && seen[seen.length - 1] !== text) seen.push(text);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+
+test.describe('with motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('arriving on Executive: blocks ease in, bars grow, numbers count up to their real value', async ({ page }) => {
+    await signIn(page, await createAccount('motion', { role: 'viewer_internal' }));
+    await page.goto('/my-items');
+    await recordOverdue(page);
+    await page.getByRole('navigation').getByRole('link', { name: 'Executive' }).click();
+    await expect(page).toHaveURL(/\/executive$/);
+
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'enter');
+    expect((await animationOf(page, '.reform-card')).name).toBe('motion-rise');
+    expect((await animationOf(page, '.stage-track li')).name).toBe('motion-grow-x');
+    expect(await page.locator('.sidebar').evaluate((el) => getComputedStyle(el).getPropertyValue('view-transition-name'))).toBe('sidebar');
+
+    const overdue = page.locator('[data-reform="RA1"] .reform-overdue > span');
+    await page.waitForTimeout(1000);
+    const final = (await overdue.textContent())!.trim();
+    const seen = await page.evaluate(() => (window as unknown as { __overdue: string[] }).__overdue);
+    expect(seen[seen.length - 1]).toBe(final);
+    if (Number(final) > 0) expect(seen).toContain('0');
+  });
+
+  test('the same page reloaded (a filter, a side panel) does not replay; the current stage pulses twice', async ({ page }) => {
+    await signIn(page, await createAccount('motion2', { role: 'viewer_internal' }));
+    await page.goto('/executive');
+    await page.locator('[data-reform="RA1"]').getByRole('link', { name: 'See the pathway' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'enter');
+    const pulse = await animationOf(page, '.step-current .step-node');
+    expect(pulse).toEqual({ name: 'motion-pulse', count: '2' });
+
+    await page.getByRole('link', { name: 'RA2', exact: true }).first().click();
+    await expect(page).toHaveURL(/reform=RA2/);
+    await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'enter');
+    expect((await animationOf(page, '.content > *')).name).toBe('none');
+    expect((await animationOf(page, '.step-current .step-node')).name).toBe('none');
+  });
+
+  test('the arrow on "See the pathway" nudges forward on hover', async ({ page }) => {
+    await signIn(page, await createAccount('motion3', { role: 'viewer_internal' }));
+    await page.goto('/executive');
+    const link = page.locator('[data-reform="RA1"]').getByRole('link', { name: 'See the pathway' });
+    const arrow = link.locator('svg[data-icon="arrow_right"]');
+    expect(await arrow.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+    await link.hover();
+    await expect.poll(() => arrow.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none');
+  });
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('nothing animates and numbers show their value at once', async ({ page }) => {
+    await signIn(page, await createAccount('still', { role: 'viewer_internal' }));
+    await page.goto('/my-items');
+    await recordOverdue(page);
+    await page.getByRole('navigation').getByRole('link', { name: 'Executive' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'enter');
+    for (const selector of ['.reform-card', '.stage-track li', '.content > *']) expect((await animationOf(page, selector)).name, selector).toBe('none');
+    await page.waitForTimeout(800);
+    const seen = await page.evaluate(() => (window as unknown as { __overdue: string[] }).__overdue);
+    expect(seen).not.toContain('0');
+  });
+});

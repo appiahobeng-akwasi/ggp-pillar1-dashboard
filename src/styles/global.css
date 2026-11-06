@@ -1,4 +1,5 @@
 @import './tokens.css';
+@import './motion.css';
 
 /* Shared styles (docs/08_DESIGN_SYSTEM.md, direction v0.3 "Nordic", decision 115): one warm
    off-white page, sections separated by hairline rules instead of cards and shadows, flat green

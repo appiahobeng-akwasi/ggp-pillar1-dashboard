@@ -190,6 +190,27 @@ DueBar scale: a full bar is 90 days or more. Overdue items fill coral by days ov
 
 As v0.1: instant feedback, Ctrl/Cmd + K and / for search, Esc closes, numbers and dates in the reader's language, 150 ms ease-out motion for the panel and menus only, and `prefers-reduced-motion` respected.
 
+### Motion (decision 117)
+
+Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motion.css` and `src/scripts/motion.ts`.
+
+| What moves | How | When |
+|---|---|---|
+| Page changes | The main area cross-fades in 180 ms; sidebar and top bar stay still (cross-document view transitions; other browsers just load) | Every page change |
+| Content | Top-level blocks, Executive cards, summary figures and the first 12 table rows fade in and rise 6 px, one after another (320 ms) | Arriving from another page |
+| Headline numbers | Count up from 0 to the real value in 600 ms (Executive overdue and counts, summary figures) | Arriving from another page |
+| Bars | Stage segments, bar lists, due bars, MERL progress and graduated bands grow from the left (600 ms) | Arriving from another page |
+| Current stage | The current Pathway step pulses twice, then stops | Arriving from another page |
+| Hover and press | Rows tint; arrow icons in links nudge 3 px; buttons press in to 98% | Always |
+
+Rules:
+
+- Only opacity and transform move, so the layout never shifts. Nothing loops forever.
+- The real value is always in the page. The count-up only animates the text (whole numbers 1 to 9999), does nothing if the script runs late, and holds each number's width while it counts. It shares the one small script, which must stay under the size at which it is embedded in the page (about 4 KB), so the Slow 3G test sees no script download.
+- Entrance animations play only when a person arrives from another page. The server sets `<html data-motion="enter">` by comparing the referring path. A filter, a side panel or a form result reloads the same page, and nothing replays.
+- `prefers-reduced-motion: reduce` turns all of it off, including page transitions. The browser tests run with reduced motion; `tests/e2e/motion.spec.ts` runs with motion on.
+- Add new motion here and in `motion.css`, not in components.
+
 ## 6. Constraints that stay in force
 
 - Low bandwidth (CLAUDE.md): server-rendered pages; hand-written SVG; no images, fonts or scripts from other sites; each view under 150 KB on Slow 3G.

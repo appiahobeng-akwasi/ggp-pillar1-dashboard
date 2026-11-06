@@ -33,10 +33,19 @@ const shell = user && !needsMfa(user);
 const access = user ? accessFor(user.role) : null;
 const counts = shell && access ? await shellCounts(user.claims, access) : { approvals: 0, unread: 0, started: null };
 const sidebarHidden = Astro.cookies.get('sidebar_hidden')?.value === '1';
+// Decision 117: entrance animations play only when arriving from another page, not when the same
+// page reloads to open a side panel, apply a filter or show the result of a form.
+const referer = Astro.request.headers.get('referer');
+let entering = true;
+try {
+  if (referer) entering = new URL(referer).pathname !== Astro.url.pathname;
+} catch {
+  entering = true;
+}
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-motion={entering ? 'enter' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -145,6 +154,7 @@ const sidebarHidden = Astro.cookies.get('sidebar_hidden')?.value === '1';
     }
     <script>
       import '../scripts/shell';
+      import '../scripts/motion';
     </script>
   </body>
 </html>

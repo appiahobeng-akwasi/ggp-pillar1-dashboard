@@ -18,6 +18,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     locale: 'en-GB',
     trace: 'retain-on-failure',
+    // Motion (decision 117) is off in the tests, as for anyone who asks for reduced motion, so no
+    // test reads a number while it is counting up. tests/e2e/motion.spec.ts turns it on.
+    reducedMotion: 'reduce',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

@@ -1,0 +1,175 @@
+/* ---------------------------------------------------------------------------
+   Motion (decision 117): subtle, short, never looping, and off for anyone whose
+   device asks for reduced motion. Only opacity and transform move, so nothing
+   shifts the layout, and every page reads the same if no animation runs.
+
+   Entrance animations play only when a person arrives on a page from another
+   page: the server marks <html data-motion="enter"> by comparing the referring
+   path (src/layouts/Base.astro). Opening a side panel, filtering or sending a
+   form reloads the same page, and then nothing replays.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-enter: 320ms;
+  --motion-grow: 600ms;
+  --motion-page: 180ms;
+}
+
+/* Page changes: the main area cross-fades; the sidebar and top bar stay still.
+   Browsers without cross-document view transitions simply load the page. */
+@view-transition {
+  navigation: auto;
+}
+.sidebar {
+  view-transition-name: sidebar;
+}
+.topbar {
+  view-transition-name: topbar;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-page);
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes motion-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(31 154 118 / 40%);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgb(31 154 118 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Content eases in: the page's top-level blocks, one after another. */
+  [data-motion='enter'] :is(.content, .focus-main) > * {
+    animation: motion-rise var(--motion-enter) var(--ease-out-soft) backwards;
+  }
+  [data-motion='enter'] :is(.content, .focus-main) > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  [data-motion='enter'] :is(.content, .focus-main) > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  [data-motion='enter'] :is(.content, .focus-main) > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  [data-motion='enter'] :is(.content, .focus-main) > :nth-child(n + 5) {
+    animation-delay: 160ms;
+  }
+
+  /* Executive reform cards and summary figures, one after another. */
+  [data-motion='enter'] :is(.reform-grid > *, .stats > li) {
+    animation: motion-rise var(--motion-enter) var(--ease-out-soft) backwards;
+  }
+  [data-motion='enter'] :is(.reform-grid > :nth-child(2), .stats > li:nth-child(2)) {
+    animation-delay: 60ms;
+  }
+  [data-motion='enter'] :is(.reform-grid > :nth-child(3), .stats > li:nth-child(3)) {
+    animation-delay: 120ms;
+  }
+  [data-motion='enter'] .stats > li:nth-child(n + 4) {
+    animation-delay: 180ms;
+  }
+
+  /* Table rows fade in, the first dozen one after another. */
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr {
+    animation: motion-fade 240ms ease-out backwards;
+  }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(-n + 12) {
+    animation-delay: calc(var(--motion-row, 0) * 1ms);
+  }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(2) { --motion-row: 20; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(3) { --motion-row: 40; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(4) { --motion-row: 60; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(5) { --motion-row: 80; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(6) { --motion-row: 100; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(7) { --motion-row: 120; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(8) { --motion-row: 140; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(9) { --motion-row: 160; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(10) { --motion-row: 180; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(11) { --motion-row: 200; }
+  [data-motion='enter'] :is(.data-table, .dt) tbody tr:nth-child(12) { --motion-row: 220; }
+
+  /* Bars grow from the left: stage segments, bar lists, due bars, MERL progress. */
+  [data-motion='enter'] :is(.stage-track li, .bar-fill, .due-fill, .progress-fill) {
+    transform-origin: left center;
+    animation: motion-grow-x var(--motion-grow) var(--ease-out-soft) backwards;
+    animation-delay: 150ms;
+  }
+  [data-motion='enter'] .stage-track li:nth-child(2) { animation-delay: 190ms; }
+  [data-motion='enter'] .stage-track li:nth-child(3) { animation-delay: 230ms; }
+  [data-motion='enter'] .stage-track li:nth-child(4) { animation-delay: 270ms; }
+  [data-motion='enter'] .stage-track li:nth-child(5) { animation-delay: 310ms; }
+  [data-motion='enter'] .stage-track li:nth-child(6) { animation-delay: 350ms; }
+  [data-motion='enter'] .stage-track li:nth-child(7) { animation-delay: 390ms; }
+  [data-motion='enter'] .stage-track li:nth-child(n + 8) { animation-delay: 430ms; }
+  /* Graduated bars (SVG): the band grows, the dots appear once it has. */
+  [data-motion='enter'] .gb-band {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: motion-grow-x var(--motion-grow) var(--ease-out-soft) 150ms backwards;
+  }
+  [data-motion='enter'] :is(.gb-dot, .gb-ring-hole, .gb-gap) {
+    animation: motion-fade 240ms ease-out 450ms backwards;
+  }
+
+  /* Headline numbers: they fade in while the count-up (src/scripts/motion.ts) runs.
+     Without the script they simply fade in at their real value. */
+  [data-motion='enter'] :is(.reform-overdue > span, .counts dd, .stat-value) {
+    animation: motion-fade 200ms ease-out 80ms backwards;
+  }
+  /* So the count-up can hold the number's final width. */
+  [data-motion='enter'] .reform-overdue > span {
+    display: inline-block;
+  }
+
+  /* The current stage on the Pathway stepper pulses twice, then stops. */
+  [data-motion='enter'] .step-current .step-node {
+    animation: motion-pulse 1400ms ease-out 500ms 2;
+  }
+
+  /* Hover and press feedback. */
+  :is(.data-table, .dt) tbody tr {
+    transition: background-color var(--motion);
+  }
+  a svg[data-icon='arrow_right'] {
+    transition: transform 160ms var(--ease-out-soft);
+  }
+  a:hover svg[data-icon='arrow_right'],
+  a:focus-visible svg[data-icon='arrow_right'] {
+    transform: translateX(3px);
+  }
+  :is(.btn, .button) {
+    transition:
+      transform 100ms ease-out,
+      filter var(--motion);
+  }
+  :is(.btn, .button):active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
