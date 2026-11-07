@@ -69,6 +69,8 @@ export async function loadGateContext(
   );
 
   // B11: the same database functions approval uses, so the gate and approval cannot disagree.
+  // A row's reforms are worked out within its package (migration 0031): an action whose decision
+  // is new in the same package takes that decision's reforms.
   // Each row is checked for the person it was given by: the row's own (bulk upload) or the submission's.
   const trimmedRows = rows.map((row) => ({ ...row, id: trim(row.id) }));
   const scope = await db.query<{ reforms: string[]; ok: boolean }>(
@@ -76,7 +78,7 @@ export async function loadGateContext(
             user_can_submit($2, x.e ->> 'entity', r.reforms)
               and (ob.user_id is null or user_can_submit(ob.user_id, x.e ->> 'entity', r.reforms)) as ok
        from jsonb_array_elements($1::jsonb) with ordinality as x(e, n)
-       cross join lateral (select payload_row_reforms(x.e) as reforms) r
+       cross join lateral (select package_row_reforms(x.e, $1::jsonb) as reforms) r
        left join lateral (
          select u.user_id from app_users u
           where u.is_active and u.person_id = coalesce(

@@ -137,8 +137,8 @@ export function riskUpdateRow(id: string, stored: Record<string, unknown>, value
 
 /**
  * A new decision and its further actions. The actions need the decision's ID, so the server
- * reserves one when there are any (otherwise approval assigns it). Each action carries the
- * decision's reforms until the decision exists (migration 0031).
+ * reserves one when there are any (otherwise approval assigns it). The database gives each
+ * action the decision's reforms from the decision row in the same package (migration 0031).
  */
 export function decisionRows(values: Record<string, unknown>, reforms: string[], actions: Record<string, unknown>[], decisionId: string | null): GateRow[] {
   const fields = Object.fromEntries(Object.entries(values).filter(([, v]) => !blank(v)));
@@ -151,7 +151,6 @@ export function decisionRows(values: Record<string, unknown>, reforms: string[],
         entity: 'action',
         op: 'create',
         fields: { source_type: 'decision', source_id: decisionId, status: 'open', ...Object.fromEntries(Object.entries(a).filter(([, v]) => !blank(v))) },
-        source_reforms: reforms,
       }),
     ),
   ];

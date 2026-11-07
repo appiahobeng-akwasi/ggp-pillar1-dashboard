@@ -102,14 +102,13 @@ describe('the rows sent', () => {
     ]);
   });
 
-  it('further actions point at the reserved decision ID and carry its reforms', () => {
+  it('further actions point at the reserved decision ID', () => {
     const rows = decisionRows({ summary: 'Pause' }, ['RA1', 'RA2'], [{ description: 'Brief the minister', owner_person_id: PERSON, due_date: null }], 'DC-123');
     expect(rows[0]!.id).toBe('DC-123');
     expect(rows[1]).toEqual({
       entity: 'action',
       op: 'create',
       fields: { source_type: 'decision', source_id: 'DC-123', status: 'open', description: 'Brief the minister', owner_person_id: PERSON },
-      source_reforms: ['RA1', 'RA2'],
     });
   });
 });
