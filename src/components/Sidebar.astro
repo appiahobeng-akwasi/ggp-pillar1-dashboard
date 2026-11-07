@@ -178,15 +178,30 @@ const groups = [
     color: var(--color-text);
     font-size: var(--text-md);
     text-decoration: none;
+    position: relative;
+    isolation: isolate;
   }
-  .group a:not(.group-label):hover {
+  /* The tint sits on its own layer behind the option, so motion.css can make it pop in. */
+  .group a:not(.group-label)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
     background: rgb(14 59 48 / 4%);
+    opacity: 0;
+  }
+  .group a:not(.group-label):is(:hover, :focus-visible)::before {
+    opacity: 1;
   }
   /* The page you are on: forest text on a faint green tint, no box or shadow (v0.3). */
   .group a[aria-current='page'] {
-    background: rgb(23 99 75 / 8%);
     color: var(--color-forest);
     font-weight: var(--weight-medium);
+  }
+  .group a[aria-current='page']::before {
+    opacity: 1;
+    background: rgb(23 99 75 / 8%);
   }
   .group a[aria-current='page'] :global(.icon) {
     color: var(--color-accent);

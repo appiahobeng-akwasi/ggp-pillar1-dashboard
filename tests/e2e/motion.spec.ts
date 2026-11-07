@@ -71,6 +71,33 @@ test.describe('with motion', () => {
   });
 });
 
+test.describe('side menu (decision 122)', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('an option pops as the pointer reaches it; the page you arrive on pops in', async ({ page }) => {
+    await signIn(page, await createAccount('motion5', { role: 'viewer_internal' }));
+    await page.goto('/executive');
+    await page.getByRole('navigation').getByRole('link', { name: 'Risks' }).click();
+    await expect(page).toHaveURL(/\/risks$/);
+    const current = page.locator('.sidebar a[aria-current="page"]');
+    await expect(current).toHaveText(/Risks/);
+    expect(await current.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('motion-pop');
+
+    const pathway = page.locator('.sidebar a[href="/pathway"]');
+    const tint = () => pathway.evaluate((el) => { const b = getComputedStyle(el, '::before'); return [b.opacity, b.transform]; });
+    const icon = () => pathway.locator('.icon').evaluate((el) => getComputedStyle(el).transform);
+    expect((await tint())[0]).toBe('0');
+    expect(await icon()).toBe('none');
+    await pathway.hover();
+    await expect.poll(tint).toEqual(['1', 'none']);
+    await expect.poll(icon).not.toBe('none');
+    // Moving on: the tint and icon settle back.
+    await page.locator('.sidebar a[href="/merl"]').hover();
+    await expect.poll(tint).toEqual(['0', expect.stringContaining('matrix(0.92')]);
+    await expect.poll(icon).toBe('none');
+  });
+});
+
 test.describe('tabs and sliders (decision 118)', () => {
   test.use({ reducedMotion: 'no-preference' });
 
@@ -111,5 +138,16 @@ test.describe('with reduced motion', () => {
     await page.waitForTimeout(800);
     const seen = await page.evaluate(() => (window as unknown as { __overdue: string[] }).__overdue);
     expect(seen).not.toContain('0');
+  });
+
+  test('the side menu tints at once, without popping', async ({ page }) => {
+    await signIn(page, await createAccount('still2', { role: 'viewer_internal' }));
+    await page.goto('/executive');
+    const pathway = page.locator('.sidebar a[href="/pathway"]');
+    await pathway.hover();
+    expect(await pathway.evaluate((el) => { const b = getComputedStyle(el, '::before'); return [b.opacity, b.transform, b.transitionDuration]; })).toEqual(['1', 'none', '0s']);
+    expect(await pathway.locator('.icon').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+    const current = page.locator('.sidebar a[aria-current="page"]');
+    expect(await current.evaluate((el) => [getComputedStyle(el, '::before').opacity, getComputedStyle(el, '::before').animationName])).toEqual(['1', 'none']);
   });
 });
