@@ -1590,7 +1590,11 @@
     "on_behalf": "Saisir pour quelqu'un d'autre",
     "on_behalf_text": "Enregistrez une mise à jour reçue par téléphone, message ou en réunion.",
     "review_pack": "Préparer un dossier de revue",
-    "review_pack_text": "Préparez le dossier pour une revue mensuelle ou une revue stratégique trimestrielle."
+    "review_pack_text": "Préparez le dossier pour une revue mensuelle ou une revue stratégique trimestrielle.",
+    "add_risk": "Ajouter un risque",
+    "add_risk_text": "Un nouveau risque pour une réforme ou le programme",
+    "record_decision": "Enregistrer une décision",
+    "record_decision_text": "Une décision, qui en assure le suivi et pour quand"
   },
   "help": {
     "label": "Aide",
@@ -1755,5 +1759,43 @@
   "folds": {
     "expand_all": "Tout déplier",
     "collapse_all": "Tout replier"
+  },
+  "record": {
+    "new_risk_title": "Ajouter un risque",
+    "edit_risk_title": "Mettre à jour le risque {id}",
+    "new_decision_title": "Enregistrer une décision",
+    "lead": "Elle part pour approbation comme toute mise à jour. Rien ne change sur le tableau de bord avant son approbation.",
+    "reforms": "Réformes concernées",
+    "reforms_hint_admin": "Cochez chaque réforme concernée. Ne cochez rien si cela concerne tout le programme.",
+    "reforms_hint_lead": "Cochez chaque réforme concernée. Seules les réformes dont vous êtes responsable sont listées.",
+    "reforms_fixed": "Pour changer les réformes, demandez au Secrétariat.",
+    "reforms_needed": "Cochez au moins une réforme, puis envoyez à nouveau.",
+    "no_changes": "Rien n’a changé. Modifiez un champ, puis envoyez.",
+    "not_allowed": "Les administrateurs et les responsables de réforme enregistrent ici les risques et les décisions. Pour en ajouter un, demandez à votre responsable de réforme ou au Secrétariat.",
+    "section_risk": "Le risque",
+    "section_scores": "Probabilité et gravité",
+    "section_response": "Ce qui est fait",
+    "section_decision": "La décision",
+    "section_follow_up": "Suivi principal : qui fait quoi, et pour quand",
+    "score_hint": "Notez de 1 à 5. Le risque résiduel est celui qui reste une fois l’atténuation en place.",
+    "score_1": "1 (très faible)",
+    "score_2": "2 (faible)",
+    "score_3": "3 (moyen)",
+    "score_4": "4 (élevé)",
+    "score_5": "5 (très élevé)",
+    "choose": "Choisir",
+    "more_actions": "Autres actions de suivi (facultatif)",
+    "more_actions_hint": "Chacune est suivie séparément dans Gouvernance, Actions. Laissez une ligne vide si vous n’en avez pas besoin.",
+    "action_n": "Action {n}",
+    "add_action": "Ajouter une action",
+    "max_actions": "Vous pouvez ajouter jusqu’à {max} actions ici. Ajoutez-en d’autres une fois la décision approuvée.",
+    "cancel": "Annuler",
+    "add_risk": "Ajouter un risque",
+    "update_risk": "Mettre à jour",
+    "update_risk_label": "Mettre à jour le risque {id}",
+    "record_decision": "Enregistrer une décision",
+    "sent_risk": "Risque envoyé. En attente d’approbation.",
+    "sent_risk_update": "Mise à jour du risque envoyée. En attente d’approbation.",
+    "sent_decision": "Décision envoyée. En attente d’approbation."
   }
 }

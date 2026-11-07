@@ -7,6 +7,7 @@
 import templateUrl from '../../templates/Bulk_Upload_Template_v1.1.0.xlsx?url';
 import { t, type MessageKey } from '../i18n';
 import type { Access } from '../lib/shell';
+import { mayRecord } from '../lib/record-server';
 import Icon from './Icon.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 
@@ -40,6 +41,13 @@ const roleLabel = (() => {
 type Start = { href: string; icon: Parameters<typeof Icon>[0]['name']; title: MessageKey; text: MessageKey; download?: string };
 const starts: Start[] = [
   ...(access.sends ? [{ href: '/my-items', icon: 'items', title: 'new.update_item', text: 'new.update_item_text' } as Start] : []),
+  // On-screen entry (decision 123), before the template so people try the easy way first.
+  ...(user && mayRecord(user)
+    ? ([
+        { href: '/records/decision/new', icon: 'governance', title: 'new.record_decision', text: 'new.record_decision_text' },
+        { href: '/records/risk/new', icon: 'risks', title: 'new.add_risk', text: 'new.add_risk_text' },
+      ] as Start[])
+    : []),
   ...(access.bulk
     ? ([
         { href: '/uploads/new', icon: 'upload', title: 'new.upload', text: 'new.upload_text' },

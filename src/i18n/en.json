@@ -1590,7 +1590,11 @@
     "on_behalf": "Enter for someone else",
     "on_behalf_text": "Record an update someone gave you by phone, message or in a meeting.",
     "review_pack": "Prepare a review pack",
-    "review_pack_text": "Make the pack for a monthly review or a quarterly strategy review."
+    "review_pack_text": "Make the pack for a monthly review or a quarterly strategy review.",
+    "add_risk": "Add a risk",
+    "add_risk_text": "A new risk for a reform or the programme",
+    "record_decision": "Record a decision",
+    "record_decision_text": "A decision and who follows it up, by when"
   },
   "help": {
     "label": "Help",
@@ -1755,5 +1759,43 @@
   "folds": {
     "expand_all": "Expand all",
     "collapse_all": "Collapse all"
+  },
+  "record": {
+    "new_risk_title": "Add a risk",
+    "edit_risk_title": "Update risk {id}",
+    "new_decision_title": "Record a decision",
+    "lead": "It goes for approval like any update. Nothing changes on the dashboard until it is approved.",
+    "reforms": "Reforms it concerns",
+    "reforms_hint_admin": "Tick each reform it concerns. Leave them all unticked if it is programme-wide.",
+    "reforms_hint_lead": "Tick each reform it concerns. Only the reforms you look after are listed.",
+    "reforms_fixed": "To change the reforms, ask the Secretariat.",
+    "reforms_needed": "Tick at least one reform, then send again.",
+    "no_changes": "Nothing has changed. Change a field, then send.",
+    "not_allowed": "Administrators and reform leads record risks and decisions here. If you need to add one, ask your reform lead or the Secretariat.",
+    "section_risk": "The risk",
+    "section_scores": "How likely and how serious",
+    "section_response": "What is done about it",
+    "section_decision": "The decision",
+    "section_follow_up": "Main follow-up: who does what, by when",
+    "score_hint": "Score from 1 to 5. Residual means after the mitigation works.",
+    "score_1": "1 (very low)",
+    "score_2": "2 (low)",
+    "score_3": "3 (medium)",
+    "score_4": "4 (high)",
+    "score_5": "5 (very high)",
+    "choose": "Choose",
+    "more_actions": "More follow-up actions (optional)",
+    "more_actions_hint": "Each one is tracked on its own under Governance, Actions. Leave a row blank if you do not need it.",
+    "action_n": "Action {n}",
+    "add_action": "Add another action",
+    "max_actions": "You can add up to {max} actions here. Add more once the decision is approved.",
+    "cancel": "Cancel",
+    "add_risk": "Add a risk",
+    "update_risk": "Update",
+    "update_risk_label": "Update risk {id}",
+    "record_decision": "Record a decision",
+    "sent_risk": "Risk sent. Waiting for approval.",
+    "sent_risk_update": "Risk update sent. Waiting for approval.",
+    "sent_decision": "Decision sent. Waiting for approval."
   }
 }

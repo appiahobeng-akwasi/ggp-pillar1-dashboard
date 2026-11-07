@@ -14,6 +14,9 @@ import SidePanel from '../components/SidePanel.astro';
 import StatCard from '../components/StatCard.astro';
 import Base from '../layouts/Base.astro';
 import Fold from '../components/Fold.astro';
+import Icon from '../components/Icon.astro';
+import Toast from '../components/Toast.astro';
+import { mayRecord } from '../lib/record-server';
 import FoldAll from '../components/FoldAll.astro';
 import { foldId } from '../lib/folds';
 import { formatDate, t } from '../i18n';
@@ -174,13 +177,21 @@ for (const g of data?.grid ?? []) {
   levels[score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low'] += g.n;
 }
 const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+// On-screen entry (decision 123): administrators and reform leads add and update risks here.
+const canRecord = Boolean(data && user && mayRecord(user));
+const sentKind = Astro.url.searchParams.get('sent');
+const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind === 'risk_update' ? t(lang, 'record.sent_risk_update') : null;
 ---
 
 <Base title={t(lang, 'risks.title')}>
-  <div class="page-head">
-    <h1>{t(lang, 'risks.title')}</h1>
-    <p>{t(lang, 'risks.question')}</p>
+  <div class="page-head with-action">
+    <div>
+      <h1>{t(lang, 'risks.title')}</h1>
+      <p>{t(lang, 'risks.question')}</p>
+    </div>
+    {canRecord && <a class="btn head-action" href="/records/risk/new" data-testid="add-risk"><Icon name="plus" /> {t(lang, 'record.add_risk')}</a>}
   </div>
+  {sentMessage && <Toast testId="sent" message={sentMessage} />}
   {
     !data ? (
       <p class="notice">{t(lang, 'risks.not_allowed')}</p>
@@ -422,6 +433,13 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
                 {data.openRisk.review_overdue && <span class="late">{t(lang, 'reviews.overdue')}</span>}
               </dd>
             </dl>
+            {canRecord && (
+              <p class="panel-action">
+                <a class="btn" href={`/records/risk/${data.openRisk.risk_id}`} data-testid="update-risk" aria-label={t(lang, 'record.update_risk_label', { id: data.openRisk.risk_id })}>
+                  {t(lang, 'record.update_risk')}
+                </a>
+              </p>
+            )}
           </SidePanel>
         )}
       </>
@@ -430,6 +448,9 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 </Base>
 
 <style>
+  .panel-action {
+    margin: var(--space-5) 0 0;
+  }
   .inline {
     display: flex;
     gap: var(--space-2);

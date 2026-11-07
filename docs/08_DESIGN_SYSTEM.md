@@ -198,6 +198,10 @@ Page tab rows (`.tabs`, and `LinkTabs`) look like tabs: soft green tabs with rou
 
 `Fold` (src/components/Fold.astro) is a section the viewer can fold away: a heading bar with a chevron and, optionally, a short line that stays visible when closed ("18 open", "2 outcomes · 1 risk"). Everything starts open; each viewer's choice is remembered per page. Put `FoldAll` (Expand all / Collapse all) above a page's folding sections. Keep anything that must always be seen, such as a Sample label or a headline figure, in the bar, not the body.
 
+### Record forms (decision 123)
+
+The forms for a risk and a decision (`src/pages/records/[entity]/[id].astro`) follow the update card: a focused page without the menu, sections as fieldsets with their legend as the heading, a red star on required fields, hints under each field from the same checks, and **Send for approval** with **Cancel**. The page's main button sits at the top right of the page head (`.page-head.with-action` with `.btn.head-action`). Pairs of scores sit two to a row: before mitigation, then after.
+
 ### Motion (decision 117)
 
 Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motion.css` and `src/scripts/motion.ts`.

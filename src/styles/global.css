@@ -352,6 +352,18 @@ fieldset {
   color: var(--color-text-muted);
 }
 
+.page-head.with-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.head-action {
+  gap: var(--space-2);
+}
+
 .page-head .as-of {
   font-size: var(--text-sm);
   margin-top: var(--space-1);

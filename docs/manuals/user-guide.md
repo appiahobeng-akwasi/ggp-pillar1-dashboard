@@ -172,6 +172,32 @@ In part 2 (Review), the **Exceptions** section lists what needs a decision rathe
 
 If fewer than three of your last five updates passed first time, the page says so. Look at the checks listed and ask the Secretariat if one is unclear.
 
+## Adding a risk or recording a decision
+
+For reform leads (their reforms) and programme administrators. No template is needed.
+
+**Add a risk.** On **Risks**, select **Add a risk** (or **+** at the top, then **Add a risk**).
+
+1. Tick the reforms it concerns. Reform leads see only their own reforms and must tick at least one. Administrators can leave them all unticked for a programme-wide risk.
+2. Describe the risk, pick its category, its owner and its status.
+3. Score how likely it is and how serious it would be, from 1 to 5, before and after mitigation.
+4. Say what is done about it: mitigation, trigger, treatment and the next review date.
+5. Select **Send for approval**.
+
+**Update a risk.** On **Risks**, open a risk, then select **Update** in the panel. Change what has changed and send it. Only the changes go to the approver. To change which reforms a risk concerns, ask the Secretariat.
+
+**Record a decision.** On **Governance**, select **Record a decision** (or **+**, then **Record a decision**).
+
+1. Tick the reforms it concerns.
+2. Write what was decided, the date, the type of decision and, if you know them, the forum and who decided. Say why.
+3. Under **Main follow-up**, say who does what, by when. A decision without a follow-up loses quality score.
+4. If there is more than one follow-up, fill in **More follow-up actions**. Select **Add another action** for each extra one (up to 10). Each action needs an owner.
+5. Select **Send for approval**.
+
+As you type, the form shows the same checks as the server, next to each field. Your changes are kept on your phone or computer until they are sent. The form also works without JavaScript.
+
+Like any update, nothing changes on the dashboard until it is approved. Once approved, the decision shows on **Governance**, **Decisions**, and its further actions under **Follow-up actions**.
+
 ## Entering an update for someone else
 
 For programme administrators (the Secretariat). Use it when someone gives you an update by phone, WhatsApp, in a meeting or by letter, and does not enter it themselves.
@@ -188,7 +214,7 @@ People who do not sign in must first be added to the system (see the administrat
 
 ## Bulk upload
 
-For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card.
+For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card. To add a single risk or decision, use the forms on **Risks** and **Governance** instead (see **Adding a risk or recording a decision**); the template is for large batches.
 
 1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it. Use template 1.1.0: older copies are refused, so download it again if yours says 1.0.0 on its README sheet.
 2. Fill only the sheets you need. Do not rename sheets or change the headings. Pick values from the drop-down lists, type dates as dates, and do not use formulas.

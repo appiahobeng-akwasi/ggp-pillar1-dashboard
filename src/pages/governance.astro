@@ -13,6 +13,8 @@ import SidePanel from '../components/SidePanel.astro';
 import StatCard from '../components/StatCard.astro';
 import Base from '../layouts/Base.astro';
 import Fold from '../components/Fold.astro';
+import Toast from '../components/Toast.astro';
+import { mayRecord } from '../lib/record-server';
 import FoldAll from '../components/FoldAll.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
@@ -158,13 +160,20 @@ const adaptationState = (a: Adaptation) =>
       ? { tone: 'red', text: t(lang, 'governance.not_approved') }
       : { tone: 'amber', text: t(lang, 'governance.pending') };
 const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigger_${type}` as MessageKey) : null);
+// On-screen entry (decision 123): administrators and reform leads record decisions here.
+const canRecord = Boolean(data && user && mayRecord(user));
+const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
 ---
 
 <Base title={t(lang, 'governance.title')}>
-  <div class="page-head">
-    <h1>{t(lang, 'governance.title')}</h1>
-    <p>{t(lang, 'governance.question')}</p>
+  <div class="page-head with-action">
+    <div>
+      <h1>{t(lang, 'governance.title')}</h1>
+      <p>{t(lang, 'governance.question')}</p>
+    </div>
+    {canRecord && <a class="btn head-action" href="/records/decision/new" data-testid="record-decision"><Icon name="plus" /> {t(lang, 'record.record_decision')}</a>}
   </div>
+  {sentDecision && <Toast testId="sent" message={t(lang, 'record.sent_decision')} />}
   {
     !data ? (
       <p class="notice">{t(lang, 'governance.not_allowed')}</p>

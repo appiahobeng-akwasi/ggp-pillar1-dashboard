@@ -37,6 +37,8 @@ export type GateRow = {
   source?: Record<string, string | number | boolean | null>;
   /** Bulk upload: template columns that had a value but are not used (decision 29). */
   ignored?: string[];
+  /** For a new action whose decision is new in the same submission: that decision's reforms (migration 0031). */
+  source_reforms?: string[];
   /** For a new evidence row: the checked upload it came from (the gate and approval ignore it). */
   upload_id?: string;
   /** Where the row came from in an upload, for messages and findings. */

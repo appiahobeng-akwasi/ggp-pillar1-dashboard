@@ -1,0 +1,461 @@
+---
+// On-screen entry for risks and decisions (decision 123), in place of the bulk upload template:
+//   /records/risk/new         add a risk
+//   /records/risk/RK-001      update a risk
+//   /records/decision/new     record a decision with its follow-up actions
+// Works as a plain HTML form; the browser script adds live hints, drafts on the device and extra
+// action rows. Every send becomes a submission that goes through the gate, then approval
+// (CLAUDE.md rule 2). Who may send what is decided by the database (B11).
+import Icon from '../../../components/Icon.astro';
+import SampleBadge from '../../../components/SampleBadge.astro';
+import Base from '../../../layouts/Base.astro';
+import { t, type MessageKey } from '../../../i18n';
+import { kinshasaToday } from '../../../lib/gate/dates';
+import { withoutRowPrefix } from '../../../lib/gate/messages';
+import type { GateContext, GateRow } from '../../../lib/gate/types';
+import {
+  ACTION_FIELDS,
+  actionInput,
+  decisionRows,
+  isRecordEntity,
+  MAX_ACTIONS,
+  newRiskRow,
+  readActions,
+  readReforms,
+  readValues,
+  riskUpdateRow,
+  sectionsFor,
+  type FieldDef,
+} from '../../../lib/records';
+import { hintLists, isAdminRole, loadRecordChoices, loadRisk, mayRecord, reserveDecisionId, type StoredRisk } from '../../../lib/record-server';
+import { asUser } from '../../../lib/server-db';
+import { sendUpdate } from '../../../lib/updates';
+
+const { lang, user } = Astro.locals;
+const { entity, id } = Astro.params;
+if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(Astro.url.pathname)}`, 303);
+if (!isRecordEntity(entity) || !id || (entity === 'decision' && id !== 'new')) return new Response(null, { status: 404 });
+const isNew = id === 'new';
+const allowed = mayRecord(user);
+const admin = isAdminRole(user);
+
+const loaded = allowed
+  ? await asUser(user.claims, async (db) => ({
+      choices: await loadRecordChoices(db, entity, admin),
+      risk: entity === 'risk' && !isNew ? await loadRisk(db, id) : null,
+    }))
+  : null;
+if (loaded && entity === 'risk' && !isNew && !loaded.risk) return new Response(null, { status: 404 });
+const choices = loaded?.choices ?? { lists: {}, people: [], reforms: [] };
+const stored: StoredRisk | null = loaded?.risk ?? null;
+
+const backHref = entity === 'risk' ? '/risks' : '/governance?tab=decisions';
+const title = entity === 'decision' ? t(lang, 'record.new_decision_title') : isNew ? t(lang, 'record.new_risk_title') : t(lang, 'record.edit_risk_title', { id });
+const sections = sectionsFor(entity);
+const fieldNames = sections.flatMap((s) => s.fields.map((f) => f.name));
+
+// --- Sending -------------------------------------------------------------------------------
+type Problem = { field: string | null; row: number | null; message: string; severity: string };
+let problems: Problem[] = [];
+let score: number | null = null;
+let notice: 'no_changes' | 'reforms_needed' | null = null;
+let values: Record<string, unknown> = stored ? { ...stored.record } : entity === 'risk' ? { status: 'open' } : { decision_date: kinshasaToday() };
+let reforms: string[] = stored?.reforms ?? (choices.reforms.length === 1 ? [choices.reforms[0]!.reform_id] : []);
+let actions: Record<string, unknown>[] = [];
+let actionCount = entity === 'decision' ? 1 : 0;
+let submissionId: string | null = null;
+let reservedId: string | null = null;
+const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
+
+if (Astro.request.method === 'POST' && allowed) {
+  const form = await Astro.request.formData();
+  const read = (name: string) => form.get(name);
+  values = { ...(stored?.record ?? {}), ...readValues(entity, read) };
+  if (isNew) reforms = readReforms(form.getAll('reform'));
+  actionCount = Math.max(0, Math.min(MAX_ACTIONS, Number(form.get('action_count') ?? 0) || 0));
+  actions = entity === 'decision' ? readActions(read, actionCount) : [];
+  const kept = String(form.get('submission_id') ?? '');
+  submissionId = kept || null;
+  reservedId = String(form.get('reserved_id') ?? '') || null;
+  const adding = form.get('action') === 'add_action';
+
+  if (adding) {
+    // Without JavaScript: one more blank action row, nothing sent.
+    actionCount = Math.min(MAX_ACTIONS, actionCount + 1);
+  } else if (isNew && !admin && reforms.length === 0) {
+    notice = 'reforms_needed';
+  } else {
+    let rows: GateRow[];
+    if (entity === 'risk') {
+      rows = stored ? [riskUpdateRow(stored.id, stored.record, readValues('risk', read), String(form.get('base_updated_at') ?? stored.version))] : [newRiskRow(readValues('risk', read), reforms)];
+    } else {
+      reservedId = actions.length > 0 ? await reserveDecisionId(reservedId) : null;
+      rows = decisionRows(readValues('decision', read), reforms, actions, reservedId);
+    }
+    if (stored && Object.keys(rows[0]!.fields ?? {}).length === 0) {
+      notice = 'no_changes';
+    } else {
+      const sent = await sendUpdate(user, rows, submissionId);
+      submissionId = sent.submissionId;
+      if (sent.result.outcome === 'pass') {
+        const kind = entity === 'decision' ? 'decision' : stored ? 'risk_update' : 'risk';
+        const next = `${entity === 'risk' ? '/risks' : '/governance'}?sent=${kind}${entity === 'decision' ? '&tab=decisions' : ''}`;
+        if (wantsJson) return Response.json({ ok: true, redirect: next });
+        return Astro.redirect(next, 303);
+      }
+      score = sent.result.qualityScore;
+      problems = sent.result.findings
+        .filter((f) => f.severity !== 'fixed')
+        .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+    }
+  }
+  if (wantsJson && !adding) {
+    return Response.json({
+      ok: false,
+      submissionId,
+      reservedId,
+      score,
+      problems,
+      notice: notice ? t(lang, `record.${notice}`) : null,
+    });
+  }
+}
+
+// Row 1 is the risk or decision; row n + 1 is further action n.
+const hintFor = (p: Problem) => (p.row !== null && p.row > 1 && p.field ? actionInput(p.row - 1, p.field) : (p.field ?? ''));
+const known = new Set([...fieldNames, ...Array.from({ length: actionCount }, (_, i) => ACTION_FIELDS.map((f) => actionInput(i + 1, f.name))).flat()]);
+const problemsFor = (name: string) => problems.filter((p) => hintFor(p) === name);
+const otherProblems = problems.filter((p) => !known.has(hintFor(p)));
+const fieldLabel = (name: string) => t(lang, `fields.${name}` as MessageKey);
+const valueOf = (name: string, from: Record<string, unknown> = values) => {
+  const v = from[name];
+  return v === null || v === undefined ? '' : String(v);
+};
+const optionLabel = (list: string, code: string) => {
+  if (list === 'governance_tier') return t(lang, `reviews.tier_${code}` as MessageKey);
+  const found = choices.lists[list]?.find((c) => c.code === code);
+  return found ? (lang === 'fr' ? found.label_fr : found.label_en) : code;
+};
+const optionsFor = (def: FieldDef): string[] => (def.list === 'governance_tier' ? ['1', '2', '3'] : (choices.lists[def.list ?? '']?.map((c) => c.code) ?? []));
+const reformName = (r: { reform_id: string; name_en: string; name_fr: string | null }) => (lang === 'fr' ? (r.name_fr ?? r.name_en) : r.name_en);
+
+// What the browser needs for live hints: the same engine and rule set (the server decides).
+const context: GateContext = {
+  today: kinshasaToday(),
+  mode: 'gate',
+  lists: hintLists(choices),
+  existing: [
+    ...choices.people.map((p) => `person:${p.person_id}`),
+    ...choices.reforms.map((r) => `reform:${r.reform_id}`),
+    ...(choices.lists['pathway_stage'] ?? []).map((c) => `pathway_stage:${c.code}`),
+    ...(stored ? [`risk:${stored.id}`] : []),
+  ],
+  ...(stored ? { stored: { [`risk:${stored.id}`]: stored.record } } : {}),
+};
+const config = {
+  entity,
+  id: stored?.id ?? null,
+  owner: user.userId,
+  lang,
+  version: stored?.version ?? '',
+  context,
+  strings: {
+    sending: t(lang, 'card.sending'),
+    offlineRetry: t(lang, 'card.offline_retry'),
+    sendFailed: t(lang, 'card.send_failed'),
+    liveScore: t(lang, 'card.live_score'),
+    score: t(lang, 'card.score'),
+    rejected: t(lang, 'card.rejected'),
+    draftRestored: t(lang, 'card.draft_restored'),
+    draftDiscard: t(lang, 'card.draft_discard'),
+    actionN: t(lang, 'record.action_n'),
+    maxActions: t(lang, 'record.max_actions', { max: MAX_ACTIONS }),
+  },
+  maxActions: MAX_ACTIONS,
+};
+const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
+---
+
+<Base title={title} focus={{ closeHref: backHref }}>
+  <div class="reading">
+    <p class="crumb"><a href={backHref}><Icon name="arrow_left" /> {t(lang, entity === 'risk' ? 'risks.title' : 'governance.title')}</a></p>
+    <div class="page-head focus-head">
+      <h1>{title}{stored?.record['is_sample'] === true && <SampleBadge />}</h1>
+      <p class="lead">{t(lang, 'record.lead')}</p>
+    </div>
+
+    {
+      !allowed ? (
+        <p class="notice" data-testid="record-not-allowed">{t(lang, 'record.not_allowed')}</p>
+      ) : (
+        <form method="post" class="card stack" id="record-form" data-entity={entity} novalidate>
+          <div id="card-status" role="status" aria-live="polite" tabindex="-1" class:list={[{ error: problems.length > 0 || notice !== null }]}>
+            {problems.length > 0 && (
+              <>
+                <p>{t(lang, 'card.rejected')}</p>
+                {score !== null && <p data-testid="score">{t(lang, 'card.score', { score })}</p>}
+              </>
+            )}
+            {notice && <p data-testid="record-notice">{t(lang, `record.${notice}`)}</p>}
+          </div>
+          <input type="hidden" name="submission_id" value={submissionId ?? ''} />
+          <input type="hidden" name="reserved_id" value={reservedId ?? ''} />
+          {stored && <input type="hidden" name="base_updated_at" value={stored.version} />}
+
+          <fieldset class="stack reforms" data-testid="record-reforms">
+            <legend>{t(lang, 'record.reforms')}</legend>
+            {isNew ? (
+              <>
+                <p class="hint">{t(lang, admin ? 'record.reforms_hint_admin' : 'record.reforms_hint_lead')}</p>
+                <div class="reform-choices">
+                  {choices.reforms.map((r) => (
+                    <label class="check">
+                      <input type="checkbox" name="reform" value={r.reform_id} checked={reforms.includes(r.reform_id)} />
+                      <span><strong>{r.reform_id}</strong> {reformName(r)}</span>
+                    </label>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p>{reforms.length > 0 ? reforms.join(', ') : t(lang, 'items.programme_wide')} · <span class="hint">{t(lang, 'record.reforms_fixed')}</span></p>
+            )}
+          </fieldset>
+
+          {sections.map((sec) => (
+            <fieldset class="stack section" data-section={sec.key}>
+              <legend>{t(lang, sec.key)}</legend>
+              {sec.key === 'record.section_scores' && <p class="hint">{t(lang, 'record.score_hint')}</p>}
+              <div class:list={['fields', { pairs: sec.key === 'record.section_scores' }]}>
+                {sec.fields.map((def) => (
+                  <div class="field" data-field={def.name}>
+                    <label for={`f-${def.name}`}>
+                      {fieldLabel(def.name)}
+                      {def.required && <span class="required" aria-hidden="true"> *</span>}
+                    </label>
+                    {def.kind === 'textarea' ? (
+                      <textarea id={`f-${def.name}`} name={def.name} rows="3" maxlength="2000" aria-describedby={`h-${def.name}`} required={def.required}>{valueOf(def.name)}</textarea>
+                    ) : def.kind === 'text' ? (
+                      <input id={`f-${def.name}`} name={def.name} type="text" maxlength="300" value={valueOf(def.name)} aria-describedby={`h-${def.name}`} />
+                    ) : def.kind === 'date' ? (
+                      <input id={`f-${def.name}`} name={def.name} type="date" value={valueOf(def.name).slice(0, 10)} aria-describedby={`h-${def.name}`} required={def.required} />
+                    ) : def.kind === 'score' ? (
+                      <select id={`f-${def.name}`} name={def.name} aria-describedby={`h-${def.name}`}>
+                        <option value="">{t(lang, 'record.choose')}</option>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <option value={String(n)} selected={valueOf(def.name) === String(n)}>
+                            {t(lang, `record.score_${n}` as MessageKey)}
+                          </option>
+                        ))}
+                      </select>
+                    ) : def.kind === 'person' ? (
+                      <select id={`f-${def.name}`} name={def.name} aria-describedby={`h-${def.name}`}>
+                        <option value="">{t(lang, 'card.owner_none')}</option>
+                        {choices.people.map((p) => (
+                          <option value={p.person_id} selected={valueOf(def.name) === p.person_id}>
+                            {p.full_name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <select id={`f-${def.name}`} name={def.name} aria-describedby={`h-${def.name}`} required={def.required}>
+                        {!def.required || valueOf(def.name) === '' ? <option value="">{t(lang, 'record.choose')}</option> : null}
+                        {optionsFor(def).map((code) => (
+                          <option value={code} selected={valueOf(def.name) === code}>
+                            {optionLabel(def.list!, code)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <div class="hints" id={`h-${def.name}`} data-hint-for={def.name}>
+                      {problemsFor(def.name).map((p) => (
+                        <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+
+          {entity === 'decision' && (
+            <fieldset class="stack section" data-testid="more-actions">
+              <legend>{t(lang, 'record.more_actions')}</legend>
+              <p class="hint">{t(lang, 'record.more_actions_hint')}</p>
+              <input type="hidden" name="action_count" value={String(actionCount)} />
+              <ol class="action-rows" id="action-rows">
+                {Array.from({ length: actionCount }, (_, i) => i + 1).map((n) => (
+                  <li class="action-row" data-action-row={String(n)}>
+                    <p class="action-title">{t(lang, 'record.action_n', { n })}</p>
+                    <div class="fields action-fields">
+                      {ACTION_FIELDS.map((def) => {
+                        const name = actionInput(n, def.name);
+                        const current = valueOf(def.name, actions[n - 1] ?? {});
+                        return (
+                          <div class="field" data-field={name}>
+                            <label for={`f-${name}`}>{fieldLabel(def.name)}</label>
+                            {def.kind === 'textarea' ? (
+                              <textarea id={`f-${name}`} name={name} rows="2" maxlength="2000" aria-describedby={`h-${name}`}>{current}</textarea>
+                            ) : def.kind === 'person' ? (
+                              <select id={`f-${name}`} name={name} aria-describedby={`h-${name}`}>
+                                <option value="">{t(lang, 'card.owner_none')}</option>
+                                {choices.people.map((p) => (
+                                  <option value={p.person_id} selected={current === p.person_id}>
+                                    {p.full_name}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input id={`f-${name}`} name={name} type="date" value={current} aria-describedby={`h-${name}`} />
+                            )}
+                            <div class="hints" id={`h-${name}`} data-hint-for={name}>
+                              {problemsFor(name).map((p) => (
+                                <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {actionCount < MAX_ACTIONS ? (
+                <button class="button button-quiet add-action" type="submit" name="action" value="add_action" formnovalidate data-testid="add-action">
+                  <Icon name="plus" /> {t(lang, 'record.add_action')}
+                </button>
+              ) : (
+                <p class="hint">{t(lang, 'record.max_actions', { max: MAX_ACTIONS })}</p>
+              )}
+            </fieldset>
+          )}
+
+          {otherProblems.length > 0 && (
+            <div class="hints" data-hint-for="_other">
+              <p>{t(lang, 'card.other_problems')}</p>
+              {otherProblems.map((p) => (
+                <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+              ))}
+            </div>
+          )}
+          <div class="hints" data-hint-for="_live" aria-live="polite"></div>
+
+          <div class="actions">
+            <button class="button" type="submit" name="action" value="send" data-testid="record-send">{t(lang, 'card.submit')}</button>
+            <a class="button button-quiet" href={backHref}>{t(lang, 'record.cancel')}</a>
+          </div>
+        </form>
+      )
+    }
+  </div>
+  <script type="application/json" id="record-config" set:html={configJson} />
+</Base>
+
+<script>
+  import '../../../scripts/record-form';
+</script>
+
+<style>
+  .crumb a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .focus-head h1 {
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .lead {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  /* A floated legend sits inside the fieldset like a heading, so the divider above it is a
+     plain line rather than one that runs through the legend. */
+  legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    color: var(--color-forest);
+  }
+  legend + * {
+    clear: both;
+  }
+  .section + .section,
+  .reforms + .section {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+  }
+  .fields {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* Before mitigation on the first row, after it on the second. */
+  .pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .field label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-weight: var(--weight-medium);
+  }
+  .required {
+    color: var(--color-danger);
+  }
+  .field :is(input, select, textarea) {
+    width: 100%;
+  }
+  .reform-choices {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .check input {
+    margin-top: 0.3rem;
+  }
+  .action-rows {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .action-row {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+  .action-title {
+    margin: 0 0 var(--space-3);
+    font-weight: var(--weight-medium);
+  }
+  .action-fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+  .action-fields .field:first-child {
+    grid-column: 1 / -1;
+  }
+  .add-action {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+</style>
