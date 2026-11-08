@@ -32,7 +32,7 @@ describe('checkBody', () => {
   });
 
   it('refuses a body of unknown length where a limit applies, never on reading', () => {
-    expect(checkBody('POST', '/api/lang', null)).toBe('length_required');
+    expect(checkBody('POST', '/api/lang', null, 'chunked')).toBe('length_required');
     expect(checkBody('POST', '/api/lang', 'lots')).toBe('length_required');
     expect(checkBody('GET', '/api/lang', null)).toBe('ok');
     expect(checkBody('PATCH', '/api/uploads/x', null)).toBe('ok');
@@ -41,6 +41,14 @@ describe('checkBody', () => {
   it('lets the scheduler call the jobs addresses with an empty POST (no Content-Length on Vercel)', () => {
     expect(checkBody('POST', '/api/jobs/tick', null)).toBe('ok');
     expect(checkBody('POST', '/api/jobs/daily', null)).toBe('ok');
-    expect(checkBody('POST', '/admin/jobs', null)).toBe('length_required');
+    expect(checkBody('POST', '/api/jobs/daily', null, 'chunked')).toBe('ok');
+    expect(checkBody('POST', '/admin/jobs', null, 'chunked')).toBe('length_required');
+  });
+
+  it('accepts a post with no body at all: Sign out on Vercel arrives with neither header', () => {
+    expect(checkBody('POST', '/auth/sign-out', null)).toBe('ok');
+    expect(checkBody('POST', '/auth/sign-out', null, '')).toBe('ok');
+    expect(checkBody('POST', '/auth/sign-out', '0')).toBe('ok');
+    expect(checkBody('POST', '/auth/sign-out', null, 'chunked')).toBe('length_required');
   });
 });

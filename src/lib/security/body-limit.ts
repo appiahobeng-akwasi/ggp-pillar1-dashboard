@@ -27,13 +27,17 @@ export function bodyLimitFor(method: string, pathname: string): number | null {
 export type BodyVerdict = 'ok' | 'too_large' | 'length_required';
 
 /**
- * Whether to accept a body of this declared length. Browsers always send Content-Length with a
- * form, so a body without one (chunked) is refused where a limit applies.
+ * Whether to accept a body of this declared length. A body sent in pieces of unknown total
+ * (Transfer-Encoding) is refused where a limit applies. A request with neither header has no
+ * body: on Vercel an empty form post (Sign out, the only form with no fields) arrives that way,
+ * and refusing it meant nobody could sign out (found 8 Nov 2026).
  */
-export function checkBody(method: string, pathname: string, contentLength: string | null): BodyVerdict {
+export function checkBody(method: string, pathname: string, contentLength: string | null, transferEncoding: string | null = null): BodyVerdict {
   const limit = bodyLimitFor(method, pathname);
   if (limit === null) return 'ok';
-  if (contentLength === null || contentLength.trim() === '') return 'length_required';
+  if (contentLength === null || contentLength.trim() === '') {
+    return transferEncoding === null || transferEncoding.trim() === '' ? 'ok' : 'length_required';
+  }
   const length = Number(contentLength);
   if (!Number.isFinite(length) || length < 0) return 'length_required';
   return length > limit ? 'too_large' : 'ok';
