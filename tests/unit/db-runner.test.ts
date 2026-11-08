@@ -59,6 +59,7 @@ describe('sqlFiles()', () => {
       'migration:0029_tolerance_confirmed.sql',
       'migration:0030_job_schedules.sql',
       'migration:0031_actions_with_new_decision.sql',
+      'migration:0032_bulk_upload_provenance.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',

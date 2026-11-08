@@ -52,6 +52,28 @@ describe('reading a workbook', () => {
     expect(read(bomb).workbook.readable).toBe(false);
   });
 
+  it('rejects a large local entry size even if the central directory claims a small entry', () => {
+    const archive = zip({ '[Content_Types].xml': '<x/>', 'xl/workbook.xml': '<w/>' }, true);
+    archive.writeUInt32LE(100 * 1024 * 1024, 22);
+    expect(read(archive).workbook.readable).toBe(false);
+  });
+
+  it('rejects compressed content that exceeds both size declarations', () => {
+    const name = '[Content_Types].xml';
+    const archive = zip({ [name]: 'x'.repeat(4096), 'xl/workbook.xml': '<w/>' }, true);
+    const central = archive.lastIndexOf(Buffer.from(name)) - 46;
+    archive.writeUInt32LE(1, 22);
+    archive.writeUInt32LE(1, central + 24);
+    expect(read(archive).workbook.readable).toBe(false);
+  });
+
+  it('does not build data rows for a sheet with excess headings', () => {
+    const headers = [...manifest.sheets.Milestones, ...Array.from({ length: 1000 }, (_, i) => `extra_${i}`)];
+    const result = read(workbook({ sheets: { Milestones: [milestone] }, headers: { Milestones: headers } }));
+    expect(result.sheets['Milestones']).toBeUndefined();
+    expect(result.workbook.sheets.find((s) => s.name === 'Milestones')?.headers.length).toBeGreaterThan(manifest.sheets.Milestones.length);
+  });
+
   it('marks a file that is not a workbook as unreadable', () => {
     expect(read(Buffer.from('this is not a spreadsheet')).workbook.readable).toBe(false);
   });

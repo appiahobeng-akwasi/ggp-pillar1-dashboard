@@ -4,13 +4,15 @@
 import { createHash } from 'node:crypto';
 import manifest from '../../../templates/template_manifest.v1.json';
 import { notifyEnteredFor, runGateForSubmission } from '../gate-server/run';
-import type { Finding, GateResult, GateRow } from '../gate/types';
+import type { Finding, GateResult, GateRow, WorkbookInfo } from '../gate/types';
+import { isIsoDate } from '../gate/dates';
 import { RULE_SET_V1 } from '../gate/rules';
 import { ENTITY_TABLES } from '../entity-tables';
 import { storage } from '../platform/s3-storage';
 import { asUser, inServerTransaction } from '../server-db';
 import { columnForField, mapRow, SHEETS, type Lookups, type MapOptions, type Stored } from './map';
 import { readUpload, type Cell, type SourceRow } from './read';
+import { BULK_ROLES } from './roles';
 
 type User = NonNullable<App.Locals['user']>;
 
@@ -54,8 +56,9 @@ async function loadLookups(user: User, sheets: Record<string, SourceRow[]>): Pro
         const isPerson = 'person' in map || ('ignore' in map && map.ignore === 'reported_by');
         if (isPerson && cells[column] != null) emails.add(String(cells[column]).trim().toLowerCase());
       }
-      if (sheet.entity === 'indicator_value' && cells['indicator_code'] != null && cells['period_end'] != null) {
-        valueKeys.push({ code: String(cells['indicator_code']).trim(), reform: String(cells['reform_id'] ?? '').trim(), period: String(cells['period_end']) });
+      const period = cells['period_end'];
+      if (sheet.entity === 'indicator_value' && cells['indicator_code'] != null && isIsoDate(period)) {
+        valueKeys.push({ code: String(cells['indicator_code']).trim(), reform: String(cells['reform_id'] ?? '').trim(), period });
       }
     }
   }
@@ -73,9 +76,9 @@ async function loadLookups(user: User, sheets: Record<string, SourceRow[]>): Pro
     }
     const values = await db.query<{ k: string; value_id: string; record: Record<string, unknown> }>(
       `select x.code || '|' || x.reform || '|' || x.period as k, v.value_id, to_jsonb(v) as record
-         from unnest($1::text[], $2::text[], $3::text[]) as x(code, reform, period)
+         from unnest($1::text[], $2::text[], $3::date[]) as x(code, reform, period)
          join indicator_values v on v.indicator_code = x.code and coalesce(v.reform_id, '') = x.reform
-          and x.period ~ '^\\d{4}-\\d{2}-\\d{2}$' and v.period_end = x.period::date and v.snapshot_type = $4`,
+          and v.period_end = x.period and v.snapshot_type = $4`,
       [valueKeys.map((k) => k.code), valueKeys.map((k) => k.reform), valueKeys.map((k) => k.period), 'Monthly'],
     );
     const byKey = new Map(values.rows.map((r) => [r.k, r]));
@@ -134,11 +137,17 @@ export async function processUpload(
   const rows = mapSheets(read.sheets, lookups, mapOptionsFor(user));
   const reportedBy = [...new Set(Object.values(read.sheets).flatMap((r) => r.map((s) => s.cells['reported_by_email'])).filter((v): v is string => typeof v === 'string').map((v) => v.trim().toLowerCase()))];
 
-  const submissionId = await asUser(user.claims, async (db) => {
+  const submissionId = await inServerTransaction(async (db) => {
+    const allowed = await db.query(
+      `select 1 from app_users where user_id = $1 and auth_user_id = $2 and is_active
+         and app_role = any ($3) and (not mfa_required or $4 = 'aal2') for share`,
+      [user.userId, user.claims.sub, BULK_ROLES, user.aal],
+    );
+    if (!allowed.rowCount) throw new Error('The account is not allowed to upload workbooks.');
     const batch = await db.query<{ batch_id: string }>(
-      `insert into upload_batches (file_name, file_path, file_sha256, file_bytes, template_version, sheets_found, uploaded_by, reported_by_emails)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) returning batch_id`,
-      [file.fileName.slice(0, 200), key, sha256, file.bytes.length, read.workbook.templateVersion, read.workbook.sheets.map((s) => s.name), user.userId, reportedBy],
+      `insert into upload_batches (file_name, file_path, file_sha256, file_bytes, template_version, sheets_found, uploaded_by, reported_by_emails, workbook_info)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning batch_id`,
+      [file.fileName.slice(0, 200), key, sha256, file.bytes.length, read.workbook.templateVersion, read.workbook.sheets.map((s) => s.name), user.userId, reportedBy, JSON.stringify(read.workbook)],
     );
     const created = await db.query<{ submission_id: string }>(
       `insert into submissions (route, batch_id, submitted_by, payload, previous_submission_id) values ('bulk_upload', $1, $2, $3, $4) returning submission_id`,
@@ -154,14 +163,20 @@ export type CellEdit = { rowIndex: number; column: string; value: string };
 
 /** Fixes made in the preview: change the cells, map the rows again, and run the gate as the next attempt. */
 export async function applyPreviewEdits(user: User, submissionId: string, edits: CellEdit[]): Promise<GateResult | null> {
-  const rows = await asUser(user.claims, async (db) => {
-    const { rows: found } = await db.query<{ payload: { rows: GateRow[] } }>(
-      "select payload from submissions where submission_id = $1 and submitted_by = $2 and route = 'bulk_upload' and status in ('draft', 'rejected_by_gate', 'returned')",
+  const submission = await asUser(user.claims, async (db) => {
+    const { rows: found } = await db.query<{ payload: { rows: GateRow[] }; workbook_info: WorkbookInfo }>(
+      `select s.payload, b.workbook_info
+         from submissions s join upload_batches b on b.batch_id = s.batch_id and b.uploaded_by = s.submitted_by
+        where s.submission_id = $1 and s.submitted_by = $2 and s.route = 'bulk_upload'
+          and s.status in ('draft', 'rejected_by_gate', 'returned') and b.workbook_info is not null
+          and (select r.file_failures from dq_runs r where r.submission_id = s.submission_id order by r.attempt_no desc limit 1) = 0`,
       [submissionId, user.userId],
     );
-    return found[0]?.payload.rows ?? null;
+    return found[0] ?? null;
   });
-  if (rows === null) return null;
+  if (submission === null) return null;
+  const previousPayload = JSON.stringify(submission.payload);
+  const { rows } = submission.payload;
   const touched = new Set<number>();
   for (const edit of edits) {
     const row = rows[edit.rowIndex];
@@ -185,8 +200,13 @@ export async function applyPreviewEdits(user: User, submissionId: string, edits:
       rows[i] = mapped;
     }
   }
-  await asUser(user.claims, (db) =>
-    db.query("update submissions set payload = $1, status = 'draft' where submission_id = $2 and submitted_by = $3", [JSON.stringify({ rows }), submissionId, user.userId]),
+  const updated = await asUser(user.claims, (db) =>
+    db.query(
+      `update submissions set payload = $1, status = 'draft' where submission_id = $2 and submitted_by = $3
+        and status in ('draft', 'rejected_by_gate', 'returned') and payload = $4::jsonb`,
+      [JSON.stringify({ rows }), submissionId, user.userId, previousPayload],
+    ),
   );
-  return (await gate(user, submissionId)).result;
+  if (!updated.rowCount) return null;
+  return (await gate(user, submissionId, submission.workbook_info)).result;
 }

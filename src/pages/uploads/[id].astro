@@ -35,8 +35,9 @@ if (Astro.request.method === 'POST') {
 
 type Found = { rule_id: string; tier: string; severity: string; sheet: string | null; row_ref: number | null; field: string | null; cell: string | null; message_en: string; message_fr: string };
 const data = await asUser(user.claims, async (db) => {
-  const { rows } = await db.query<{ status: string; payload: { rows: GateRow[] }; file_name: string; review_note: string | null; reported_by_emails: string[] }>(
-    `select s.status, s.payload, b.file_name, s.review_note, b.reported_by_emails from submissions s join upload_batches b on b.batch_id = s.batch_id
+  const { rows } = await db.query<{ status: string; payload: { rows: GateRow[] }; file_name: string; review_note: string | null; reported_by_emails: string[]; verified: boolean }>(
+    `select s.status, s.payload, b.file_name, s.review_note, b.reported_by_emails, b.workbook_info is not null as verified
+       from submissions s join upload_batches b on b.batch_id = s.batch_id and b.uploaded_by = s.submitted_by
       where s.submission_id = $1 and s.submitted_by = (me()).user_id and s.route = 'bulk_upload'`,
     [id],
   );
@@ -58,7 +59,7 @@ const rows = submission.payload.rows ?? [];
 const message = (f: Found) => withoutRowPrefix(lang === 'fr' ? f.message_fr : f.message_en);
 const shownFindings = findings.filter((f) => f.severity !== 'fixed');
 const fileFindings = shownFindings.filter((f) => f.tier === 'file');
-const editable = EDITABLE.includes(submission.status) && (run?.file_failures ?? 0) === 0;
+const editable = submission.verified && EDITABLE.includes(submission.status) && run?.file_failures === 0;
 // Only the Secretariat's uploads attribute rows to their reporters (decision 33); for others it is recorded only.
 const reportedByRecordedOnly = submission.reported_by_emails.length > 0 && user.role !== 'programme_admin' && user.role !== 'super_admin';
 
@@ -128,6 +129,7 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
       </p>
     )}
     {submission.review_note && <p>{t(lang, 'card.returned', { note: submission.review_note })}</p>}
+    {!submission.verified && EDITABLE.includes(submission.status) && <p>{t(lang, 'bulk.file_recheck_required')}</p>}
   </div>
 
   {

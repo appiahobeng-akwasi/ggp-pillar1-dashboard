@@ -9,6 +9,7 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant usage, select on all sequences in schema public to authenticated, service_role;
 grant execute on all functions in schema public to authenticated, service_role;
 
+revoke insert, update, delete on upload_batches from authenticated;
 revoke all on all tables in schema public from anon;
 revoke all on all sequences in schema public from anon;
 revoke execute on all functions in schema public from anon;

@@ -516,6 +516,7 @@
     "passed": "Le fichier a passé les vérifications et attend l'approbation. Rien ne change dans le tableau de bord avant l'approbation.",
     "rejected": "Le fichier n'est pas encore accepté. Corrigez les cellules rouges (et les orange si possible), puis enregistrez. Ou téléversez un fichier corrigé.",
     "file_rejected": "Le fichier lui-même n'a pas pu être accepté. Corrigez-le et téléversez-le à nouveau.",
+    "file_recheck_required": "Téléversez à nouveau le classeur d’origine avant de poursuivre les modifications de cette soumission.",
     "summary": "{rows} lignes. {red} en rouge, {amber} en orange.",
     "legend": "Les cellules rouges doivent être corrigées. Les cellules orange réduisent le score de qualité.",
     "show_problems": "Lignes à corriger",

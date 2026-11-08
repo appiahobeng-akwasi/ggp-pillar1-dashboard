@@ -89,6 +89,17 @@ test('file rules on real files: a macro file and a renamed heading are refused b
   await page.getByRole('button', { name: 'Upload and check' }).click();
   await page.waitForURL(/\/uploads\/[0-9a-f-]{36}$/);
   await expect(page.locator('.file-problems')).toContainText('The column headings on sheet Indicator_Values were changed');
+  const id = uploadIdFrom(page.url());
+  const response = await page.request.post(`/uploads/${id}`, {
+    headers: { origin: new URL(page.url()).origin },
+    form: { retry: '1' },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(303);
+  expect(await query('select status from submissions where submission_id = $1', [id])).toEqual([{ status: 'rejected_by_gate' }]);
+  const runs = await query<{ file_failures: number }>('select file_failures from dq_runs where submission_id = $1', [id]);
+  expect(runs).toHaveLength(1);
+  expect(runs[0]!.file_failures).toBeGreaterThan(0);
 });
 
 test('MERL uploads indicator values as a CSV without JavaScript, and they pass', async ({ browser }) => {

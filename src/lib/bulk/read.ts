@@ -6,8 +6,8 @@
 // The result holds what the file rules need (WorkbookInfo) and each data row's cells by column.
 import * as XLSX from 'xlsx';
 import manifest from '../../../templates/template_manifest.v1.json';
-import { zipEntries } from '../evidence/sniff';
 import type { WorkbookInfo } from '../gate/types';
+import { workbookZip } from './zip';
 
 export type Cell = string | number | boolean | null;
 export type SourceRow = { row: number; cells: Record<string, Cell> };
@@ -15,9 +15,9 @@ export type ReadResult = { workbook: WorkbookInfo; sheets: Record<string, Source
 
 const TEMPLATE_SHEETS: Record<string, readonly string[]> = manifest.sheets;
 const NOT_DATA = new Set(['README', 'Lists']);
-const MAX_UNPACKED_BYTES = 50 * 1024 * 1024;
-const MAX_ZIP_ENTRIES = 1000;
 const MAX_ROWS_READ = 2001;
+const MAX_TEMPLATE_COLUMNS = Math.max(...Object.values(TEMPLATE_SHEETS).map((columns) => columns.length));
+const MAX_HEADING_LENGTH = Math.max(...Object.values(TEMPLATE_SHEETS).flat().map((column) => column.length));
 
 function extension(fileName: string): string {
   return fileName.split('.').pop()?.toLowerCase() ?? '';
@@ -40,14 +40,6 @@ function cellValue(cell: XLSX.CellObject | undefined): Cell {
   return text.trim() === '' ? null : text;
 }
 
-function isSafeZip(bytes: Uint8Array): { safe: boolean; hasMacros: boolean } {
-  const entries = zipEntries(bytes);
-  if (entries === null) return { safe: false, hasMacros: false };
-  const unpacked = entries.reduce((sum, entry) => sum + entry.size, 0);
-  const hasMacros = entries.some((entry) => /vbaProject\.bin$/i.test(entry.name));
-  return { safe: entries.length <= MAX_ZIP_ENTRIES && unpacked <= MAX_UNPACKED_BYTES, hasMacros };
-}
-
 export function readUpload(bytes: Uint8Array, fileName: string, sha256: string): ReadResult {
   const workbook: WorkbookInfo = { fileName, bytes: bytes.length, sha256, hasMacros: false, templateVersion: null, sheets: [], readable: true };
   const sheets: Record<string, SourceRow[]> = {};
@@ -58,11 +50,14 @@ export function readUpload(bytes: Uint8Array, fileName: string, sha256: string):
   try {
     if (isCsv) {
       if (bytes.includes(0)) throw new Error('binary data in a CSV');
-      book = XLSX.read(new TextDecoder().decode(bytes), { type: 'string', raw: true, dense: true, sheetRows: MAX_ROWS_READ + 1 });
+      const text = new TextDecoder().decode(bytes);
+      if (text.trimStart().startsWith('<')) throw new Error('markup in a CSV');
+      book = XLSX.read(text, { type: 'string', raw: true, dense: true, sheetRows: MAX_ROWS_READ + 1 });
     } else {
-      const zip = isSafeZip(bytes);
+      const zip = workbookZip(bytes);
+      if (!zip) throw new Error('not a safe workbook');
       workbook.hasMacros = zip.hasMacros;
-      if (!zip.safe) throw new Error('not a safe workbook');
+      if (zip.hasMacros) return { workbook, sheets };
       book = XLSX.read(bytes, { type: 'array', dense: true, cellFormula: true, cellNF: true, cellHTML: false, cellDates: false, sheetRows: MAX_ROWS_READ + 1 });
     }
   } catch {
@@ -78,27 +73,40 @@ export function readUpload(bytes: Uint8Array, fileName: string, sha256: string):
   for (const sheetName of book.SheetNames) {
     if (NOT_DATA.has(sheetName)) continue;
     const grid = book.Sheets[sheetName]?.['!data'] ?? [];
-    const headers = (grid[0] ?? []).map((cell) => String(cellValue(cell) ?? '').trim());
+    const headerRow = grid[0] ?? [];
+    const headers = Array.from(headerRow.slice(0, MAX_TEMPLATE_COLUMNS + 1), (cell) =>
+      String(cellValue(cell) ?? '').trim().slice(0, MAX_HEADING_LENGTH + 1),
+    );
     while (headers.length > 0 && headers[headers.length - 1] === '') headers.pop();
+    // Keep enough headings to report F05 without materializing rows for a malformed grid.
+    if (headerRow.length > MAX_TEMPLATE_COLUMNS && headerRow.some((cell, c) => c >= MAX_TEMPLATE_COLUMNS && cellValue(cell) !== null)) {
+      while (headers.length <= MAX_TEMPLATE_COLUMNS) headers.push('');
+    }
     // A CSV has one unnamed sheet: name it after the template sheet whose headings it matches.
     const name = isCsv
       ? (Object.entries(TEMPLATE_SHEETS).find(([, columns]) => columns.length === headers.length && columns.every((c, i) => c === headers[i]))?.[0] ?? sheetName)
       : sheetName;
+    const expected = Object.hasOwn(TEMPLATE_SHEETS, name) ? TEMPLATE_SHEETS[name] : undefined;
+    const validHeaders = expected !== undefined && expected.length === headers.length && expected.every((header, c) => header === headers[c]);
     const formulaCells: string[] = [];
     const rows: SourceRow[] = [];
     grid.forEach((cells, r) => {
-      cells?.forEach((cell, c) => {
-        if (cell?.f) formulaCells.push(XLSX.utils.encode_cell({ r, c }));
-      });
-      if (r === 0) return;
+      if (formulaCells.length === 0) {
+        cells?.some((cell, c) => {
+          if (!cell?.f) return false;
+          formulaCells.push(XLSX.utils.encode_cell({ r, c }));
+          return true;
+        });
+      }
+      if (r === 0 || !validHeaders) return;
       const values: Record<string, Cell> = {};
-      headers.forEach((header, c) => {
-        if (header) values[header] = cellValue(cells?.[c]);
+      expected.forEach((header, c) => {
+        values[header] = cellValue(cells?.[c]);
       });
       if (Object.values(values).some((v) => v !== null)) rows.push({ row: r + 1, cells: values });
     });
     workbook.sheets.push({ name, headers, dataRows: rows.length, formulaCells });
-    sheets[name] = rows;
+    if (validHeaders) sheets[name] = rows;
   }
   return { workbook, sheets };
 }

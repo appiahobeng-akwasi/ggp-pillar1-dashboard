@@ -125,6 +125,33 @@ describe('a submission may name only files its submitter uploaded', () => {
   });
 });
 
+describe('original bulk files require server provenance', () => {
+  it('refuses direct metadata writes and only lists server-inspected originals', async () => {
+    await withUsers(client, async (users) => {
+      const author = users.lead_ra1;
+      const insertBatch = `insert into upload_batches (file_name, file_path, file_sha256, file_bytes, uploaded_by, workbook_info)
+                           values ('file.xlsx', $1, 'hash', 10, $2, $3) returning batch_id`;
+      await actAs(client, author);
+      const error = await expectFailure(client, insertBatch, ['evidence/private.pdf', author.userId, '{}']);
+      expect(error.code).toBe('42501');
+
+      await actAsServer(client);
+      const insertDraft = `insert into submissions (route, submitted_by, batch_id, payload)
+                           values ('bulk_upload', $1, $2, '{"rows":[]}') returning submission_id`;
+      const { rows: [historical] } = await client.query<{ batch_id: string }>(insertBatch, ['evidence/private.pdf', author.userId, null]);
+      const { rows: [original] } = await client.query<{ batch_id: string }>(insertBatch, ['uploads/2026/verified.xlsx', author.userId, '{}']);
+      const { rows: [oldDraft] } = await client.query<{ submission_id: string }>(insertDraft, [author.userId, historical!.batch_id]);
+      const { rows: [newDraft] } = await client.query<{ submission_id: string }>(insertDraft, [author.userId, original!.batch_id]);
+
+      await actAs(client, author);
+      expect((await expectFailure(client, insertDraft, [author.userId, original!.batch_id])).code).toBe('42501');
+      expect(await count(client, 'select * from review_files($1)', [oldDraft!.submission_id])).toBe(0);
+      expect((await client.query('select kind, file_path from review_files($1)', [newDraft!.submission_id])).rows)
+        .toEqual([{ kind: 'original', file_path: 'uploads/2026/verified.xlsx' }]);
+    });
+  });
+});
+
 describe('risks stay internal', () => {
   it('a counterpart cannot own a risk (R01); a programme person can', async () => {
     await withUsers(client, async (users) => {

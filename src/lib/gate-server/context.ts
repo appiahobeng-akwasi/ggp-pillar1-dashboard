@@ -2,7 +2,7 @@
 // of data rather than one per row, so a 2,000-row upload stays fast. Runs on the server's own
 // database connection: it reads past row-level security, and only for this submission's rows.
 import type pg from 'pg';
-import { kinshasaToday } from '../gate/dates';
+import { isIsoDate, kinshasaToday } from '../gate/dates';
 import { entityOfId, ENTITY_SPECS, SCHEMA_LISTS } from '../gate/entities';
 import { TEMPLATE_VERSION } from '../gate/checks/file';
 import type { RuleSet } from '../gate/rules';
@@ -96,14 +96,14 @@ export async function loadGateContext(
     code: trim(row.fields?.['indicator_code']) ?? '',
     reform: trim(row.fields?.['reform_id']) ?? '',
     period: trim(row.fields?.['period_end']) ?? '',
-  }));
+  })).filter(({ period }) => isIsoDate(period));
   const previous = await db.query<{ k: string; value: string }>(
     `select x.code || '|' || x.reform || '|' || x.period as k, p.value
-       from unnest($1::text[], $2::text[], $3::text[]) as x(code, reform, period),
+       from unnest($1::text[], $2::text[], $3::date[]) as x(code, reform, period),
             lateral (select v.value from indicator_values v
                       where v.indicator_code = x.code and coalesce(v.reform_id, '') = x.reform
                         and v.approval_status = 'approved' and v.value is not null
-                        and x.period ~ '^\\d{4}-\\d{2}-\\d{2}$' and v.period_end < x.period::date
+                        and v.period_end < x.period
                       order by v.period_end desc limit 1) p`,
     [keys.map((k) => k.code), keys.map((k) => k.reform), keys.map((k) => k.period)],
   );

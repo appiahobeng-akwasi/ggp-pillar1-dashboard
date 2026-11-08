@@ -72,12 +72,13 @@ export async function runGateForSubmission(
   const { rows: chain } = await db.query<{ attempts: number; last_run: string | null }>(
     `with recursive chain as (
        select submission_id, previous_submission_id from submissions where submission_id = $1
-       union all
-       select s.submission_id, s.previous_submission_id from submissions s join chain c on s.submission_id = c.previous_submission_id)
+       union
+       select s.submission_id, s.previous_submission_id from submissions s join chain c on s.submission_id = c.previous_submission_id
+        where s.submitted_by = $2 and s.route = $3)
      select count(r.dq_run_id)::int as attempts,
             (array_agg(r.dq_run_id order by r.started_at desc, r.attempt_no desc) filter (where r.dq_run_id is not null))[1] as last_run
        from chain c left join dq_runs r on r.submission_id = c.submission_id`,
-    [submission.submission_id],
+    [submission.submission_id, submission.submitted_by, submission.route],
   );
   const attemptNo = (chain[0]?.attempts ?? 0) + 1;
 

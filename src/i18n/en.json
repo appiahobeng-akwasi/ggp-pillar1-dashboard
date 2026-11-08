@@ -516,6 +516,7 @@
     "passed": "The file passed the checks and is waiting for approval. Nothing changes on the dashboard until it is approved.",
     "rejected": "The file has not passed yet. Fix the red cells (and the amber ones if you can), then save. Or upload a corrected file.",
     "file_rejected": "The file itself could not be accepted. Fix it and upload it again.",
+    "file_recheck_required": "Upload the original workbook again before making more edits to this submission.",
     "summary": "{rows} rows. {red} red, {amber} amber.",
     "legend": "Red cells must be fixed. Amber cells lower the quality score.",
     "show_problems": "Rows with problems",

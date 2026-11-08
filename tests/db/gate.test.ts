@@ -1,5 +1,6 @@
 // The real gate on the database: every attempt logged, retries chained, auto-fixes saved, and
 // the full chain reject → fix → pass → approve → applied → audit row (docs/03 section 11).
+import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
@@ -95,6 +96,24 @@ describe('the gate on the database', () => {
     });
   });
 
+  it('finishes checking a draft with a cyclic historical retry reference', async () => {
+    await withUsers(client, async (users) => {
+      const author = users.contributor_ra1;
+      await giveOwner(author);
+      const id = randomUUID();
+      await actAs(client, author);
+      await client.query(
+        `insert into submissions (submission_id, route, submitted_by, payload, previous_submission_id)
+         values ($1, 'web_form', $2, $3, $1)`,
+        [id, author.userId, JSON.stringify({ rows: [update(catchUp)] })],
+      );
+      await client.query("set local statement_timeout = '2s'");
+      const retry = await gate(id, author);
+      expect(retry.attemptNo).toBe(1);
+      expect(retry.result.outcome).toBe('pass');
+    });
+  });
+
   it('saves the auto-fixed rows, so approval applies what passed', async () => {
     await withUsers(client, async (users) => {
       await giveOwner(users.contributor_ra1);
@@ -142,6 +161,9 @@ describe('the gate on the database', () => {
       const { result } = await gate(id, users.merl);
       expect(result.findings.filter((f) => f.ruleId === 'B12').map((f) => f.rowRef)).toEqual([1]);
       expect(result.findings.find((f) => f.ruleId === 'Q17')?.messageEn).toBe('Row 2: the value moved from 10 to 25. Explain the change.');
+      const invalid = await submitDraft(client, users.merl, [value('2026-02-30', 4)]);
+      const invalidDate = await gate(invalid, users.merl);
+      expect(invalidDate.result.findings).toContainEqual(expect.objectContaining({ ruleId: 'B05', field: 'period_end' }));
     });
   });
 
