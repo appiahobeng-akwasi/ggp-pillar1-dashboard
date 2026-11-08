@@ -6,7 +6,7 @@ import { isAllowedBeforeMfa, isPublicPath, needsMfa, signInPath } from './lib/au
 import { findProfile } from './lib/server-db';
 import { logError, plainPage } from './lib/errors';
 import { createMailer } from './lib/platform/smtp-email';
-import { checkBody } from './lib/security/body-limit';
+import { bodyLimitFor, bodyWithinLimit, checkBody } from './lib/security/body-limit';
 import { withSecurityHeaders } from './lib/security/headers';
 import { allow, clientIp, ruleFor } from './lib/security/rate-limit';
 import { t } from './i18n';
@@ -34,7 +34,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 async function route(context: APIContext, next: MiddlewareNext): Promise<Response> {
   // Body size first (decision 91): nothing is parsed, not even the session, for a body that is
   // too large or of unknown length.
-  const body = checkBody(context.request.method, context.url.pathname, context.request.headers.get('content-length'), context.request.headers.get('transfer-encoding'));
+  let body = checkBody(context.request.method, context.url.pathname, context.request.headers.get('content-length'), context.request.headers.get('transfer-encoding'));
+  if (body === 'measure') body = (await bodyWithinLimit(context.request, bodyLimitFor(context.request.method, context.url.pathname)!)) ? 'ok' : 'too_large';
   if (body !== 'ok') {
     const lang = resolveLanguage({ profile: null, cookie: context.cookies.get(LANG_COOKIE)?.value ?? null, acceptLanguage: context.request.headers.get('accept-language') });
     const status = body === 'too_large' ? 413 : 411;
