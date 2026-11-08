@@ -41,11 +41,18 @@ export function ruleFor(method: string, path: string): Rule | null {
 
 /**
  * The client's network address. Behind a proxy or load balancer set TRUST_PROXY=true so the
- * address it reports (X-Forwarded-For, first entry) is used instead of the proxy's own.
+ * address it reports is used instead of the proxy's own. Each proxy appends the address it
+ * received the request from to X-Forwarded-For, and anything to the left of that can be written
+ * by the caller. So the address is the entry our own outermost proxy added: the last one with a
+ * single proxy (Vercel), or TRUST_PROXY_HOPS entries from the end (pen test PT-02).
  */
 export function clientIp(request: Request, socketAddress: string | undefined): string {
   if (env.trustProxy) {
-    const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+    const chain = (request.headers.get('x-forwarded-for') ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const forwarded = chain[chain.length - env.trustProxyHops];
     if (forwarded) return forwarded;
   }
   return socketAddress ?? 'unknown';

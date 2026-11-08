@@ -93,6 +93,12 @@ export const env = {
   get trustProxy(): boolean {
     return optional('TRUST_PROXY') === 'true';
   },
+  /** How many proxies we run in front of the app (TRUST_PROXY_HOPS, default 1): the client's
+   * address is the one the outermost of them added to X-Forwarded-For (pen test PT-02). */
+  get trustProxyHops(): number {
+    const hops = Number(optional('TRUST_PROXY_HOPS') ?? '1');
+    return Number.isInteger(hops) && hops >= 1 && hops <= 5 ? hops : 1;
+  },
   /** Network addresses not counted by the per-address limits (a health checker, the test server). */
   get rateLimitIpExempt(): string[] {
     return (optional('RATE_LIMIT_IP_EXEMPT') ?? '')

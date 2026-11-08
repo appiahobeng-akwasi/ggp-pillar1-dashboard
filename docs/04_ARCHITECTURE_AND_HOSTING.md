@@ -89,7 +89,7 @@ Built into the app (build step 14): security headers and content policy, rate li
 - **A scheduler** for the four jobs (admin guide section 12).
 - **An email provider** with SPF, DKIM and DMARC at quarantine or reject for the sending domain (open question 28).
 - **Log collection** of the app's output (one JSON line per error), and an uptime check on `/healthz`.
-- Behind a proxy or load balancer: `TRUST_PROXY=true`. Size `DATABASE_POOL_SIZE` (default 10 per copy) to the database's connection limit.
+- Behind a proxy or load balancer: `TRUST_PROXY=true`, and `TRUST_PROXY_HOPS` set to the number of proxies of your own in front of the app (1 on Vercel). The client address is the entry the outermost of them added to `X-Forwarded-For`, never one the caller wrote. Size `DATABASE_POOL_SIZE` (default 10 per copy) to the database's connection limit.
 - The PostgreSQL client tools (`pg_dump`, `pg_restore`) at the database's version, for backups.
 
 ## 6b. Trial host: Vercel and Supabase (decision 88)

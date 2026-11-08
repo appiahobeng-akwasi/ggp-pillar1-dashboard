@@ -128,6 +128,27 @@ test('signing out ends the session', async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
+test('a copy of the session stops working once its owner signs out (pen test PT-01)', async ({ page, browser }) => {
+  await signIn(page, await createAccount('copied', { role: 'viewer_internal' }));
+  // Someone copies the session cookies before the owner signs out.
+  const thief = await browser.newContext();
+  await thief.addCookies(await page.context().cookies());
+  const copy = await thief.newPage();
+  await copy.goto('/account');
+  await expect(copy).toHaveURL(/\/account$/);
+
+  await page.getByTestId('account-menu').locator('summary').click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+
+  // The copied token is still unexpired, but its session is gone: no page, no data.
+  await copy.goto('/account');
+  await expect(copy).toHaveURL(/\/sign-in/);
+  await copy.goto('/my-items');
+  await expect(copy).toHaveURL(/\/sign-in/);
+  await thief.close();
+});
+
 test('going round the app to Supabase directly does not get an unlisted email a link', async () => {
   const email = unlistedEmail('direct');
   const response = await fetch(`${process.env.SUPABASE_URL}/auth/v1/otp`, {

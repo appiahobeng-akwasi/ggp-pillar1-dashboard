@@ -50,11 +50,28 @@ describe('rate limits (decision 63)', () => {
     for (const path of ['/executive', '/items/milestone/MS-101', '/sign-in']) expect(ruleFor('GET', path)).toBeNull();
   });
 
-  it('trusts a proxy address only when told to', () => {
-    const request = new Request('http://x/', { headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' } });
-    expect(clientIp(request, '10.0.0.1')).toBe('10.0.0.1');
+  it('trusts a proxy address only when told to, and only the entry our own proxy added (PT-02)', () => {
+    const request = (xff: string) => new Request('http://x/', { headers: { 'x-forwarded-for': xff } });
+    expect(clientIp(request('203.0.113.7'), '10.0.0.1')).toBe('10.0.0.1');
     process.env['TRUST_PROXY'] = 'true';
-    expect(clientIp(request, '10.0.0.1')).toBe('203.0.113.7');
+    try {
+      // One proxy (Vercel): the last entry is the address it saw.
+      expect(clientIp(request('203.0.113.7'), '10.0.0.1')).toBe('203.0.113.7');
+      // A caller who writes their own X-Forwarded-For only adds entries to the left: changing them changes nothing.
+      expect(clientIp(request('198.51.100.1, 203.0.113.7'), '10.0.0.1')).toBe('203.0.113.7');
+      expect(clientIp(request('192.0.2.99, 203.0.113.7'), '10.0.0.1')).toBe('203.0.113.7');
+      // Two proxies of our own: the second entry from the end.
+      process.env['TRUST_PROXY_HOPS'] = '2';
+      expect(clientIp(request('198.51.100.1, 203.0.113.7, 10.0.0.5'), '10.0.0.1')).toBe('203.0.113.7');
+      // Fewer entries than proxies, or no header: the connection's own address.
+      expect(clientIp(request('203.0.113.7'), '10.0.0.1')).toBe('10.0.0.1');
+      expect(clientIp(new Request('http://x/'), '10.0.0.1')).toBe('10.0.0.1');
+      process.env['TRUST_PROXY_HOPS'] = 'nonsense';
+      expect(clientIp(request('198.51.100.1, 203.0.113.7'), '10.0.0.1')).toBe('203.0.113.7');
+    } finally {
+      delete process.env['TRUST_PROXY'];
+      delete process.env['TRUST_PROXY_HOPS'];
+    }
   });
 });
 

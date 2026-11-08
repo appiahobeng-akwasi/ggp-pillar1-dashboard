@@ -173,3 +173,32 @@ describe('risks stay internal', () => {
     });
   });
 });
+
+// Pen test of 8 Nov 2026, PT-04: Postgres lets PUBLIC run every new function and anon inherits
+// it, so signed-out visitors could call functions through the Data API (for example to learn
+// whether a person is a counterpart). The platform grants take PUBLIC's right away. Supabase
+// only: plain Postgres has no Data API and does not run the platform file.
+describe('signed-out visitors can run no database function (PT-04)', () => {
+  it('no function in the app schema is open to anon, the signed-in role keeps its own, and the sign-in hook still works', async (ctx) => {
+    const supabase = await client.query("select 1 from pg_roles where rolname = 'supabase_auth_admin'");
+    if (supabase.rowCount === 0) ctx.skip();
+    await actAsServer(client);
+    const open = await client.query<{ proname: string }>(
+      `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1`,
+    );
+    expect(open.rows.map((r) => r.proname)).toEqual([]);
+    const ok = await client.query<{ me: boolean; counterpart: boolean; hook: boolean }>(
+      `select has_function_privilege('authenticated', 'me()', 'execute') as me,
+              has_function_privilege('anon', 'is_counterpart_person(uuid)', 'execute') as counterpart,
+              has_function_privilege('supabase_auth_admin', 'hook_before_user_created(jsonb)', 'execute') as hook`,
+    );
+    expect(ok.rows[0]).toEqual({ me: true, counterpart: false, hook: true });
+    // Calling one as anon is refused outright.
+    await client.query('begin');
+    await client.query('set local role anon');
+    const error = await expectFailure(client, 'select is_counterpart_person(gen_random_uuid())');
+    await client.query('rollback');
+    expect(error.message).toMatch(/permission denied/);
+  });
+});

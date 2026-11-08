@@ -2,12 +2,20 @@
 -- 'authenticated' exists; plain Postgres skips it.
 -- These grants only let Supabase's API roles reach the tables. Row-level
 -- security (0003) still decides what each signed-in user can see and change.
--- Signed-out visitors (anon) get no table access and cannot call any function.
+-- Signed-out visitors (anon) get no table access and cannot call any function, and nor can
+-- PUBLIC (every role), so no function is open to anyone not granted it here.
 
 grant usage on schema public to authenticated, service_role;
 grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 grant execute on all functions in schema public to authenticated, service_role;
+-- Postgres lets everyone (PUBLIC) run a new function, and anon inherits that, so revoking from
+-- anon alone left most functions callable by signed-out visitors through the Data API (pen
+-- test PT-04). Take PUBLIC's right away from every function here and from functions made later;
+-- the signed-in role and the server keep theirs, and the sign-in hook has its own grant.
+revoke execute on all functions in schema public from public;
+alter default privileges in schema public revoke execute on functions from public;
+alter default privileges in schema public grant execute on functions to authenticated, service_role;
 
 revoke insert, update, delete on upload_batches from authenticated;
 revoke all on all tables in schema public from anon;

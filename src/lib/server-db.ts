@@ -95,6 +95,11 @@ export async function linkAuthUser(email: string, authUserId: string): Promise<s
   return rows[0]?.user_id ?? null;
 }
 
+/** One read on the server's own connection, outside any transaction (past row-level security). */
+export async function serverRead<T extends pg.QueryResultRow>(sql: string, params: unknown[] = []): Promise<T[]> {
+  return (await getPool().query<T>(sql, params)).rows;
+}
+
 /** Runs fn in a transaction on the server's own connection (past row-level security). */
 export async function inServerTransaction<T>(fn: (db: pg.PoolClient) => Promise<T>): Promise<T> {
   const db = await getPool().connect();

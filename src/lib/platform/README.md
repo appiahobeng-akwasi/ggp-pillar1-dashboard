@@ -4,7 +4,7 @@ Host-specific code lives here and nowhere else (CLAUDE.md rule 7). The rest of t
 
 | Adapter | Today | Interface |
 |---|---|---|
-| `supabase-auth.ts` | Sign-in through Supabase Auth: magic link with a one-time token, TOTP MFA, sessions in httpOnly cookies. Server-side only | `Auth` in `src/lib/auth/types.ts`, exported from `src/lib/auth/index.ts` |
+| `supabase-auth.ts` | Sign-in through Supabase Auth: magic link with a one-time token, TOTP MFA, sessions in httpOnly cookies. Each request checks the token's signature and that its session is still open in `auth.sessions`, so signing out ends copied sessions too (decision 125). Server-side only | `Auth` in `src/lib/auth/types.ts`, exported from `src/lib/auth/index.ts` |
 | `supabase-auth-admin.ts` | The provider's admin API, with `SUPABASE_SECRET_KEY`: who has an authenticator app, resetting one, and one-time sign-in links for `npm run users:link` (decision 88). Server only | `AuthAdmin` in `src/lib/auth/types.ts` |
 | `s3-storage.ts` | Evidence and upload files in any S3-compatible store (Supabase Storage today) | `S3_*` settings in `.env.example` |
 
