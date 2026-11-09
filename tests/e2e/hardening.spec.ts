@@ -2,7 +2,7 @@
 // error shows a reference and is logged without personal data; sign-in links are rate limited;
 // the health check answers.
 import { expect, test, type Page } from '@playwright/test';
-import { createAccount, prepareMilestone, signInAdmin, unlistedEmail } from './helpers';
+import { createAccount, prepareMilestone, query, signIn, signInAdmin, unlistedEmail } from './helpers';
 
 /** Collects content policy violations reported by the browser. */
 function watchPolicy(page: Page): string[] {
@@ -87,4 +87,39 @@ test('an oversized form post is refused with 413 before anything is parsed; a no
   expect(await big.text()).toContain('larger than the dashboard accepts');
   const normal = await request.post('/api/lang', { form: { lang: 'fr', return_to: '/sign-in' }, maxRedirects: 0 });
   expect([302, 303]).toContain(normal.status());
+});
+
+// Security review of 9 Nov 2026 (decision 127).
+test('a form address refuses anything that is not a form, without logging a server error', async ({ request, baseURL }) => {
+  const before = (await query<{ n: number }>('select count(*)::int as n from error_log'))[0]!.n;
+  const json = await request.post('/api/lang', { headers: { 'content-type': 'application/json', origin: baseURL! }, data: '{}' });
+  expect(json.status()).toBe(415);
+  expect(await json.text()).toContain('could not be read');
+  // A return path the browser could not be sent to falls back to the home page instead of failing.
+  const odd = await request.post('/api/lang', { form: { lang: 'en', return_to: '/☃' }, headers: { origin: baseURL! }, maxRedirects: 0 });
+  expect(odd.status()).toBe(303);
+  expect(odd.headers()['location']).toBe('/');
+  expect((await query<{ n: number }>('select count(*)::int as n from error_log'))[0]!.n).toBe(before);
+});
+
+test('one form makes one update, however often it is posted', async ({ page, baseURL }) => {
+  const email = await createAccount('onceonly', { role: 'contributor', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, email);
+  await prepareMilestone('MS-110', email, { planned_date: '2027-03-31', next_action: 'Hold the workshop' });
+  await page.goto('/items/milestone/MS-110');
+  const token = await page.locator('input[name="form_token"]').inputValue();
+  expect(token).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+  const version = await page.locator('input[name="base_updated_at"]').inputValue();
+  const post = () =>
+    page.request.post('/items/milestone/MS-110', {
+      form: { action: 'confirm', form_token: token, base_updated_at: version, submission_id: '' },
+      headers: { accept: 'application/json', origin: baseURL! },
+    });
+  // The answer to the first post is lost on a weak line; the browser sends the same form again.
+  const first = await post();
+  const second = await post();
+  expect((await first.json()).ok).toBe(true);
+  expect((await second.json()).ok).toBe(true);
+  const sent = await query<{ n: number }>('select count(*)::int as n from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1', [email]);
+  expect(sent[0]!.n).toBe(1);
 });

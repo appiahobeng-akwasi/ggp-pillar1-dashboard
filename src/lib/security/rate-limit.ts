@@ -7,12 +7,17 @@ import { inServerTransaction } from '../server-db';
 export type Limit = { bucket: string; limit: number; windowSeconds: number };
 
 export const LIMITS = {
-  /** Sign-in links asked for, per email address. */
-  signInEmail: { bucket: 'sign_in_email', limit: 5, windowSeconds: 900 },
+  /** Sign-in links asked for, per email address. A link lasts an hour, so five an hour is plenty,
+   * and it keeps one address from using up the programme's hourly email allowance. */
+  signInEmail: { bucket: 'sign_in_email', limit: 5, windowSeconds: 3600 },
   /** Sign-in links asked for, per network address. */
   signInIp: { bucket: 'sign_in_ip', limit: 20, windowSeconds: 900 },
-  /** Opening a sign-in link or entering an authenticator code, per network address. */
-  verify: { bucket: 'verify', limit: 20, windowSeconds: 900 },
+  /** Opening a sign-in link, per network address (an office or a workshop shares one address). */
+  verify: { bucket: 'verify', limit: 60, windowSeconds: 900 },
+  /** Authenticator codes tried, per account: guessing from many addresses gains nothing. */
+  mfa: { bucket: 'mfa', limit: 10, windowSeconds: 900 },
+  /** The language switch, per network address: the one form open to everyone. */
+  lang: { bucket: 'lang', limit: 60, windowSeconds: 900 },
   /** Starting an upload or checking an uploaded file, per person. */
   upload: { bucket: 'upload', limit: 60, windowSeconds: 3600 },
   /** Sending an update or a bulk upload's fixes, per person. */
@@ -26,12 +31,18 @@ type Rule = { method: string; path: RegExp; limit: Limit; by: 'user' | 'ip' };
 /** Which requests count against which limit. Reading pages never does. */
 export const RULES: Rule[] = [
   { method: 'POST', path: /^\/sign-in\/?$/, limit: LIMITS.signInIp, by: 'ip' },
-  { method: 'POST', path: /^\/auth\/(confirm|mfa)\/?$/, limit: LIMITS.verify, by: 'ip' },
+  { method: 'POST', path: /^\/auth\/mfa\/?$/, limit: LIMITS.mfa, by: 'user' },
+  { method: 'POST', path: /^\/auth\/confirm\/?$/, limit: LIMITS.verify, by: 'ip' },
+  { method: 'POST', path: /^\/api\/lang\/?$/, limit: LIMITS.lang, by: 'ip' },
   { method: 'POST', path: /^\/api\/uploads\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/api\/(evidence|bulk)\/receive\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/uploads\/new\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/items\/[a-z_]+\/[^/]+\/?$/, limit: LIMITS.submit, by: 'user' },
   { method: 'POST', path: /^\/uploads\/[0-9a-f-]{36}\/?$/, limit: LIMITS.submit, by: 'user' },
+  // The on-screen forms for risks and decisions, and the stage-gate form on Pathway (each send
+  // of a decision with actions also reserves a decision number).
+  { method: 'POST', path: /^\/records\/[a-z_]+\/[^/]+\/?$/, limit: LIMITS.submit, by: 'user' },
+  { method: 'POST', path: /^\/pathway\/?$/, limit: LIMITS.submit, by: 'user' },
   { method: 'POST', path: /^\/api\/jobs\/[a-z_]+\/?$/, limit: LIMITS.jobs, by: 'ip' },
 ];
 

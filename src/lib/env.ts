@@ -89,6 +89,16 @@ export const env = {
       from: optional('EMAIL_FROM') ?? 'Pillar 1 dashboard <no-reply@localhost>',
     };
   },
+  /** A session not used for this many days is closed (SESSION_IDLE_DAYS, default 14). */
+  get sessionIdleHours(): number {
+    const days = Number(optional('SESSION_IDLE_DAYS') ?? '14');
+    return (Number.isFinite(days) && days >= 1 && days <= 90 ? days : 14) * 24;
+  },
+  /** An administrator's session (second step done) not used for this many hours is closed (ADMIN_SESSION_IDLE_HOURS, default 24). */
+  get adminSessionIdleHours(): number {
+    const hours = Number(optional('ADMIN_SESSION_IDLE_HOURS') ?? '24');
+    return Number.isFinite(hours) && hours >= 1 && hours <= 24 * 30 ? hours : 24;
+  },
   /** Behind a proxy or load balancer: trust its X-Forwarded-For for the client's address. */
   get trustProxy(): boolean {
     return optional('TRUST_PROXY') === 'true';

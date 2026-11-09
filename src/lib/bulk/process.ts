@@ -200,10 +200,14 @@ export async function applyPreviewEdits(user: User, submissionId: string, edits:
       rows[i] = mapped;
     }
   }
-  const updated = await asUser(user.claims, (db) =>
+  // Saved on the server's own connection: the database lets nobody rewrite a bulk upload's rows
+  // directly (migration 0033), so the only way in is this one, which re-maps the edited rows from
+  // the checked file's cells. Ownership and state were read as the uploader just above, and are
+  // checked again here.
+  const updated = await inServerTransaction((db) =>
     db.query(
       `update submissions set payload = $1, status = 'draft' where submission_id = $2 and submitted_by = $3
-        and status in ('draft', 'rejected_by_gate', 'returned') and payload = $4::jsonb`,
+        and route = 'bulk_upload' and status in ('draft', 'rejected_by_gate', 'returned') and payload = $4::jsonb`,
       [JSON.stringify({ rows }), submissionId, user.userId, previousPayload],
     ),
   );

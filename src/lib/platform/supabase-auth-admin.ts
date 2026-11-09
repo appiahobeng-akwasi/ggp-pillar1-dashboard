@@ -31,7 +31,8 @@ export function createSupabaseAuthAdmin(): AuthAdmin | null {
         userId: authUserId,
       });
       if (error) throw error;
-      // Removing a confirmed factor also signs the person out everywhere.
+      // The provider keeps the person's open sessions, still marked as second-step done. The
+      // app closes them itself: a second-step session needs a verified factor (supabase-auth.ts).
       for (const factor of data.factors) {
         const removed = await supabase.auth.admin.mfa.deleteFactor({
           id: factor.id,

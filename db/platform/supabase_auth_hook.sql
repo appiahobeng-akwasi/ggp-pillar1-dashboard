@@ -6,7 +6,7 @@
 -- nobody can use the API directly to get links sent to unlisted addresses.
 
 create or replace function hook_before_user_created(event jsonb) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if is_allowed_email(event -> 'user' ->> 'email') then
     return '{}'::jsonb;
@@ -23,3 +23,18 @@ revoke execute on function hook_before_user_created(jsonb) from public, anon, au
 -- nobody can sign in (Quality Gate issue QG-ISS-07).
 grant usage on schema public to supabase_auth_admin;
 grant execute on function hook_before_user_created(jsonb) to supabase_auth_admin;
+
+-- Only a session started by an emailed sign-in link counts (decision 127). Supabase's sign-in
+-- API would also let anyone set a password on a listed email before its owner first signs in
+-- and then sign in with it; such a session has no "otp" step in its amr claim. me() asks this
+-- function, so the rule holds for the app and for anyone calling the Data API directly.
+create or replace function auth_method_allowed() returns boolean
+language sql stable set search_path = public, pg_temp as $$
+  select exists (
+    select 1
+      from jsonb_array_elements(case jsonb_typeof(c.claims -> 'amr') when 'array' then c.claims -> 'amr' else '[]'::jsonb end) m
+     where coalesce(m ->> 'method', m #>> '{}') = 'otp')
+    from (select nullif(current_setting('request.jwt.claims', true), '')::jsonb as claims) c
+$$;
+comment on function auth_method_allowed() is 'internal: whether the session was started by an emailed sign-in link';
+revoke execute on function auth_method_allowed() from public, anon, authenticated;

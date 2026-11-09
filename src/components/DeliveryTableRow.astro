@@ -30,7 +30,8 @@ const item = `/items/${x.object_type}/${x.object_id}`;
       ) : x.can_assign ? (
         <a class="dt-assign" href={`${item}?focus=owner`}>{t(lang, 'views.assign_owner')}</a>
       ) : (
-        t(lang, 'views.no_owner')
+        // An owner whose name this person may not read (people are internal) is not a missing owner.
+        t(lang, x.owner_person_id ? 'views.owner_not_shown' : 'views.no_owner')
       )
     }
     {!x.owner_name && x.owner_text && <span class="dt-recorded">{t(lang, 'views.recorded_as', { owner: x.owner_text })}</span>}

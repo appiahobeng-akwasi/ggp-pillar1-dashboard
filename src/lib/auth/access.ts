@@ -17,6 +17,12 @@ export function needsMfa(user: { mfaRequired: boolean; aal: string }): boolean {
   return user.mfaRequired && user.aal !== 'aal2';
 }
 
+/** Roles that can send an update, and so the only ones who may upload a file (viewers cannot). */
+const SENDER_ROLES = new Set(['super_admin', 'programme_admin', 'reform_lead', 'contributor', 'merl_officer']);
+export function maySend(user: { role: string }): boolean {
+  return SENDER_ROLES.has(user.role);
+}
+
 /** Where to send someone who must sign in first, keeping the page they asked for. */
 export function signInPath(next: string): string {
   return next === '/' ? '/sign-in' : `/sign-in?next=${encodeURIComponent(next)}`;

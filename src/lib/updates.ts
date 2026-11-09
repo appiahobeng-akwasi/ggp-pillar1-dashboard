@@ -7,26 +7,68 @@ import type { GateResult, GateRow } from './gate/types';
 import { INCOMING_PREFIX, receiveUpload, type Received } from './evidence/receive';
 import { MAX_EVIDENCE_BYTES } from './evidence/sniff';
 import { storage } from './platform/s3-storage';
+import { isUuid } from './http';
 import { asUser, inServerTransaction } from './server-db';
 
 type User = NonNullable<App.Locals['user']>;
 
 const REUSABLE = ['draft', 'rejected_by_gate', 'returned'];
+const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
+
+/** A new token for one rendering of a form: posted with it, so a retry or a double click is recognised. */
+export function newFormToken(): string {
+  return randomBytes(18).toString('base64url');
+}
+
+/** What a second post of an already-sent form gets back: it is sent, nothing more to do. */
+const ALREADY_SENT: GateResult = {
+  rulesetVersion: '',
+  threshold: 0,
+  outcome: 'pass',
+  rejectReason: null,
+  qualityScore: null,
+  fileFailures: 0,
+  blockingFailures: 0,
+  rowsTotal: 0,
+  rowsWithBlocking: 0,
+  scoredApplicable: 0,
+  scoredPassed: 0,
+  ruleStats: {},
+  checksRun: {},
+  findings: [],
+  rows: [],
+};
 
 /** An update entered for someone else (spec 01 section 5.3, decisions 30 to 32). */
 export type OnBehalf = { personId: string; channel: string; receivedOn: string; note: string | null; instructionUploadId: string | null };
 
 export const ON_BEHALF_CHANNELS = ['phone', 'whatsapp', 'meeting', 'email', 'letter', 'other'] as const;
 
+/**
+ * `formToken` is the form's own random token. The first post stores it on the submission; a
+ * second post of the same form (a retry after a lost answer, a double click) finds that
+ * submission instead of creating another, so one form never becomes two updates.
+ */
 export async function sendUpdate(
   user: User,
   rows: GateRow[],
   previousSubmissionId: string | null,
   onBehalf: OnBehalf | null = null,
+  formToken: string | null = null,
 ): Promise<{ submissionId: string; result: GateResult }> {
   const payload = JSON.stringify({ rows });
   const route = onBehalf ? 'on_behalf' : 'web_form';
   const details = [onBehalf?.channel ?? null, onBehalf?.receivedOn ?? null, onBehalf?.note ?? null, onBehalf?.instructionUploadId ?? null];
+  let token = formToken !== null && TOKEN.test(formToken) ? formToken : null;
+  if (!isUuid(previousSubmissionId)) previousSubmissionId = null;
+  if (token) {
+    const earlier = await asUser(user.claims, async (db) =>
+      (await db.query<{ submission_id: string; status: string }>('select submission_id, status from submissions where submitted_by = $1 and client_token = $2', [user.userId, token])).rows[0],
+    );
+    if (earlier && ['proposed', 'approved', 'applied'].includes(earlier.status)) return { submissionId: earlier.submission_id, result: ALREADY_SENT };
+    if (earlier && REUSABLE.includes(earlier.status)) previousSubmissionId = earlier.submission_id;
+    else if (earlier) token = null; // withdrawn: this is a fresh send
+  }
   const submissionId = await asUser(user.claims, async (db) => {
     // A rejected attempt is reused only for the same kind of entry, for the same person.
     if (previousSubmissionId) {
@@ -41,12 +83,22 @@ export async function sendUpdate(
       if (reused.rows[0]) return reused.rows[0].submission_id;
     }
     const created = await db.query<{ submission_id: string }>(
-      `insert into submissions (route, submitted_by, entity, payload, on_behalf_of_person_id, on_behalf_channel, on_behalf_received_on, on_behalf_note, instruction_upload_id)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning submission_id`,
-      [route, user.userId, rows[0]?.entity ?? null, payload, onBehalf?.personId ?? null, ...details],
+      `insert into submissions (route, submitted_by, entity, payload, on_behalf_of_person_id, on_behalf_channel, on_behalf_received_on, on_behalf_note, instruction_upload_id, client_token)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       on conflict (submitted_by, client_token) where client_token is not null do nothing
+       returning submission_id`,
+      [route, user.userId, rows[0]?.entity ?? null, payload, onBehalf?.personId ?? null, ...details, token],
     );
-    return created.rows[0]!.submission_id;
+    return created.rows[0]?.submission_id ?? null;
   });
+  // Two posts of the same form at the same moment: the other one is handling it.
+  if (submissionId === null) {
+    const other = await asUser(user.claims, async (db) =>
+      (await db.query<{ submission_id: string }>('select submission_id from submissions where submitted_by = $1 and client_token = $2', [user.userId, token])).rows[0],
+    );
+    if (!other) throw new Error('The update could not be saved.');
+    return { submissionId: other.submission_id, result: ALREADY_SENT };
+  }
   const { result } = await inServerTransaction(async (db) => {
     const run = await runGateForSubmission(db, { submissionId, actingUserId: user.userId });
     if (run.result.outcome === 'pass' && onBehalf) await notifyEnteredFor(db, submissionId);

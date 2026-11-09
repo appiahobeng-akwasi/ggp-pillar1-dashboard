@@ -20,7 +20,9 @@ import type { GateContext, GateRow } from '../../../lib/gate/types';
 import { buildUpdateRow, cardFields, evidenceRow, formValue, isDeliveryEntity } from '../../../lib/item-rows';
 import { loadActivity, loadChoices, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type LatestSubmission } from '../../../lib/items';
 import { asUser } from '../../../lib/server-db';
-import { loadUploads, ON_BEHALF_CHANNELS, receiveFormFile, sendUpdate, type OnBehalf } from '../../../lib/updates';
+import { loadUploads, newFormToken, ON_BEHALF_CHANNELS, receiveFormFile, sendUpdate, type OnBehalf } from '../../../lib/updates';
+import { isUuid } from '../../../lib/http';
+import { parseDbTime } from '../../../lib/time';
 
 const { lang, user } = Astro.locals;
 const { entity, id } = Astro.params;
@@ -92,19 +94,27 @@ let formValues: Record<string, unknown> = { ...item.record, date_change_reason: 
 let pendingUploads: { uploadId: string; fileName: string; title: string; evidenceType: string; evidenceDate: string; source: string }[] = [];
 let submissionId: string | null = latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status) ? latest.submissionId : null;
 const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
+// One token per rendering of the form, sent back with it: a retry or a double click of the same
+// form finds the first update instead of making a second (security review I2).
+let formToken = newFormToken();
 
 if (Astro.request.method === 'POST' && canSubmit) {
   const form = await Astro.request.formData();
+  const postedToken = form.get('form_token');
+  if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
   const confirmOnly = form.get('action') === 'confirm';
   const values: Record<string, unknown> = {};
   for (const field of fields) values[field] = formValue(field, form.get(field));
   formValues = { ...item.record, date_change_reason: null, date_change_impact: null, ...values };
-  const version = String(form.get('base_updated_at') ?? item.version);
+  // The version the person saw. Anything that is not a time (or nothing at all) falls back to
+  // the item's current version, so the stale-update check (W10) is never switched off by a form.
+  const postedVersion = form.get('base_updated_at');
+  const version = typeof postedVersion === 'string' && !Number.isNaN(parseDbTime(postedVersion)) ? postedVersion : item.version;
   const formSubmission = form.get('submission_id');
-  if (typeof formSubmission === 'string' && formSubmission) submissionId = formSubmission;
+  if (isUuid(formSubmission)) submissionId = formSubmission;
 
   // Without JavaScript, a single file comes with the form; check it like a resumable upload.
-  const uploadIds = form.getAll('evidence_upload_id').filter((v): v is string => typeof v === 'string' && v !== '');
+  const uploadIds = form.getAll('evidence_upload_id').filter((v): v is string => isUuid(v));
   const file = form.get('evidence_file');
   if (file instanceof File && file.size > 0) {
     const received = await receiveFormFile(user, file);
@@ -118,7 +128,8 @@ if (Astro.request.method === 'POST' && canSubmit) {
     obChannel = String(form.get('on_behalf_channel') ?? '');
     obReceivedOn = String(form.get('on_behalf_received_on') ?? '').trim();
     obNote = String(form.get('on_behalf_note') ?? '').trim().slice(0, 2000);
-    let instructionId = String(form.get('instruction_upload_id') ?? '');
+    const postedInstruction = form.get('instruction_upload_id');
+    let instructionId = isUuid(postedInstruction) ? postedInstruction : '';
     const instructionFile = form.get('instruction_file');
     if (instructionFile instanceof File && instructionFile.size > 0) {
       const received = await receiveFormFile(user, instructionFile);
@@ -164,7 +175,7 @@ if (Astro.request.method === 'POST' && canSubmit) {
   } else if (!confirmOnly && Object.keys(update.fields ?? {}).length === 0 && uploads.length === 0) {
     notice = 'no_changes';
   } else {
-    const sent = await sendUpdate(user, rows, submissionId, onBehalf);
+    const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken);
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
       const next = `/items/${entity}/${id}?sent=1${onBehalfPerson ? `&for=${onBehalfPerson.person_id}` : ''}`;
@@ -475,6 +486,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
           </fieldset>
         )}
         <input type="hidden" name="submission_id" value={submissionId ?? ''} />
+        <input type="hidden" name="form_token" value={formToken} />
 
         {sections.map((sec) => (
           <details class="section" open={sec.key !== 'card.section_plan' || focus === 'plan' || problemsFor('date_change_reason').length > 0} data-section={sec.key}>

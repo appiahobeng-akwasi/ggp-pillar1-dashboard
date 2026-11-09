@@ -1,5 +1,6 @@
 ---
 // Upload a filled-in template. With JavaScript the file goes by resumable upload; without, with the form.
+import { isUuid } from '../../lib/http';
 import templateUrl from '../../../templates/Bulk_Upload_Template_v1.1.0.xlsx?url';
 import manifest from '../../../templates/template_manifest.v1.json';
 import Base from '../../layouts/Base.astro';
@@ -13,7 +14,7 @@ const allowed = BULK_ROLES.includes(user.role);
 
 /** Only one of the person's own uploads can be the one a corrected file replaces. */
 async function ownPrevious(value: unknown): Promise<string | null> {
-  if (typeof value !== 'string' || !/^[0-9a-f-]{36}$/.test(value)) return null;
+  if (typeof value !== 'string' || !isUuid(value)) return null;
   const found = await asUser(user!.claims, (db) =>
     db.query("select 1 from submissions where submission_id = $1 and submitted_by = $2 and route = 'bulk_upload'", [value, user!.userId]),
   );

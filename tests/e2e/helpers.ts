@@ -157,7 +157,7 @@ export async function approveAsSecondAdmin(submissionId: string): Promise<void> 
     const person = await client.query<{ person_id: string }>('insert into people (full_name, email) values ($1, $2) returning person_id', [`E2E ${label}`, `e2e-${RUN}-${label}@example.com`]);
     await client.query("insert into app_users (auth_user_id, person_id, email, app_role) values ($1, $2, $3, 'programme_admin')", [authId, person.rows[0]!.person_id, `e2e-${RUN}-${label}@example.com`]);
     await client.query('begin');
-    await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: authId, role: 'authenticated', aal: 'aal2' })]);
+    await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: authId, role: 'authenticated', aal: 'aal2', amr: [{ method: 'otp', timestamp: 1 }] })]);
     await client.query('set local role authenticated');
     await client.query('select approve_submission($1)', [submissionId]);
     await client.query('commit');

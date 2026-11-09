@@ -164,7 +164,9 @@ const under = (i: Item): Item[] =>
       ? data.items.filter((x) => x.deliverable_id === i.object_id && x.object_id !== i.object_id)
       : [];
 const visible = (i: Item): boolean => !filtering || matches(i) || under(i).some(visible);
-const owners = [...new Map(data.items.filter((i) => i.owner_person_id).map((i) => [i.owner_person_id!, i.owner_name ?? ''])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+// Only owners whose name this person may read (government counterparts cannot read people):
+// an owner filter of blank lines helps nobody.
+const owners = [...new Map(data.items.filter((i) => i.owner_person_id && i.owner_name).map((i) => [i.owner_person_id!, i.owner_name!])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
 const typeLabel = (type: string) => t(lang, `items.type_${type}` as MessageKey);
 const isLeaf = (i: Item) => i.object_type === 'activity' || i.object_type === 'milestone';
 const counts = (leaves: Item[]) => ({ open: leaves.filter((x) => x.status !== 'complete').length, overdue: leaves.filter((x) => x.days_overdue > 0).length });
@@ -363,7 +365,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
                     <a href={`/items/workstream/${ws.object_id}`}>{ws.name}</a>
                     {ws.is_sample && <SampleBadge />}
                   </span>
-                  <span class="group-meta">{ws.owner_name ?? t(lang, 'views.no_owner')}</span>
+                  <span class="group-meta">{ws.owner_name ?? t(lang, ws.owner_person_id ? 'views.owner_not_shown' : 'views.no_owner')}</span>
                   <RagPill rag={ws.rag} label={ragLabel(ws.rag)} />
                 </summary>
                 {data.items
@@ -377,7 +379,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
                           <a href={`/items/deliverable/${d.object_id}`}>{d.name}</a>
                           {d.is_sample && <SampleBadge />}
                         </span>
-                        <span class="group-meta">{d.owner_name ?? t(lang, 'views.no_owner')}</span>
+                        <span class="group-meta">{d.owner_name ?? t(lang, d.owner_person_id ? 'views.owner_not_shown' : 'views.no_owner')}</span>
                         <RagPill rag={d.rag} label={ragLabel(d.rag)} />
                       </summary>
                       <div class="group-body">

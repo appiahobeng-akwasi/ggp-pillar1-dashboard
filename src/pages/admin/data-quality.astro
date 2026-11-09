@@ -4,6 +4,7 @@
 // the checks that fail most), then one tab at a time: by person, checks, time to fix, stale items
 // and all attempts. Per-person figures are for admins only (spec 01 section 3); people are listed
 // by name, never ranked (docs/03 section 8.3). Admins can send a training notice (decision 43).
+import { isUuid, pageNumber } from '../../lib/http';
 import BarList from '../../components/BarList.astro';
 import DqSummary from '../../components/DqSummary.astro';
 import EmptyState from '../../components/EmptyState.astro';
@@ -27,7 +28,7 @@ if (allowed && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const target = String(form.get('user_id') ?? '');
   const rules = String(form.get('rules') ?? '').split(',').filter(Boolean);
-  if (/^[0-9a-f-]{36}$/.test(target) && rules.length > 0) {
+  if (isUuid(target) && rules.length > 0) {
     sent = (await sendTrainingNotice(user.claims, target, rules)) ? 'yes' : 'already';
   }
 }
@@ -43,7 +44,7 @@ const lists = allowed
     })
   : null;
 const filter = readFilter(Astro.url.searchParams, lists?.reforms ?? []);
-const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const page = pageNumber(Astro.url.searchParams.get('page'));
 const report = allowed ? await adminReport(user.claims, filter, page) : null;
 const pages = report ? Math.max(1, Math.ceil(report.attempts.total / PAGE_SIZE)) : 1;
 const names = new Map((report?.people ?? []).map((p) => [p.userId, p.name]));

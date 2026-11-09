@@ -2,6 +2,7 @@
 // My data quality (decisions 44 and 90): each person's own figures and the checks they trip most
 // often, so they can improve without waiting for training. Only their own runs, whatever their
 // role. Four tiles, the trend beside the checks, then the attempts.
+import { pageNumber } from '../lib/http';
 import BarList from '../components/BarList.astro';
 import DqSummary from '../components/DqSummary.astro';
 import EmptyState from '../components/EmptyState.astro';
@@ -15,7 +16,7 @@ const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fmy-data-quality', 303);
 
 const filter = readFilter(Astro.url.searchParams, []);
-const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const page = pageNumber(Astro.url.searchParams.get('page'));
 const report = await ownReport(user.claims, user.userId, filter, page);
 const pages = Math.max(1, Math.ceil(report.attempts.total / PAGE_SIZE));
 

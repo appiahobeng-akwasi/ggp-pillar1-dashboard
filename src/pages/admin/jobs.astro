@@ -76,8 +76,10 @@ const schedules: ScheduleRow[] = allowed ? await asUser(user.claims, (db) => loa
 const lastRuns = new Map<JobName, Run>();
 for (const r of runs ?? []) if (!lastRuns.has(r.job as JobName)) lastRuns.set(r.job as JobName, r);
 const now = new Date();
-const savedAction = Astro.url.searchParams.get('saved');
-const problem = Astro.url.searchParams.get('problem');
+// Only the values the page itself sends: anything else in the address is ignored, not looked up.
+const oneOf = (value: string | null, allowed: readonly string[]) => (value !== null && allowed.includes(value) ? value : null);
+const savedAction = oneOf(Astro.url.searchParams.get('saved'), ['schedule', 'pause', 'stop', 'resume']);
+const problem = oneOf(Astro.url.searchParams.get('problem'), ['reason', 'pause', 'schedule']);
 const focusJob = Astro.url.searchParams.get('job');
 const two = (n: number) => String(n).padStart(2, '0');
 const timeText = (hour: number) => t(lang, 'jobs.at_time', { time: `${two(hour)}:00` });

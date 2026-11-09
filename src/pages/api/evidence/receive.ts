@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { maySend } from '../../../lib/auth/access';
 import { receiveUpload } from '../../../lib/evidence/receive';
 import { storageIdFromUrl, tusServer } from '../../../lib/evidence/tus';
 import { inServerTransaction } from '../../../lib/server-db';
@@ -8,6 +9,7 @@ import { inServerTransaction } from '../../../lib/server-db';
 export const POST: APIRoute = async ({ request, locals }) => {
   const user = locals.user;
   if (!user) return Response.json({ ok: false, reason: 'signed_out' }, { status: 401 });
+  if (!maySend(user)) return Response.json({ ok: false, reason: 'not_allowed' }, { status: 403 });
   const body = (await request.json().catch(() => null)) as { uploadUrl?: unknown; fileName?: unknown } | null;
   const storageId = typeof body?.uploadUrl === 'string' ? storageIdFromUrl(body.uploadUrl) : null;
   if (!storageId) return Response.json({ ok: false, reason: 'missing' }, { status: 400 });

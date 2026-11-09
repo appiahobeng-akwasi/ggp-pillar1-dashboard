@@ -24,25 +24,60 @@ const types = {
     oid === DATE_OID ? (value: string) => value : pg.types.getTypeParser(oid, format as 'text')) as pg.CustomTypesConfig['getTypeParser'],
 };
 
+/** How long a request waits for a free connection before giving up with an error page. */
+const CONNECT_TIMEOUT_MS = 10_000;
+/** The longest one statement may run: a page's queries, and the server's own work (jobs, the gate on a full workbook). */
+const USER_STATEMENT_TIMEOUT = '30s';
+const SERVER_STATEMENT_TIMEOUT = '120s';
+
 function getPool(): pg.Pool {
-  pool ??= new pg.Pool({ ...pgConnection(env.databaseUrl, decodeCa(env.databaseSslCa)), max: env.databasePoolSize, types });
+  if (!pool) {
+    pool = new pg.Pool({
+      ...pgConnection(env.databaseUrl, decodeCa(env.databaseSslCa)),
+      max: env.databasePoolSize,
+      types,
+      // Without this a request waits for ever when every connection is busy or the database is away.
+      connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+    });
+    // An idle connection the database closed (a restart, a pause) raises 'error' on the pool.
+    // With no listener Node treats that as fatal and the whole server stops; the pool has
+    // already dropped the connection and opens a new one on the next request.
+    pool.on('error', (error) => {
+      console.error(JSON.stringify({ level: 'error', at: new Date().toISOString(), message: 'a database connection was lost', cause: error.message }));
+    });
+  }
   return pool;
+}
+
+/** Rolls back; false when even that failed, which means the connection itself is broken. */
+async function rollback(db: pg.PoolClient): Promise<boolean> {
+  return db.query('rollback').then(
+    () => true,
+    () => false,
+  );
 }
 
 export async function asUser<T>(claims: AuthClaims, fn: (db: pg.PoolClient) => Promise<T>): Promise<T> {
   const db = await getPool().connect();
+  let broken = false;
   try {
     await db.query('begin');
-    // Claims and role in one round trip (setting 'role' locally is the same as SET LOCAL ROLE).
-    await db.query("select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)", [JSON.stringify(claims)]);
+    // Claims, role and the statement time limit in one round trip (setting them locally is the
+    // same as SET LOCAL: they end with the transaction).
+    await db.query(
+      "select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true), set_config('statement_timeout', $2, true)",
+      [JSON.stringify(claims), USER_STATEMENT_TIMEOUT],
+    );
     const result = await fn(db);
     await db.query('commit');
     return result;
   } catch (error) {
-    await db.query('rollback');
+    // The first error is the one to report, even if the rollback fails too.
+    broken = !(await rollback(db));
     throw error;
   } finally {
-    db.release();
+    // A connection that could not roll back is dropped, not handed to the next request.
+    db.release(broken ? true : undefined);
   }
 }
 
@@ -103,16 +138,17 @@ export async function serverRead<T extends pg.QueryResultRow>(sql: string, param
 /** Runs fn in a transaction on the server's own connection (past row-level security). */
 export async function inServerTransaction<T>(fn: (db: pg.PoolClient) => Promise<T>): Promise<T> {
   const db = await getPool().connect();
+  let broken = false;
   try {
-    await db.query('begin');
+    await db.query(`begin; set local statement_timeout = '${SERVER_STATEMENT_TIMEOUT}'`);
     const result = await fn(db);
     await db.query('commit');
     return result;
   } catch (error) {
-    await db.query('rollback');
+    broken = !(await rollback(db));
     throw error;
   } finally {
-    db.release();
+    db.release(broken ? true : undefined);
   }
 }
 

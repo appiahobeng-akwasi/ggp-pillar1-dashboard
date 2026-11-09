@@ -4,6 +4,7 @@
 // proposed values in plain words; the evidence on the right, previewed only when asked (decision
 // 35, 82); and a fixed bar to return or approve, then move to the next one. Approvers cannot
 // edit: they approve or return (four-eyes). The database decides who may approve (decision 14).
+import { isUuid, pageNumber } from '../../lib/http';
 import ApprovalList from '../../components/ApprovalList.astro';
 import Icon from '../../components/Icon.astro';
 import ObjectIcon from '../../components/ObjectIcon.astro';
@@ -19,7 +20,7 @@ const PAGE_SIZE = 50;
 const { lang, user } = Astro.locals;
 const id = Astro.params['id'] ?? '';
 if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/approvals/${id}`)}`, 303);
-if (!/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
+if (!isUuid(id)) return new Response(null, { status: 404 });
 
 // The list on the left, and the updates before and after this one (J and K move between them).
 const queue = await loadQueue(user);
@@ -34,18 +35,21 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = form.get('action');
   const note = String(form.get('note') ?? '').trim();
+  // The gate run the page showed when the reviewer decided (older pages sent none).
+  const shown = form.get('run');
+  const run = isUuid(shown) ? shown : null;
   const result =
     action === 'return'
       ? note
-        ? await returnForChanges(user, id, note)
+        ? await returnForChanges(user, id, note, run)
         : ({ ok: false, code: 'W06' } as const)
-      : await approve(user, id, note || null, form.get('break_glass') === 'on');
+      : await approve(user, id, note || null, form.get('break_glass') === 'on', run);
   const done = action === 'return' ? 'returned' : 'approved';
   if (result.ok) return Astro.redirect(after ? `/approvals/${after.submissionId}?done=${done}` : `/approvals?done=${done}`, 303);
   error = result.code;
 }
 
-const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const page = pageNumber(Astro.url.searchParams.get('page'));
 const review = await loadReview(user, id, page, PAGE_SIZE);
 const pages = review ? Math.max(1, Math.ceil(review.totalRows / PAGE_SIZE)) : 1;
 
@@ -255,6 +259,7 @@ const title = !review
                       </summary>
                       <form method="post" class="stack decide-panel">
                         <input type="hidden" name="action" value="return" />
+                        <input type="hidden" name="run" value={review.runId ?? ''} />
                         <div>
                           <label for="return-note">{t(lang, 'approvals.return_note')}</label>
                           <textarea id="return-note" name="note" rows="3" maxlength="2000" required></textarea>
@@ -265,6 +270,7 @@ const title = !review
                   )}
                   <form method="post" class="approve" data-approve>
                     <input type="hidden" name="action" value="approve" />
+                    <input type="hidden" name="run" value={review.runId ?? ''} />
                     <details class="approve-extra">
                       <summary>{review.canBreakGlass ? t(lang, 'approvals.break_glass_options') : t(lang, 'approvals.add_note')}</summary>
                       <div class="stack decide-panel">

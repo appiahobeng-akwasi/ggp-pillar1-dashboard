@@ -155,7 +155,18 @@ function start(form: HTMLFormElement, config: Config): void {
     }
     window.removeEventListener('online', onOnline);
   }
+  let sending = false;
   async function send(submitter: HTMLButtonElement | null): Promise<void> {
+    // One send at a time: a second click while the first is on its way does nothing.
+    if (sending) return;
+    sending = true;
+    try {
+      await sendOnce(submitter);
+    } finally {
+      sending = false;
+    }
+  }
+  async function sendOnce(submitter: HTMLButtonElement | null): Promise<void> {
     const body = new FormData(form, submitter);
     for (let attempt = 0; ; attempt++) {
       status.className = '';

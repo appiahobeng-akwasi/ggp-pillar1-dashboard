@@ -87,6 +87,8 @@ export type ReviewRow = {
 
 export type Review = {
   submissionId: string;
+  /** The gate run this page shows: sent back with the decision (see approve). */
+  runId: string | null;
   status: string;
   route: string;
   createdAt: string;
@@ -122,8 +124,9 @@ export async function loadReview(user: User, submissionId: string, page: number,
       on_behalf_channel: string | null;
       on_behalf_received_on: string | null;
       on_behalf_note: string | null;
+      dq_run_id: string | null;
     }>(
-      `select s.status, s.route, s.created_at::text, s.payload, coalesce(user_display_name(s.submitted_by), '') as submitted_by, pb.full_name as on_behalf,
+      `select s.status, s.route, s.created_at::text, s.payload, s.dq_run_id, coalesce(user_display_name(s.submitted_by), '') as submitted_by, pb.full_name as on_behalf,
               s.on_behalf_channel, s.on_behalf_received_on::text, s.on_behalf_note
          from submissions s
          left join people pb on pb.person_id = s.on_behalf_of_person_id
@@ -189,6 +192,7 @@ export async function loadReview(user: User, submissionId: string, page: number,
     const first = quality.rows[0];
     return {
       submissionId,
+      runId: submission.dq_run_id,
       status: submission.status,
       route: submission.route,
       createdAt: submission.created_at,
@@ -217,24 +221,34 @@ export async function loadReview(user: User, submissionId: string, page: number,
 
 export type ActionResult = { ok: true } | { ok: false; code: string };
 
+/** Codes the approvals screen has its own message for; any other failure gets the general one. */
+export const APPROVAL_ERROR_CODES = ['W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W10', 'B01', 'B03', 'B11', 'B12', 'B15'] as const;
+
 /** The workflow code at the start of a database error (W05, B11 ...), or 'other'. */
 export function errorCode(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
-  return /^(W\d\d|B\d\d)\b/.exec(message)?.[1] ?? 'other';
+  // The same file attached twice (or already on another record) breaks the one-file rule at approval.
+  if (/evidence_items_file_sha256/.test(message)) return 'B15';
+  const code = /^(W\d\d|B\d\d)\b/.exec(message)?.[1];
+  return code && (APPROVAL_ERROR_CODES as readonly string[]).includes(code) ? code : 'other';
 }
 
-export async function approve(user: User, submissionId: string, note: string | null, breakGlass: boolean): Promise<ActionResult> {
+/**
+ * `runId` is the gate run the reviewer's page showed. If the update was sent again since, the
+ * database refuses (W02), so nobody approves or returns values they did not read.
+ */
+export async function approve(user: User, submissionId: string, note: string | null, breakGlass: boolean, runId: string | null = null): Promise<ActionResult> {
   try {
-    await asUser(user.claims, (db) => db.query('select approve_submission($1, $2, $3)', [submissionId, note, breakGlass]));
+    await asUser(user.claims, (db) => db.query('select approve_submission($1, $2, $3, $4)', [submissionId, note, breakGlass, runId]));
     return { ok: true };
   } catch (error) {
     return { ok: false, code: errorCode(error) };
   }
 }
 
-export async function returnForChanges(user: User, submissionId: string, note: string): Promise<ActionResult> {
+export async function returnForChanges(user: User, submissionId: string, note: string, runId: string | null = null): Promise<ActionResult> {
   try {
-    await asUser(user.claims, (db) => db.query('select return_submission($1, $2)', [submissionId, note]));
+    await asUser(user.claims, (db) => db.query('select return_submission($1, $2, $3)', [submissionId, note, runId]));
     return { ok: true };
   } catch (error) {
     return { ok: false, code: errorCode(error) };

@@ -4,6 +4,7 @@
 // follow-up actions, adaptations, who does what (RACI, one reform at a time) and the review
 // calendar, with a link to the review packs on the Reviews page (decision 103). A decision or adaptation opens in the side panel with its full text.
 // Internal users only.
+import { kinshasaToday } from '../lib/gate/dates';
 import DataAsOf from '../components/DataAsOf.astro';
 import EmptyState from '../components/EmptyState.astro';
 import Icon from '../components/Icon.astro';
@@ -149,7 +150,7 @@ const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
 const statusCount = (status: string) => data?.byStatus.find((b) => b.status === status)?.n ?? 0;
 const followUpsOverdue = (data?.byStatus ?? []).reduce((sum, b) => sum + b.overdue, 0);
 const adaptationsApproved = (data?.adaptations ?? []).filter((a) => a.change_approved === true).length;
-const today = new Date().toISOString().slice(0, 10);
+const today = kinshasaToday();
 const nextReview = (data?.reviews ?? []).find((r) => r.review_date >= today) ?? null;
 const openAdaptation = openAdaptationId ? ((data?.adaptations ?? []).find((a) => a.adaptation_id === openAdaptationId) ?? null) : null;
 const raciReform = raciReforms.includes(params.get('raci') ?? '') ? params.get('raci') : (raciReforms[0] ?? null);

@@ -1,6 +1,7 @@
 ---
 // Users and access (spec 01 section 3, build step 11): everyone who may sign in, with their role,
 // reforms and whether they have set up an authenticator app. Admins only.
+import { pageNumber } from '../../../lib/http';
 import Base from '../../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../../i18n';
 import { createAuthAdmin } from '../../../lib/auth';
@@ -17,7 +18,7 @@ const filter: UserFilter = {
   q: (params.get('q') ?? '').trim().slice(0, 100),
   role: role && (ROLES as readonly string[]).includes(role) ? role : null,
   status: status === 'inactive' || status === 'all' ? status : 'active',
-  page: Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1),
+  page: pageNumber(params.get('page')),
 };
 const result = allowed ? await listUsers(user.claims, filter) : null;
 const pages = result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1;

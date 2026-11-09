@@ -24,6 +24,22 @@ export function bodyLimitFor(method: string, pathname: string): number | null {
   return FORM_LIMIT;
 }
 
+/** Addresses that take JSON or raw bytes; every other address that takes a body takes a form. */
+const NOT_FORMS = ['/api/uploads', '/api/evidence/', '/api/bulk/', '/api/jobs/', '/api/test/'];
+/** Posts that carry nothing and never read a body. */
+const NO_BODY = new Set(['/auth/sign-out']);
+
+/**
+ * True when a page's form address is sent something that is not a form. Reading it as a form
+ * would throw and count as a server error (logged, and alerting the administrators when
+ * repeated), so it is refused up front with a plain "not accepted" (decision 127).
+ */
+export function notAForm(method: string, pathname: string, contentType: string | null): boolean {
+  if (!WITH_BODY.has(method.toUpperCase())) return false;
+  if (NO_BODY.has(pathname.replace(/\/+$/, '')) || NOT_FORMS.some((prefix) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))) return false;
+  return !/^\s*(application\/x-www-form-urlencoded|multipart\/form-data)\b/i.test(contentType ?? '');
+}
+
 export type BodyVerdict = 'ok' | 'too_large' | 'length_required' | 'measure';
 
 /**

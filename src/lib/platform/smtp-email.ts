@@ -13,6 +13,11 @@ export function createMailer(): Mailer | null {
     port: smtp.port,
     secure: smtp.secure,
     ...(smtp.user ? { auth: { user: smtp.user, pass: smtp.pass ?? '' } } : {}),
+    // A mail server that stops answering must not hold a job (or a page) for minutes: nodemailer's
+    // own defaults are 2 minutes to connect and 10 minutes of silence.
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 20_000,
     // Never read files or URLs into a message: everything we send is text we built.
     disableFileAccess: true,
     disableUrlAccess: true,

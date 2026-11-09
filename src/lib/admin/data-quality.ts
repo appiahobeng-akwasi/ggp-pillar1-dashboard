@@ -1,6 +1,7 @@
 // Data quality figures (docs/03 sections 7 and 8) for the admin page and for each person's own
 // page. Every query runs as the signed-in person, so row-level security decides whose runs are
 // counted: admins see everyone's, everyone else only their own (spec 01 section 3, decision 44).
+import { isUuid } from '../http';
 import type pg from 'pg';
 import type { AuthClaims } from '../auth';
 import { asUser } from '../server-db';
@@ -34,7 +35,7 @@ export function readFilter(params: URLSearchParams, reforms: readonly string[]):
     period: period === 'last12' || /^\d{4}-(0[1-9]|1[0-2])$/.test(period) ? period : 'last3',
     route: (ROUTES as readonly string[]).includes(route) ? route : null,
     reform: reforms.includes(reform) ? reform : null,
-    userId: /^[0-9a-f-]{36}$/.test(userId) ? userId : null,
+    userId: isUuid(userId) ? userId : null,
   };
 }
 

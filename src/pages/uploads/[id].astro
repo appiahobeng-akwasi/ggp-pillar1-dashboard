@@ -2,6 +2,7 @@
 // The preview (spec 01 section 5.2, docs/03 section 3): each sheet as a grid, red cells for
 // blocking problems and amber for scored ones, with the message in the person's language.
 // Cells can be fixed here; saving checks the file again as the next attempt.
+import { isUuid, pageNumber } from '../../lib/http';
 import manifest from '../../../templates/template_manifest.v1.json';
 import StatCard from '../../components/StatCard.astro';
 import Icon from '../../components/Icon.astro';
@@ -17,7 +18,7 @@ const PAGE_SIZE = 50;
 const { lang, user } = Astro.locals;
 const id = Astro.params['id'] ?? '';
 if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/uploads/${id}`)}`, 303);
-if (!BULK_ROLES.includes(user.role) || !/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
+if (!BULK_ROLES.includes(user.role) || !isUuid(id)) return new Response(null, { status: 404 });
 
 const EDITABLE = ['draft', 'rejected_by_gate', 'returned'];
 
@@ -86,7 +87,7 @@ const toFixOn = (name: string) => rowsToFix.filter((key) => key.startsWith(`${na
 const requested = Astro.url.searchParams.get('sheet');
 const sheet = requested && sheetNames.includes(requested) ? requested : (sheetsWithProblems[0] ?? sheetNames[0] ?? null);
 const showAll = Astro.url.searchParams.get('all') === '1';
-const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const page = pageNumber(Astro.url.searchParams.get('page'));
 const columns = sheet ? (templateSheets[sheet] ?? []) : [];
 const sheetRows = rows
   .map((row, index) => ({ row, index }))

@@ -15,7 +15,7 @@ The link works once and expires after one hour. If it has expired, ask for a new
 
 Only people the programme administrator has added can sign in. If the page says your address is not registered, ask the administrator to add you, or use the address they added.
 
-To sign out, select **Sign out** at the top of the page. Signing out ends your session everywhere it was copied, so on a shared computer nobody can carry on as you.
+To sign out, select **Sign out** at the top of the page. Signing out ends your session everywhere it was copied, so on a shared computer nobody can carry on as you. If you do not use the dashboard for 14 days you are signed out and asked for a new link; administrators after 24 hours.
 
 ## Administrators: the second step (MFA)
 

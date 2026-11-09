@@ -5,6 +5,8 @@
 // waiting, on track; each item counted once), and a stat row filters the table; selecting an item opens it in the side
 // panel (decision 69), from where Update opens the full update card. Read through row-level
 // security as the signed-in person; 50 per page.
+import { daysSince } from '../lib/time';
+import { pageNumber } from '../lib/http';
 import ExceptionQueue from '../components/ExceptionQueue.astro';
 import type { DeliveryRow } from '../components/DeliveryTable.astro';
 import ActivityList from '../components/ActivityList.astro';
@@ -40,7 +42,7 @@ const canSeeReforms = ['super_admin', 'programme_admin', 'reform_lead'].includes
 const tab = canSeeReforms && params.get('tab') === 'reforms' ? 'reforms' : 'mine';
 const noOwnerOnly = tab === 'reforms' && params.get('no_owner') === '1';
 const show = (SHOWS as readonly string[]).includes(params.get('show') ?? '') ? (params.get('show') as Show) : null;
-const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+const page = pageNumber(params.get('page'));
 const openMatch = /^([a-z]+)\/([A-Za-z0-9-]+)$/.exec(params.get('open') ?? '');
 const open = openMatch && isDeliveryEntity(openMatch[1]!) ? { entity: openMatch[1] as DeliveryEntity, id: openMatch[2]! } : null;
 const panelTab = params.get('panel') === 'activity' ? 'activity' : 'overview';
@@ -165,7 +167,7 @@ const data = await asUser(user.claims, async (db) => {
 const queue = accessFor(user.role).approver ? await loadQueue(user) : [];
 const waitingUpdates = queue.filter((q) => !q.isConfirmation);
 const waitingConfirmations = queue.filter((q) => q.isConfirmation);
-const daysSince = (iso: string) => Math.floor((Date.now() - Date.parse(iso.replace(' ', 'T'))) / 86_400_000);
+
 const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: DISPLAY_TIME_ZONE }).format(new Date()));
 const greeting = t(lang, hour < 12 ? 'items.greet_morning' : hour < 17 ? 'items.greet_afternoon' : 'items.greet_evening', { name: user.name.split(/\s+/)[0] ?? '' });
 const fixHref = (m: { route: string; submission_id: string; entity: string | null; item_id: string | null }) =>

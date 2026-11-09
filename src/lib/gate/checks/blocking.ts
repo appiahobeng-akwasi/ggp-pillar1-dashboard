@@ -159,7 +159,10 @@ export const BLOCKING: Record<string, RowCheck> = {
       const value = row.fields[field];
       if (isBlank(value)) continue;
       const n = numberOf(value);
-      const bad = n === null || (rule.integer && !Number.isInteger(n)) || n < rule.min || (rule.max !== null && n > rule.max);
+      // A whole number typed as "50.0" (every CSV cell is text) is a whole number to JavaScript
+      // but not to the database, which would refuse it at approval: it must be written whole.
+      const wholeText = typeof value !== 'string' || /^-?\d+$/.test(value.trim());
+      const bad = n === null || (rule.integer && (!Number.isInteger(n) || !wholeText)) || n < rule.min || (rule.max !== null && n > rule.max);
       if (bad) failures.push({ field, value, vars: { min: rule.min, max: rule.max ?? '∞' } });
     }
     return checked(failures);
@@ -206,6 +209,9 @@ export const BLOCKING: Record<string, RowCheck> = {
     const sizeOk = bytes !== null && bytes <= EVIDENCE_MAX_BYTES;
     if (!typeOk || !sizeOk) return checked([{ field: 'file', value: path, vars: { existing: '' } }]);
     if (sha === null) return PASS;
+    // The same file twice in one update: the second copy could never be stored (one file, one record).
+    const earlier = env.rows.find((other) => other.index < row.index && other.entity === 'evidence_item' && text(other.merged['file_sha256']) === sha);
+    if (earlier) return checked([{ field: 'file', value: path, vars: { existing: earlier.id ?? '' } }]);
     if (env.context.evidenceFiles === undefined) return UNKNOWN;
     const existing = env.context.evidenceFiles[sha];
     return failIf(existing !== undefined && existing !== row.id, { field: 'file', value: path, vars: { existing } });

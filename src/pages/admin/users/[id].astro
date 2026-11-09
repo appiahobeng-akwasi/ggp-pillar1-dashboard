@@ -1,6 +1,7 @@
 ---
 // One account: edit, turn off or on, reset a lost authenticator app (super administrators only,
 // decision 45), and the account's change history from the audit log. Admins only.
+import { isUuid } from '../../../lib/http';
 import AccessFields from '../../../components/AccessFields.astro';
 import Base from '../../../layouts/Base.astro';
 import { formatDate, formatDateTime, t, type MessageKey } from '../../../i18n';
@@ -11,7 +12,7 @@ import { asUser } from '../../../lib/server-db';
 const { lang, user } = Astro.locals;
 const id = Astro.params['id'] ?? '';
 if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/admin/users/${id}`)}`, 303);
-if (!/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
+if (!isUuid(id)) return new Response(null, { status: 404 });
 const allowed = ADMIN_ROLES.includes(user.role);
 const reforms = allowed ? await asUser(user.claims, async (db) => (await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id')).rows.map((r) => r.reform_id)) : [];
 

@@ -3,6 +3,7 @@
 // the open risks by level and the overdue reviews, then three tabs: the register (one quiet row
 // per risk, the rest in the side panel), the 5 x 5 heatmap (inherent or residual), and blocked
 // or overdue items by owner and by institution. Internal users only (spec 01 section 3).
+import { pageNumber } from '../lib/http';
 import BarList from '../components/BarList.astro';
 import DataAsOf from '../components/DataAsOf.astro';
 import EmptyState from '../components/EmptyState.astro';
@@ -37,7 +38,7 @@ const filter = {
   status: status === 'open' || status === 'monitoring' || status === 'closed' || status === 'all' ? status : 'active',
   overdue: params.get('overdue') === '1',
   cell: cell ? { kind: cell[1] as 'inherent' | 'residual', likelihood: Number(cell[2]), impact: Number(cell[3]) } : null,
-  page: Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1),
+  page: pageNumber(params.get('page')),
 };
 const TABS = ['register', 'heatmap', 'bottlenecks'] as const;
 type Tab = (typeof TABS)[number];

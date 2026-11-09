@@ -1,3 +1,4 @@
+import { isUuid } from '../../../lib/http';
 import type { APIRoute } from 'astro';
 import { BULK_ROLES, MAX_UPLOAD_BYTES, processUpload } from '../../../lib/bulk/process';
 import { storageIdFromUrl, tusServer } from '../../../lib/evidence/tus';
@@ -21,7 +22,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!bytes) return Response.json({ ok: false, reason: 'size' }, { status: 413 });
 
   let previous: string | null = null;
-  if (typeof body?.previous === 'string' && /^[0-9a-f-]{36}$/.test(body.previous)) {
+  if (typeof body?.previous === 'string' && isUuid(body.previous)) {
     const own = await asUser(user.claims, (db) =>
       db.query("select 1 from submissions where submission_id = $1 and submitted_by = $2 and route = 'bulk_upload'", [body.previous, user.userId]),
     );

@@ -2,6 +2,8 @@
 // The approvals inbox (spec 01 section 7, decision 79): updates waiting for the signed-in person,
 // grouped by who sent them, oldest first, with an overview beside them. "Nothing changed"
 // confirmations can be approved together (decision 37).
+import { daysSince } from '../../lib/time';
+import { isUuid } from '../../lib/http';
 import ApprovalList from '../../components/ApprovalList.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import ObjectIcon from '../../components/ObjectIcon.astro';
@@ -15,7 +17,7 @@ if (!user) return Astro.redirect('/sign-in?next=%2Fapprovals', 303);
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
-  const ids = form.getAll('submission_id').filter((v): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v));
+  const ids = form.getAll('submission_id').filter((v): v is string => typeof v === 'string' && isUuid(v));
   const { approved, failed } = await approveConfirmations(user, ids);
   return Astro.redirect(`/approvals?show=confirmations&approved=${approved}&failed=${failed}`, 303);
 }
@@ -28,7 +30,7 @@ const queue = onlyConfirmations ? confirmations : all;
 const done = Astro.url.searchParams.get('done');
 const approved = Astro.url.searchParams.get('approved');
 const failed = Astro.url.searchParams.get('failed');
-const days = (iso: string) => Math.floor((Date.now() - Date.parse(iso.replace(' ', 'T'))) / 86_400_000);
+const days = (text: string) => daysSince(text);
 const oldest = updates[0] ? days(updates[0].createdAt) : 0;
 ---
 

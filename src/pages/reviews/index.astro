@@ -1,6 +1,7 @@
 ---
 // Review packs (build step 13): every pack prepared, newest first, and Prepare a pack for admins.
 // Internal users read them; government counterparts do not (decision 55).
+import { isIsoDate } from '../../lib/gate/dates';
 import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, t } from '../../i18n';
 import { ADMIN_ROLES } from '../../lib/admin/users';
@@ -18,7 +19,7 @@ if (isAdmin && Astro.request.method === 'POST') {
   const type = form.get('review_type');
   const date = String(form.get('review_date') ?? '');
   if (!isReviewType(type)) problem = 'type';
-  else if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) problem = 'date';
+  else if (!isIsoDate(date)) problem = 'date';
   else {
     const { packId } = await prepare(user.claims, user.userId, type, date);
     return Astro.redirect(`/reviews/${packId}?prepared=1`, 303);

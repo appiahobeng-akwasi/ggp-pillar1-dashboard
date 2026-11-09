@@ -29,7 +29,8 @@ import {
 } from '../../../lib/records';
 import { hintLists, isAdminRole, loadRecordChoices, loadRisk, mayRecord, reserveDecisionId, type StoredRisk } from '../../../lib/record-server';
 import { asUser } from '../../../lib/server-db';
-import { sendUpdate } from '../../../lib/updates';
+import { newFormToken, sendUpdate } from '../../../lib/updates';
+import { isUuid } from '../../../lib/http';
 
 const { lang, user } = Astro.locals;
 const { entity, id } = Astro.params;
@@ -66,16 +67,20 @@ let actionCount = entity === 'decision' ? 1 : 0;
 let submissionId: string | null = null;
 let reservedId: string | null = null;
 const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
+// One token per rendering of the form: a retry or a double click finds the first send (I2).
+let formToken = newFormToken();
 
 if (Astro.request.method === 'POST' && allowed) {
   const form = await Astro.request.formData();
+  const postedToken = form.get('form_token');
+  if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
   const read = (name: string) => form.get(name);
   values = { ...(stored?.record ?? {}), ...readValues(entity, read) };
   if (isNew) reforms = readReforms(form.getAll('reform'));
   actionCount = Math.max(0, Math.min(MAX_ACTIONS, Number(form.get('action_count') ?? 0) || 0));
   actions = entity === 'decision' ? readActions(read, actionCount) : [];
-  const kept = String(form.get('submission_id') ?? '');
-  submissionId = kept || null;
+  const kept = form.get('submission_id');
+  submissionId = isUuid(kept) ? kept : null;
   reservedId = String(form.get('reserved_id') ?? '') || null;
   const adding = form.get('action') === 'add_action';
 
@@ -95,7 +100,7 @@ if (Astro.request.method === 'POST' && allowed) {
     if (stored && Object.keys(rows[0]!.fields ?? {}).length === 0) {
       notice = 'no_changes';
     } else {
-      const sent = await sendUpdate(user, rows, submissionId);
+      const sent = await sendUpdate(user, rows, submissionId, null, formToken);
       submissionId = sent.submissionId;
       if (sent.result.outcome === 'pass') {
         const kind = entity === 'decision' ? 'decision' : stored ? 'risk_update' : 'risk';
@@ -200,6 +205,7 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
           </div>
           <input type="hidden" name="submission_id" value={submissionId ?? ''} />
           <input type="hidden" name="reserved_id" value={reservedId ?? ''} />
+          <input type="hidden" name="form_token" value={formToken} />
           {stored && <input type="hidden" name="base_updated_at" value={stored.version} />}
 
           <fieldset class="stack reforms" data-testid="record-reforms">

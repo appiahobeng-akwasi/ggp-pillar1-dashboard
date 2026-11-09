@@ -4,6 +4,7 @@
 // indicator value, the decision log's last change, or the last readiness assessment. Views that
 // show delivery items also give the stale count.
 import { formatDate, t } from '../i18n';
+import { kinshasaDay } from '../lib/time';
 import type { AsOf } from '../lib/views';
 
 interface Props {
@@ -11,7 +12,8 @@ interface Props {
 }
 const { value } = Astro.props;
 const { lang } = Astro.locals;
-const date = value.asOf ? formatDate(value.asOf.slice(0, 10), lang) : null;
+// The day in Kinshasa, not in UTC: an update confirmed at 00:30 there belongs to that day.
+const date = value.asOf ? formatDate(kinshasaDay(value.asOf), lang) : null;
 const withStale = value.kind === 'delivery' || value.kind === 'risks' || value.kind === 'portfolio';
 const line =
   value.kind === 'delivery'

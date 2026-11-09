@@ -19,7 +19,8 @@ let publicClient: S3Client | undefined;
 
 export function s3ClientConfig(endpoint = env.s3.endpoint): S3ClientConfig {
   const { region, accessKeyId, secretAccessKey, forcePathStyle } = env.s3;
-  return { endpoint, region, forcePathStyle, credentials: { accessKeyId, secretAccessKey } };
+  // A file store that stops answering must not hold a request for ever.
+  return { endpoint, region, forcePathStyle, credentials: { accessKeyId, secretAccessKey }, requestHandler: { connectionTimeout: 5_000, requestTimeout: 60_000 } };
 }
 
 function s3(): S3Client {

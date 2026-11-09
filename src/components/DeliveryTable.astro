@@ -15,6 +15,8 @@ export interface DeliveryRow {
   rag: string;
   days_overdue: number;
   owner_name: string | null;
+  /** Set when the item has an owner even if this person may not read the name (people are internal). */
+  owner_person_id?: string | null;
   is_sample: boolean;
   /** The owner as the source recorded it ("MINAGRI / TBI") when no named person is set yet. */
   owner_text?: string | null;

@@ -1,3 +1,4 @@
+import { isUuid } from '../../../lib/http';
 import type { APIRoute } from 'astro';
 import { t } from '../../../i18n';
 import { csvCell } from '../../../lib/bulk/csv';
@@ -10,7 +11,7 @@ import { asUser } from '../../../lib/server-db';
 export const GET: APIRoute = async ({ params, locals }) => {
   const user = locals.user;
   const id = params['id'] ?? '';
-  if (!user || !BULK_ROLES.includes(user.role) || !/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
+  if (!user || !BULK_ROLES.includes(user.role) || !isUuid(id)) return new Response(null, { status: 404 });
   const lang = locals.lang;
   const found = await asUser(user.claims, async (db) => {
     const { rows } = await db.query<{ sheet: string | null; row_ref: number | null; cell: string | null; field: string | null; value_seen: string | null; rule_id: string; severity: string; message_en: string; message_fr: string }>(

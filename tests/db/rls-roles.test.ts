@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
-import { actAs, actAsServer, count, expectFailure, propose, submitDraft, type UserKey, withUsers } from './harness';
+import { actAs, actAsServer, count, expectFailure, propose, submitDraft, type UserKey, withUsers, passGate } from './harness';
 
 let client: pg.Client;
 let ra1Milestone: string;
@@ -185,6 +185,15 @@ describe('who sees which submissions (decisions 14 and 15)', () => {
         const result = await client.query<{ submission_id: string }>('select submission_id from submissions order by submission_id');
         return result.rows.map((r) => r.submission_id).sort();
       };
+      // A draft is its sender's own (and the admins'): leads and MERL see it only once it is sent
+      // for approval (security review D7, CLAUDE.md rule 5).
+      expect(await visible('lead_ra1')).toEqual([]);
+      expect(await visible('merl')).toEqual([]);
+      expect(await visible('contributor_ra1')).toEqual([milestoneSub]);
+      expect(await visible('programme_admin')).toEqual([milestoneSub, valueSub].sort());
+
+      await passGate(client, milestoneSub, users.contributor_ra1);
+      await passGate(client, valueSub, users.programme_admin);
       expect(await visible('lead_ra1')).toEqual([milestoneSub]);
       expect(await visible('lead_ra2')).toEqual([]);
       expect(await visible('merl')).toEqual([valueSub]);

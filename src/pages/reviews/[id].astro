@@ -1,5 +1,6 @@
 ---
 // One saved review pack, in the reader's language, with print and download (decision 53).
+import { isUuid } from '../../lib/http';
 import Base from '../../layouts/Base.astro';
 import { t } from '../../i18n';
 import { getPack } from '../../lib/reviews/pack';
@@ -9,7 +10,7 @@ import '../../styles/pack.css';
 const { lang, user } = Astro.locals;
 const id = Astro.params['id'] ?? '';
 if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/reviews/${id}`)}`, 303);
-if (!/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
+if (!isUuid(id)) return new Response(null, { status: 404 });
 // Row-level security returns nothing to counterparts and for unknown IDs.
 const pack = await getPack(user.claims, id);
 if (!pack) return new Response(null, { status: 404 });

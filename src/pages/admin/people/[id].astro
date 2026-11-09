@@ -1,6 +1,7 @@
 ---
 // One person on the people list: edit them, turn them off, or give them a sign-in account.
 // People who already have an account are edited under users and access. Admins only.
+import { isUuid } from '../../../lib/http';
 import AccessFields from '../../../components/AccessFields.astro';
 import PersonFields from '../../../components/PersonFields.astro';
 import Base from '../../../layouts/Base.astro';
@@ -11,7 +12,7 @@ import { asUser } from '../../../lib/server-db';
 const { lang, user } = Astro.locals;
 const id = Astro.params['id'] ?? '';
 if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/admin/people/${id}`)}`, 303);
-if (!/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
+if (!isUuid(id)) return new Response(null, { status: 404 });
 const allowed = ADMIN_ROLES.includes(user.role);
 const institutions = allowed ? await listInstitutions(user.claims) : [];
 const reforms = allowed ? await asUser(user.claims, async (db) => (await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id')).rows.map((r) => r.reform_id)) : [];

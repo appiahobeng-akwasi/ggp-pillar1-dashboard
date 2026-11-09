@@ -6,8 +6,13 @@ import { t, type Lang, type MessageKey } from '../../i18n';
 import type { Mailer } from '../email/mailer';
 import { env } from '../env';
 import { inServerTransaction } from '../server-db';
+import { logError } from '../errors';
+import { escape } from './messages';
 import { isDue, type Frequency, type Schedule, type ScheduleState } from './schedule';
 import { JOBS, runJob, type JobName, type JobResult } from './run';
+
+/** A run still marked as running after this long was cut off by the host and will never finish. */
+const STUCK_MINUTES = 60;
 
 export type ScheduleRow = Schedule & { reason: string | null; updatedByName: string | null; updatedAt: Date };
 
@@ -37,13 +42,25 @@ export async function loadSchedules(db: pg.ClientBase): Promise<ScheduleRow[]> {
 
 /** Starts every job that is due now, one after another (nightly before daily). */
 export async function runDueJobs(now: Date, mailer: Mailer | null): Promise<JobResult[]> {
-  const due = await inServerTransaction(async (db) => {
-    const schedules = await loadSchedules(db);
-    const { rows } = await db.query<{ job: JobName; last: Date }>(
-      "select job, max(started_at) as last from job_runs where triggered_by = 'schedule' group by job",
+  const { due, stuck } = await inServerTransaction(async (db) => {
+    // A run the host cut off never records its end: close it as failed, so it shows on the Jobs
+    // page, alerts the super administrators and no longer counts as done.
+    const closed = await db.query<{ job: JobName; run_for: string }>(
+      `update job_runs set status = 'failed', finished_at = now(), error = 'The run did not finish: the host stopped it.'
+        where status = 'running' and started_at < now() - make_interval(mins => $1)
+        returning job, run_for::text`,
+      [STUCK_MINUTES],
     );
-    return schedules.filter((s) => isDue(s, now, rows.find((r) => r.job === s.job)?.last ?? null)).map((s) => s.job);
+    const schedules = await loadSchedules(db);
+    // Only a run that worked (or is still going) counts as the scheduled time being done. A
+    // failed or skipped run leaves the job due, so the scheduler's retry and the next hourly
+    // call try it again within the grace window, and a second failure shows as a failed call.
+    const { rows } = await db.query<{ job: JobName; last: Date }>(
+      "select job, max(started_at) as last from job_runs where triggered_by = 'schedule' and status in ('running', 'succeeded', 'partial') group by job",
+    );
+    return { due: schedules.filter((s) => isDue(s, now, rows.find((r) => r.job === s.job)?.last ?? null)).map((s) => s.job), stuck: closed.rows };
   });
+  for (const run of stuck) await logError({ source: 'job', error: new Error('A scheduled job did not finish: the host stopped it.'), detail: { job: run.job, runFor: run.run_for } }, mailer);
   const results: JobResult[] = [];
   for (const job of due) results.push(await runJob(job, { triggeredBy: 'schedule', mailer }));
   return results;
@@ -63,9 +80,10 @@ export async function alertJobStopped(job: JobName, reason: string, by: string, 
   for (const r of recipients) {
     const lang: Lang = r.lang === 'fr' ? 'fr' : 'en';
     const name = t(lang, `jobs.job_${job}` as MessageKey);
-    const body = t(lang, 'jobs.stopped_alert_body', { job: name, by, reason });
+    // The reason is what an administrator typed: plain text only, never markup in the email.
+    const body = t(lang, 'jobs.stopped_alert_body', { job: name, by, reason: reason.slice(0, 300) });
     await mailer
-      .send({ to: r.email, subject: t(lang, 'jobs.stopped_alert_subject', { job: name }), text: `${body}\n\n${link}`, html: `<p>${body}</p><p><a href="${link}">${link}</a></p>` })
+      .send({ to: r.email, subject: t(lang, 'jobs.stopped_alert_subject', { job: name }), text: `${body}\n\n${link}`, html: `<p>${escape(body)}</p><p><a href="${escape(link)}">${escape(link)}</a></p>` })
       .catch(() => undefined);
   }
 }

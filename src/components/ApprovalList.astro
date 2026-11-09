@@ -2,6 +2,7 @@
 // The left side of the approvals inbox (docs/08 v0.2, decision 79): updates waiting for you,
 // grouped by the person who sent them, oldest first. Each row names the item, its reform and how
 // long it has waited; the open one is marked.
+import { daysSince } from '../lib/time';
 import { t, type MessageKey } from '../i18n';
 import type { QueueItem } from '../lib/approvals';
 import { reformTheme } from '../lib/charts';
@@ -15,7 +16,7 @@ interface Props {
 }
 const { queue, selected, query = '' } = Astro.props;
 const { lang } = Astro.locals;
-const days = (iso: string) => Math.floor((Date.now() - Date.parse(iso.replace(' ', 'T'))) / 86_400_000);
+const days = (text: string) => daysSince(text);
 // A bulk upload is named by its file; anything else by its item (an update card may also carry evidence rows).
 const titleOf = (q: QueueItem) =>
   q.route === 'bulk_upload' || !q.first ? (q.fileName ?? t(lang, 'approvals.rows', { n: q.rowCount })) : `${q.first.id}${q.first.name ? `: ${q.first.name}` : ''}`;

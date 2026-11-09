@@ -74,6 +74,9 @@ People sign in with a one-time link sent to their email address. Any email servi
 - **MFA for admins.** super_admin and programme_admin must set up an authenticator app on first sign-in and enter a code at every sign-in. Until they do, the database gives them no access at all (decision 17), not just a blocked page. A super administrator resets a lost app on the users page (section 5).
 - **Language.** The EN | FR choice of a signed-in person is saved to their profile and follows them to any device.
 - **Sessions** are kept in secure cookies that page scripts cannot read. The browser never talks to Supabase directly.
+- **Only an emailed link signs anyone in** (decision 127). Supabase's own address would also accept a password for a listed email; the app and the database ignore any session not started by a link.
+- **Sessions close when unused**: after 14 days for everyone, after 24 hours for administrators (`SESSION_IDLE_DAYS`, `ADMIN_SESSION_IDLE_HOURS`). Signing out, or **Reset authenticator app** on an administrator, closes their sessions at once on every device.
+- **Limits** (per 15 minutes unless said): 5 sign-in links per email address per hour, 20 per network address; 60 links opened per network address; 10 authenticator codes per account.
 
 The sign-in email is sent by Supabase in both languages. Its text comes from `src/i18n`; after changing an `email.*` string, run `npm run build:email-templates` and restart Supabase.
 
@@ -180,7 +183,7 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - A file becomes an evidence item only when the update it came with is approved.
 - Files open through signed links that expire after 60 seconds, issued only to people whose row-level security lets them see that evidence.
 - `S3_PUBLIC_ENDPOINT` is the address browsers use for those links, if it differs from the address the server uses.
-- Uploads never attached or approved are left as `incoming-…` objects; a scheduled clean-up comes in build step 12.
+- Uploads never attached or approved are left as `incoming-…` objects. There is no clean-up of them yet (open question 36); they are small in number on a trial, and they are included in each backup.
 - **Hosting note:** with more than one app server, resumable uploads need a shared lock and cache (for example Redis). One server is fine for the prototype.
 
 ## 9. Bulk upload
@@ -285,7 +288,9 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 - **Backups** (decision 65): `npm run backup` (add `--out <folder>` for a second place) and `npm run restore -- <folder> --to <database url>`. They use `pg_dump` and `pg_restore` at the database's version; on a laptop with the local stack they use the ones inside its database container. Backups hold real data: keep them private, never in the repository. Follow the SOP [Backup and restore](sops/backup-and-restore.md).
 - **Load test** (decision 67): `npm run load-test -- --url <address>` against a test system (it adds load-test accounts). It plays 50 people each opening a page every 10 seconds, and passes when 95% of requests are served within 1.5 seconds and under 1% fail. `--think 0` removes the reading time, to find how many requests a second the server can take. Run it on the chosen host before go-live.
 - **Writing new access rules** (decision 68): in a policy, always write `(select is_internal())`, `(select is_admin())`, `(select my_role())` and `((select me())).user_id`, never the bare call, or Postgres repeats it for every row and pages slow down as data grows. `tests/db/rls-performance.test.ts` fails if a policy gets this wrong.
-- **Settings**: `DATABASE_POOL_SIZE`, `TRUST_PROXY`, `RATE_LIMIT_IP_EXEMPT` (leave empty on a real server), and never `ENABLE_TEST_ROUTES` outside tests. See `.env.example`.
+- **Settings**: `DATABASE_POOL_SIZE`, `TRUST_PROXY`, `TRUST_PROXY_HOPS`, `SESSION_IDLE_DAYS`, `ADMIN_SESSION_IDLE_HOURS`, `RATE_LIMIT_IP_EXEMPT` (leave empty on a real server), and never `ENABLE_TEST_ROUTES` outside tests. See `.env.example`.
+- **Scripts that change data** (`sample:load`, `sample:remove`, `restore --replace`, `load-test`) stop on any database that is not on this machine unless you add `--yes-hosted`; they say which database first (decision 127). The load test turns its test accounts off when it ends.
+- **Releasing** a change: SOP "Releasing a change" (back up, migrate from a clean copy, deploy, check). The full list of what the security review of 9 Nov 2026 found and fixed is in `docs/09_SECURITY_REVIEW_2026-11-09.md`.
 
 ## 15. Tests
 

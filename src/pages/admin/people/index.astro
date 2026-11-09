@@ -1,6 +1,7 @@
 ---
 // People who own items but do not sign in (decision 24). Admins only. Anyone with an account is
 // under users and access instead.
+import { pageNumber } from '../../../lib/http';
 import Base from '../../../layouts/Base.astro';
 import { t } from '../../../i18n';
 import { ADMIN_ROLES, listPeople, PAGE_SIZE } from '../../../lib/admin/users';
@@ -9,7 +10,7 @@ const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fpeople', 303);
 const allowed = ADMIN_ROLES.includes(user.role);
 const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
-const page = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const page = pageNumber(Astro.url.searchParams.get('page'));
 const result = allowed ? await listPeople(user.claims, q, page) : null;
 const pages = result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1;
 const pageLink = (n: number) => {

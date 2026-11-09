@@ -6,7 +6,7 @@ import { isAllowedBeforeMfa, isPublicPath, needsMfa, signInPath } from './lib/au
 import { findProfile } from './lib/server-db';
 import { logError, plainPage } from './lib/errors';
 import { createMailer } from './lib/platform/smtp-email';
-import { bodyLimitFor, bodyWithinLimit, checkBody } from './lib/security/body-limit';
+import { bodyLimitFor, bodyWithinLimit, checkBody, notAForm } from './lib/security/body-limit';
 import { withSecurityHeaders } from './lib/security/headers';
 import { allow, clientIp, ruleFor } from './lib/security/rate-limit';
 import { t } from './i18n';
@@ -40,6 +40,11 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     const lang = resolveLanguage({ profile: null, cookie: context.cookies.get(LANG_COOKIE)?.value ?? null, acceptLanguage: context.request.headers.get('accept-language') });
     const status = body === 'too_large' ? 413 : 411;
     return plainPage(lang, status, t(lang, 'errors.too_large_title'), t(lang, body === 'too_large' ? 'errors.too_large_body' : 'errors.length_required_body'));
+  }
+
+  if (notAForm(context.request.method, context.url.pathname, context.request.headers.get('content-type'))) {
+    const lang = resolveLanguage({ profile: null, cookie: context.cookies.get(LANG_COOKIE)?.value ?? null, acceptLanguage: context.request.headers.get('accept-language') });
+    return plainPage(lang, 415, t(lang, 'errors.not_a_form_title'), t(lang, 'errors.not_a_form_body'));
   }
 
   const auth = createAuth(context.cookies, context.request);

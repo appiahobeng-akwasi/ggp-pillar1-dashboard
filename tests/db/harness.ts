@@ -92,11 +92,13 @@ export async function withUsers(client: pg.Client, fn: (users: Users) => Promise
 
 // Act as a signed-in person. Pass an auth ID with no account to act as a stranger.
 // Sessions are at aal2 (MFA done) unless the test says otherwise; admins need it (0007).
-export async function actAs(client: pg.Client, who: TestUser | string, options: { aal?: 'aal1' | 'aal2' } = {}): Promise<void> {
+export async function actAs(client: pg.Client, who: TestUser | string, options: { aal?: 'aal1' | 'aal2'; amr?: unknown[] } = {}): Promise<void> {
   const sub = typeof who === 'string' ? who : who.authId;
   await client.query('reset role');
   await client.query("select set_config('request.jwt.claims', $1, true)", [
-    JSON.stringify({ sub, role: 'authenticated', aal: options.aal ?? 'aal2' }),
+    // amr: how the session was started. Real sessions come from an emailed link ("otp"); the
+    // database accepts no other (decision 127).
+    JSON.stringify({ sub, role: 'authenticated', aal: options.aal ?? 'aal2', amr: options.amr ?? [{ method: 'otp', timestamp: 1 }] }),
   ]);
   await client.query('set local role authenticated');
 }

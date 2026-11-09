@@ -1,3 +1,4 @@
+import { isUuid } from '../../../lib/http';
 import type { APIRoute } from 'astro';
 import { storage } from '../../../lib/platform/s3-storage';
 import { asUser } from '../../../lib/server-db';
@@ -12,7 +13,7 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
   const user = locals.user;
   const id = params['id'] ?? '';
   const path = url.searchParams.get('path') ?? '';
-  if (!user || !/^[0-9a-f-]{36}$/.test(id) || !path) return new Response(null, { status: 404 });
+  if (!user || !isUuid(id) || !path) return new Response(null, { status: 404 });
   const file = await asUser(user.claims, async (db) => {
     const { rows } = await db.query<{ label: string; file_path: string }>('select label, file_path from review_files($1) where file_path = $2', [id, path]);
     return rows[0] ?? null;

@@ -15,7 +15,17 @@ grant execute on all functions in schema public to authenticated, service_role;
 -- the signed-in role and the server keep theirs, and the sign-in hook has its own grant.
 revoke execute on all functions in schema public from public;
 alter default privileges in schema public revoke execute on functions from public;
-alter default privileges in schema public grant execute on functions to authenticated, service_role;
+-- Fail closed (decision 127). A hosted Supabase project gives anon and the signed-in role every
+-- right on each new table, sequence and function the moment a migration creates it. If a
+-- migration run stopped half-way, before this file ran, those rights would stay. Take the
+-- defaults away: a new object is reachable only after this file has granted it, which every
+-- db:migrate does at its end, and the runner now does even when a migration fails.
+alter default privileges in schema public revoke execute on functions from anon, authenticated;
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+alter default privileges in schema public grant execute on functions to service_role;
+-- TRUNCATE ignores row-level security; nobody but the owner needs it, nor REFERENCES or TRIGGER.
+revoke truncate, references, trigger on all tables in schema public from anon, authenticated;
 
 revoke insert, update, delete on upload_batches from authenticated;
 revoke all on all tables in schema public from anon;

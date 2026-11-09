@@ -101,8 +101,10 @@ const trackFor = (reformId: string) =>
 const lastTrend = data.trend.at(-1);
 const chartAnchor = lastTrend?.month ?? data.asOf?.as_of;
 const chartStart = chartAnchor ? new Date(`${chartAnchor.slice(0, 10)}T00:00:00Z`) : new Date();
+// The six months up to the latest one with data, so the line shows where the score came from.
+// (Counting forward from the latest month dropped every earlier month and left one dot.)
 const chartMonths = Array.from({ length: 6 }, (_, index) => {
-  const monthDate = new Date(Date.UTC(chartStart.getUTCFullYear(), chartStart.getUTCMonth() + index, 1));
+  const monthDate = new Date(Date.UTC(chartStart.getUTCFullYear(), chartStart.getUTCMonth() - (5 - index), 1));
   const key = `${monthDate.getUTCFullYear()}-${String(monthDate.getUTCMonth() + 1).padStart(2, '0')}`;
   const trendPoint = data.trend.find((point) => point.month.slice(0, 7) === key);
   return {

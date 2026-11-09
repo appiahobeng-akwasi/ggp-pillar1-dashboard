@@ -41,7 +41,13 @@ describe('rate limits (decision 63)', () => {
 
   it('only sending counts, never reading', () => {
     expect(ruleFor('POST', '/sign-in')?.limit).toBe(LIMITS.signInIp);
-    expect(ruleFor('POST', '/auth/mfa')?.limit).toBe(LIMITS.verify);
+    // Authenticator codes are counted per account; opening a link per network address.
+    expect(ruleFor('POST', '/auth/mfa')).toMatchObject({ limit: LIMITS.mfa, by: 'user' });
+    expect(ruleFor('POST', '/auth/confirm')).toMatchObject({ limit: LIMITS.verify, by: 'ip' });
+    expect(ruleFor('POST', '/api/lang')).toMatchObject({ limit: LIMITS.lang, by: 'ip' });
+    expect(ruleFor('POST', '/records/decision/new')).toMatchObject({ limit: LIMITS.submit, by: 'user' });
+    expect(ruleFor('POST', '/records/risk/RK-001')?.limit).toBe(LIMITS.submit);
+    expect(ruleFor('POST', '/pathway')?.limit).toBe(LIMITS.submit);
     expect(ruleFor('POST', '/api/uploads')?.limit).toBe(LIMITS.upload);
     expect(ruleFor('PATCH', '/api/uploads/abc')).toBeNull();
     expect(ruleFor('POST', '/api/evidence/receive')?.by).toBe('user');
