@@ -28,6 +28,8 @@ grant execute on function hook_before_user_created(jsonb) to supabase_auth_admin
 -- API would also let anyone set a password on a listed email before its owner first signs in
 -- and then sign in with it; such a session has no "otp" step in its amr claim. me() asks this
 -- function, so the rule holds for the app and for anyone calling the Data API directly.
+-- If another sign-in method is ever added (Google would be "oauth"), accept it here and in
+-- startedByEmailLink (src/lib/platform/supabase-auth.ts), or its users are locked out silently.
 create or replace function auth_method_allowed() returns boolean
 language sql stable set search_path = public, pg_temp as $$
   select exists (

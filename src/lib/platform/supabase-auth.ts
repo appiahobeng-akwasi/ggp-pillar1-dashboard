@@ -13,7 +13,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * way, but Supabase's own API would also let anyone set a password on a listed email before its
  * owner first signs in, and then sign in with it. A session without the one-time-link step
  * (`otp` in the token's `amr` claim) is never accepted (decision 127). The database applies the
- * same rule in me(), for anyone calling Supabase's Data API directly.
+ * same rule in me(), for anyone calling Supabase's Data API directly. Adding another sign-in
+ * method later (Google would be `oauth`) means accepting it here and in auth_method_allowed().
  */
 export function startedByEmailLink(claims: AuthClaims): boolean {
   const amr = claims['amr'];
