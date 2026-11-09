@@ -4,7 +4,7 @@
 //   npm run jobs -- tick           every hour: runs what is due on the Jobs page schedules (decision 119)
 // Exits with 1 if the job failed, so the scheduler can alert. See docs/manuals/admin-guide.md.
 import { parseArgs } from 'node:util';
-import { isJob, isRunDate, JOBS, runJob, type JobResult } from '../src/lib/jobs/run';
+import { defaultRunDate, isJob, isRunDate, JOBS, runJob, type JobResult } from '../src/lib/jobs/run';
 import { runDueJobs } from '../src/lib/jobs/tick';
 import { createMailer } from '../src/lib/platform/smtp-email';
 import { closePool } from '../src/lib/server-db';
@@ -13,6 +13,13 @@ const { positionals, values } = parseArgs({ allowPositionals: true, options: { d
 const job = positionals[0];
 if ((!isJob(job) && job !== 'tick') || (values.date !== undefined && (job === 'tick' || !isRunDate(values.date)))) {
   console.error(`Usage: npm run jobs -- <${JOBS.join('|')}> [--date YYYY-MM-DD]\n       npm run jobs -- tick`);
+  process.exit(1);
+}
+
+// The nightly checks close escalations against how overdue items are "today": for a past date
+// they would close live ones. They run for today only.
+if (job === 'nightly' && values.date !== undefined && values.date < defaultRunDate('nightly')) {
+  console.error('The nightly checks run for today only, not for a past date.');
   process.exit(1);
 }
 

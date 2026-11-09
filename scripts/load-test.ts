@@ -11,7 +11,7 @@
 import { createClient } from '@supabase/supabase-js';
 import autocannon from 'autocannon';
 import { parseArgs } from 'node:util';
-import { connect, databaseUrl, loadEnv } from './lib/db';
+import { confirmTarget, connect, databaseUrl, loadEnv } from './lib/db';
 import { addUser } from './lib/users';
 
 loadEnv();
@@ -22,8 +22,12 @@ const { values } = parseArgs({
     duration: { type: 'string', default: '60' },
     accounts: { type: 'string', default: '10' },
     think: { type: 'string', default: '10' },
+    'yes-hosted': { type: 'boolean', default: false },
   },
 });
+// The test adds accounts (accounts are never deleted, only turned off): say so before doing it
+// anywhere but this machine.
+confirmTarget(databaseUrl(), 'The load test (it adds test accounts)');
 const base = (values.url ?? process.env['APP_BASE_URL'] ?? 'http://localhost:4321').replace(/\/+$/, '');
 const connections = Number(values.connections);
 const duration = Number(values.duration);
@@ -102,6 +106,14 @@ console.log(
     2,
   ),
 );
+// The test accounts are turned off again: they must not stay as live sign-ins.
+const cleanup = await connect(databaseUrl());
+try {
+  const off = await cleanup.query("update app_users set is_active = false where email like $1", [`load-${run}-%@example.com`]);
+  console.log(`Turned off ${off.rowCount} test accounts.`);
+} finally {
+  await cleanup.end();
+}
 const ok = p(0.95) <= TARGET.p95Ms && errorRate < TARGET.errorRate && total > 0;
 console.log(ok ? `Passed: 95% within ${TARGET.p95Ms} ms, under ${TARGET.errorRate * 100}% failed.` : `Failed the target: 95% within ${TARGET.p95Ms} ms and under ${TARGET.errorRate * 100}% failed.`);
 process.exit(ok ? 0 : 1);

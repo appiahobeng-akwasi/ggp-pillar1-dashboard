@@ -8,6 +8,7 @@ Written:
 - [When a scheduled job fails](when-a-scheduled-job-fails.md)
 - [Preparing a monthly review](preparing-a-monthly-review.md)
 - [Backup and restore](backup-and-restore.md)
+- [Releasing a change](releasing-a-change.md)
 
 Planned:
 

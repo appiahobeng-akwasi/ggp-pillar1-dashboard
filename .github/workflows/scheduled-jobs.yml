@@ -40,6 +40,7 @@ jobs:
     timeout-minutes: 10
     env:
       APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+      SCHEDULER_REQUIRED: ${{ vars.SCHEDULER_REQUIRED }}
       JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
       SCHEDULE: ${{ github.event.schedule }}
       JOB_INPUT: ${{ inputs.job }}
@@ -51,6 +52,14 @@ jobs:
           if [ -z "$APP_BASE_URL" ] || [ -z "$JOBS_SECRET" ]; then
             echo "APP_BASE_URL or JOBS_SECRET is not set for this repository, so there is nothing to run." >> "$GITHUB_STEP_SUMMARY"
             echo "ready=false" >> "$GITHUB_OUTPUT"
+            # A copy of this repository with no hosted app has nothing to call (SCHEDULER_REQUIRED
+            # unset). Where the programme's app is hosted, set the repository variable
+            # SCHEDULER_REQUIRED=true: a missing setting then fails the run, instead of weeks of
+            # green runs in which no reminder was sent.
+            if [ "$SCHEDULER_REQUIRED" = "true" ]; then
+              echo "::error::The scheduler did not run: APP_BASE_URL or JOBS_SECRET is missing."
+              exit 1
+            fi
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi

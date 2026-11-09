@@ -7,13 +7,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { applyPlatformGrants, connect, describeDatabase, loadEnv } from './lib/db';
+import { applyPlatformGrants, confirmTarget, connect, describeDatabase, loadEnv } from './lib/db';
 import { pgTool, SCHEMAS, sha256, tableCounts, type Manifest } from './lib/backup';
 
 loadEnv();
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { to: { type: 'string' }, 'skip-files': { type: 'boolean', default: false }, 'keep-sign-in': { type: 'boolean', default: false }, replace: { type: 'boolean', default: false } },
+  options: { to: { type: 'string' }, 'skip-files': { type: 'boolean', default: false }, 'keep-sign-in': { type: 'boolean', default: false }, replace: { type: 'boolean', default: false }, 'yes-hosted': { type: 'boolean', default: false } },
 });
 const folder = positionals[0];
 if (!folder || !values.to) {
@@ -23,6 +23,8 @@ if (!folder || !values.to) {
 const manifest = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as Manifest;
 const target = values.to;
 
+// --replace drops everything the app holds in the target before restoring: never by accident.
+if (values.replace) confirmTarget(target, 'Restoring with --replace (dropping what is there first)');
 const client = await connect(target);
 let restore: Awaited<ReturnType<typeof pgTool>>;
 try {

@@ -1,6 +1,6 @@
 // npm run sample:load   loads the sample RA1 structure (decision 39)
 // npm run sample:remove removes it, and nothing else
-import { connect, databaseUrl, describeDatabase, loadEnv } from './lib/db';
+import { confirmTarget, connect, databaseUrl, describeDatabase, loadEnv } from './lib/db';
 import { loadSample, removeSample } from './lib/sample';
 
 loadEnv();
@@ -10,6 +10,7 @@ if (action !== 'load' && action !== 'remove') {
   process.exit(1);
 }
 const url = databaseUrl();
+confirmTarget(url, action === 'load' ? 'Loading sample data' : 'Removing sample data');
 const client = await connect(url);
 try {
   await client.query('begin');

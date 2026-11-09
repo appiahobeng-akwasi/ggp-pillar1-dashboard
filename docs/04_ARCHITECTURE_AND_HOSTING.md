@@ -113,9 +113,10 @@ settings local to a transaction, which the pooler supports. Admin commands from 
 backup use the session pooler (port 5432). The direct address needs IPv6, which GitHub's runners do
 not have.
 
-**Known limits on Vercel.** The rate limits and the resumable upload lock live in each function
-copy's memory, so they are weaker when Vercel runs several copies at once. That is acceptable for a
-small trial. For production, use one long-running server or a shared store (see `src/lib/evidence/tus.ts`).
+**Known limits on Vercel.** The resumable upload lock lives in each function copy's memory, so it
+is weaker when Vercel runs several copies at once. That is acceptable for a small trial. For
+production, use one long-running server or a shared store (see `src/lib/evidence/tus.ts`). The
+rate limits are counted in the database, so they hold across copies.
 Uploads go in 1 MB pieces, under Vercel's 4.5 MB limit for one request.
 
 **Setting it up, in order**

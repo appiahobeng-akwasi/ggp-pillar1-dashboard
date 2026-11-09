@@ -33,6 +33,21 @@ export function databaseUrl(): string {
   return url;
 }
 
+/**
+ * For scripts that change data: on a database that is not on this machine, stop unless the
+ * command says --yes-hosted. Nobody should load sample data, restore over, or load-test the
+ * live system because an environment file pointed there.
+ */
+export function confirmTarget(url: string, action: string, argv: readonly string[] = process.argv): void {
+  if (isLocalDatabase(url)) return;
+  if (argv.includes('--yes-hosted')) {
+    console.log(`${action} on ${describeDatabase(url)} (not on this machine), as asked with --yes-hosted.`);
+    return;
+  }
+  console.error(`${action} would change ${describeDatabase(url)}, which is not on this machine. If that is what you mean, run it again with --yes-hosted.`);
+  process.exit(1);
+}
+
 /** True only for a database on this machine. */
 export function isLocalDatabase(url: string): boolean {
   const host = new URL(url).hostname.replace(/^\[|\]$/g, '');

@@ -1,0 +1,26 @@
+# Weekly check for updates to the packages and the GitHub Actions this project uses (security
+# review of 9 Nov 2026). One grouped pull request each, so the noise stays low. `npm audit` only
+# runs when someone pushes; this looks every week whether or not anyone does.
+# Note: SheetJS (xlsx) is installed from its own site with a fixed checksum and is not covered
+# here; check https://cdn.sheetjs.com for a new version when reviewing these.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      packages:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ['*']
