@@ -70,7 +70,7 @@
     "@types/react-dom": "^19.3.0",
     "autocannon": "^9.0.0",
     "eslint": "^10.14.0",
-    "eslint-plugin-astro": "^1.7.0",
+    "eslint-plugin-astro": "^3.2.1",
     "globals": "^17.14.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
