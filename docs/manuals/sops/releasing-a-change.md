@@ -9,6 +9,7 @@ Who does it: the technical lead. A release is a change to the code, sometimes wi
    - It must work with the code that is live now, not only with the new code. Add columns and functions; do not rename or drop what the live code still uses. If something must go, remove it in a later release.
    - Never edit a migration that has already run. Add a new one.
 3. Tell anyone else who deploys that you are releasing, so two releases do not cross.
+4. Merging a pull request into `main` is a release too (Dependabot's included): it goes live the same way. Check its **CI** and its Vercel preview first.
 
 ## Release
 
@@ -25,7 +26,7 @@ Who does it: the technical lead. A release is a change to the code, sometimes wi
    ```
 
    Check it lists only the files you expect. It also applies the platform grants, even if a migration fails. Only one run can go at a time; a second waits.
-3. **Push and deploy** the code. Wait for the deploy to finish.
+3. **Push** the code to `main`. On the hosted trial, Vercel is connected to the repository and deploys every push to `main` to the live site by itself, within a couple of minutes; there is no separate deploy step. That is why the migration comes first, and why nothing unfinished is ever pushed to `main`. Wait for the deploy to finish (Vercel, **Deployments**).
 4. **Check the live site:**
    - `/healthz` says `ok` for the database and the file store.
    - **About** shows the commit you released.
