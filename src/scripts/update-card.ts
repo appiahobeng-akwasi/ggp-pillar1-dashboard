@@ -290,6 +290,9 @@ function start(form: HTMLFormElement, config: Config): void {
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    // A live check still waiting would fire after the server answers and replace what it said
+    // ("Not sent yet ...") with the live score.
+    window.clearTimeout(checkTimer);
     void send((event as SubmitEvent).submitter as HTMLButtonElement | null);
   });
   fileInput.addEventListener('change', () => {
