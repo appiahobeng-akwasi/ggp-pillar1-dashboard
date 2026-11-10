@@ -11,6 +11,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
+    ignore:
+      # The live site runs Node 24. Types for a newer Node would let code compile that fails in
+      # production, so this package follows the Node version, by hand.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       packages:
         patterns: ['*']
