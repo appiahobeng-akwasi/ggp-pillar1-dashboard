@@ -36,16 +36,16 @@
     "sample:remove": "tsx scripts/sample-data.ts remove"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.11",
-    "@astrojs/react": "^7.1.4",
-    "@aws-sdk/client-s3": "^3.1164.0",
-    "@aws-sdk/s3-request-presigner": "^3.1164.0",
+    "@astrojs/node": "^11.1.13",
+    "@astrojs/react": "^7.1.9",
+    "@aws-sdk/client-s3": "^3.1168.0",
+    "@aws-sdk/s3-request-presigner": "^3.1168.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "~2.119.0",
     "@tus/s3-store": "^2.1.0",
     "@tus/server": "^2.4.7",
-    "astro": "^7.4.7",
-    "nodemailer": "^10.3.1",
+    "astro": "^7.4.12",
+    "nodemailer": "^10.5.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -59,7 +59,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/vercel": "^11.0.20",
+    "@astrojs/vercel": "^11.0.22",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.0",
     "@types/autocannon": "^7.12.7",
@@ -74,7 +74,7 @@
     "globals": "^17.14.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.1",
+    "typescript-eslint": "^8.72.2",
     "vitest": "^5.1.0"
   }
 }
