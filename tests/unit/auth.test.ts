@@ -8,7 +8,7 @@ import { signInEmailHtml, signInEmailSubject, SIGN_IN_TEMPLATE_PATH } from '../.
 import { hasSessionCookie } from '../../src/lib/platform/supabase-auth';
 
 describe('which pages need sign-in', () => {
-  it.each(['/', '/sign-in', '/auth/confirm', '/auth/sent', '/auth/sign-out', '/api/lang', '/sign-in/'])('%s is open to everyone', (path) => {
+  it.each(['/', '/sign-in', '/auth/confirm', '/auth/sent', '/auth/sign-out', '/api/lang', '/api/theme', '/sign-in/'])('%s is open to everyone', (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
 
@@ -33,6 +33,7 @@ describe('MFA', () => {
     expect(isAllowedBeforeMfa('/auth/mfa')).toBe(true);
     expect(isAllowedBeforeMfa('/auth/sign-out')).toBe(true);
     expect(isAllowedBeforeMfa('/api/lang')).toBe(true);
+    expect(isAllowedBeforeMfa('/api/theme')).toBe(true);
     expect(isAllowedBeforeMfa('/account')).toBe(false);
     expect(isAllowedBeforeMfa('/')).toBe(false);
   });

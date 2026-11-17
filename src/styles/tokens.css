@@ -5,7 +5,7 @@
 :root {
   /* Colour: neutrals */
   --color-bg: #ffffff;
-  --color-canvas: #f8f7f3; /* warm off-white page (decision 115) */
+  --color-canvas: #ffffff; /* pure white page (decision 129; was warm off-white, decision 115) */
   --color-surface: #ffffff;
   --color-surface-hover: #f1f4ef;
   --color-border: #e6e9e4;
@@ -25,6 +25,19 @@
   --color-link: #17634b;
   --color-focus: #17634b;
   --color-danger: #b42318;
+  --color-warning: #9a5b00; /* a solid amber button; white text passes 4.5:1 */
+  /* Titles and item names. The dark theme (tokens-dark.css) makes this light, while --color-forest
+     stays a dark surface for things with white text on them (decision 129). */
+  --color-heading: #0e3b30;
+  --color-track: #e4e6df; /* the empty part of a bar or ring */
+  --color-tint: rgb(14 59 48 / 4%); /* hover and quiet fills */
+  --color-tint-strong: rgb(23 99 75 / 8%); /* the page you are on */
+  --color-glass: rgb(255 255 255 / 92%); /* bars that content scrolls under */
+  --color-accent-line: #c2e2d3; /* soft green rules and outlines */
+  --color-accent-line-strong: #9fcdb8;
+  --color-rag-green-line: #b9dcc3;
+  --color-rag-amber-line: #f3d79b;
+  --color-rag-red-line: #f3b4aa;
 
   /* Colour: RAG and status. Always shown with a text label, never colour alone. */
   --color-rag-green: #1e7b34;
@@ -55,6 +68,13 @@
   --color-heat-medium-b: #ffd66e;
   --color-heat-low-a: #e5ebe6;
   --color-heat-low-b: #cfd8d1;
+  /* Heatmap cells with no risks in them. */
+  --color-heat-high-off-a: #fff2ee;
+  --color-heat-high-off-b: #fde2da;
+  --color-heat-medium-off-a: #fff8e8;
+  --color-heat-medium-off-b: #ffeac4;
+  --color-heat-low-off-a: #f3f4f5;
+  --color-heat-low-off-b: #e4e7ea;
 
   /* Notices */
   --color-notice-bg: #fff8db;
@@ -71,7 +91,7 @@
   --gradient-coral: linear-gradient(135deg, #ff9b7a, #e0453a);
   --gradient-sky: linear-gradient(135deg, #8db8ff, #3a68dc);
   --gradient-elapsed: linear-gradient(90deg, #e1e7e2, #c9d3cc);
-  --gradient-canvas: linear-gradient(180deg, #f8f7f3, #f8f7f3);
+  --gradient-canvas: linear-gradient(180deg, #ffffff, #ffffff);
   --gradient-card: linear-gradient(180deg, #ffffff, #ffffff);
   --gradient-accent-soft: linear-gradient(135deg, #e3f5ee, #e3f5ee);
   --gradient-green-soft: linear-gradient(135deg, #e6f4ea, #e6f4ea);
@@ -126,6 +146,7 @@
   --control-height: 2.5rem;
   --tabbar-height: 4.5rem;
   --motion: 150ms ease-out;
+  color-scheme: light;
 }
 
 @media (pointer: coarse) {

@@ -1,0 +1,91 @@
+/* The dark theme (decision 129): the same token names with dark values, used when the person has
+   switched to dark (<html data-theme="dark">, from the `theme` cookie). Components never name a
+   colour themselves, so nothing else changes. Every text pair is checked by
+   tests/unit/contrast.test.ts for both themes. Chart gradients are the same in both. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #141a17;
+  --color-canvas: #0e1311;
+  --color-surface: #141a17;
+  --color-surface-hover: #1c2420;
+  --color-border: #252e2a;
+  --color-border-strong: #36423c;
+  --color-text: #e7ece8;
+  --color-text-muted: #a5b0a9;
+  --color-text-faint: #7c8780;
+
+  --color-forest: #134a3b;
+  --color-forest-text: #bfe8d6;
+  --color-primary: #1f7d5e;
+  --color-accent: #5fd3a6;
+  --color-accent-soft: #143a2e;
+  --color-link: #5fd3a6;
+  --color-focus: #5fd3a6;
+  --color-danger: #c0392b;
+  --color-warning: #9a5b00;
+  --color-heading: #cfeee0;
+  --color-track: #2a342f;
+  --color-tint: rgb(255 255 255 / 5%);
+  --color-tint-strong: rgb(95 211 166 / 14%);
+  --color-glass: rgb(14 19 17 / 92%);
+  --color-accent-line: #24503f;
+  --color-accent-line-strong: #2f6b54;
+  --color-rag-green-line: #245c3a;
+  --color-rag-amber-line: #6b4d14;
+  --color-rag-red-line: #6e2a22;
+
+  --color-rag-green: #7ad694;
+  --color-rag-amber: #f0b65a;
+  --color-rag-red: #ff9285;
+  --color-rag-grey: #b3bcc6;
+  --color-rag-blue: #9dbdf0;
+  --color-rag-green-bg: #14301f;
+  --color-rag-amber-bg: #3a2a0c;
+  --color-rag-red-bg: #3b1714;
+  --color-rag-grey-bg: #252b31;
+  --color-rag-blue-bg: #16263f;
+
+  --color-ra1: #a9bdb2;
+  --color-ra2: #9fc0b3;
+  --color-ra3: #8fcbac;
+  --color-programme: #b3bcc6;
+  --color-ra1-icon: #f0a26f;
+  --color-ra2-icon: #6fd0bd;
+  --color-ra3-icon: #7fd69a;
+
+  --color-heat-high-a: #7a2c1e;
+  --color-heat-high-b: #8f3422;
+  --color-heat-medium-a: #6a4a10;
+  --color-heat-medium-b: #7a5512;
+  --color-heat-low-a: #26302b;
+  --color-heat-low-b: #303b35;
+  --color-heat-high-off-a: #2a1512;
+  --color-heat-high-off-b: #321915;
+  --color-heat-medium-off-a: #2a2110;
+  --color-heat-medium-off-b: #322813;
+  --color-heat-low-off-a: #1b211e;
+  --color-heat-low-off-b: #212824;
+
+  --color-notice-bg: #332b0e;
+  --color-notice-border: #6b5a1a;
+
+  --gradient-forest: linear-gradient(145deg, #134a3b, #134a3b);
+  --gradient-primary: linear-gradient(135deg, #1f7d5e, #1f7d5e);
+  --gradient-danger: linear-gradient(135deg, #c0392b, #c0392b);
+  --gradient-elapsed: linear-gradient(90deg, #2a342f, #36423c);
+  --gradient-canvas: linear-gradient(180deg, #0e1311, #0e1311);
+  --gradient-card: linear-gradient(180deg, #141a17, #141a17);
+  --gradient-accent-soft: linear-gradient(135deg, #143a2e, #143a2e);
+  --gradient-green-soft: linear-gradient(135deg, #14301f, #14301f);
+  --gradient-amber-soft: linear-gradient(135deg, #3a2a0c, #3a2a0c);
+  --gradient-red-soft: linear-gradient(135deg, #3b1714, #3b1714);
+  --gradient-grey-soft: linear-gradient(135deg, #252b31, #252b31);
+  --gradient-blue-soft: linear-gradient(135deg, #16263f, #16263f);
+  --gradient-ra1-soft: linear-gradient(135deg, #3d2414, #4a2b17);
+  --gradient-ra2-soft: linear-gradient(135deg, #153a34, #19443c);
+  --gradient-ra3-soft: linear-gradient(135deg, #163a24, #1b472c);
+  --gradient-programme-soft: linear-gradient(135deg, #262c32, #2e353c);
+
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 45%), 0 2px 6px rgb(0 0 0 / 30%);
+}

@@ -120,8 +120,10 @@ const { lang } = Astro.locals;
     color: var(--color-primary-contrast);
   }
   .step-current .step-node {
-    border: 2px solid var(--color-primary);
-    color: var(--color-primary);
+    /* The number is text on the page, so it takes the accent (light in the dark theme), not the
+       button green, which is only for white text on it. */
+    border: 2px solid var(--color-accent);
+    color: var(--color-accent);
   }
   .step-blocked .step-node {
     border: 2px solid var(--color-rag-red);

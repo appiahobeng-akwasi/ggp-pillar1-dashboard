@@ -10,6 +10,7 @@ import type { Access } from '../lib/shell';
 import { mayRecord } from '../lib/record-server';
 import Icon from './Icon.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
+import ThemeSwitch from './ThemeSwitch.astro';
 
 interface Props {
   access: Access;
@@ -93,6 +94,7 @@ const shortcuts: [string, MessageKey][] = [
   </form>
   <div class="tools">
     <div class="lang-wide"><LanguageSwitch /></div>
+    <div class="lang-wide"><ThemeSwitch /></div>
     <a class="icon-button notices" href="/notices" data-testid="nav-notices" aria-label={unread > 0 ? t(lang, 'nav.notices_unread', { n: unread }) : t(lang, 'nav.notices')} title={t(lang, 'nav.notices')}>
       <Icon name="bell" />
       {unread > 0 && <span class="count-pill" aria-hidden="true">{unread}</span>}
@@ -171,6 +173,7 @@ const shortcuts: [string, MessageKey][] = [
           )
         }
         <div class="lang-narrow"><LanguageSwitch /></div>
+        <div class="lang-narrow"><ThemeSwitch words /></div>
         <form method="post" action="/auth/sign-out">
           <button class="btn btn-ghost sign-out" type="submit">{t(lang, 'auth.sign_out')}</button>
         </form>
@@ -227,7 +230,7 @@ const shortcuts: [string, MessageKey][] = [
     gap: var(--space-3);
     min-height: 4rem;
     padding: var(--space-3) var(--space-8);
-    background: rgb(248 247 243 / 92%);
+    background: var(--color-glass);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--color-border-strong);
   }
@@ -400,7 +403,7 @@ const shortcuts: [string, MessageKey][] = [
       max-width: calc(100vw - 2rem);
       padding: 0.375rem;
       border-radius: var(--radius-round);
-      background: rgb(255 255 255 / 94%);
+      background: var(--color-glass);
       backdrop-filter: blur(12px);
       border: 1px solid var(--color-border-strong);
       box-shadow: var(--shadow-float);

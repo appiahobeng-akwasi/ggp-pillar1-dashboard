@@ -1,6 +1,6 @@
 // Which pages need a signed-in user, and when MFA must be completed first.
 
-const PUBLIC_PATHS = new Set(['/', '/sign-in', '/auth/confirm', '/auth/sent', '/auth/sign-out', '/api/lang', '/404', '/healthz', '/about']);
+const PUBLIC_PATHS = new Set(['/', '/sign-in', '/auth/confirm', '/auth/sent', '/auth/sign-out', '/api/lang', '/api/theme', '/404', '/healthz', '/about']);
 
 export function isPublicPath(path: string): boolean {
   // Schedulers call /api/jobs/<name> with a shared secret, not a session (decision 50).
@@ -10,7 +10,7 @@ export function isPublicPath(path: string): boolean {
 
 /** Pages a signed-in admin may open before finishing MFA: the MFA page itself and sign-out. */
 export function isAllowedBeforeMfa(path: string): boolean {
-  return path.startsWith('/auth/') || path === '/api/lang';
+  return path.startsWith('/auth/') || path === '/api/lang' || path === '/api/theme';
 }
 
 export function needsMfa(user: { mfaRequired: boolean; aal: string }): boolean {

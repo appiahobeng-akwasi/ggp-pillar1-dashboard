@@ -3,13 +3,16 @@
 import { expect, test } from '@playwright/test';
 import { createAccount, signIn, signInAdmin } from './helpers';
 
-test('Executive (decision 115): per reform, the overdue count and an eight-stage track that names its stages', async ({ page }) => {
+test('Executive (decisions 115 and 130): per reform, the share completed, the overdue count and an eight-stage track that names its stages', async ({ page }) => {
   await signIn(page, await createAccount('chartexec', { role: 'viewer_internal' }));
   await page.goto('/executive');
   for (const reform of ['RA1', 'RA2', 'RA3']) {
     const card = page.locator(`[data-reform="${reform}"]`);
     await expect(card.locator('[data-count="overdue"]')).toHaveText(/^\d+ overdue$/);
     await expect(card.locator('.stage-track li')).toHaveCount(8);
+    // The bar says its share in words, and the count beside it gives the numbers.
+    await expect(card.getByRole('img', { name: /% of milestones completed|No milestones yet/ }).or(card.getByText('No milestones yet'))).toBeVisible();
+    await expect(card.locator('.xp-count strong')).toHaveText(/^\d+ \/ \d+$/);
     await expect(card.getByRole('list', { name: new RegExp(`${reform}`) })).toBeVisible();
   }
   // The quality chart says what it shows, with the numbers in a table for screen readers.

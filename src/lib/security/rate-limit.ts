@@ -16,7 +16,7 @@ export const LIMITS = {
   verify: { bucket: 'verify', limit: 60, windowSeconds: 900 },
   /** Authenticator codes tried, per account: guessing from many addresses gains nothing. */
   mfa: { bucket: 'mfa', limit: 10, windowSeconds: 900 },
-  /** The language switch, per network address: the one form open to everyone. */
+  /** The language and theme switches, per network address: the forms open to everyone. */
   lang: { bucket: 'lang', limit: 60, windowSeconds: 900 },
   /** Starting an upload or checking an uploaded file, per person. */
   upload: { bucket: 'upload', limit: 60, windowSeconds: 3600 },
@@ -33,7 +33,7 @@ export const RULES: Rule[] = [
   { method: 'POST', path: /^\/sign-in\/?$/, limit: LIMITS.signInIp, by: 'ip' },
   { method: 'POST', path: /^\/auth\/mfa\/?$/, limit: LIMITS.mfa, by: 'user' },
   { method: 'POST', path: /^\/auth\/confirm\/?$/, limit: LIMITS.verify, by: 'ip' },
-  { method: 'POST', path: /^\/api\/lang\/?$/, limit: LIMITS.lang, by: 'ip' },
+  { method: 'POST', path: /^\/api\/(lang|theme)\/?$/, limit: LIMITS.lang, by: 'ip' },
   { method: 'POST', path: /^\/api\/uploads\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/api\/(evidence|bulk)\/receive\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/uploads\/new\/?$/, limit: LIMITS.upload, by: 'user' },

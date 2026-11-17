@@ -1,0 +1,55 @@
+---
+// The light or dark switch (decision 129): one button that posts the other theme. No script.
+import Icon from './Icon.astro';
+import { t } from '../i18n';
+import { otherTheme, resolveTheme, THEME_COOKIE } from '../lib/theme';
+
+interface Props {
+  /** Show the words beside the icon (in the account menu on a phone). */
+  words?: boolean;
+}
+const { words = false } = Astro.props;
+const { lang } = Astro.locals;
+const theme = resolveTheme(Astro.cookies.get(THEME_COOKIE)?.value);
+const next = otherTheme(theme);
+const label = t(lang, next === 'dark' ? 'theme.to_dark' : 'theme.to_light');
+const returnTo = Astro.url.pathname + Astro.url.search;
+---
+
+<form method="post" action="/api/theme" class="theme-switch" data-testid="theme-switch">
+  <input type="hidden" name="return_to" value={returnTo} />
+  <button type="submit" name="theme" value={next} class:list={{ words }} aria-label={words ? undefined : label} title={words ? undefined : label}>
+    <Icon name={next === 'dark' ? 'moon' : 'sun'} />
+    {words && <span>{label}</span>}
+  </button>
+</form>
+
+<style>
+  .theme-switch {
+    display: inline-flex;
+  }
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-md);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--color-surface-hover);
+  }
+  button.words {
+    display: inline-flex;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-sm);
+  }
+</style>

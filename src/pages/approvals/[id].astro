@@ -405,19 +405,19 @@ const title = !review
     font-size: var(--text-lg);
   }
   .checks-pass {
-    border-color: #9fd8bf;
+    border-color: var(--color-rag-green-line);
   }
   .checks-pass h2 {
     color: var(--color-rag-green);
   }
   .checks-points {
-    border-color: #f3d79b;
+    border-color: var(--color-rag-amber-line);
   }
   .checks-points h2 {
     color: var(--color-rag-amber);
   }
   .checks-fail {
-    border-color: #f3b4aa;
+    border-color: var(--color-rag-red-line);
   }
   .checks-fail h2 {
     color: var(--color-rag-red);
@@ -511,7 +511,7 @@ const title = !review
     margin-top: var(--space-6);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
-    background: rgb(255 255 255 / 95%);
+    background: var(--color-glass);
     backdrop-filter: blur(12px);
     box-shadow: var(--shadow-float);
   }
@@ -581,7 +581,7 @@ const title = !review
   .btn-return-send {
     background: var(--color-surface);
     color: var(--color-rag-red);
-    border-color: #f3b4aa;
+    border-color: var(--color-rag-red-line);
     box-shadow: none;
   }
   .btn-return:hover,

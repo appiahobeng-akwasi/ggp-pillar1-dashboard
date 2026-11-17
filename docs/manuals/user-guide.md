@@ -28,7 +28,16 @@ Until you finish this step you cannot see any data. If a code is refused, wait f
 
 ## The six views
 
-When you sign in you land on the **Executive** view. At the top, beside the title, is the date of the latest confirmed update. Then one column per reform: how many of its items are overdue, its pathway as a track of eight steps (done, under way, to come) with the stages under way named underneath, and four figures: milestones due in the next 30 days, stale items, open high risks and decisions pending, with a link to its pathway. Below are the programme-wide milestones on a timeline, with a rating only on those that are not green, and the monthly update quality score as a chart. Programme staff also see a list of escalations at level 3 or 4 while any is open. Each view dates its own data in the same place: Risks by the last change to an open risk, MERL by the latest approved indicator value, Governance by the last change to a decision or adaptation, and Portfolio by the last readiness assessment. If more than one stage of a reform is in progress, its card names them all.
+When you sign in you land on the **Executive** view. At the top, beside the title, is the date of the latest confirmed update. Then, from top to bottom:
+
+- **Tiles.** Reforms tracked, open high risks, milestones due in the next 30 days, milestones overdue, decisions pending, and overall progress as a ring (the share of milestones completed).
+- **Reform progress.** One row per reform: its rating, a bar for the share of its milestones completed, its pathway as a track of eight steps with the stages under way named underneath, the count (for example "13 / 20"), how many are overdue, and a link to its pathway.
+- **Milestone delivery (by reform).** A table of milestones due, overdue, completed and stale for each reform. Programme-wide milestones have their own row; they are never counted under a reform.
+- **Requires management attention.** The open high risks and the pending decisions, up to five of each. Select an ID to open the record; a link below each list opens the rest.
+- **Filters.** Choose a reform, a reform stage, a milestone status, an owner or a reporting period (a calendar quarter), then select **Apply**. The filters change the figures above them. **Clear filters** puts everything back. The two sections below are not filtered.
+- **Programme-wide milestones** on a timeline, with a rating only on those that are not green, and the monthly **update quality score** as a chart.
+
+What the words mean here: a milestone is *due* when it falls due from today to 30 days ahead, *overdue* when it is past its due date and not complete, and *stale* when nobody has confirmed it for over 30 days. Cancelled milestones are not counted. Select a panel's green heading to fold it away. Programme staff also see a list of escalations at level 3 or 4 while any is open. Each view dates its own data in the same place: Risks by the last change to an open risk, MERL by the latest approved indicator value, Governance by the last change to a decision or adaptation, and Portfolio by the last readiness assessment. If more than one stage of a reform is in progress, its card names them all.
 
 **Pathway** answers "where is each reform in its journey?".
 - Each reform has its own row of numbered steps, with dates under each one. The stages in progress get a small card (since when, who is responsible, validation and evidence), and a line names the next stage that needs escalation.
@@ -64,7 +73,7 @@ Government counterparts see Executive, Portfolio (stages only) and Pathway for t
 
 **Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews), the six **Views**, and for administrators **Admin**. A red number beside Approvals says how many updates wait for you.
 
-The bar at the top has search, the language switch (EN | FR), the bell for **Notices**, **+** for everything you can start (update an item, upload a workbook, and so on), **?** for help and keyboard shortcuts, and your initials for **My account**, **My data quality** and **Sign out**.
+The bar at the top has search, the language switch (EN | FR), the light or dark switch, the bell for **Notices**, **+** for everything you can start (update an item, upload a workbook, and so on), **?** for help and keyboard shortcuts, and your initials for **My account**, **My data quality** and **Sign out**.
 
 While you are new, a **Getting started** note at the top of the menu shows your next step: send your first update or confirmation, attach your first evidence, and, if you approve updates, review your first one. It goes away when you have done them.
 
@@ -259,6 +268,15 @@ At the top right of every page there is a switch: **EN | FR**.
 - On your first visit the site uses your browser's language if it is English or French. Otherwise it starts in English.
 
 Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshasa time.
+
+## Choosing light or dark
+
+Beside **EN | FR** there is a round button with a moon. Select it to turn the whole site dark; it becomes a sun, which turns the site light again.
+
+- The site is light until you choose dark.
+- Your choice is remembered on that device for a year. It is not part of your profile, so another device stays as you left it.
+- On a phone the switch is under your initials, with the language switch.
+- Emails, review packs and exported files are always light.
 
 ## About the dashboard
 
