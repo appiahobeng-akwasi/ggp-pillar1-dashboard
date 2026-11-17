@@ -239,7 +239,7 @@
     "xp_completed": "Completed",
     "xp_total": "Total",
     "xp_programme_row": "Programme-wide",
-    "xp_due_note": "Due means due in the next 30 days. Overdue milestones are counted apart. Stale means not confirmed for over 30 days. Cancelled milestones are not counted.",
+    "xp_due_note": "Due means due in the next 30 days. Overdue milestones are counted apart. Stale means not confirmed for over 30 days; a milestone can be both overdue and stale, so the columns do not add up to a total. Cancelled milestones are not counted.",
     "xp_attention": "Requires management attention",
     "xp_high_risks": "High risks ({n})",
     "xp_pending": "Pending decisions ({n})",

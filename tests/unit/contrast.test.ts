@@ -87,6 +87,8 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-rag-amber', 'color-canvas'],
     ['color-primary-contrast', 'color-warning'],
     ['color-primary-contrast', 'color-forest'],
+    ['color-accent', 'color-surface'],
+    ['color-accent', 'color-canvas'],
   ];
   for (const [text, background] of PAIRS) {
     it(`${text} on ${background}`, () => {
@@ -150,6 +152,20 @@ describe('the dark theme (decision 129)', () => {
     for (const name of ['color-bg', 'color-canvas', 'color-surface', 'color-text', 'color-text-muted', 'color-border', 'color-heading', 'color-link', 'color-track', 'color-glass']) {
       expect(dark, name).toMatch(new RegExp(`--${name}:`));
     }
+  });
+
+  it('the button green is never used for text: it is only a surface for white text', () => {
+    // In the dark theme --color-primary on the page is about 3.5:1. Text takes --color-accent.
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.(astro|css)$/.test(entry.name) && /(^|[\s;{])color:\s*var\(--color-primary\)/m.test(readFileSync(path, 'utf8'))) offenders.push(path);
+      }
+    };
+    walk(join(import.meta.dirname, '../../src'));
+    expect(offenders).toEqual([]);
   });
 
   it('no page or component names the page colour itself', () => {

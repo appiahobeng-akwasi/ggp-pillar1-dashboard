@@ -239,7 +239,7 @@
     "xp_completed": "Achevés",
     "xp_total": "Total",
     "xp_programme_row": "Ensemble du programme",
-    "xp_due_note": "À échéance : dans les 30 prochains jours. Les jalons en retard sont comptés à part. Périmé : non confirmé depuis plus de 30 jours. Les jalons annulés ne sont pas comptés.",
+    "xp_due_note": "À échéance : dans les 30 prochains jours. Les jalons en retard sont comptés à part. Périmé : non confirmé depuis plus de 30 jours ; un jalon peut être à la fois en retard et périmé, donc les colonnes ne s'additionnent pas. Les jalons annulés ne sont pas comptés.",
     "xp_attention": "À l'attention de la direction",
     "xp_high_risks": "Risques élevés ({n})",
     "xp_pending": "Décisions en attente ({n})",
