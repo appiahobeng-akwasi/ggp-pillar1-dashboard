@@ -3,9 +3,11 @@
 ## Update v0.4: white page, dark theme, Executive panels (17 Nov 2026, decisions 129 and 130)
 
 - **Page colour.** Pure white (`--color-canvas` #ffffff). It replaces the warm off-white below.
-- **Two themes.** Light is the default. A sun or moon button beside EN and FR switches to dark and
-  back; the choice is kept on the device. `src/styles/tokens-dark.css` gives the same tokens dark
-  values under `<html data-theme="dark">`.
+- **Two themes.** The site follows the device's own setting until someone chooses (decision 134).
+  A sun or moon button beside EN and FR switches to dark and back; the choice is kept on the
+  device and wins over the device's setting. `src/styles/tokens-dark.css` gives the same tokens
+  dark values, on screens only, for a saved choice of dark (`<html data-theme="dark">`) and for a
+  dark device with no saved choice (no `data-theme`). Printing is always light.
 - **Rules for both themes.**
   - Never name a colour in a page or component. Use a token. A test fails if a page sets a white
     or off-white background itself.

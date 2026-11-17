@@ -148,6 +148,31 @@ describe('the dark theme (decision 129)', () => {
     for (const name of names(dark)) expect(lightNames.has(name), name).toBe(true);
   });
 
+  it('gives the same values whether dark was chosen or the device asks for it (decision 134)', () => {
+    const block = (selector: string) => {
+      const start = dark.indexOf(selector);
+      expect(start, selector).toBeGreaterThan(-1);
+      const open = dark.indexOf('{', start);
+      return dark
+        .slice(open + 1, dark.indexOf('}', open))
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+    };
+    const chosen = block(":root[data-theme='dark']");
+    const device = block(':root:not([data-theme])');
+    expect(chosen.length).toBeGreaterThan(50);
+    expect(device).toEqual(chosen);
+  });
+
+  it('applies on screens only, and a saved choice of light beats a dark device', () => {
+    // Printed pages keep dark text on white paper.
+    expect(dark).toMatch(/@media screen \{\s*:root\[data-theme='dark'\]/);
+    // The device's setting counts only while no theme is chosen (no data-theme attribute).
+    expect(dark).toMatch(/@media screen and \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme\]\)/);
+    expect(dark.match(/:root/g)).toHaveLength(2);
+  });
+
   it('overrides every colour that is tied to the light page', () => {
     for (const name of ['color-bg', 'color-canvas', 'color-surface', 'color-text', 'color-text-muted', 'color-border', 'color-heading', 'color-link', 'color-track', 'color-glass']) {
       expect(dark, name).toMatch(new RegExp(`--${name}:`));

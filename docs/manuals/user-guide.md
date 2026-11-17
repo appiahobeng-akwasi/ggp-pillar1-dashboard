@@ -273,8 +273,9 @@ Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshas
 
 Beside **EN | FR** there is a round button with a moon. Select it to turn the whole site dark; it becomes a sun, which turns the site light again.
 
-- The site is light until you choose dark.
-- Your choice is remembered on that device for a year. It is not part of your profile, so another device stays as you left it.
+- Until you use the switch, the site follows your device: dark if your phone or computer is set to dark, light otherwise.
+- Once you use the switch, your choice is remembered on that device for a year and wins over the device's setting. It is not part of your profile, so another device stays as you left it.
+- Printed pages are always light.
 - On a phone the switch is under your initials, with the language switch.
 - Emails, review packs and exported files are always light.
 

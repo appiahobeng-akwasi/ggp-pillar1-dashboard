@@ -1,11 +1,12 @@
-// Light and dark (decision 129): white by default, dark on request, remembered on this device,
-// and the switch works signed out and without JavaScript.
+// Light and dark (decisions 129 and 134): the site follows the device until someone chooses, then
+// keeps that choice on this device; the switch works signed out and without JavaScript; printing
+// is always light.
 import { expect, test } from '@playwright/test';
 import { createAccount, signIn } from './helpers';
 
 const background = (page: import('@playwright/test').Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-test('the site is white until someone switches to dark; the choice follows them from page to page', async ({ page }) => {
+test('on a light device the site is white until someone switches to dark; the choice follows them from page to page', async ({ page }) => {
   await signIn(page, await createAccount('theme1', { role: 'viewer_internal' }));
   await page.goto('/executive');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
@@ -21,8 +22,48 @@ test('the site is white until someone switches to dark; the choice follows them 
   await page.goto('/risks');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('banner').getByRole('button', { name: 'Switch to light mode' }).click();
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+  // Light is now a saved choice, not just the device's setting.
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   expect(await background(page)).toBe('rgb(255, 255, 255)');
+});
+
+test.describe('on a device set to dark (decision 134)', () => {
+  test.use({ colorScheme: 'dark' });
+
+  test('the site is dark with no choice saved and offers light; a saved choice of light then wins over the device', async ({ page }) => {
+    await signIn(page, await createAccount('theme3', { role: 'viewer_internal' }));
+    await page.goto('/executive');
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+    expect(await background(page)).toBe('rgb(14, 19, 17)');
+    expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(231, 236, 232)');
+    // Only the button for the other theme is shown, and only it is read out.
+    const banner = page.getByRole('banner');
+    await expect(banner.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
+    await expect(banner.getByRole('button', { name: 'Switch to dark mode' })).toHaveCount(0);
+
+    await banner.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await background(page)).toBe('rgb(255, 255, 255)');
+    await page.goto('/pathway');
+    expect(await background(page)).toBe('rgb(255, 255, 255)');
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  });
+
+  test('the sign-in page follows the device too, before anyone has signed in', async ({ page }) => {
+    await page.goto('/sign-in');
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+    expect(await background(page)).toBe('rgb(14, 19, 17)');
+  });
+});
+
+test('a page printed from the dark theme prints dark text on white', async ({ page, context }) => {
+  await signIn(page, await createAccount('theme4', { role: 'viewer_internal' }));
+  await context.addCookies([{ name: 'theme', value: 'dark', url: page.url() }]);
+  await page.goto('/executive');
+  expect(await background(page)).toBe('rgb(14, 19, 17)');
+  await page.emulateMedia({ media: 'print' });
+  expect(await background(page)).toBe('rgb(255, 255, 255)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(38, 49, 43)');
 });
 
 test('the switch speaks French, and keeps the filters of the page it was used on', async ({ page }) => {

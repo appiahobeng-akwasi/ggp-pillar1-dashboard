@@ -6,7 +6,8 @@ import { isTheme, THEME_COOKIE } from '../../lib/theme';
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 // The light or dark switch posts here (decision 129). Works without JavaScript, signed in or not.
-// The choice stays on this device: it is a cookie, not part of the person's profile.
+// The choice stays on this device: it is a cookie, not part of the person's profile. Until one is
+// made, the page follows the device's own setting (decision 134).
 export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => {
   const form = await request.formData();
   const theme = form.get('theme');

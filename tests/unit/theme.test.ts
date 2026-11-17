@@ -1,16 +1,17 @@
-// Light or dark (decision 129): light unless this device has chosen dark, and only those two.
+// Light or dark (decisions 129 and 134): the device's own setting until someone chooses, then that
+// choice; and only those two.
 import { describe, expect, it } from 'vitest';
 import { RULES } from '../../src/lib/security/rate-limit';
-import { isTheme, otherTheme, resolveTheme } from '../../src/lib/theme';
+import { chosenTheme, isTheme, otherTheme } from '../../src/lib/theme';
 
 describe('theme', () => {
-  it('is light when nothing is chosen, or the cookie is not a theme', () => {
-    for (const cookie of [undefined, null, '', 'blue', 'DARK', '<script>']) expect(resolveTheme(cookie)).toBe('light');
+  it('has no chosen theme when the cookie is missing or is not a theme: the page then follows the device', () => {
+    for (const cookie of [undefined, null, '', 'blue', 'DARK', 'auto', '<script>']) expect(chosenTheme(cookie)).toBeNull();
   });
 
   it('follows the cookie when it names a theme', () => {
-    expect(resolveTheme('dark')).toBe('dark');
-    expect(resolveTheme('light')).toBe('light');
+    expect(chosenTheme('dark')).toBe('dark');
+    expect(chosenTheme('light')).toBe('light');
   });
 
   it('accepts only light and dark', () => {
