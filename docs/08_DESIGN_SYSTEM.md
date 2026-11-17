@@ -23,9 +23,9 @@
     (`tests/unit/contrast.test.ts`). Add new pairs there.
   - Emails, review packs and the public export stay light.
 - **Executive view.** Tiles and panels, as an exception to "no cards on views" for this page only
-  (decisions 130 and 132): pure white tiles with a coloured icon and a light figure; panels with a
-  white head, a hairline under it, that folds them; tinted column heads in the delivery table;
-  tinted bands naming each attention list. Other views keep the ruled sections of v0.3.
+  (decision 130): white tiles with a tinted icon disc and a light figure; panels with a soft green
+  head that folds them; tinted column heads in the delivery table; tinted bands naming each
+  attention list. Other views keep the ruled sections of v0.3.
 
 ## Direction v0.3: Nordic (6 Nov 2026, decision 115)
 
