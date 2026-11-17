@@ -71,6 +71,57 @@ test.describe('with motion', () => {
   });
 });
 
+test.describe('the word "pathway" (decision 131)', () => {
+  const shadow = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).textShadow);
+
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    test('it lights up under the pointer, wherever it is, and reads the same as before', async ({ page }) => {
+      await signIn(page, await createAccount('glow1', { role: 'viewer_internal' }));
+      await page.goto('/executive');
+      const link = page.locator('[data-reform="RA1"]').getByRole('link', { name: 'See the pathway' });
+      // The link's words are unchanged; only "pathway" is marked.
+      await expect(link).toHaveText(/^See the pathway\s*$/);
+      await expect(link.locator('.pw')).toHaveText('pathway');
+      expect(await shadow(page, '[data-reform="RA1"] .xp-link .pw')).toBe('none');
+      await link.hover();
+      await expect.poll(() => shadow(page, '[data-reform="RA1"] .xp-link .pw')).not.toBe('none');
+      // The menu entry too, and it settles back when the pointer leaves.
+      const menu = page.locator('.sidebar a[href="/pathway"]');
+      await expect(menu.locator('.pw')).toHaveText('Pathway');
+      await menu.hover();
+      await expect.poll(() => shadow(page, '.sidebar a[href="/pathway"] .pw')).not.toBe('none');
+      await expect.poll(() => shadow(page, '[data-reform="RA1"] .xp-link .pw')).toBe('none');
+      // Nothing inside a form control or a drawing is touched.
+      expect(await page.locator('select .pw, textarea .pw, svg .pw').count()).toBe(0);
+    });
+
+    test('in French it is "parcours"', async ({ page }) => {
+      await signIn(page, await createAccount('glow2', { role: 'viewer_internal' }));
+      await page.goto('/executive');
+      await page.getByRole('banner').getByRole('button', { name: 'FR', exact: true }).click();
+      const link = page.locator('[data-reform="RA1"]').getByRole('link', { name: 'Voir le parcours' });
+      await expect(link.locator('.pw')).toHaveText('parcours');
+      await link.hover();
+      await expect.poll(() => shadow(page, '[data-reform="RA1"] .xp-link .pw')).not.toBe('none');
+    });
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('it does not light up', async ({ page }) => {
+      await signIn(page, await createAccount('glow3', { role: 'viewer_internal' }));
+      await page.goto('/executive');
+      const link = page.locator('[data-reform="RA1"]').getByRole('link', { name: 'See the pathway' });
+      await link.hover();
+      await page.waitForTimeout(400);
+      expect(await shadow(page, '[data-reform="RA1"] .xp-link .pw')).toBe('none');
+    });
+  });
+});
+
 test.describe('side menu (decision 122)', () => {
   test.use({ reducedMotion: 'no-preference' });
 

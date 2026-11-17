@@ -56,6 +56,17 @@
     opacity: 0;
   }
 }
+@keyframes motion-illuminate {
+  0% {
+    text-shadow: 0 0 0 rgb(79 224 173 / 0%);
+  }
+  45% {
+    text-shadow:
+      0 0 0.5em rgb(79 224 173 / 100%),
+      0 0 1.6em rgb(79 224 173 / 90%);
+  }
+}
+
 @keyframes motion-grow-x {
   from {
     transform: scaleX(0);
@@ -259,6 +270,26 @@
   }
   [data-motion='enter'] .sidebar .group a[aria-current='page']::before {
     animation: motion-pop 360ms var(--ease-pop) 60ms backwards;
+  }
+
+  /* The word "pathway" lights up under the pointer or keyboard focus (decision 131): it takes the
+     accent colour and a soft green glow that flares once, then settles. The spans come from
+     src/scripts/pathway-word.ts. On a button the text keeps its own colour, so it stays readable. */
+  .pw {
+    transition:
+      color 200ms ease-out,
+      text-shadow 300ms ease-out;
+  }
+  .pw:hover,
+  :is(a, button, summary, label):is(:hover, :focus-visible) .pw {
+    color: var(--color-accent);
+    text-shadow:
+      0 0 0.35em rgb(79 224 173 / 95%),
+      0 0 0.9em rgb(79 224 173 / 60%);
+    animation: motion-illuminate 700ms ease-out;
+  }
+  :is(.button, .btn, [aria-current='page'], [aria-pressed='true']) .pw {
+    color: inherit;
   }
 
   /* Hover and press feedback. */

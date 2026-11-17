@@ -241,6 +241,7 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
 | Bars | Stage segments, bar lists, due bars, MERL progress and graduated bands grow from the left (600 ms) | Arriving from another page |
 | Current stage | The current Pathway step pulses twice, then stops | Arriving from another page |
 | Hover and press | Rows tint; arrow icons in links nudge 3 px; buttons press in to 98% | Always |
+| The word "pathway" (decision 131) | It takes the accent colour and a soft green glow that flares once (700 ms) and settles; "parcours" in French. The shared script marks each word; form controls and drawings are left alone | Hover; keyboard focus on a link or button |
 | Graduated bars (MERL sliders) | Band, dots and gap sweep out from the 0 mark to their value, row by row (700 ms) | Arriving on a page or tab |
 | Page tabs (decision 118) | A closed tab lifts 2 px on hover; the open tab slides to the new one on a tab change; its green outline settles around it on arrival | Hover; tab change; arrival |
 | Side menu (decision 122) | As the pointer or keyboard moves through the options, each one's tint pops in with a slight overshoot (320 ms), its icon lifts 2 px and grows to 112%, and its name nudges 2 px along; a press dips the tint to 96%. The page you arrive on pops its tint in. CSS only | Hover and focus; press; arrival |
