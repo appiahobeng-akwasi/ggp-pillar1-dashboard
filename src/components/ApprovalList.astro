@@ -90,10 +90,10 @@ const groups = [...new Set(queue.map((q) => q.submittedBy))].map((name) => ({ na
     text-decoration: none;
   }
   a:hover {
-    background: rgb(14 59 48 / 4%);
+    background: var(--color-tint);
   }
   li[aria-current='true'] a {
-    background: rgb(23 99 75 / 8%);
+    background: var(--color-tint-strong);
   }
   .text {
     display: grid;

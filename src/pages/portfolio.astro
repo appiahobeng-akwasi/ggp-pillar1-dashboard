@@ -104,7 +104,7 @@ const rating = (value: string | null) => (value ? data.label('confidence', value
                   id={`readiness-${r.reform_id}`}
                   size={112}
                   gauge={{ value: r.score_proposed, max: 100, colour: readinessBand(r.score_proposed) ? BAND_COLOUR[readinessBand(r.score_proposed)!] : 'emerald' }}
-                  track="rgb(255 255 255 / 70%)"
+                  track="theme"
                   animate
                   label={
                     r.score_proposed === null

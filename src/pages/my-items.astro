@@ -333,7 +333,7 @@ const ragOf = (rag: string) => label('rag', rag);
         <Ring
           id="items-ring"
           size={168}
-          track="#e4e6df"
+          track="theme"
           parts={parts.map((p) => ({ value: p.value, colour: p.colour }))}
           label={t(lang, 'items.hero_ring_label', { overdue: ring.overdue, stale: ring.stale, waiting: ring.waiting, ok: ring.ok, total: s.total })}
         >
@@ -719,7 +719,7 @@ const ragOf = (rag: string) => label('rag', rag);
     text-decoration: none;
   }
   .needs a:hover {
-    background: rgb(14 59 48 / 3.5%);
+    background: var(--color-tint);
   }
   .needs-text {
     display: grid;
@@ -883,7 +883,7 @@ const ragOf = (rag: string) => label('rag', rag);
   .ring-number {
     font-size: var(--text-hero);
     font-weight: 300;
-    color: var(--color-forest);
+    color: var(--color-heading);
     line-height: 1;
     letter-spacing: -0.03em;
   }

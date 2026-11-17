@@ -1,18 +1,31 @@
 // Accessibility (CLAUDE.md, docs/08 section 6): text colours meet 4.5:1 against what they sit on,
 // including both ends of every gradient that text sits on (decision 75).
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
-const css = readFileSync(join(import.meta.dirname, '../../src/styles/tokens.css'), 'utf8');
+const light = readFileSync(join(import.meta.dirname, '../../src/styles/tokens.css'), 'utf8');
+const dark = readFileSync(join(import.meta.dirname, '../../src/styles/tokens-dark.css'), 'utf8');
+// The dark theme (decision 129) overrides some tokens and inherits the rest, so each lookup tries
+// the theme's own file first.
+const THEMES = { light: [light], dark: [dark, light] } as const;
+type ThemeName = keyof typeof THEMES;
+let sources: readonly string[] = THEMES.light;
+const find = (pattern: RegExp): string | undefined => {
+  for (const css of sources) {
+    const value = pattern.exec(css)?.[1];
+    if (value) return value;
+  }
+  return undefined;
+};
 const token = (name: string): string => {
-  const value = new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(css)?.[1];
+  const value = find(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i'));
   if (!value) throw new Error(`No colour token --${name}`);
   return value;
 };
 /** The two colour stops of a --gradient-* token. */
 const stops = (name: string): string[] => {
-  const value = new RegExp(`--${name}:\\s*linear-gradient\\(([^;]+)\\);`, 'i').exec(css)?.[1];
+  const value = find(new RegExp(`--${name}:\\s*linear-gradient\\(([^;]+)\\);`, 'i'));
   const hexes = value?.match(/#[0-9a-f]{6}/gi) ?? [];
   if (hexes.length !== 2) throw new Error(`No two-stop gradient --${name}`);
   return hexes;
@@ -27,7 +40,10 @@ const contrast = (a: string, b: string) => {
 };
 const ratio = (a: string, b: string) => contrast(token(a), token(b));
 
-describe('colour contrast of text (at least 4.5:1)', () => {
+describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in the %s theme (at least 4.5:1)', (theme) => {
+  beforeEach(() => {
+    sources = THEMES[theme];
+  });
   const PAIRS: [string, string][] = [
     ['color-text', 'color-bg'],
     ['color-text', 'color-canvas'],
@@ -59,6 +75,18 @@ describe('colour contrast of text (at least 4.5:1)', () => {
     ['color-ra1', 'color-canvas'],
     ['color-ra2', 'color-canvas'],
     ['color-ra3', 'color-canvas'],
+    ['color-heading', 'color-bg'],
+    ['color-heading', 'color-canvas'],
+    ['color-heading', 'color-surface-hover'],
+    ['color-link', 'color-canvas'],
+    ['color-text', 'color-surface'],
+    ['color-text-muted', 'color-surface-hover'],
+    ['color-rag-red', 'color-canvas'],
+    ['color-rag-green', 'color-canvas'],
+    ['color-rag-blue', 'color-canvas'],
+    ['color-rag-amber', 'color-canvas'],
+    ['color-primary-contrast', 'color-warning'],
+    ['color-primary-contrast', 'color-forest'],
   ];
   for (const [text, background] of PAIRS) {
     it(`${text} on ${background}`, () => {
@@ -103,10 +131,41 @@ describe('colour contrast of text (at least 4.5:1)', () => {
     });
   }
 
-  it('the faint grey is too light for text, so it is kept for placeholders only', () => {
-    expect(ratio('color-text-faint', 'color-bg')).toBeLessThan(4.5);
+  it('the faint grey is kept for placeholders only (in the light theme it is too light for text)', () => {
+    if (theme === 'light') expect(ratio('color-text-faint', 'color-bg')).toBeLessThan(4.5);
     const global = readFileSync(join(import.meta.dirname, '../../src/styles/global.css'), 'utf8');
     const uses = [...global.matchAll(/([^{}]+)\{[^}]*--color-text-faint[^}]*\}/g)].map((m) => m[1]!.trim());
     expect(uses.every((selector) => selector.includes('placeholder'))).toBe(true);
+  });
+});
+
+describe('the dark theme (decision 129)', () => {
+  it('changes colours only: every token it sets exists in the light theme', () => {
+    const names = (css: string) => new Set([...css.matchAll(/^\s*(--[a-z0-9-]+):/gim)].map((m) => m[1]!));
+    const lightNames = names(light);
+    for (const name of names(dark)) expect(lightNames.has(name), name).toBe(true);
+  });
+
+  it('overrides every colour that is tied to the light page', () => {
+    for (const name of ['color-bg', 'color-canvas', 'color-surface', 'color-text', 'color-text-muted', 'color-border', 'color-heading', 'color-link', 'color-track', 'color-glass']) {
+      expect(dark, name).toMatch(new RegExp(`--${name}:`));
+    }
+  });
+
+  it('no page or component names the page colour itself', () => {
+    // A hard-coded white or off-white behind text would stay light in the dark theme.
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.(astro|css)$/.test(entry.name) && !/tokens(-dark)?\.css$|pack\.css$/.test(entry.name)) {
+          const text = readFileSync(path, 'utf8');
+          if (/background(-color)?:\s*(#fff(fff)?|white|#f8f7f3|rgb\(248 247 243)/i.test(text)) offenders.push(path);
+        }
+      }
+    };
+    walk(join(import.meta.dirname, '../../src'));
+    expect(offenders).toEqual([]);
   });
 });

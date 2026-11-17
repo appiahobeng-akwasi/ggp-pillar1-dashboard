@@ -1,5 +1,32 @@
 # Design system: "Growth"
 
+## Update v0.4: white page, dark theme, Executive panels (17 Nov 2026, decisions 129 and 130)
+
+- **Page colour.** Pure white (`--color-canvas` #ffffff). It replaces the warm off-white below.
+- **Two themes.** Light is the default. A sun or moon button beside EN and FR switches to dark and
+  back; the choice is kept on the device. `src/styles/tokens-dark.css` gives the same tokens dark
+  values under `<html data-theme="dark">`.
+- **Rules for both themes.**
+  - Never name a colour in a page or component. Use a token. A test fails if a page sets a white
+    or off-white background itself.
+  - Titles and item names use `--color-heading`. `--color-forest` is a surface for white text
+    (the avatar, the sign-in panel, toasts); do not use it for text.
+  - Text on `--color-primary`, `--color-danger`, `--color-warning` and `--color-forest` is white
+    in both themes. Links, icons and focus rings use `--color-accent` or `--color-link`, which
+    turn light in dark.
+  - Empty parts of bars and rings use `--color-track`; hover tints `--color-tint`; the page you
+    are on `--color-tint-strong`; bars that content scrolls under `--color-glass`; soft coloured
+    outlines `--color-accent-line` and `--color-rag-*-line`.
+  - An SVG attribute cannot read a token. Give the shape a class and set `stroke` or `fill` in CSS
+    (as `Ring` does with `track="theme"`).
+  - Every pair of text and background is tested at 4.5:1 in both themes
+    (`tests/unit/contrast.test.ts`). Add new pairs there.
+  - Emails, review packs and the public export stay light.
+- **Executive view.** Tiles and panels, as an exception to "no cards on views" for this page only
+  (decision 130): white tiles with a tinted icon disc and a light figure; panels with a soft green
+  head that folds them; tinted column heads in the delivery table; tinted bands naming each
+  attention list. Other views keep the ruled sections of v0.3.
+
 ## Direction v0.3: Nordic (6 Nov 2026, decision 115)
 
 The agreed reference is Akwasi's Executive mock-up of 6 Nov 2026 (reform columns, milestone
@@ -132,7 +159,7 @@ Shape and space:
 - Shadow: one soft card shadow (`--shadow-card`); a stronger one for floating layers (`--shadow-float`).
 - Spacing scale unchanged: 4, 8, 12, 16, 24, 32, 48 px. Table rows at least 40 px (44 px on touch screens).
 
-Dark theme: not in Phase 1. The light canvas with forest hero cards reads well in bright light and prints cleanly.
+Dark theme: added on 17 Nov 2026 (decision 129); see the v0.4 update at the top. Light stays the default and prints cleanly.
 
 ## 2. Layout
 

@@ -9,6 +9,7 @@ import AuthBrand from '../components/AuthBrand.astro';
 import BrandMark from '../components/BrandMark.astro';
 import Icon from '../components/Icon.astro';
 import LanguageSwitch from '../components/LanguageSwitch.astro';
+import ThemeSwitch from '../components/ThemeSwitch.astro';
 import OpenSourceNote from '../components/OpenSourceNote.astro';
 import Sidebar from '../components/Sidebar.astro';
 import TopBar from '../components/TopBar.astro';
@@ -16,6 +17,7 @@ import { t } from '../i18n';
 import { needsMfa } from '../lib/auth/access';
 import { env } from '../lib/env';
 import { accessFor, shellCounts } from '../lib/shell';
+import { resolveTheme, THEME_COOKIE } from '../lib/theme';
 
 interface Props {
   title: string;
@@ -33,6 +35,8 @@ const shell = user && !needsMfa(user);
 const access = user ? accessFor(user.role) : null;
 const counts = shell && access ? await shellCounts(user.claims, access) : { approvals: 0, unread: 0, started: null };
 const sidebarHidden = Astro.cookies.get('sidebar_hidden')?.value === '1';
+// Decision 129: light unless this device has chosen dark.
+const theme = resolveTheme(Astro.cookies.get(THEME_COOKIE)?.value);
 // Decision 117: entrance animations play when arriving from another page or another tab of the
 // same page (?tab=), not when the same view reloads to open a side panel, apply a filter or show
 // the result of a form.
@@ -49,10 +53,11 @@ try {
 ---
 
 <!doctype html>
-<html lang={lang} data-motion={entering ? 'enter' : undefined}>
+<html lang={lang} data-theme={theme === 'dark' ? 'dark' : undefined} data-motion={entering ? 'enter' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content={theme} />
     <title>{title} · {t(lang, 'app.name')}</title>
   </head>
   <body>
@@ -74,6 +79,7 @@ try {
             </a>
             <div class="focus-tools">
               <LanguageSwitch />
+              <ThemeSwitch />
               <a class="focus-close" href={focus.closeHref} data-panel-close aria-label={t(lang, 'panel.close')} title={t(lang, 'panel.close')}>
                 <Icon name="close" />
               </a>
@@ -114,6 +120,7 @@ try {
                 </form>
               )}
               <LanguageSwitch />
+              <ThemeSwitch />
             </header>
             <main id="main" class="auth-main">
               <slot />
@@ -144,6 +151,7 @@ try {
                 </form>
               )}
               <LanguageSwitch />
+              <ThemeSwitch />
             </div>
           </header>
           <main id="main" class="plain-main">
@@ -209,7 +217,7 @@ try {
     justify-content: space-between;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-8);
-    background: rgb(248 247 243 / 92%);
+    background: var(--color-glass);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--color-border-strong);
   }

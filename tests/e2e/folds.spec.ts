@@ -37,16 +37,16 @@ test('a folded section stays folded on that page, and Expand all / Collapse all 
   await expect(page.locator('details[data-fold]:not([open])')).toHaveCount(0);
 });
 
-test('a folded Executive card keeps its overdue figure and its Sample label', async ({ page }) => {
+test('a folded Executive panel keeps its Sample label, and the headline figures stay in the tiles', async ({ page }) => {
   await sampleData('load').catch(() => undefined);
   try {
     await signIn(page, await createAccount('folder2', { role: 'viewer_internal' }));
     await page.goto('/executive');
-    const card = page.locator('[data-reform="RA1"]');
-    await card.locator('details[data-fold="reform-ra1"] > summary').click();
-    await expect(card.locator('.counts')).toBeHidden();
-    await expect(card.locator('.reform-overdue')).toBeVisible();
-    await expect(card.locator('summary')).toContainText('Sample');
+    const panel = page.locator('details[data-fold="exec-progress"]');
+    await panel.locator('> summary').click();
+    await expect(page.locator('[data-reform="RA1"]')).toBeHidden();
+    await expect(panel.locator('> summary')).toContainText('Sample');
+    await expect(page.locator('[data-tile="overdue"] dd')).toHaveText(/^\d+$/);
   } finally {
     await sampleData('remove').catch(() => undefined);
   }

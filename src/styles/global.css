@@ -1,4 +1,5 @@
 @import './tokens.css';
+@import './tokens-dark.css';
 @import './motion.css';
 
 /* Shared styles (docs/08_DESIGN_SYSTEM.md, direction v0.3 "Nordic", decision 115): one warm
@@ -37,14 +38,14 @@ h1 {
   font-size: clamp(1.75rem, 2.4vw, 2.25rem);
   font-weight: var(--weight-normal);
   letter-spacing: -0.01em;
-  color: var(--color-forest);
+  color: var(--color-heading);
 }
 
 h2 {
   font-size: 1.375rem;
   font-weight: var(--weight-normal);
   margin-top: var(--space-8);
-  color: var(--color-forest);
+  color: var(--color-heading);
 }
 
 h3 {
@@ -299,7 +300,7 @@ fieldset {
 }
 
 .error {
-  border: 1px solid #f3c1bc;
+  border: 1px solid var(--color-rag-red-line);
   background: var(--color-rag-red-bg);
   color: var(--color-text);
 }
@@ -453,7 +454,7 @@ fieldset {
 }
 
 .tabs a[aria-current='page'] {
-  color: var(--color-forest);
+  color: var(--color-heading);
   border-bottom-color: var(--color-accent);
 }
 
@@ -497,7 +498,7 @@ fieldset {
 .tabs:not(.panel-tabs) a[aria-current='page'] {
   background: var(--color-surface);
   border-color: transparent;
-  color: var(--color-forest);
+  color: var(--color-heading);
   padding-bottom: calc(var(--space-2) + 1px);
 }
 /* The open tab is outlined in green on its top and sides, open at the bottom where it joins the
@@ -513,7 +514,7 @@ fieldset {
 }
 .tabs:not(.panel-tabs) a[aria-current='page'] .tab-pill {
   background: var(--color-accent-soft);
-  color: var(--color-forest);
+  color: var(--color-heading);
 }
 
 /* ---------------------------------------------------------------------------
@@ -560,7 +561,7 @@ fieldset {
 }
 
 .data-table tbody tr:hover {
-  background: rgb(14 59 48 / 3.5%);
+  background: var(--color-tint);
 }
 
 .data-table tbody tr[aria-selected='true'] {
@@ -986,7 +987,7 @@ fieldset {
 }
 .fold > .fold-head:hover .fold-chevron {
   background: var(--color-accent-soft);
-  stroke: var(--color-forest);
+  stroke: var(--color-heading);
 }
 .fold:not([open]) > .fold-head .fold-chevron {
   transform: rotate(-90deg);

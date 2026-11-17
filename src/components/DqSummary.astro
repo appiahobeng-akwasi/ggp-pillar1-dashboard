@@ -26,7 +26,7 @@ const rate = headline.firstTimePassRate;
       id="dq-score"
       size={64}
       gauge={{ value: score, max: 100, colour: passed ? 'emerald' : 'coral' }}
-      track="#eef1ec"
+      track="theme"
       label={score === null ? t(lang, 'dq.none') : t(lang, 'dq.score_label', { score: formatNumber(score, lang), threshold })}
     />
     <div class="dq-text">
@@ -43,7 +43,7 @@ const rate = headline.firstTimePassRate;
       id="dq-rate"
       size={64}
       gauge={{ value: rate, max: 100, colour: 'sky' }}
-      track="#eef1ec"
+      track="theme"
       label={rate === null ? t(lang, 'dq.none') : t(lang, 'dq.rate_label', { pct: formatNumber(rate, lang) })}
     />
     <div class="dq-text">

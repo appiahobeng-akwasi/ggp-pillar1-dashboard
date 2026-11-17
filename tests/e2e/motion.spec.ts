@@ -33,7 +33,7 @@ test.describe('with motion', () => {
     await expect(page).toHaveURL(/\/executive$/);
 
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'enter');
-    expect((await animationOf(page, '.reform-card')).name).toBe('motion-rise');
+    expect((await animationOf(page, '.xp-tile')).name).toBe('motion-rise');
     expect((await animationOf(page, '.stage-track li')).name).toBe('motion-grow-x');
     expect(await page.locator('.sidebar').evaluate((el) => getComputedStyle(el).getPropertyValue('view-transition-name'))).toBe('sidebar');
 
@@ -134,7 +134,7 @@ test.describe('with reduced motion', () => {
     await recordOverdue(page);
     await page.getByRole('navigation').getByRole('link', { name: 'Executive' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'enter');
-    for (const selector of ['.reform-card', '.stage-track li', '.content > *']) expect((await animationOf(page, selector)).name, selector).toBe('none');
+    for (const selector of ['.xp-tile', '.stage-track li', '.content > *']) expect((await animationOf(page, selector)).name, selector).toBe('none');
     await page.waitForTimeout(800);
     const seen = await page.evaluate(() => (window as unknown as { __overdue: string[] }).__overdue);
     expect(seen).not.toContain('0');

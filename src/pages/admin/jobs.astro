@@ -342,7 +342,7 @@ const countsText = (counts: Record<string, number> | null) =>
     gap: var(--space-2);
     min-height: 2.5rem;
     padding: 0 var(--space-4);
-    border: 1px solid #c4e6d6;
+    border: 1px solid var(--color-accent-line);
     border-radius: var(--radius-md);
     background: var(--color-accent-soft);
     color: var(--color-accent);
@@ -352,8 +352,8 @@ const countsText = (counts: Record<string, number> | null) =>
     transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease, box-shadow 160ms ease;
   }
   .run-button:hover {
-    background: #d4efe3;
-    border-color: #9fd8bf;
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent-line-strong);
     box-shadow: 0 2px 8px rgb(0 107 77 / 0.12);
   }
   .run-button:active {
@@ -379,7 +379,7 @@ const countsText = (counts: Record<string, number> | null) =>
   .run-spinner {
     width: 0.875rem;
     height: 0.875rem;
-    border: 2px solid #9fd8bf;
+    border: 2px solid var(--color-accent-line-strong);
     border-top-color: var(--color-accent);
     border-radius: 50%;
     animation: run-spin 700ms linear infinite;
@@ -390,7 +390,7 @@ const countsText = (counts: Record<string, number> | null) =>
   }
   .run-form[aria-busy='true'] .run-button {
     cursor: progress;
-    background: #d4efe3;
+    background: var(--color-accent-soft);
   }
   .run-form[aria-busy='true'] .run-icon,
   .run-form[aria-busy='true'] .run-label {
@@ -452,39 +452,39 @@ const countsText = (counts: Record<string, number> | null) =>
   }
   .ctl-pause {
     background: var(--color-rag-amber-bg);
-    border-color: #f2d49b;
+    border-color: var(--color-rag-amber-line);
     color: var(--color-rag-amber);
   }
   .ctl-pause:hover,
   .job-menu[open] > .ctl-pause {
-    background: #ffe9c2;
-    border-color: #e5b964;
-    color: #8a5100;
+    background: var(--color-rag-amber-bg);
+    border-color: var(--color-rag-amber-line);
+    color: var(--color-rag-amber);
   }
   .ctl-stop {
     background: var(--color-rag-red-bg);
-    border-color: #f3c3bd;
+    border-color: var(--color-rag-red-line);
     color: var(--color-rag-red);
   }
   .ctl-stop:hover,
   .job-menu[open] > .ctl-stop {
-    background: #fbd9d5;
-    border-color: #e79a91;
-    color: #a01f15;
+    background: var(--color-rag-red-bg);
+    border-color: var(--color-rag-red-line);
+    color: var(--color-rag-red);
   }
   .ctl-resume {
-    background: var(--color-accent);
+    background: var(--color-primary);
     color: var(--color-primary-contrast);
   }
   .ctl-resume:hover {
     filter: brightness(0.92);
   }
   .ctl-pause-solid {
-    background: var(--color-rag-amber);
+    background: var(--color-warning);
     color: #ffffff;
   }
   .ctl-stop-solid {
-    background: var(--color-rag-red);
+    background: var(--color-danger);
     color: #ffffff;
   }
   .ctl-pause-solid:hover,
@@ -547,7 +547,7 @@ const countsText = (counts: Record<string, number> | null) =>
   }
   .state-active {
     background: var(--color-accent-soft);
-    color: var(--color-forest);
+    color: var(--color-heading);
   }
   .state-paused {
     background: var(--color-rag-amber-bg);

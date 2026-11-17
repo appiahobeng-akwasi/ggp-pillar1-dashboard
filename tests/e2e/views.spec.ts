@@ -4,12 +4,13 @@
 import { expect, test } from '@playwright/test';
 import { createAccount, query, sampleData, signIn } from './helpers';
 
-test('the Executive view: a card per reform, programme-wide milestones apart, data as of, the trend', async ({ page }) => {
+test('the Executive view: a row per reform, programme-wide milestones apart, data as of, the trend', async ({ page }) => {
   const viewer = await createAccount('exviewer', { role: 'viewer_internal' });
   await signIn(page, viewer);
   await expect(page).toHaveURL(/\/executive$/);
   for (const reform of ['RA1', 'RA2', 'RA3']) await expect(page.locator(`[data-reform="${reform}"]`)).toBeVisible();
-  await expect(page.locator('[data-reform="RA1"]')).toContainText('Open high risks');
+  await expect(page.getByTestId('exec-tiles')).toContainText('Open high risks');
+  await expect(page.getByTestId('attention')).toBeVisible();
   // The date in the header is when items were last confirmed; screen readers hear what it is.
   const asOf = page.getByTestId('as-of');
   await expect(asOf).toContainText('Latest confirmed update');
@@ -156,7 +157,9 @@ test('a government counterpart sees their reform only, without risks or decision
   await signIn(page, counterpart);
   await page.goto('/executive');
   await expect(page.locator('[data-reform]')).toHaveCount(1);
-  await expect(page.locator('[data-reform="RA1"]')).not.toContainText('Open high risks');
+  await expect(page.getByTestId('exec-tiles')).not.toContainText('Open high risks');
+  await expect(page.getByTestId('exec-tiles')).not.toContainText('Decisions pending');
+  await expect(page.getByTestId('attention')).toHaveCount(0);
   await expect(page.locator('main')).toContainText('Risks and decisions are not shown to government counterparts.');
 });
 

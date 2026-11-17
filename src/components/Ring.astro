@@ -14,7 +14,7 @@ interface Props {
   parts?: RingPart[];
   gauge?: { value: number | null; max: number; colour: ChartColour } | undefined;
   label: string;
-  /** Colour of the empty track behind the parts. */
+  /** Colour of the empty track behind the parts; 'theme' follows the light or dark theme. */
   track?: string;
   /** Sweep the parts in from the top when the page opens (decision 105). Off for reduced motion. */
   animate?: boolean;
@@ -63,7 +63,7 @@ const { centre, radius, width } = geometry;
         )
       }
     </defs>
-    <circle cx={centre} cy={centre} r={radius} fill="none" stroke={track} stroke-width={width}></circle>
+    <circle class:list={[track === 'theme' && 'ring-track-theme']} cx={centre} cy={centre} r={radius} fill="none" stroke={track === 'theme' ? undefined : track} stroke-width={width}></circle>
     <g mask={animate ? `url(#${id}-sweep)` : undefined}>
       {
         geometry.segments.map((s, i) => (
@@ -80,6 +80,9 @@ const { centre, radius, width } = geometry;
 </div>
 
 <style>
+  .ring-track-theme {
+    stroke: var(--color-track);
+  }
   /* Sized by the SVG inside, not a style attribute (the content policy allows no inline styles). */
   .ring {
     position: relative;

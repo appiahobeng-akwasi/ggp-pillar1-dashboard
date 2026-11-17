@@ -744,21 +744,21 @@ const range = (f: Fact) => {
     border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
   .gb-grid tbody tr + tr td {
-    border-top: 1px solid #cfe9dd;
+    border-top: 1px solid var(--color-accent-line);
   }
   .gb-grid tbody tr:last-child td {
     border-radius: 0 0 var(--radius-md) var(--radius-md);
   }
   /* The bar tracks a shade darker, so they still show on the green. */
   .gb-grid :global(.gb-track) {
-    stroke: #c2e2d3;
+    stroke: var(--color-accent-line);
   }
   .gb-grid :global(.gb-tick) {
-    stroke: #9fcdb8;
+    stroke: var(--color-accent-line-strong);
   }
   .gb-grid :global(.gb-minor),
   .gb-list :global(.gb-minor) {
-    stroke: #a9d4c0;
+    stroke: var(--color-accent-line-strong);
   }
   .gb-place {
     display: block;
@@ -789,7 +789,7 @@ const range = (f: Fact) => {
   }
   .gb-list > .gb-label + .gb-cell,
   .gb-list > .gb-cell + .gb-label + .gb-cell {
-    border-top: 1px solid #cfe9dd;
+    border-top: 1px solid var(--color-accent-line);
   }
   .gb-panel {
     background: var(--color-accent-soft);
@@ -807,10 +807,10 @@ const range = (f: Fact) => {
     border-radius: 0 0 var(--radius-md) var(--radius-md);
   }
   .gb-list :global(.gb-track) {
-    stroke: #c2e2d3;
+    stroke: var(--color-accent-line);
   }
   .gb-list :global(.gb-tick) {
-    stroke: #9fcdb8;
+    stroke: var(--color-accent-line-strong);
   }
   .gb-axis > span:nth-child(2) {
     text-align: center;
