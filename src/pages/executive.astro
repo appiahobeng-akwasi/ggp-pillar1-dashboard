@@ -563,7 +563,8 @@ const RING = 2 * Math.PI * 48;
   .report-date :global(.icon) { color: var(--color-heading); }
 
 
-  /* Tiles (decision 130): one headline figure each, its colour saying what kind it is. */
+  /* Tiles (decisions 130 and 132): one headline figure each, on pure white; the icon and the
+     figure carry the colour that says what kind it is. */
   .xp-tiles {
     display: flex;
     flex-wrap: wrap;
@@ -608,22 +609,15 @@ const RING = 2 * Math.PI * 48;
     display: grid;
     flex: none;
     place-items: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    border-radius: 50%;
   }
   .xp-ico :global(.icon) {
-    width: 1.6rem;
-    height: 1.6rem;
+    width: 2.25rem;
+    height: 2.25rem;
   }
   .t-green { color: var(--color-accent); }
   .t-red { color: var(--color-rag-red); }
   .t-blue { color: var(--color-rag-blue); }
   .t-amber { color: var(--color-rag-amber); }
-  .t-green .xp-ico { background: var(--color-rag-green-bg); }
-  .t-red .xp-ico { background: var(--color-rag-red-bg); }
-  .t-blue .xp-ico { background: var(--color-rag-blue-bg); }
-  .t-amber .xp-ico { background: var(--color-rag-amber-bg); }
   .xp-overall {
     flex: 1.5 1 15rem;
     color: var(--color-text);
@@ -636,7 +630,8 @@ const RING = 2 * Math.PI * 48;
     font-weight: 300;
   }
 
-  /* Panels: a soft green head (it also folds the panel, decision 120) over a white body. */
+  /* Panels: a white head with a hairline under it (it also folds the panel, decision 120) over a
+     white body. The head was soft green until decision 132. */
   .xp-panel {
     min-width: 0;
     margin-top: var(--space-4);
@@ -648,7 +643,7 @@ const RING = 2 * Math.PI * 48;
   .xp-panel :global(.fold > .fold-head) {
     padding: 0.6rem var(--space-4);
     border-radius: 0;
-    background: var(--color-accent-soft);
+    background: var(--color-surface);
   }
   .xp-panel :global(.fold[open] > .fold-head) {
     border-bottom: 1px solid var(--color-border-strong);
@@ -1157,9 +1152,9 @@ const RING = 2 * Math.PI * 48;
     .xp-overall { flex-basis: 100%; }
     .xp-tile { padding: var(--space-3); }
     .xp-tile dd { font-size: 2rem; }
-    .xp-ico {
-      width: 2.5rem;
-      height: 2.5rem;
+    .xp-ico :global(.icon) {
+      width: 1.75rem;
+      height: 1.75rem;
     }
     .xp-progress > li { padding: var(--space-3); }
     .xp-table th,
