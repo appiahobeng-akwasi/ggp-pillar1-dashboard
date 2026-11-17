@@ -122,6 +122,47 @@ test.describe('the word "pathway" (decision 131)', () => {
   });
 });
 
+test.describe('numbers glow under the pointer (decision 135)', () => {
+  const shadow = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).textShadow);
+
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    test('a figure lights up in its own colour, a plain one in green; pointing at a tile lights its figure', async ({ page }) => {
+      await signIn(page, await createAccount('numglow1', { role: 'viewer_internal' }));
+      await page.goto('/executive');
+      expect(await shadow(page, '[data-tile="overdue"] dd')).toBe('none');
+      // The overdue figure is red, so its glow is red.
+      await page.locator('[data-tile="overdue"] dd').hover();
+      await expect.poll(() => shadow(page, '[data-tile="overdue"] dd')).toContain('rgb(180, 35, 24)');
+      // A plain figure glows in the brand green, and the tile is enough of a target.
+      await page.locator('[data-tile="reforms"]').hover({ position: { x: 6, y: 6 } });
+      await expect.poll(() => shadow(page, '[data-tile="reforms"] dd')).toContain('rgba(79, 224, 173');
+      await expect.poll(() => shadow(page, '[data-tile="overdue"] dd')).toBe('none');
+      // Figures in the delivery table too.
+      const cell = '[data-testid="delivery-by-reform"] tr[data-row="total"] td';
+      await page.locator(cell).first().hover();
+      await expect.poll(() => shadow(page, cell)).not.toBe('none');
+      // And the summary figures on other pages.
+      await page.goto('/risks');
+      await page.locator('.stat-value').first().hover();
+      await expect.poll(() => shadow(page, '.stat-value')).not.toBe('none');
+    });
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('nothing glows', async ({ page }) => {
+      await signIn(page, await createAccount('numglow2', { role: 'viewer_internal' }));
+      await page.goto('/executive');
+      await page.locator('[data-tile="overdue"] dd').hover();
+      await page.waitForTimeout(400);
+      expect(await shadow(page, '[data-tile="overdue"] dd')).toBe('none');
+    });
+  });
+});
+
 test.describe('side menu (decision 122)', () => {
   test.use({ reducedMotion: 'no-preference' });
 

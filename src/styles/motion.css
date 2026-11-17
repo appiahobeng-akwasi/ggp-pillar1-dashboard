@@ -67,6 +67,17 @@
   }
 }
 
+@keyframes motion-number-glow {
+  0% {
+    text-shadow: 0 0 0 transparent;
+  }
+  45% {
+    text-shadow:
+      0 0 0.45em var(--num-glow, rgb(79 224 173 / 100%)),
+      0 0 1.4em var(--num-glow, rgb(79 224 173 / 90%));
+  }
+}
+
 @keyframes motion-grow-x {
   from {
     transform: scaleX(0);
@@ -290,6 +301,33 @@
   }
   :is(.button, .btn, [aria-current='page'], [aria-pressed='true']) .pw {
     color: inherit;
+  }
+
+  /* Numbers glow under the pointer (decision 135): the summary figures on every page and every
+     figure on Executive. A figure that carries a colour glows in that colour (a red overdue count
+     glows red); a plain figure glows in the brand green. Pointing at a tile lights its figure. */
+  :is(.stat-value, .figures strong, .counts dd, .xp-table td, .xp-count strong, .reform-overdue > span, .xp-bar-label) {
+    transition: text-shadow 300ms ease-out;
+  }
+  :is(.stat-value, .figures strong, .counts dd, .xp-table td, .xp-count strong, .reform-overdue > span, .xp-bar-label):hover,
+  :is(.stat, .xp-tile):hover .stat-value {
+    text-shadow:
+      0 0 0.3em var(--num-glow, rgb(79 224 173 / 95%)),
+      0 0 0.8em var(--num-glow, rgb(79 224 173 / 60%));
+    animation: motion-number-glow 700ms ease-out;
+  }
+  :is(.t-red, .t-blue, .t-amber, .tone-red, .tone-amber) .stat-value,
+  .xp-table :is(.n-red, .n-blue, .n-green, .n-amber),
+  .reform-overdue.late > span {
+    --num-glow: currentColor;
+  }
+  /* The ring's figure is drawn, so the whole ring takes the glow. */
+  .xp-ring {
+    transition: filter 300ms ease-out;
+  }
+  .xp-ring:hover,
+  .xp-tile:hover .xp-ring {
+    filter: drop-shadow(0 0 0.4rem rgb(79 224 173 / 75%));
   }
 
   /* Hover and press feedback. */
