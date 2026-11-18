@@ -84,6 +84,7 @@ Filters: month, route, reform, user (admin only).
 - Every run stores the version it used, so scores from different months can be compared fairly.
 - Template and rule set versions move together (template 1.0.0 ↔ rules 1.0.0). The current and previous template versions are accepted (F03).
 - Changing a rule: draft new version → test against the last month of submissions (how many would have passed?) → Project Lead approves → set current. Record the change in docs/07.
+- A new field that the existing rules already cover does not change the rule set. The institutional owner (`owner_institution`, on workstreams, deliverables, activities and milestones) is free text, so B14 checks it; the kind of instrument (`instrument_type`, on deliverables) is a choice from a list, so B04 checks it and X02 reads it whatever its capitals. Both were added on 18 Nov 2026 (decision 143) with the rule set still at 1.3.0. Both are optional: an empty value is never flagged. `tests/dq/instrument-fields.test.ts` holds a passing and a failing case for each. The bulk upload template has no column for them yet (open question 45).
 
 ## 10. What the gate cannot do
 

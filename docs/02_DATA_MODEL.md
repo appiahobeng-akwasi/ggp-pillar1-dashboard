@@ -8,7 +8,7 @@ The schema is in `db/migrations/0001_core_schema.sql` (business tables), `0002_w
 reforms (RA1..RA3)
  ├─ reform_stages (8 per reform: PT-001..)        pathway track
  ├─ workstreams (WS-RA1-01)                        type: policy | technical | stakeholder | implementation
- │   └─ deliverables (DL-RA1-001)
+ │   └─ deliverables (DL-RA1-001)                 the reform instruments: a law, decree, order, standard, framework
  │       ├─ activities (AC-RA1-0001)
  │       └─ milestones (MS-nnn, optional link)
  ├─ milestones (MS-nnn, scope = reform)
@@ -51,7 +51,9 @@ A generated ID is never one already in use: the generators pass over numbers tak
 
 ## 3. Common fields on delivery objects
 
-owner_person_id, start_date, due_date (planned_date on milestones), forecast_date, actual_date, status, progress_pct, next_action, blocker, comments, rag_override + rag_override_reason, created_at, updated_at, updated_by, last_confirmed_at, archived_at. Dependencies, evidence, risks and decisions attach through link tables.
+owner_person_id, owner_institution, start_date, due_date (planned_date on milestones), forecast_date, actual_date, status, progress_pct, next_action, blocker, comments, rag_override + rag_override_reason, created_at, updated_at, updated_by, last_confirmed_at, archived_at. Dependencies, evidence, risks and decisions attach through link tables.
+
+`owner_institution` is the institution accountable for the item, as free text (decisions 138 and 143). `owner_person_id` is the person who updates it and is reminded about it; it is not what readers see as the owner. A deliverable also has `instrument_type`, the kind of reform instrument, empty until someone records it. Both are changed only by a submission, through the gate and approval.
 
 ## 4. Controlled vocabularies
 
@@ -61,7 +63,8 @@ owner_person_id, start_date, due_date (planned_date on milestones), forecast_dat
 | Stage status | not_started, in_progress, complete, blocked |
 | Pathway stage | problem_identified, reform_agreed, technical_design, consultation, validation, approval, implementation, institutionalised |
 | RAG | green, amber, red, grey (not started / no data), blue (complete) |
-| Workstream type | policy, technical, stakeholder, implementation |
+| Workstream type | policy, technical, stakeholder, implementation, and from the revised scope: regulatory_reform, policy_framework, standards_and_norms, institutional_reform, financing_instrument, implementation_support |
+| Instrument type (deliverables) | law, decree, ministerial_order, regulation, standards_norms, policy_framework, roadmap, regulatory_guideline, methodology, institutional_framework, mou, technical_instrument |
 | Milestone type | legal, technical, consultation, approval, operational |
 | Risk category | political, institutional, legal, financial, operational, data, security, stakeholder, climate, plus political_economy, delivery_capacity, regulatory from the PoC (to confirm or merge) |
 | Risk status | open, monitoring, closed |
@@ -82,6 +85,14 @@ Labels in English and French live in `lookup_values`. Mapping applied to source 
 - **RAG** (`computed_rag`): blue if complete; grey if cancelled or not started before its start date; red if blocked, more than 14 days overdue, or not started 14+ days after its start date; amber if at risk or delayed, 1 to 14 days overdue, or due within 7 days with progress under 50%; otherwise green. Manual override allowed only with a reason (rule Q06). Thresholds to confirm with Mike.
 - **Reform RAG**: red if any item under it is red, amber if any amber, grey if no items, else green; or override with reason.
 - **Days overdue, days to due, days since update, is_stale (> 30 days)**: `v_delivery_flags`.
+- **Institution shown as owner** (`institution` in `v_delivery_items`, `v_delivery_flags` and `v_instruments`; decision 143): the item's own `owner_institution`; if it has none, its deliverable's; if that has none, its workstream's. A milestone under no deliverable has only its own. A blank counts as none. `institution_from` says which it is: own, deliverable or workstream. Nothing is filled in that the records do not hold.
+- **Stage of a reform instrument** (`v_instruments`, migration 0036; decision 142). One row per deliverable that is not archived. Only its own milestones count, and only those that name a pathway stage and are neither cancelled nor archived. For each of the eight stages, in pathway order (`stage_states`):
+  - `none`: no milestone at the stage;
+  - `done`: at least one, and every one is complete;
+  - `current`: not all complete, and at least one is complete or has a status other than not_started (on_track, at_risk, delayed or blocked);
+  - `planned`: none complete and every one not_started.
+
+  The headline stage (`stage`, with `stage_number` 1 to 8) is the furthest stage that is `current`; if none is, the furthest that is `done`; if none is, null (not started). `stage_state` says which of the two it is: `current` or `reached`. The next milestone (`next_milestone_id`, `_name`, `_date`, `_stage`) is the open one (not complete, not cancelled) planned soonest, undated ones last, then by ID. `milestones_total` and `milestones_complete` leave cancelled and archived milestones out, and count milestones with no stage too. To check a row by hand: `select pathway_stage, status from milestones where deliverable_id = '…' and status <> 'cancelled' and archived_at is null`, then apply the four rules; `tests/db/instruments.test.ts` does this for every instrument. The rule for one stage is the function `instrument_stage_state(total, complete, started)`.
 - **Risk scores**: inherent = likelihood × impact; residual = residual likelihood × residual impact (generated columns). High = 15 or more.
 - **Readiness score**: the source scores (72, 68, 64) cannot be traced to the ratings. Proposed method v1, to agree with Mike: High = 3, Medium = 2, Low = 1; score = sum of six ratings ÷ 18 × 100, rounded. Store `overall_score_computed` and `method_version`; show the source score only as history.
 - **Progress %** at reform level: do not show a single percentage until a method is agreed (the source used the readiness score as progress). Show counts by status instead.
