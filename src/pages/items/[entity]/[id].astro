@@ -18,7 +18,7 @@ import { withoutRowPrefix } from '../../../lib/gate/messages';
 import { isIsoDate, kinshasaToday } from '../../../lib/gate/dates';
 import { SCHEMA_LISTS } from '../../../lib/gate/entities';
 import type { GateContext, GateRow } from '../../../lib/gate/types';
-import { buildUpdateRow, cardFields, evidenceRow, formValue, isDeliveryEntity } from '../../../lib/item-rows';
+import { buildUpdateRow, cardFields, detailFields, evidenceRow, formValue, isDeliveryEntity } from '../../../lib/item-rows';
 import { loadInstrument, loadPathwayStages } from '../../../lib/instruments';
 import { loadActivity, loadChoices, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type LatestSubmission } from '../../../lib/items';
 import { asUser } from '../../../lib/server-db';
@@ -91,7 +91,7 @@ let notice: 'no_changes' | 'upload' | null = null;
 let uploadProblem: string | null = null;
 // From a row action (decision 107): ?focus=owner or ?focus=plan opens the card on that field.
 const focus = Astro.url.searchParams.get('focus');
-const focusField = focus === 'owner' ? 'owner_person_id' : focus === 'plan' ? (entity === 'milestone' ? 'planned_date' : 'due_date') : null;
+const focusField = focus === 'owner' ? 'owner_person_id' : focus === 'plan' ? (entity === 'milestone' ? 'planned_date' : 'due_date') : focus === 'details' ? 'name' : null;
 // The reason and impact of a date change start blank each time (decision 107).
 let formValues: Record<string, unknown> = { ...item.record, date_change_reason: null, date_change_impact: null };
 let pendingUploads: { uploadId: string; fileName: string; title: string; evidenceType: string; evidenceDate: string; source: string }[] = [];
@@ -107,7 +107,8 @@ if (Astro.request.method === 'POST' && canSubmit) {
   if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
   const confirmOnly = form.get('action') === 'confirm';
   const values: Record<string, unknown> = {};
-  for (const field of fields) values[field] = formValue(field, form.get(field));
+  // Only what the form sent: a field the form did not carry is not a change.
+  for (const field of fields) if (form.has(field)) values[field] = formValue(field, form.get(field));
   formValues = { ...item.record, date_change_reason: null, date_change_impact: null, ...values };
   // The version the person saw. Anything that is not a time (or nothing at all) falls back to
   // the item's current version, so the stale-update check (W10) is never switched off by a form.
@@ -216,6 +217,8 @@ const problemsFor = (field: string) => problems.filter((p) => p.field === field 
 const otherProblems = problems.filter((p) => p.field === null || !fields.includes(p.field) || (p.row !== null && p.row !== 1));
 // The card's fields in three folding sections (decision 84); every field is in exactly one.
 const SECTIONS = [
+  // The record's own details (decision 167): folded away until asked for, like the planned date.
+  { key: 'card.section_details', fields: ['name', 'description', 'workstream_type', 'milestone_type', 'pathway_stage', 'is_decision_gate', 'start_date'], evidence: false },
   { key: 'card.section_instrument', fields: ['instrument_type'], evidence: false },
   { key: 'card.section_owner', fields: ['owner_institution', 'owner_person_id'], evidence: false },
   { key: 'card.section_status', fields: ['status', 'progress_pct', 'forecast_date', 'actual_date'], evidence: false },
@@ -225,7 +228,17 @@ const SECTIONS = [
 ] as const;
 const sections = SECTIONS.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => fields.includes(f)) })).filter((sec) => sec.fields.length > 0 || sec.evidence);
 // Fields that are a choice from a list, and the list each one takes its choices from.
-const SELECT_LISTS: Record<string, string> = { status: 'delivery_status', evidence_confidence: 'confidence', instrument_type: 'instrument_type' };
+const SELECT_LISTS: Record<string, string> = {
+  status: 'delivery_status',
+  evidence_confidence: 'confidence',
+  instrument_type: 'instrument_type',
+  workstream_type: 'workstream_type',
+  milestone_type: 'milestone_type',
+  pathway_stage: 'pathway_stage',
+};
+const details = detailFields(entity);
+// A folded section opens when the address asks for it or one of its fields has a problem.
+const FOLDED: Record<string, string> = { 'card.section_plan': 'plan', 'card.section_details': 'details' };
 // The institution a reader sees as owner (decision 143), and where it comes from when the item has none of its own.
 const institutionFrom = item.institutionFrom === 'deliverable' || item.institutionFrom === 'workstream' ? item.institutionFrom : null;
 const institutionSource = institutionFrom === 'deliverable' ? item.deliverableId : institutionFrom === 'workstream' ? item.workstreamId : null;
@@ -261,6 +274,9 @@ const context: Omit<GateContext, 'today'> & { today: string } = {
     delivery_status: choices.lists.filter((l) => l.list_name === 'delivery_status').map((l) => l.code),
     confidence: choices.lists.filter((l) => l.list_name === 'confidence').map((l) => l.code),
     instrument_type: choices.lists.filter((l) => l.list_name === 'instrument_type').map((l) => l.code),
+    workstream_type: choices.lists.filter((l) => l.list_name === 'workstream_type').map((l) => l.code),
+    milestone_type: choices.lists.filter((l) => l.list_name === 'milestone_type').map((l) => l.code),
+    pathway_stage: choices.lists.filter((l) => l.list_name === 'pathway_stage').map((l) => l.code),
     ...SCHEMA_LISTS,
   },
   existing: [...choices.people.map((p) => `person:${p.person_id}`), `${entity}:${id}`, ...(item.reformId ? [`reform:${item.reformId}`] : [])],
@@ -306,7 +322,7 @@ const config = {
 };
 const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 const ragLabel = loaded.ragLabel ? (lang === 'fr' ? loaded.ragLabel.label_fr : loaded.ragLabel.label_en) : item.rag;
-const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'card.updater' : `card.${field}`) as MessageKey);
+const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'card.updater' : details.includes(field) ? `fields.${field}` : `card.${field}`) as MessageKey);
 ---
 
 <Base title={String(record['name'] ?? id)} focus={{ closeHref }}>
@@ -588,9 +604,10 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
         <input type="hidden" name="form_token" value={formToken} />
 
         {sections.map((sec) => (
-          <details class="section" open={sec.key !== 'card.section_plan' || focus === 'plan' || problemsFor('date_change_reason').length > 0} data-section={sec.key}>
+          <details class="section" open={!(sec.key in FOLDED) || focus === FOLDED[sec.key] || sec.fields.some((f) => problemsFor(f).length > 0)} data-section={sec.key}>
             <summary>{t(lang, sec.key as MessageKey)}</summary>
             {sec.key === 'card.section_plan' && <p class="meta plan-note">{t(lang, 'card.plan_note')}</p>}
+            {sec.key === 'card.section_details' && <p class="meta plan-note">{t(lang, 'card.details_note')}</p>}
             {sec.fields.map((field) => (
               <div class="field" data-field={field}>
                 <label for={`f-${field}`}>{fieldLabel(field)}</label>
@@ -599,6 +616,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
                   <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
                     {field === 'evidence_confidence' && <option value="">{t(lang, 'card.choose')}</option>}
                     {field === 'instrument_type' && <option value="">{t(lang, 'card.instrument_type_none')}</option>}
+                    {(field === 'milestone_type' || field === 'pathway_stage') && <option value="">{t(lang, 'views.pw_not_set')}</option>}
                     {choices.lists
                       .filter((l) => l.list_name === SELECT_LISTS[field])
                       .map((l) => (
@@ -616,6 +634,13 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
                       </option>
                     ))}
                   </select>
+                ) : field === 'is_decision_gate' ? (
+                  <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
+                    <option value="false" selected={value(field) !== 'true'}>{t(lang, 'approvals.no')}</option>
+                    <option value="true" selected={value(field) === 'true'}>{t(lang, 'approvals.yes')}</option>
+                  </select>
+                ) : field === 'name' ? (
+                  <input id={`f-${field}`} name={field} type="text" maxlength="300" autocomplete="off" required value={value(field)} aria-describedby={`h-${field}`} autofocus={focusField === field} />
                 ) : field === 'owner_institution' ? (
                   <input id={`f-${field}`} name={field} type="text" maxlength="200" autocomplete="off" value={value(field)} aria-describedby={`hint-owner-institution h-${field}`} />
                 ) : field.endsWith('_date') ? (
