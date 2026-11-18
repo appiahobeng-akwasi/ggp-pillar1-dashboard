@@ -36,7 +36,7 @@ When you sign in you land on the **Executive** view. At the top, beside the titl
 - **Milestone delivery (by reform).** A table of milestones due, overdue, completed and stale for each reform. While the programme has a programme-wide milestone, those have their own row; they are never counted under a reform.
 - **Requires management attention.** The open high risks and the pending decisions, up to five of each. Select an ID to open the record; a link below each list opens the rest.
 - **Milestones overdue and next due.** One table in two parts: the overdue milestones, the longest overdue first, then the next ones due, the soonest first. Each row gives the ID (select it to open the milestone), the milestone, its reform, its institution, its date and how many days late it is or how many days are left. Five of each show; **See every milestone on the pathway** opens the rest.
-- **Key management actions** (programme staff). The open actions, overdue first: what is to be done, the record it came from (select it to open that record), the institution and the due date, in red when it has passed. Five show; the link under them opens all actions on **Governance**.
+- **Key management actions.** The open actions, overdue first: what is to be done, the record it came from (select it to open that record), the institution and the due date, in red when it has passed. Five show; the link under them opens all actions on **Governance**.
 - The monthly **update quality score** as a chart and, while there is one, **Programme-wide milestones** on a timeline, with a rating only on those that are not green.
 
 What the words mean here:
@@ -82,7 +82,15 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - **Who does what**: for one reform at a time (choose it with the buttons), who is responsible, accountable, consulted and informed for each activity, with its forum and gate.
 - **Reviews**: the review calendar, with a link to the review packs on the **Reviews** page.
 
-Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
+**If you are a government counterpart** (an institutional viewer), you see your own reforms only. This is proposed and waits for the Project Lead's confirmation.
+- **Executive** and **Pathway** show your reforms: their instruments, milestones and stages, the open high risks, the pending decisions and the open actions.
+- **Risks** shows your reforms' risks, as a register and a heatmap. Select a risk to read its likelihood, impact, trigger and mitigation.
+- **Governance** shows your reforms' decisions and follow-up actions. Select a decision to read why it was taken and what follows.
+- An item's page lists its evidence. You can open a file only when it has been marked for sharing with you; otherwise you see what the evidence is, not the file.
+- The pages name institutions, not people. A line on each page says the view is limited to your reforms.
+- You cannot change anything. To correct a record, tell your reform lead or the Secretariat.
+- You do not see other reforms, Portfolio, MERL, adaptations, who does what, review packs or anyone's data quality.
+- If a page shows no reform, no reform has been set for your account yet. Ask the programme administrator.
 
 **Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews), the six **Views**, and for administrators **Admin**. A red number beside Approvals says how many updates wait for you.
 

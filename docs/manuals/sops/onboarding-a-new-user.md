@@ -7,6 +7,7 @@ Who does it: a programme administrator or the super_admin. Takes 5 minutes.
 - Get the person's name and the email address they want to sign in with. Personal Gmail, Yahoo or Outlook addresses are fine.
 - Agree their role with the Project Lead (see the role table in the admin guide or docs/01_SPEC.md section 3). Give the lowest role that lets them do their job.
 - For reform leads and contributors, agree which reforms they work on, and whether a reform lead may approve for each one.
+- For a government counterpart, agree which reforms their institution may see. They see nothing until a reform is ticked for them (*Works on*). The role and access matrix in the admin guide (section 5) says what each role reads.
 
 ## Steps
 

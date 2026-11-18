@@ -109,7 +109,7 @@ Labels in English and French live in `lookup_values`. Mapping applied to source 
 
 - One evidence record per document; link it to as many objects as it supports. The source had the same document entered up to three times; the seed merges them.
 - File stored in object storage under `evidence/{yyyy}/{sha256}.{ext}` (decision 25: named by fingerprint, because the evidence ID is assigned at approval, after the upload). The hash prevents duplicates.
-- Access level defaults to restricted. Only external or public evidence is visible to government viewers.
+- Access level defaults to restricted. A government counterpart opens the file of public evidence, and of external evidence linked to their own reforms. Proposed (decision 155, migration 0038): for restricted evidence linked to their own reforms they read the register entry only (title, type, date, source institution, validation status) through `v_evidence_register`, never the file, its path or who uploaded it. Evidence marked internal, and restricted evidence that was rejected, stays with programme staff.
 - No file → validation_status stays pending, whatever the source said.
 
 ## 8. Snapshots

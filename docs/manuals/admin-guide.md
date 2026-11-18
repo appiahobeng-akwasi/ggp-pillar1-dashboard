@@ -109,6 +109,57 @@ The database refuses, whatever page or tool is used (decision 42):
 
 The authenticator column and resets need `SUPABASE_SECRET_KEY` on the server (see `.env.example`). Without it, they show as unknown and resets are refused with a clear message.
 
+### Roles and what each may do (the role and access matrix)
+
+This is the user-role matrix of the Revised Scope of Work (deliverable D6). It was worked out from the access rules in the database (the policies and functions in `db/migrations`), which decide who reads and changes what. The pages only hide what the database would refuse. `tests/db/role-matrix.test.ts` proves each row for each role; if a rule changes, change the test and this table together (decision 157).
+
+The scope names five roles. The system has seven role codes:
+
+| Role in the Revised Scope | Role on screen | Code |
+|---|---|---|
+| System Administrator | Super administrator | `super_admin` |
+| Reform Validator / Approver | Programme administrator (any reform); Reform lead (their reforms, where *Approves for* is ticked) | `programme_admin`, `reform_lead` |
+| Reform Data Contributor | Contributor | `contributor` |
+| Management User | Viewer (internal) | `viewer_internal` |
+| External / Institutional Viewer | Viewer (government counterpart) | `viewer_counterpart` |
+| (not in the scope) | MERL officer: indicator values and evidence | `merl_officer` |
+
+A programme administrator also manages users, which the scope gives to the System Administrator. Only a super administrator changes rule sets and list values.
+
+**What each role reads.** "All" means every reform. "Own" means the reforms ticked for that person.
+
+| Reads | Super administrator | Programme administrator | Reform lead | Contributor | MERL officer | Viewer (internal) | Viewer (government counterpart) |
+|---|---|---|---|---|---|---|---|
+| Reforms, workstreams, instruments, activities, milestones, stages, date changes | All | All | All | All | All | All | Own reforms, and programme-wide milestones |
+| Risks, decisions and actions | All | All | All | All | All | All | Own reforms, without any person's name or internal note (proposed, decision 155) |
+| Evidence register | All | All | All | All | All | All | Public: all. External, on own reforms: entry and file. Restricted, on own reforms: the entry only (proposed). Internal or rejected: none |
+| Adaptations, readiness, who does what, review calendar and packs, Programme Director's list, dependencies, indicators and their values, learning log, monthly snapshots | All | All | All | All | All | All | None |
+| People and institutions | All | All | All | All | All | All | None |
+| List labels, stage names, rule sets | All | All | All | All | All | All | All |
+| Updates sent (submissions) | All | All | Own; and those sent for approval in own reforms | Own | Own; and indicator values sent for approval | None | None |
+| Data quality runs and findings | All | All | Own | Own | Own | None | None |
+| Notices | All | All | Own | Own | Own | Own | Own |
+| Accounts and the reforms ticked for each | All | All | Own | Own | Own | Own | Own |
+| Audit log, error log, scheduled jobs | Yes | Yes | No | No | No | No | No |
+
+**What each role changes.** Nobody but a super administrator changes a record directly. Everyone else sends an update, which passes the data quality gate and is approved by someone else.
+
+| Changes | Super administrator | Programme administrator | Reform lead | Contributor | MERL officer | Viewer (internal) | Viewer (government counterpart) |
+|---|---|---|---|---|---|---|---|
+| Send an update | Any | Any | Own reforms | Own reforms | Indicator values and evidence | No | No |
+| Enter an update for someone else | Yes | Yes | No | No | No | No | No |
+| Bulk upload (the server checks the role, then the gate checks each row) | Yes | Yes | Own reforms | No | Indicator values and evidence | No | No |
+| Approve an update (never their own) | Break-glass only, with a reason, logged | Any reform | Own reforms where *Approves for* is ticked; not indicator values | No | Indicator values only | No | No |
+| Change a record directly, without an update | Yes, logged | No | No | No | No | No | No |
+| Add or change users, the reforms ticked for them, and people without accounts | Yes | Yes, but not a super administrator | No | No | No | No | No |
+| Prepare a review pack | Yes | Yes | No | No | No | No | No |
+| Rule sets and list values | Yes | No | No | No | No | No | No |
+| Second sign-in step (authenticator app) | Required | Required | No | No | No | No | No |
+
+**Giving a counterpart their reforms.** A counterpart sees only the reforms ticked for them. On **Users**, open the person (or **Add a user**), choose the role **Viewer (government counterpart)**, tick *Works on* for each of their reforms and save. *Approves for* has no effect for this role. From the command line: `npm run users:add -- --email name@example.org --name "Full Name" --role viewer_counterpart --scope RA1`. The revised reform structure of 18 Nov 2026 cleared every tick, because RA1 and RA2 changed meaning (decision 138). Tick the reforms again for every reform lead, contributor and counterpart. A counterpart with no reform ticked sees no reform, risk, decision or action.
+
+**What a counterpart reads is a proposal.** Risks, decisions, actions and evidence entries for counterparts (migration 0038, decision 155) wait for the Project Lead's confirmation (open question 51). The tables themselves stay closed to them: they read the shared columns through `v_risk_register`, `v_decision_log`, `v_action_list` and `v_evidence_register`. To add a field a counterpart may read, add it to the matching `counterpart_...()` function and view in a new migration, with a test. Never give counterparts a read policy on `risks`, `decisions`, `actions` or `evidence_items`: a policy hands over the whole row, with names, comments and file paths.
+
 The command line still works, for example to add the first super administrator on a new database:
 
 ```bash
@@ -215,7 +266,7 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - **Reform instruments (decisions 142 and 143).** `v_instruments` (migration 0036) gives one row per deliverable with its institution, its stage on the pathway and its next milestone. The stage is worked out from the instrument's own milestones by `instrument_stage_state()`; docs/02 section 5 has the rule. Nothing is stored, so there is nothing to refresh: approve a milestone update and the stage follows. `v_delivery_items` and `v_delivery_flags` carry the institution each item shows (`institution`) and where it comes from (`institution_from`). All three views run with the reader's rights, so a counterpart sees the instruments of their own reforms only. To change the rule, replace the function in a new migration and update `tests/db/instruments.test.ts` and docs/02.
 - **Pathway and page weight (decision 144).** With all reforms shown, Pathway sends each reform's first five activities and milestones and a link to the reform's own view; the reform's own view sends everything. The Slow 3G test measures both, on a page the test fills first. If the all-reforms page nears 150 KB again (each instrument adds about 1 KB), shorten the instruments section the same way; do not raise the budget. They are rendered on the server with no page JavaScript; an automated test checks each loads within 8 seconds and under 150 KB on a phone over Slow 3G (decision 41).
 - The readiness score on Portfolio comes from `readiness_score_v1()` (migration 0017), the proposed method, labelled as not yet agreed (decision 58). When Mike agrees a method, change the function in a new migration and the label in the language files.
-- Risks, MERL and Governance are for internal users only; counterparts see Portfolio's stages for their reforms (decision 59).
+- Portfolio and MERL are for programme staff only (decisions 59 and 103). Risks and Governance are open to government counterparts for their own reforms, read-only and without people's names (proposed, decision 155; see section 5). Those two pages and Executive read `v_risk_register`, `v_decision_log` and `v_action_list`, not the tables, so each reader gets what the database allows them.
 - **Admin** in the menu opens a hub with Data quality, Users and access, People without accounts and Scheduled jobs (decision 60).
 - The quality trend (`quality_trend()`) is an average across everyone, never per person.
 - **Sample RA1 structure (decisions 39 and 139).** To show a demo with placeholder records beside the real ones:
@@ -305,7 +356,7 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 | Command | What it checks |
 |---|---|
 | `npm test` | Unit tests, including every data quality rule's passing and failing example (no database needed) |
-| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role, the approval chain, ID numbers, the account guards and the data quality figures. Run `npm run db:reset` first. Each test adds the records it needs inside a transaction that is rolled back (decision 141). |
+| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role (the role and access matrix of section 5 is `tests/db/role-matrix.test.ts`), the approval chain, ID numbers, the account guards and the data quality figures. Run `npm run db:reset` first. Each test adds the records it needs inside a transaction that is rolled back (decision 141). |
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
