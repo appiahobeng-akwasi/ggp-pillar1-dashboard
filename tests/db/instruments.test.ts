@@ -401,10 +401,8 @@ describe('who reads v_instruments', () => {
     await withUsers(client, async (users) => {
       await addTwoInstruments();
       const ra1 = await count(client, "select 1 from deliverables d join workstreams w using (workstream_id) where w.reform_id = 'RA1' and d.archived_at is null");
-      // As an account that was invited and has signed in, which every real account is. The policy
-      // that lets a counterpart read the stage names (ps_read_all, "me() is not null") is true only
-      // when every column of their account row is filled; see open question 55 in docs/07.
-      await client.query('update app_users set invited_at = now(), last_sign_in_at = now() where user_id = $1', [users.counterpart_ra1.userId]);
+      // The stage names are read by anyone with an account, whether or not the optional columns of
+      // the account are filled (migration 0039, open question 55).
       await actAs(client, users.counterpart_ra1);
       const { rows } = await client.query<{ deliverable_id: string; reform_id: string; stage: string | null }>('select deliverable_id, reform_id, stage from v_instruments');
       expect(rows).toHaveLength(ra1);
