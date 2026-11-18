@@ -124,7 +124,7 @@ Reform leads and administrators also have a **My reforms** tab with every open i
 
 ## Updating an item
 
-Open an item from My items, or select its name on Pathway. The update card opens on its own page, without the menu, so you can concentrate: the cross at the top right (or Esc) takes you back to the item. At the top is the **Institutional owner**: the institution responsible for the item. If the item has none of its own, it shows the one of its instrument or workstream and says so. Below are the item's dates, the **Person who updates this** and, for the people who may see it, its Activity. A deliverable is a reform instrument, so its page also shows the **Type of instrument** and **Where it is in the reform process**: the eight stages with the state of each, how many milestones are complete, and the next milestone. The fields are in sections you can fold away: **Kind of instrument** (deliverables only), **Who is responsible**, **Status and dates**, **Next action and blockers**, and **Evidence**.
+Open an item from My items, or select its name on Pathway. The update card opens on its own page, without the menu, so you can concentrate: the cross at the top right (or Esc) takes you back to the item. At the top is the **Institutional owner**: the institution responsible for the item. If the item has none of its own, it shows the one of its instrument or workstream and says so. Below are the item's dates, the **Person who updates this** and, for the people who may see it, its Activity. A deliverable is a reform instrument, so its page also shows the **Type of instrument** and **Where it is in the reform process**: the eight stages with the state of each, how many milestones are complete, and the next milestone. The fields are in sections you can fold away: **Name and details** (closed until you open it), **Kind of instrument** (deliverables only), **Who is responsible**, **Status and dates**, **Next action and blockers**, and **Evidence**.
 
 At the top of the form, a chip for each field turns green, amber or red as you type, following the same checks as the server. A field with a problem opens its section and says what to fix next to it.
 
@@ -206,6 +206,50 @@ In part 2 (Review), the **Exceptions** section lists what needs a decision rathe
 
 If fewer than three of your last five updates passed first time, the page says so. Look at the checks listed and ask the Secretariat if one is unclear.
 
+## Changing one record without a workbook
+
+You do not need the upload template to change or add one record. Open the record and use its update card, or use **New** (**+** at the top of the page). The bulk upload is for many records at once. Everything below goes through the same checks, and someone else approves it, exactly as for an upload. Nothing changes on the dashboard until it is approved.
+
+**To change one record.** Find it on **Pathway** or with **Search** and open it. On a reform's own Pathway view (select the reform's code at the top), open the menu at the end of a row (**⋯**) and select **Update**. Change what has changed and select **Send for approval**. Only the fields you changed go to the approver, who sees the current and proposed values side by side.
+
+**Name, type and start date.** On the update card, open **Name and details** to change a record's name or start date, a workstream's type, an instrument's description, or a milestone's type, pathway stage and whether it is a decision gate. A name left empty is not a change: the record keeps its name.
+
+**To add one record.** Select **+**, then **Add a record to a reform**, and choose the kind: workstream, reform instrument, activity or milestone. Or, on a reform's own Pathway view, use the links where the record will sit:
+
+- **Add a workstream**, under Reform instruments.
+- **Add an instrument**, in the band of the workstream it belongs to.
+- **Add a milestone** or **Add an activity**, under the instrument it belongs to (open the instrument under **Workstreams, deliverables, activities and milestones**).
+- **Add a milestone to the reform itself**, for a milestone under no instrument.
+
+1. Check **Where it belongs**. You are offered only the reforms you work on, and their workstreams and instruments.
+2. Give it a name and fill in what you know: the fields are those of the upload template. A new record starts as **Not started** with progress 0.
+3. Every open record needs an owner: an institution or a named person. A record under a workstream or instrument that names an institution takes that institution, so you can leave it empty.
+4. Select **Send for approval**. If something needs fixing, the form says what, next to each field.
+
+You do not type an ID. The system gives the record its ID when it is approved, and it then appears on Pathway. Your answers are kept on your phone or computer until they are sent, and the form works without JavaScript.
+
+**Who can do this.** Programme administrators for every reform; reform leads and contributors for their own reforms. Viewers and government counterparts read only. A reform lead of that reform (with the right to approve) or a programme administrator approves. Nobody approves their own change.
+
+**A reform's own details.** A reform's names in English and French, its lead institutions and its scope note are shown at the top of the reform's own Pathway view. A form to change them exists (**Edit reform details**), but it is not open yet: the checks every change goes through do not yet cover a reform's details, and the Project Lead must approve the rule set that adds them. Until then, ask the Secretariat. A reform's code, stage and rating are never typed: the stage comes from its stage records and the rating is worked out. A new reform cannot be added on screen: the programme's scope fixes the three reforms.
+
+### What you can do without a workbook
+
+| Record (template sheet) | Add one on screen | Change one on screen | What still needs the workbook or the Secretariat |
+|---|---|---|---|
+| Reform (no sheet) | No. The scope fixes the reforms | Not yet. The form for the names, lead institutions and scope note waits for the next rule set | Everything, for now |
+| Workstream (Workstreams) | Yes | Yes: every field of the sheet | A rating set by hand; moving it to another reform |
+| Reform instrument (Deliverables) | Yes | Yes: every field of the sheet | Linking evidence already stored (attach a file on the card instead); depends on; moving it to another workstream |
+| Activity (Activities) | Yes | Yes: every field of the sheet | Depends on; moving it to another instrument |
+| Milestone (Milestones) | Yes, under a reform or an instrument | Yes: every field of the sheet | A programme-wide milestone; linking evidence already stored; moving it |
+| Stage record (Stage_Updates) | No | No. The stage panel on Pathway records a go, hold or stop decision, not the stage's status or dates | Everything |
+| Risk (Risks) | Yes (see **Adding a risk or recording a decision**) | Yes | Changing which reforms it concerns |
+| Decision (Decisions) | Yes, with its follow-up actions | No | Changing a decision once recorded |
+| Action (Actions) | Only together with a new decision | No | An action on its own; marking an action done |
+| Evidence (Evidence_Register) | A file, by attaching it on an update card | No | Evidence that is a web link; changing its title or type |
+| Indicator value (Indicator_Values) | No | No | Everything |
+
+Who may propose on screen: programme administrators, and reform leads and contributors for their reforms (risks and decisions: reform leads and administrators only). Who may upload a workbook: programme administrators, MERL officers and reform leads. Who approves: a programme administrator, or a reform lead for their own reform; a MERL officer for indicator values.
+
 ## Adding a risk or recording a decision
 
 For reform leads (their reforms) and programme administrators. No template is needed.
@@ -248,7 +292,7 @@ People who do not sign in must first be added to the system (see the administrat
 
 ## Bulk upload
 
-For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card. To add a single risk or decision, use the forms on **Risks** and **Governance** instead (see **Adding a risk or recording a decision**); the template is for large batches.
+For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card. The template is for large batches: to change or add a single record, see **Changing one record without a workbook**, and for a single risk or decision use the forms on **Risks** and **Governance** (see **Adding a risk or recording a decision**). The upload page says so too, with links.
 
 1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it. The dashboard gives you template 1.1.0. A file in 1.1.0 or 1.2.0 is accepted; older copies are refused, so download it again if yours says 1.0.0 on its README sheet.
 2. Fill only the sheets you need. Do not rename sheets or change the headings. Pick values from the drop-down lists, type dates as dates, and do not use formulas.

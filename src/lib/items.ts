@@ -69,7 +69,7 @@ export async function loadItem(db: pg.PoolClient, entity: DeliveryEntity, id: st
 /** What the update card needs to show controlled values and owners, with labels in both languages. */
 export async function loadChoices(db: pg.PoolClient) {
   const lists = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>(
-    "select list_name, code, label_en, label_fr from lookup_values where is_active and list_name in ('delivery_status', 'confidence', 'instrument_type') order by list_name, sort_order",
+    "select list_name, code, label_en, label_fr from lookup_values where is_active and list_name in ('delivery_status', 'confidence', 'instrument_type', 'workstream_type', 'milestone_type', 'pathway_stage') order by list_name, sort_order",
   );
   const people = await db.query<{ person_id: string; full_name: string }>('select person_id, full_name from people where is_active order by full_name');
   return { lists: lists.rows, people: people.rows };

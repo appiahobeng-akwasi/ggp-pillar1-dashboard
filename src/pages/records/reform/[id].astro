@@ -1,0 +1,173 @@
+---
+// Edit a reform's details (decision 165): /records/reform/RA1. The English and French names, the
+// lead institutions and the scope note; never the code, the stage or the rating. The change is a
+// submission that goes through the gate, then approval by someone else (CLAUDE.md rule 2). The
+// form is offered only to people who may propose changes for the reform, and only while the rule
+// set in force checks a reform's details; the database decides again when the change is sent.
+import Icon from '../../../components/Icon.astro';
+import ReformChip from '../../../components/ReformChip.astro';
+import SingleRecordForm, { type FormProblem } from '../../../components/SingleRecordForm.astro';
+import Base from '../../../layouts/Base.astro';
+import { t } from '../../../i18n';
+import { kinshasaToday } from '../../../lib/gate/dates';
+import { withoutRowPrefix } from '../../../lib/gate/messages';
+import type { GateContext } from '../../../lib/gate/types';
+import { isUuid } from '../../../lib/http';
+import { fieldsOf, readSingle, REFORM_SECTIONS, singleUpdateRow, type SingleConfig } from '../../../lib/single-record';
+import { loadReform, loadSingleChoices, proposableReforms, reformDetailsOpen, singleHintLists } from '../../../lib/single-record-server';
+import { asUser, inServerTransaction } from '../../../lib/server-db';
+import { parseDbTime } from '../../../lib/time';
+import { newFormToken, sendUpdate } from '../../../lib/updates';
+
+const { lang, user } = Astro.locals;
+const id = Astro.params['id'] ?? '';
+if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(Astro.url.pathname)}`, 303);
+if (!/^RA[0-9]$/.test(id)) return new Response(null, { status: 404 });
+
+const fields = fieldsOf(REFORM_SECTIONS, false);
+const loaded = await asUser(user.claims, async (db) => {
+  const reform = await loadReform(db, id);
+  if (!reform) return null;
+  return { reform, mine: await proposableReforms(db, user), choices: await loadSingleChoices(db, fields) };
+});
+// A reform this person cannot read is not found, like any other record.
+if (!loaded) return new Response(null, { status: 404 });
+const open = await inServerTransaction(reformDetailsOpen);
+const { reform, choices } = loaded;
+const allowed = loaded.mine.includes(id);
+const backHref = `/pathway?reform=${id}`;
+
+type Notice = 'no_changes' | null;
+let problems: FormProblem[] = [];
+let score: number | null = null;
+let notice: Notice = null;
+let values: Record<string, unknown> = { ...reform.record };
+let submissionId: string | null = null;
+const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
+// One token per rendering of the form: a retry or a double click finds the first send (I2).
+let formToken = newFormToken();
+
+if (Astro.request.method === 'POST') {
+  // Posting to a form that is not offered is refused, whatever the page would have shown.
+  if (!allowed || !open) return new Response(null, { status: 403 });
+  const form = await Astro.request.formData();
+  const postedToken = form.get('form_token');
+  if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
+  const posted = readSingle(fields, (name) => form.get(name));
+  values = { ...reform.record, ...posted };
+  const kept = form.get('submission_id');
+  submissionId = isUuid(kept) ? kept : null;
+  // The version the person saw; anything that is not a time falls back to the current one, so
+  // the stale-update check (W10) is never switched off by a form.
+  const postedVersion = form.get('base_updated_at');
+  const version = typeof postedVersion === 'string' && !Number.isNaN(parseDbTime(postedVersion)) ? postedVersion : reform.version;
+  const row = singleUpdateRow('reform', id, reform.record, posted, fields, version);
+  if (Object.keys(row.fields ?? {}).length === 0) {
+    notice = 'no_changes';
+  } else {
+    const sent = await sendUpdate(user, [row], submissionId, null, formToken);
+    submissionId = sent.submissionId;
+    if (sent.result.outcome === 'pass') {
+      const next = `${backHref}&sent=reform`;
+      if (wantsJson) return Response.json({ ok: true, redirect: next });
+      return Astro.redirect(next, 303);
+    }
+    score = sent.result.qualityScore;
+    problems = sent.result.findings
+      .filter((f) => f.severity !== 'fixed')
+      .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+  }
+  if (wantsJson) return Response.json({ ok: false, submissionId, score, problems, notice: notice ? t(lang, 'record.no_changes') : null });
+}
+
+const title = t(lang, 'single.edit_reform_title', { reform: id });
+// What the browser needs for live hints: the same engine and rule set (the server decides).
+const context: GateContext = {
+  today: kinshasaToday(),
+  mode: 'gate',
+  lists: singleHintLists(choices),
+  existing: [`reform:${id}`],
+  stored: { [`reform:${id}`]: reform.record },
+};
+const single: SingleConfig = { op: 'update', entity: 'reform', id, fields };
+const config = {
+  entity: 'reform',
+  id,
+  owner: user.userId,
+  lang,
+  version: reform.version,
+  context,
+  single,
+  strings: {
+    sending: t(lang, 'card.sending'),
+    offlineRetry: t(lang, 'card.offline_retry'),
+    sendFailed: t(lang, 'card.send_failed'),
+    liveScore: t(lang, 'card.live_score'),
+    score: t(lang, 'card.score'),
+    rejected: t(lang, 'card.rejected'),
+    draftRestored: t(lang, 'card.draft_restored'),
+    draftDiscard: t(lang, 'card.draft_discard'),
+  },
+  maxActions: 0,
+};
+const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
+const offered = allowed && open;
+---
+
+<Base title={title} focus={{ closeHref: backHref }}>
+  <div class="reading">
+    <p class="crumb"><a href={backHref}><Icon name="arrow_left" /> {t(lang, 'views.pathway_title')}</a></p>
+    <div class="page-head focus-head">
+      <p class="item-type"><ReformChip reformId={id} label={id} /></p>
+      <h1>{title}</h1>
+      <p class="lead">{t(lang, 'single.edit_reform_lead')}</p>
+    </div>
+    {
+      !allowed ? (
+        <p class="notice" data-testid="record-not-allowed">{t(lang, 'single.not_allowed')}</p>
+      ) : !open ? (
+        <p class="notice" data-testid="reform-not-open">{t(lang, 'single.reform_not_open')}</p>
+      ) : (
+        <SingleRecordForm
+          sections={REFORM_SECTIONS}
+          fields={fields}
+          values={values}
+          choices={choices}
+          problems={problems}
+          score={score}
+          notice={notice ? t(lang, 'record.no_changes') : null}
+          submissionId={submissionId}
+          formToken={formToken}
+          version={reform.version}
+          cancelHref={backHref}
+          entity="reform"
+        />
+      )
+    }
+  </div>
+  {offered && <script type="application/json" id="record-config" set:html={configJson} />}
+</Base>
+
+<script>
+  import '../../../scripts/record-form';
+</script>
+
+<style>
+  .crumb a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .focus-head h1 {
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .item-type {
+    margin: 0 0 var(--space-2);
+  }
+  .lead {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+  }
+</style>

@@ -70,7 +70,8 @@ describe('submission_entities', () => {
                                 where not table_has_column(e.table_name, c)) as missing
          from submission_entities e`,
     );
-    expect(rows.length).toBe(12);
+    // Twelve from migration 0005, and the reform itself from 0039.
+    expect(rows.length).toBe(13);
     expect(rows.filter((r) => r.missing.length > 0)).toEqual([]);
   });
 });

@@ -109,6 +109,14 @@ What does not change: nobody is asked for less than before. A row that passed 1.
 
 Tests: one passing and one failing fixture for each change, in `tests/dq/fixtures/B08.json` (an institution of the item's own) and `tests/dq/fixtures/1.4.0/` (an institution from the same upload, one from a stored parent, and the 200-character limit); `tests/dq/ruleset-1-4-0.test.ts` (every case above, and the same rows under 1.3.0), `tests/db/revised-upload.test.ts` (on the database, with approval) and `tests/e2e/bulk-upload.spec.ts` (in the browser). Still to do before approval: the check against last month's submissions, which needs the live database (open question 67).
 
+### A record the rule set does not cover cannot go through the gate (18 Nov 2026; decision 165)
+
+Each rule lists the records it applies to (`applies_to`), and the engine checks a row only with the rules that name its record. So a record the code knows but no blocking rule names would pass unchecked. The engine now refuses such a row outright (an error, not a pass and not a score), and `ruleSetCovers()` in `src/lib/gate/engine.ts` answers the question for pages: is there a blocking rule for this record on this route?
+
+Today this concerns one record. A reform's own details (its names, scope note and lead institutions) became something a submission may change in migration 0039, but rule set 1.4.0 names `reform` in one rule only (Q06, on stored records). The form that sends a reform's details is therefore not offered, and stays closed until a rule set applies the general rules to a reform. The change needed is to add `reform` to `applies_to` of B01, B02, B03, B04, B05, B10, B11, B14, X01, X02 and Q08: the rules that already apply to every other record a submission can carry. No check, message, weight or setting changes. It is a new rule set version, so it follows the steps above and needs the Project Lead's approval (docs/07, open question 80). `tests/support/reform-coverage.ts` holds exactly that change; `tests/dq/reform-details.test.ts` and `tests/db/single-record.test.ts` show the route passing and failing with it, and refused without it.
+
+Adding a workstream, instrument, activity or milestone on screen, and the fields the update card gained (decisions 166 and 167), needed no rule change: they send the same rows a workbook does, checked by the same rules (`tests/dq/single-record-fields.test.ts`).
+
 ## 10. What the gate cannot do
 
 A file can score 100 and still be wrong: "on track" on a milestone that slipped. The gate checks format, completeness and internal consistency. Truth depends on the approval step, evidence validation, the staleness rule (Q23) and the overdue-but-on-track rule (Q04).

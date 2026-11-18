@@ -11,7 +11,7 @@ import { SCORED } from './checks/scored';
 import { ENTITY_SPECS, STORED_ONLY_SPECS } from './entities';
 import { fillMessage, shown } from './messages';
 import { RULE_SET_V1, type Rule, type RuleSet } from './rules';
-import type { Finding, GateContext, GateInput, GateResult, GateRow, RuleStats } from './types';
+import type { Finding, GateContext, GateInput, GateResult, GateRow, Route, RuleStats } from './types';
 
 const IMPLEMENTED: Record<string, Record<string, unknown>> = { file: FILE, blocking: BLOCKING, scored: SCORED, autofix: AUTOFIX };
 
@@ -40,6 +40,16 @@ export function qualityScore(passed: number, applicable: number): number {
 
 function applies(rule: Rule, entity: string, input: GateInput): boolean {
   return rule.appliesTo.includes(entity) && (rule.routes === 'all' || rule.routes.includes(input.route));
+}
+
+/**
+ * Does this rule set check rows of this entity on this route? A row is covered when at least one
+ * blocking rule applies to it; the rule set alone says which do (its applies_to lists). An entity
+ * the code knows but the rule set does not cover cannot go through the gate: it would pass
+ * unchecked. Pages use this to offer a form only once the rule set covers what it sends.
+ */
+export function ruleSetCovers(entity: string, route: Route, ruleSet: RuleSet = RULE_SET_V1): boolean {
+  return ruleSet.rules.some((rule) => rule.tier === 'blocking' && rule.appliesTo.includes(entity) && (rule.routes === 'all' || rule.routes.includes(route)));
 }
 
 function specFor(entity: string, context: GateContext) {
@@ -102,6 +112,12 @@ function finding(rule: Rule, failure: Failure, row: CheckRow | null, severity: F
 
 export function runGate(input: GateInput, context: GateContext, ruleSet: RuleSet = RULE_SET_V1): GateResult {
   assertRuleSetSupported(ruleSet);
+  // A submission never passes on rows no blocking rule looked at (stored records are checked
+  // by whichever rules name them, as before).
+  if (context.mode === 'gate') {
+    const uncovered = input.rows.findIndex((row) => ENTITY_SPECS[row.entity] !== undefined && !ruleSetCovers(row.entity, input.route, ruleSet));
+    if (uncovered >= 0) throw new TypeError(`Row ${uncovered + 1}: rule set ${ruleSet.version} has no blocking rule for "${input.rows[uncovered]!.entity}", so it cannot go through the gate.`);
+  }
   const findings: Finding[] = [];
   const byTier = (tier: Rule['tier']) => ruleSet.rules.filter((rule) => rule.tier === tier);
   const emptyEnv = (rows: CheckRow[]): CheckEnv => {

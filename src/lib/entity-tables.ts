@@ -12,4 +12,5 @@ export const ENTITY_TABLES: Record<string, { table: string; idField: string }> =
   evidence_item: { table: 'evidence_items', idField: 'evidence_id' },
   indicator_value: { table: 'indicator_values', idField: 'value_id' },
   readiness_assessment: { table: 'readiness_assessments', idField: 'readiness_id' },
+  reform: { table: 'reforms', idField: 'reform_id' },
 };

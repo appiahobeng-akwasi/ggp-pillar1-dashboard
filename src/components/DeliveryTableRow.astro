@@ -63,6 +63,7 @@ const item = `/items/${x.object_type}/${x.object_id}`;
         <details class="row-menu" data-menu>
           <summary aria-label={t(lang, 'views.row_actions', { item: x.object_id })} title={t(lang, 'views.pw_col_actions')}>⋯</summary>
           <ul>
+            {x.can_change && <li><a href={`${item}#update-card`} data-testid="row-update">{t(lang, 'views.update_item')}</a></li>}
             <li><a href={item}>{t(lang, 'views.review_item')}</a></li>
             {x.can_assign && <li><a href={`${item}?focus=owner`}>{x.owner_name ? t(lang, 'views.change_owner') : t(lang, 'views.assign_owner')}</a></li>}
             {x.can_change && <li><a href={`${item}?focus=plan`}>{t(lang, 'views.request_date_change')}</a></li>}

@@ -19,9 +19,17 @@ afterAll(async () => {
 const nextId = async (entity: string, row: Record<string, unknown> = {}) =>
   (await client.query<{ id: string }>('select next_object_id($1, $2::jsonb) as id', [entity, JSON.stringify(row)])).rows[0]!.id;
 const childId = async (entity: string, reform: string) => (await client.query<{ id: string }>('select next_child_id($1, $2) as id', [entity, reform])).rows[0]!.id;
-/** The number the sequence gives next, without taking it. */
-const upcoming = async (sequence: string) =>
-  Number((await client.query<{ n: string }>(`select case when is_called then last_value + 1 else last_value end as n from ${sequence}`)).rows[0]!.n);
+/**
+ * The number the sequence gives next, without taking it. For actions the sequence is first moved
+ * past the IDs the seed brought (AN-0001 to AN-0007): on a database just reset it still stands at
+ * 1, so "the next two numbers" would be numbers the seed already holds. Run after other test
+ * files this made no difference, which is why the two action tests passed or failed with the
+ * order of the files.
+ */
+const upcoming = async (sequence: string) => {
+  if (sequence === 'action_seq') await nextId('action');
+  return Number((await client.query<{ n: string }>(`select case when is_called then last_value + 1 else last_value end as n from ${sequence}`)).rows[0]!.n);
+};
 const pad = (n: number, width: number) => String(n).padStart(width, '0');
 
 describe('numbers from a sequence pass over IDs already in use', () => {

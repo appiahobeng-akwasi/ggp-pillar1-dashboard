@@ -25,8 +25,10 @@ interface Props {
   stages: PathwayStageName[];
   /** The kind of instrument in the reader's language. */
   typeLabel: (code: string) => string;
+  /** Offer "Add an instrument" under each workstream (decision 166); the database still decides. */
+  canAdd?: boolean;
 }
-const { reformId, groups, stages, typeLabel } = Astro.props;
+const { reformId, groups, stages, typeLabel, canAdd = false } = Astro.props;
 const { lang } = Astro.locals;
 const heads = ['views.ins_col_instrument', 'views.ins_col_institution', 'views.ins_col_stage', 'views.ins_col_milestones', 'views.ins_col_next'] as const;
 const KEY = [
@@ -50,6 +52,11 @@ const KEY = [
             <a href={`/items/workstream/${g.workstream_id}`}>{g.name}</a>
             {g.is_sample && <SampleBadge />}
             <span class="ins-sub">{g.institution ?? t(lang, 'views.ins_institution_none')}</span>
+            {canAdd && (
+              <a class="ins-add" href={`/items/deliverable/new?workstream=${g.workstream_id}`} data-testid="add-instrument">
+                {t(lang, 'single.add_deliverable')}
+              </a>
+            )}
           </th>
         </tr>
         {g.instruments.length === 0 && (
@@ -157,6 +164,12 @@ const KEY = [
     display: inline;
     margin-left: var(--space-2);
     font-weight: var(--weight-normal);
+  }
+  /* Decision 166: add an instrument under this workstream, for people who may propose it. */
+  .ins-add {
+    float: right;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
   }
   .ins-sub {
     display: block;

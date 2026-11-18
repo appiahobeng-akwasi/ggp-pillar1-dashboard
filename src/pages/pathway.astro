@@ -18,12 +18,15 @@ import FoldAll from '../components/FoldAll.astro';
 import { foldId } from '../lib/folds';
 import SampleBadge from '../components/SampleBadge.astro';
 import SidePanel from '../components/SidePanel.astro';
+import Toast from '../components/Toast.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { loadInstruments, loadPathwayStages } from '../lib/instruments';
 import { institutionMatches, institutionsOf, NO_INSTITUTION } from '../lib/executive';
 import { fold, nextEscalation, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
-import { asUser } from '../lib/server-db';
+import { asUser, inServerTransaction } from '../lib/server-db';
+import { isAddable } from '../lib/single-record';
+import { reformDetailsOpen } from '../lib/single-record-server';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import { isIsoDate, kinshasaToday } from '../lib/gate/dates';
 import { gateChecklist, gateChoiceOf, gateDecisionRow, gateMet, isGateChoice, GATE_DECISIONS, type GateChoice, type StageGate } from '../lib/stage-gate';
@@ -86,7 +89,9 @@ type Stage = {
 };
 
 const data = await asUser(user.claims, async (db) => {
-  const reforms = await db.query<{ reform_id: string; name_en: string; name_fr: string | null }>('select reform_id, name_en, name_fr from reforms order by reform_id');
+  const reforms = await db.query<{ reform_id: string; name_en: string; name_fr: string | null; lead_institutions: string | null; scope_note: string | null }>(
+    'select reform_id, name_en, name_fr, lead_institutions, scope_note from reforms order by reform_id',
+  );
   const stages = await db.query<Stage>(
     `select s.stage_record_id, s.reform_id, s.stage, ps.label_en, ps.label_fr, s.status, s.entry_date, s.exit_date,
             coalesce(p.full_name, s.responsible_text) as responsible, s.validation_status, s.escalation_needed, s.escalation_to,
@@ -119,6 +124,11 @@ const data = await asUser(user.claims, async (db) => {
     i.can_assign = admin || (user.role === 'reform_lead' && inScope(i.reform_id));
     i.can_change = admin || ((user.role === 'reform_lead' || user.role === 'contributor') && inScope(i.reform_id));
   }
+  // Changing a reform's details and adding records under it (decisions 165 and 166): offered on the
+  // reform's own view to people who may propose changes for it. The details form also waits for
+  // the rule set in force to check a reform. The database checks again when a change is sent.
+  const mayChange = (reformId: string) => admin || ((user.role === 'reform_lead' || user.role === 'contributor') && mine.has(reformId));
+  const proposable = reforms.rows.filter((r) => mayChange(r.reform_id)).map((r) => r.reform_id);
   // The stage gate for the open stage (decision 109): the checklist, the people who may own a
   // follow-up, and whether a gate decision for it is already waiting for approval.
   let gate: StageGate | null = null;
@@ -139,8 +149,10 @@ const data = await asUser(user.claims, async (db) => {
         )
       ).rowCount! > 0;
   }
-  return { reforms: reforms.rows, stages: stages.rows, items: items.rows, labels: labels.rows, mine: [...mine], gate, people, gatePending, instruments, pathwayStages };
+  return { reforms: reforms.rows, stages: stages.rows, items: items.rows, labels: labels.rows, mine: [...mine], gate, people, gatePending, instruments, pathwayStages, proposable };
 });
+// Asked on the server's own connection, as the gate reads the rule set, and only when the link could be shown.
+const detailsOpen = filter.reform !== null && data.proposable.includes(filter.reform) ? await inServerTransaction(reformDetailsOpen) : false;
 
 const label = (list: string, code: string) => {
   const l = data.labels.find((x) => x.list_name === list && x.code === code);
@@ -265,9 +277,15 @@ const gateDetail = (g: StageGate, check: string): string => {
   }
 };
 const reformLink = (reform: string | null) => pathwayLink(params, { reform, stage: null });
+// After one of the single-record forms (decisions 165 and 166): what was sent, waiting for approval.
+const sentKind = params.get('sent');
+const sentMessage = sentKind === 'reform' ? t(lang, 'single.sent_reform') : isAddable(sentKind) ? t(lang, `single.sent_${sentKind}`) : null;
+// Add actions sit on a reform's own view, for people who may propose changes for it.
+const mayAdd = (reformId: string) => single && data.proposable.includes(reformId);
 ---
 
 <Base title={t(lang, 'views.pathway_title')}>
+  {sentMessage && <Toast testId="sent" message={sentMessage} />}
   <div class="page-head">
     <h1>{t(lang, 'views.pathway_title')}</h1>
     <p>{t(lang, 'views.pathway_question')}</p>
@@ -341,6 +359,29 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
             </h2>
             <p class="reform-position" data-testid="position">{positionText(position(steps.map((s) => s.state)))}</p>
           </header>
+          {single && (reform.lead_institutions || reform.scope_note || (mayAdd(reform.reform_id) && detailsOpen)) && (
+            <div class="reform-details" data-testid="reform-details">
+              <dl>
+                {reform.lead_institutions && (
+                  <div>
+                    <dt>{t(lang, 'fields.lead_institutions')}</dt>
+                    <dd data-testid="reform-lead-institutions">{reform.lead_institutions}</dd>
+                  </div>
+                )}
+                {reform.scope_note && (
+                  <div>
+                    <dt>{t(lang, 'fields.scope_note')}</dt>
+                    <dd data-testid="reform-scope-note">{reform.scope_note}</dd>
+                  </div>
+                )}
+              </dl>
+              {mayAdd(reform.reform_id) && detailsOpen && (
+                <p class="add-actions">
+                  <a class="btn btn-secondary" href={`/records/reform/${reform.reform_id}`} data-testid="edit-reform">{t(lang, 'single.edit_reform')}</a>
+                </p>
+              )}
+            </div>
+          )}
           {hasSample && <p class="notice">{t(lang, 'views.sample_note')}</p>}
 
           <Fold id={foldId(reform.reform_id, 'stages')} level={3} title={t(lang, 'views.fold_stages')} class="stages-fold">
@@ -389,7 +430,12 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
             {groups.length === 0 ? (
               <p class="meta">{t(lang, filtering ? 'views.no_match' : 'views.ins_no_workstream')}</p>
             ) : (
-              <InstrumentTable reformId={reform.reform_id} groups={groups} stages={data.pathwayStages} typeLabel={(code) => label('instrument_type', code)} />
+              <InstrumentTable reformId={reform.reform_id} groups={groups} stages={data.pathwayStages} typeLabel={(code) => label('instrument_type', code)} canAdd={mayAdd(reform.reform_id)} />
+            )}
+            {mayAdd(reform.reform_id) && (
+              <p class="add-actions">
+                <a class="btn btn-secondary" href={`/items/workstream/new?reform=${reform.reform_id}`} data-testid="add-workstream">{t(lang, 'single.add_workstream')}</a>
+              </p>
             )}
           </Fold>
 
@@ -440,6 +486,12 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
                           ragLabel={ragLabel}
                           showType
                         />
+                        {mayAdd(reform.reform_id) && (
+                          <p class="add-actions" data-add-under={d.object_id}>
+                            <a href={`/items/milestone/new?deliverable=${d.object_id}`}>{t(lang, 'single.add_milestone')}</a>
+                            <a href={`/items/activity/new?deliverable=${d.object_id}`}>{t(lang, 'single.add_activity')}</a>
+                          </p>
+                        )}
                       </div>
                     </details>
                   ))}
@@ -450,6 +502,11 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
                 {anyStructure && <h4 class="loose-title">{t(lang, 'views.reform_milestones')}</h4>}
                 <DeliveryTable rows={looseMilestones} ragLabel={ragLabel} />
               </>
+            )}
+            {mayAdd(reform.reform_id) && (
+              <p class="add-actions" data-add-under={reform.reform_id}>
+                <a href={`/items/milestone/new?reform=${reform.reform_id}`}>{t(lang, 'single.add_reform_milestone')}</a>
+              </p>
             )}
           </Fold>
         </section>
@@ -836,6 +893,31 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
   .reform :global(.fold.delivery),
   .reform :global(.fold.instruments) {
     margin-top: var(--space-6);
+  }
+  /* Decisions 165 and 166: a reform's details on its own view, and where to add a record. */
+  .reform-details {
+    margin: 0 0 var(--space-4);
+  }
+  .reform-details dl {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    max-width: 60rem;
+  }
+  .reform-details dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .reform-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .add-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-md);
   }
   .see-all {
     margin: var(--space-3) 0 0;

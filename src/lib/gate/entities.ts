@@ -274,9 +274,33 @@ export const ENTITY_SPECS: Record<string, EntitySpec> = {
     actualField: null,
     activeStatuses: null,
   },
+  // A reform's own details (migration 0039, decision 165): the names, the scope note and the lead
+  // institutions. A submission changes a reform, never adds one, and never its code, stage or
+  // rating. Which rules check it is for the rule set to say (ruleSetCovers in the engine).
+  reform: {
+    idField: 'reform_id',
+    idPattern: 'reform',
+    example: 'RA1',
+    generatesId: false,
+    writable: ['name_en', 'name_fr', 'scope_note', 'lead_institutions'],
+    references: {},
+    controlled: {},
+    dates: [],
+    numbers: {},
+    booleans: [],
+    nameFields: [
+      { field: 'name_en', required: true },
+      { field: 'name_fr', required: false },
+    ],
+    ownerField: null,
+    startField: null,
+    dueField: null,
+    actualField: null,
+    activeStatuses: null,
+  },
 };
 
-/** Records the gate checks only as stored data (Q06 for reforms; Q18 and Q24 for indicators). */
+/** Records the gate checks only as stored data (Q18 and Q24 for indicators). */
 export const STORED_ONLY_SPECS: Record<string, EntitySpec> = {
   indicator: {
     idField: 'indicator_code',
@@ -296,29 +320,11 @@ export const STORED_ONLY_SPECS: Record<string, EntitySpec> = {
     actualField: null,
     activeStatuses: null,
   },
-  reform: {
-    idField: 'reform_id',
-    idPattern: 'reform',
-    example: 'RA1',
-    generatesId: false,
-    writable: [],
-    references: {},
-    controlled: {},
-    dates: [],
-    numbers: {},
-    booleans: [],
-    nameFields: [],
-    ownerField: null,
-    startField: null,
-    dueField: null,
-    actualField: null,
-    activeStatuses: null,
-  },
 };
 
 export const READINESS_DIMENSIONS = Object.keys(ENTITY_SPECS['readiness_assessment']!.controlled);
 
-/** Entities a submission can carry. Indicators and reforms are checked only as stored records. */
+/** Entities a submission can carry. Indicators are checked only as stored records. */
 export const SUBMITTABLE = Object.keys(ENTITY_SPECS);
 
 /** Fields of an entity that are free text (for B14). */
