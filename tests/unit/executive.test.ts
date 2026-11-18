@@ -1,7 +1,7 @@
 // The Executive view's figures (decision 130): what counts as due, overdue and completed, and
 // what each filter leaves in.
 import { describe, expect, it } from 'vitest';
-import { isFiltered, linkedMatches, matches, NO_FILTER, periodsOf, quarterMonths, quarterOf, readFilter, tally, widthStep, type Milestone } from '../../src/lib/executive';
+import { escalationHref, escalationMatches, isFiltered, linkedMatches, matches, NO_FILTER, orderEscalations, periodsOf, quarterMonths, quarterOf, readFilter, tally, widthStep, type Milestone } from '../../src/lib/executive';
 
 const m = (over: Partial<Milestone> = {}): Milestone => ({
   object_id: 'MS-001',
@@ -140,5 +140,41 @@ describe('widthStep', () => {
     expect(widthStep(65)).toBe(65);
     expect(widthStep(98)).toBe(95);
     expect(widthStep(100)).toBe(100);
+  });
+});
+
+describe("the Programme Director's list (decision 136)", () => {
+  const row = (object_id: string, level: number, days_overdue: number) => ({ object_id, level, days_overdue });
+
+  it('puts the highest level first, then the longest overdue, then the ID', () => {
+    const rows = [row('MS-010', 3, 20), row('MS-002', 3, 90), row('MS-001', 3, 90), row('DL-RA1-002', 4, 15)];
+    expect(orderEscalations(rows).map((r) => r.object_id)).toEqual(['DL-RA1-002', 'MS-001', 'MS-002', 'MS-010']);
+    // The rows handed in keep their order.
+    expect(rows[0]!.object_id).toBe('MS-010');
+  });
+
+  it('links each kind of item to the page that shows it', () => {
+    expect(escalationHref('milestone', 'MS-112')).toBe('/items/milestone/MS-112');
+    expect(escalationHref('deliverable', 'DL-RA1-002')).toBe('/items/deliverable/DL-RA1-002');
+    expect(escalationHref('reform_stage', 'PT-004')).toBe('/pathway?stage=PT-004');
+    expect(escalationHref('risk', 'R-01')).toBe('/risks?risk=R-01');
+    expect(escalationHref('milestone', 'a/b?c')).toBe('/items/milestone/a%2Fb%3Fc');
+  });
+
+  it('gives no link to a kind of item with no page', () => {
+    expect(escalationHref('decision', 'D-01')).toBeNull();
+  });
+
+  it('follows the reform, stage and owner filters; a programme-wide item belongs to no reform', () => {
+    const inRa1 = { reform_id: 'RA1', owner_person_id: 'p1' };
+    const programmeWide = { reform_id: null, owner_person_id: 'p1' };
+    expect(escalationMatches(inRa1, NO_FILTER, null)).toBe(true);
+    expect(escalationMatches(programmeWide, NO_FILTER, null)).toBe(true);
+    expect(escalationMatches(inRa1, { ...NO_FILTER, reform: 'RA1' }, null)).toBe(true);
+    expect(escalationMatches(inRa1, { ...NO_FILTER, reform: 'RA2' }, null)).toBe(false);
+    expect(escalationMatches(programmeWide, { ...NO_FILTER, reform: 'RA1' }, null)).toBe(false);
+    expect(escalationMatches(inRa1, { ...NO_FILTER, stage: 'approval' }, new Set(['RA2']))).toBe(false);
+    expect(escalationMatches(inRa1, { ...NO_FILTER, owner: 'p2' }, null)).toBe(false);
+    expect(escalationMatches(inRa1, { ...NO_FILTER, status: 'delayed', period: '2026-Q3' }, null)).toBe(true);
   });
 });

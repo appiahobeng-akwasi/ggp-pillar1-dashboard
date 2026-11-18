@@ -16,27 +16,65 @@ test('the Executive view: a row per reform, programme-wide milestones apart, dat
   await expect(asOf).toContainText('Latest confirmed update');
   await expect(page.getByRole('heading', { name: 'Programme-wide milestones' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Update quality score, by month' })).toBeVisible();
-  // The Programme Director's list shows only while an escalation at level 3 is open (decision 115).
+  // The Programme Director's list shows only while an escalation at level 3 or above is open
+  // (decision 115), as a short table: ID, item, reform, owner and days late (decision 136).
   const [open] = await query<{ n: number }>('select count(*)::int as n from escalations where level >= 3 and resolved_at is null');
   if (open!.n === 0) await expect(page.getByTestId('escalations')).toHaveCount(0);
-  // An open milestone with no open level 3 escalation (earlier tests may have opened some); only
-  // the row this test adds is removed afterwards.
-  const [target] = await query<{ id: string }>(
-    `select m.milestone_id as id from milestones m
-      where m.status not in ('complete', 'cancelled')
-        and not exists (select 1 from escalations e where e.object_type = 'milestone' and e.object_id = m.milestone_id and e.level = 3 and e.resolved_at is null)
-      order by m.milestone_id limit 1`,
+  // An overdue milestone of a reform goes in at level 4, so it sorts first whatever earlier tests
+  // opened; a few more go in at level 3 so the list is longer than its first five rows. Only the
+  // rows this test adds are removed afterwards.
+  const [target] = await query<{ id: string; name: string; reform_id: string; days_overdue: number; owner: string | null }>(
+    `select f.object_id as id, f.name, f.reform_id, f.days_overdue::int, p.full_name as owner
+       from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
+      where f.object_type = 'milestone' and f.days_overdue > 0 and f.reform_id is not null
+        and not exists (select 1 from escalations e where e.object_type = 'milestone' and e.object_id = f.object_id and e.level = 4 and e.resolved_at is null)
+      order by f.days_overdue desc, f.object_id limit 1`,
   );
-  const [added] = await query<{ escalation_id: string }>(
-    "insert into escalations (object_type, object_id, level, reason) values ('milestone', $1, 3, 'overdue_14') returning escalation_id",
+  const added = await query<{ escalation_id: string }>(
+    `insert into escalations (object_type, object_id, level, reason)
+     select 'milestone', $1, 4, 'overdue_14'
+     union all
+     (select 'milestone', m.milestone_id, 3, 'overdue_14' from milestones m
+       where m.status not in ('complete', 'cancelled') and m.milestone_id <> $1
+         and not exists (select 1 from escalations e where e.object_type = 'milestone' and e.object_id = m.milestone_id and e.level = 3 and e.resolved_at is null)
+       order by m.milestone_id limit 6)
+     returning escalation_id`,
     [target!.id],
   );
   try {
     await page.reload();
-    await expect(page.getByRole('heading', { name: "Escalations at level 3 (Programme Director's list)" })).toBeVisible();
-    await expect(page.getByTestId('escalations')).toContainText(target!.id);
+    const list = page.getByTestId('escalations');
+    await expect(list.getByRole('heading', { name: "Programme Director's list" })).toBeVisible();
+    await expect(list).toContainText('An item leaves the list once it is completed or given a new date.');
+    const [now] = await query<{ n: number }>('select count(*)::int as n from escalations where level >= 3 and resolved_at is null');
+    expect(now!.n).toBeGreaterThan(5);
+    await expect(page.getByTestId('escalation-count')).toHaveText(`${now!.n} open`);
+    // The first five show; the first is the one at the highest level, with what a reader needs to act.
+    const rows = page.getByTestId('escalation-rows').locator('tbody tr');
+    await expect(rows).toHaveCount(5);
+    const first = rows.first();
+    await expect(first.getByRole('link', { name: target!.id })).toHaveAttribute('href', `/items/milestone/${target!.id}`);
+    await expect(first.locator('.esc-item')).toContainText(target!.name);
+    await expect(first.locator('.esc-item')).toContainText('Level 4');
+    await expect(first.locator('.esc-reform')).toHaveText(target!.reform_id);
+    await expect(first.locator('.esc-owner')).toHaveText(target!.owner ?? 'No owner');
+    await expect(first.locator('.esc-late')).toHaveText(`${target!.days_overdue} days`);
+    // The rest sit behind "Show more".
+    const more = page.getByTestId('escalation-more');
+    await expect(more).toBeHidden();
+    await list.getByText(`Show ${now!.n - 5} more`).click();
+    await expect(more.locator('tbody tr')).toHaveCount(now!.n - 5);
+    // Its columns line up under the first five rows.
+    const lefts = (testId: string) => page.getByTestId(testId).locator('tbody tr').first().locator('td').evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().left)));
+    expect(await lefts('escalation-more')).toEqual(await lefts('escalation-rows'));
+    // The list follows the reform filter.
+    const other = ['RA1', 'RA2', 'RA3'].find((reform) => reform !== target!.reform_id)!;
+    await page.goto(`/executive?reform=${other}`);
+    await expect(page.getByTestId('escalations').locator(`[data-escalation="${target!.id}"]`)).toHaveCount(0);
+    for (const cell of await page.getByTestId('escalations').locator('td.esc-reform').allTextContents()) expect(cell).toBe(other);
+    await page.goto('/executive');
   } finally {
-    await query('delete from escalations where escalation_id = $1', [added!.escalation_id]);
+    await query('delete from escalations where escalation_id = any($1::uuid[])', [added.map((row) => row.escalation_id)]);
   }
   await page.locator('[data-reform="RA2"]').getByRole('link', { name: 'See the pathway' }).click();
   await expect(page).toHaveURL(/\/pathway\?reform=RA2$/);

@@ -28,6 +28,10 @@
   (decision 130): white tiles with a tinted icon disc and a light figure; panels with a soft green
   head that folds them; tinted column heads in the delivery table; tinted bands naming each
   attention list. Other views keep the ruled sections of v0.3.
+- **Programme Director's list** (decision 136). A panel like the others, shown only while an item
+  is open: one line saying what the list is, then a table of ID, item, reform, owner and days
+  late (in the red rating colour). Five rows, then "Show more". On a phone each row stacks: the
+  item on top, the other facts on one small line.
 
 ## Direction v0.3: Nordic (6 Nov 2026, decision 115)
 
@@ -51,7 +55,7 @@ conflict, and replaces the "action-first" update of 5 Nov.
 - **Charts.** Hand-drawn SVG, dashed hairline gridlines, large axis labels, the numbers in a
   hidden table for screen readers.
 - **Show only what needs attention.** A rating pill appears on a milestone only when it is not
-  green; the Programme Director's escalation list appears only while one is open.
+  green; the Programme Director's list appears only while an item is on it.
 
 Applied to every page on 6 Nov 2026 (decision 116):
 

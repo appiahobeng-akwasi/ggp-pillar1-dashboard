@@ -111,3 +111,40 @@ export function widthStep(percent: number): number {
   if (percent >= 100) return 100;
   return Math.min(95, Math.max(5, Math.round(percent / 5) * 5));
 }
+
+/** One row of the Programme Director's list (spec 01 section 10; decision 136). */
+export type EscalationRow = {
+  level: number;
+  object_type: string;
+  object_id: string;
+  /** A reason code set by the scheduled jobs, or older free text. */
+  reason: string;
+  name: string | null;
+  name_fr: string | null;
+  /** Null for a programme-wide milestone. */
+  reform_id: string | null;
+  owner: string | null;
+  owner_person_id: string | null;
+  days_overdue: number;
+  is_sample: boolean;
+};
+
+/** The list in the order to act on it: the highest level first, then the longest overdue. */
+export function orderEscalations<T extends Pick<EscalationRow, 'level' | 'days_overdue' | 'object_id'>>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) => b.level - a.level || b.days_overdue - a.days_overdue || a.object_id.localeCompare(b.object_id));
+}
+
+const DELIVERY_TYPES: readonly string[] = ['workstream', 'deliverable', 'activity', 'milestone'];
+
+/** Where an escalated item opens, or null when it has no page of its own. */
+export function escalationHref(type: string, id: string): string | null {
+  if (DELIVERY_TYPES.includes(type)) return `/items/${type}/${encodeURIComponent(id)}`;
+  if (type === 'reform_stage') return `/pathway?stage=${encodeURIComponent(id)}`;
+  if (type === 'risk') return `/risks?risk=${encodeURIComponent(id)}`;
+  return null;
+}
+
+/** Whether an escalated item is listed under these filters: by its reform, stage and owner, as risks and decisions are. */
+export function escalationMatches(row: Pick<EscalationRow, 'reform_id' | 'owner_person_id'>, filter: ExecutiveFilter, reformsInStage: ReadonlySet<string> | null): boolean {
+  return linkedMatches({ reforms: row.reform_id ? [row.reform_id] : [], owner_person_id: row.owner_person_id }, filter, reformsInStage);
+}

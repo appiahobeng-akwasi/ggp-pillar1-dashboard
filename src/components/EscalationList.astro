@@ -1,0 +1,185 @@
+---
+// The Programme Director's list as a short table (decision 136): ID, item, reform, owner and how
+// late it is. The first five rows show; the rest sit behind "Show more" (a <details>, no
+// JavaScript), as on the Pathway delivery table. On a phone each row stacks into two lines.
+import { t, type MessageKey } from '../i18n';
+import { escalationHref, type EscalationRow } from '../lib/executive';
+import { fold } from '../lib/pathway';
+import SampleBadge from './SampleBadge.astro';
+
+interface Props {
+  /** In the order to show them (see orderEscalations). */
+  rows: EscalationRow[];
+}
+const { rows } = Astro.props;
+const { lang } = Astro.locals;
+const { shown, more } = fold(rows);
+const parts = [
+  { rows: shown, rest: false },
+  { rows: more, rest: true },
+].filter((part) => part.rows.length > 0);
+
+const label = (keys: string[], fallback: string) => {
+  for (const key of keys) {
+    try {
+      return t(lang, key as MessageKey);
+    } catch {
+      // Not a known code: try the next catalogue, then show the stored text.
+    }
+  }
+  return fallback;
+};
+// Escalations raised by the scheduled jobs carry a code (migration 0015); older ones, plain text.
+const reasonText = (reason: string) => label([`views.reason_${reason}`], reason);
+const typeLabel = (type: string) => label([`items.type_${type}`, `jobs.type_${type}`], type);
+const nameOf = (row: EscalationRow) => (lang === 'fr' ? (row.name_fr ?? row.name) : row.name) ?? `${typeLabel(row.object_type)} ${row.object_id}`;
+const heads = [
+  ['esc-id', 'views.xp_col_id'],
+  ['esc-item', 'views.pw_col_item'],
+  ['esc-reform', 'views.filter_reform'],
+  ['esc-owner', 'views.filter_owner'],
+  ['esc-late', 'views.esc_col_late'],
+] as const;
+---
+
+{
+  parts.map((part) => {
+    const table = (
+      <table class="esc" data-testid={part.rest ? 'escalation-more' : 'escalation-rows'}>
+        <colgroup>{heads.map(([cls]) => <col class={cls} />)}</colgroup>
+        <thead class:list={['esc-head', { 'esc-head-hidden': part.rest }]}>
+          <tr>{heads.map(([cls, key]) => <th scope="col" class={cls}>{t(lang, key)}</th>)}</tr>
+        </thead>
+        <tbody>
+          {part.rows.map((row) => {
+            const href = escalationHref(row.object_type, row.object_id);
+            return (
+              <tr data-escalation={row.object_id}>
+                <td class="esc-id">{href ? <a href={href}>{row.object_id}</a> : row.object_id}</td>
+                <td class="esc-item">
+                  {nameOf(row)}
+                  {row.is_sample && <SampleBadge />}
+                  {row.level !== 3 && <span class="pill pill-red">{t(lang, 'views.level', { n: row.level })}</span>}
+                </td>
+                <td class="esc-reform">{row.reform_id ?? t(lang, 'items.programme_wide')}</td>
+                <td class="esc-owner">{row.owner ?? t(lang, 'views.no_owner')}</td>
+                <td class="esc-late">{row.days_overdue > 0 ? t(lang, 'views.esc_days', { n: row.days_overdue }) : reasonText(row.reason)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
+    return part.rest ? (
+      <details class="esc-more">
+        <summary>{t(lang, 'views.pw_show_more', { n: part.rows.length })}</summary>
+        {table}
+      </details>
+    ) : (
+      table
+    );
+  })
+}
+
+<style>
+  /* Fixed columns, set on <col>, so the rows behind "Show more" line up under the first five. */
+  .esc {
+    width: calc(100% - 1.5rem);
+    margin: 0 0.75rem;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--text-sm);
+  }
+  .esc th {
+    padding: 0.35rem var(--space-2);
+    background: var(--color-surface-hover);
+    font-weight: var(--weight-medium);
+    text-align: left;
+  }
+  .esc td {
+    padding: 0.5rem var(--space-2);
+    border-top: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+  /* The second table's headers are for screen readers; the first table's line up above it. */
+  .esc-head-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  col.esc-id {
+    width: 7.5rem;
+  }
+  col.esc-reform {
+    width: 9.5rem;
+  }
+  col.esc-owner {
+    width: 12rem;
+  }
+  col.esc-late {
+    width: 9rem;
+  }
+  td.esc-id {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  td.esc-late {
+    color: var(--color-rag-red);
+    font-variant-numeric: tabular-nums;
+  }
+  .esc-item .pill {
+    margin-left: var(--space-1);
+  }
+  .esc-more summary {
+    width: max-content;
+    margin: var(--space-2) 0.75rem 0;
+    padding: var(--space-1) 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-link);
+    cursor: pointer;
+  }
+  .esc-more[open] summary {
+    margin-bottom: var(--space-2);
+  }
+
+  /* On a phone: the item on top, then ID, reform, owner and days late on one line. */
+  @media (max-width: 767px) {
+    .esc-head {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .esc colgroup {
+      display: none;
+    }
+    .esc,
+    .esc tbody {
+      display: block;
+    }
+    .esc tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.15rem var(--space-3);
+      padding: var(--space-2) 0;
+      border-top: 1px solid var(--color-border);
+    }
+    .esc td {
+      width: auto;
+      padding: 0;
+      border: 0;
+    }
+    .esc td.esc-item {
+      order: -1;
+      flex: 1 1 100%;
+    }
+    .esc td:not(.esc-item) {
+      font-size: var(--text-xs);
+    }
+  }
+</style>

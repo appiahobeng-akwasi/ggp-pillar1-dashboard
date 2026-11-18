@@ -78,6 +78,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-heading', 'color-bg'],
     ['color-heading', 'color-canvas'],
     ['color-heading', 'color-surface-hover'],
+    ['color-heading', 'color-accent-soft'],
     ['color-link', 'color-canvas'],
     ['color-text', 'color-surface'],
     ['color-text-muted', 'color-surface-hover'],
