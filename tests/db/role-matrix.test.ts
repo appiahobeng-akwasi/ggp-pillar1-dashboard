@@ -240,7 +240,7 @@ describe('notices: each person their own, administrators everyone\'s', () => {
 describe('everyone with an account reads the lists of labels, stage names, rule sets and entity list', () => {
   const OPEN_TO_ALL = ['lookup_values', 'pathway_stages', 'dq_rulesets', 'submission_entities'];
 
-  // The fixture accounts have no invited_at and no last_sign_in_at. Before migration 0039 the
+  // The fixture accounts have no invited_at and no last_sign_in_at. Before migration 0037 the
   // rule "me() is not null" counted such an account as nobody (open question 55).
   it.each(EVERYONE)('%s reads all four, also with the optional account columns empty', async (key) => {
     await withUsers(client, async (users) => {

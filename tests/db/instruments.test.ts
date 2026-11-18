@@ -402,7 +402,7 @@ describe('who reads v_instruments', () => {
       await addTwoInstruments();
       const ra1 = await count(client, "select 1 from deliverables d join workstreams w using (workstream_id) where w.reform_id = 'RA1' and d.archived_at is null");
       // The stage names are read by anyone with an account, whether or not the optional columns of
-      // the account are filled (migration 0039, open question 55).
+      // the account are filled (migration 0037, open question 55).
       await actAs(client, users.counterpart_ra1);
       const { rows } = await client.query<{ deliverable_id: string; reform_id: string; stage: string | null }>('select deliverable_id, reform_id, stage from v_instruments');
       expect(rows).toHaveLength(ra1);
