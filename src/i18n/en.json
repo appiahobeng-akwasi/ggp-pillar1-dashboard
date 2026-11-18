@@ -324,7 +324,32 @@
     "row_actions": "Actions for {item}",
     "review_item": "Review item",
     "request_date_change": "Request a new date",
-    "fold_stages": "Stages"
+    "fold_stages": "Stages",
+    "ins_title": "Reform instruments",
+    "ins_caption": "Reform instruments of {reform}, by workstream",
+    "ins_col_instrument": "Instrument",
+    "ins_col_institution": "Institutional owner",
+    "ins_col_stage": "Stage",
+    "ins_col_milestones": "Milestones complete",
+    "ins_col_next": "Next milestone",
+    "ins_type_none": "Type not set",
+    "ins_institution_none": "Institution not set",
+    "ins_none": "No instrument is recorded for this workstream yet.",
+    "ins_no_workstream": "No workstream or instrument is recorded for this reform yet.",
+    "ins_stage_current": "{stage}, under way ({n} of {total})",
+    "ins_stage_reached": "{stage}, complete ({n} of {total})",
+    "ins_ms": "{done} of {total}",
+    "ins_ms_none": "None yet",
+    "ins_next_none": "None planned",
+    "ins_no_date": "No date",
+    "ins_key_done": "Done",
+    "ins_key_current": "Under way",
+    "ins_key_planned": "Planned",
+    "ins_key_none": "No milestone",
+    "ins_track_part": "{stage}: {state}",
+    "ins_track_rest": "Other stages: no milestone",
+    "ins_track_empty": "No stage has a milestone yet",
+    "pw_see_all": "See all {n} items"
   },
   "items": {
     "title": "My items",
@@ -436,7 +461,12 @@
     "exceptions_overdue": "Overdue, within tolerance",
     "exceptions_overdue_none": "Nothing is overdue.",
     "exceptions_beyond": "Beyond tolerance",
-    "exceptions_beyond_none": "Nothing is more than 14 days past its original plan."
+    "exceptions_beyond_none": "Nothing is more than 14 days past its original plan.",
+    "instrument_type": "Type of instrument",
+    "stage_title": "Where it is in the reform process",
+    "stage_note": "Worked out from its milestones. It changes when a milestone is updated and approved.",
+    "next_milestone": "Next milestone",
+    "milestones_complete": "Milestones complete"
   },
   "card": {
     "title": "Update this item",
@@ -481,7 +511,19 @@
     "due_date": "New planned date",
     "date_change_reason": "Why the plan changes",
     "date_change_impact": "What it affects (other items, decisions, the next stage)",
-    "acceptance_criteria": "Acceptance criteria (what must be true for this to count as done)"
+    "acceptance_criteria": "Acceptance criteria (what must be true for this to count as done)",
+    "institution": "Institutional owner",
+    "institution_none": "No institution recorded",
+    "institution_from_deliverable": "From its instrument",
+    "institution_from_workstream": "From its workstream",
+    "updater": "Person who updates this",
+    "updater_none": "No person named",
+    "owner_institution": "Institutional owner",
+    "owner_institution_hint": "The institution accountable for this item, for example BCC or ARCA. If you leave it empty, the item shows the institution of its instrument or workstream.",
+    "instrument_type": "Type of instrument",
+    "instrument_type_none": "Not set",
+    "section_instrument": "Kind of instrument",
+    "section_owner": "Who is responsible"
   },
   "evidence": {
     "title": "Evidence",
@@ -829,7 +871,9 @@
     "date_change_reason": "Why the planned date changes",
     "date_change_impact": "What the date change affects",
     "acceptance_criteria": "Acceptance criteria",
-    "baseline_date": "Original planned date"
+    "baseline_date": "Original planned date",
+    "owner_institution": "Institutional owner",
+    "instrument_type": "Type of instrument"
   },
   "roles": {
     "super_admin": "Super administrator",

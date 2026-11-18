@@ -324,7 +324,32 @@
     "row_actions": "Actions pour {item}",
     "review_item": "Voir l'élément",
     "request_date_change": "Demander une nouvelle date",
-    "fold_stages": "Étapes"
+    "fold_stages": "Étapes",
+    "ins_title": "Instruments de réforme",
+    "ins_caption": "Instruments de réforme de {reform}, par axe de travail",
+    "ins_col_instrument": "Instrument",
+    "ins_col_institution": "Institution responsable",
+    "ins_col_stage": "Étape",
+    "ins_col_milestones": "Jalons terminés",
+    "ins_col_next": "Prochain jalon",
+    "ins_type_none": "Type non renseigné",
+    "ins_institution_none": "Institution non renseignée",
+    "ins_none": "Aucun instrument n'est encore enregistré pour cet axe de travail.",
+    "ins_no_workstream": "Aucun axe de travail ni instrument n'est encore enregistré pour cette réforme.",
+    "ins_stage_current": "{stage}, en cours ({n} sur {total})",
+    "ins_stage_reached": "{stage}, terminée ({n} sur {total})",
+    "ins_ms": "{done} sur {total}",
+    "ins_ms_none": "Aucun pour l'instant",
+    "ins_next_none": "Aucun prévu",
+    "ins_no_date": "Sans date",
+    "ins_key_done": "Terminée",
+    "ins_key_current": "En cours",
+    "ins_key_planned": "Prévue",
+    "ins_key_none": "Aucun jalon",
+    "ins_track_part": "{stage} : {state}",
+    "ins_track_rest": "Autres étapes : aucun jalon",
+    "ins_track_empty": "Aucune étape n'a encore de jalon",
+    "pw_see_all": "Voir les {n} éléments"
   },
   "items": {
     "title": "Mes éléments",
@@ -436,7 +461,12 @@
     "exceptions_overdue": "En retard, dans la tolérance",
     "exceptions_overdue_none": "Rien n'est en retard.",
     "exceptions_beyond": "Hors tolérance",
-    "exceptions_beyond_none": "Rien n'a plus de 14 jours de retard sur son plan d'origine."
+    "exceptions_beyond_none": "Rien n'a plus de 14 jours de retard sur son plan d'origine.",
+    "instrument_type": "Type d'instrument",
+    "stage_title": "Où il en est dans le processus de réforme",
+    "stage_note": "Calculé à partir de ses jalons. Il change quand la mise à jour d'un jalon est approuvée.",
+    "next_milestone": "Prochain jalon",
+    "milestones_complete": "Jalons terminés"
   },
   "card": {
     "title": "Mettre à jour cet élément",
@@ -481,7 +511,19 @@
     "due_date": "Nouvelle date prévue",
     "date_change_reason": "Pourquoi le plan change",
     "date_change_impact": "Ce que cela touche (autres éléments, décisions, étape suivante)",
-    "acceptance_criteria": "Critères d'acceptation (ce qui doit être vrai pour que l'élément soit terminé)"
+    "acceptance_criteria": "Critères d'acceptation (ce qui doit être vrai pour que l'élément soit terminé)",
+    "institution": "Institution responsable",
+    "institution_none": "Aucune institution enregistrée",
+    "institution_from_deliverable": "Reprise de son instrument",
+    "institution_from_workstream": "Reprise de son axe de travail",
+    "updater": "Personne chargée des mises à jour",
+    "updater_none": "Aucune personne désignée",
+    "owner_institution": "Institution responsable",
+    "owner_institution_hint": "L'institution responsable de cet élément, par exemple la BCC ou l'ARCA. Si vous laissez ce champ vide, l'élément affiche l'institution de son instrument ou de son axe de travail.",
+    "instrument_type": "Type d'instrument",
+    "instrument_type_none": "Non renseigné",
+    "section_instrument": "Nature de l'instrument",
+    "section_owner": "Qui est responsable"
   },
   "evidence": {
     "title": "Preuves",
@@ -829,7 +871,9 @@
     "date_change_reason": "Pourquoi la date prévue change",
     "date_change_impact": "Ce que le changement de date touche",
     "acceptance_criteria": "Critères d'acceptation",
-    "baseline_date": "Date prévue d'origine"
+    "baseline_date": "Date prévue d'origine",
+    "owner_institution": "Institution responsable",
+    "instrument_type": "Type d'instrument"
   },
   "roles": {
     "super_admin": "Super-administrateur",

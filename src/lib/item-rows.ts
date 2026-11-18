@@ -20,12 +20,14 @@ export function plannedField(entity: DeliveryEntity): 'planned_date' | 'due_date
   return entity === 'milestone' ? 'planned_date' : 'due_date';
 }
 
-/** Fields on the update card, in order. Owner only for reform leads and admins (decision 23); a new
- * planned date with its reason and impact for anyone who may send an update (decision 107). */
+/** Fields on the update card, in order. The kind of instrument (deliverables) and the institutional
+ * owner for anyone who may send an update (decision 143); the named person only for reform leads
+ * and admins (decision 23); a new planned date with its reason and impact for anyone who may send
+ * an update (decision 107). */
 export function cardFields(entity: DeliveryEntity, canAssignOwner: boolean): string[] {
   const spec = ENTITY_SPECS[entity]!;
   const fields = ['status', 'progress_pct', 'forecast_date', 'actual_date', plannedField(entity), 'date_change_reason', 'date_change_impact', 'next_action', 'blocker', 'comments', 'acceptance_criteria', 'evidence_confidence'];
-  return [...(canAssignOwner ? ['owner_person_id'] : []), ...fields.filter((f) => spec.writable.includes(f))];
+  return [...(canAssignOwner ? ['owner_person_id'] : []), ...['owner_institution', 'instrument_type', ...fields].filter((f) => spec.writable.includes(f))];
 }
 
 /** A form value as it should be stored: blank is null; progress is a number when it is one. */
