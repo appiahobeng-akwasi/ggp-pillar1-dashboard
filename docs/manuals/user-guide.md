@@ -230,13 +230,13 @@ You do not type an ID. The system gives the record its ID when it is approved, a
 
 **Who can do this.** Programme administrators for every reform; reform leads and contributors for their own reforms. Viewers and government counterparts read only. A reform lead of that reform (with the right to approve) or a programme administrator approves. Nobody approves their own change.
 
-**A reform's own details.** A reform's names in English and French, its lead institutions and its scope note are shown at the top of the reform's own Pathway view. A form to change them exists (**Edit reform details**), but it is not open yet: the checks every change goes through do not yet cover a reform's details, and the Project Lead must approve the rule set that adds them. Until then, ask the Secretariat. A reform's code, stage and rating are never typed: the stage comes from its stage records and the rating is worked out. A new reform cannot be added on screen: the programme's scope fixes the three reforms.
+**A reform's own details.** A reform's names in English and French, its lead institutions and its scope note are shown at the top of the reform's own Pathway view. To change them, select **Edit reform details** there, change what has changed and select **Send for approval**. Only what you changed goes to the approver, who sees the current and proposed words side by side; the new words show once someone else approves them. Programme administrators can do this for every reform, reform leads and contributors for their own. A reform's code, stage and rating are never typed: the stage comes from its stage records and the rating is worked out. A new reform cannot be added on screen: the programme's scope fixes the three reforms. (If the page says reform details cannot be changed on screen for now, the checks in force do not cover them; tell the Secretariat.)
 
 ### What you can do without a workbook
 
 | Record (template sheet) | Add one on screen | Change one on screen | What still needs the workbook or the Secretariat |
 |---|---|---|---|
-| Reform (no sheet) | No. The scope fixes the reforms | Not yet. The form for the names, lead institutions and scope note waits for the next rule set | Everything, for now |
+| Reform (no sheet) | No. The scope fixes the reforms | Yes: its names in English and French, its lead institutions and its scope note | Its code, stage and rating are never typed; its other descriptive fields are not shown or changed anywhere yet |
 | Workstream (Workstreams) | Yes | Yes: every field of the sheet | A rating set by hand; moving it to another reform |
 | Reform instrument (Deliverables) | Yes | Yes: every field of the sheet | Linking evidence already stored (attach a file on the card instead); depends on; moving it to another workstream |
 | Activity (Activities) | Yes | Yes: every field of the sheet | Depends on; moving it to another instrument |

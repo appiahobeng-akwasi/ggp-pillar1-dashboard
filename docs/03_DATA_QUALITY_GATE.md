@@ -90,7 +90,7 @@ Filters: month, route, reform, user (admin only).
 
 ### Rule set 1.4.0 (18 Nov 2026, draft for Project Lead approval; decision 147)
 
-Effective 18 Nov 2026. The pass rule, the score formula, the threshold (80), the weights and the list of rules are those of 1.3.0. Exactly two rules change:
+Effective 18 Nov 2026. The pass rule, the score formula, the threshold (80), the weights and the list of rules are those of 1.3.0. The check of exactly two rules changes (below), and eleven rules, themselves unchanged, apply to one more record: a reform's own details (the next part).
 
 | Rule | Rule set 1.3.0 | Rule set 1.4.0 | Why |
 |---|---|---|---|
@@ -105,15 +105,37 @@ Effective 18 Nov 2026. The pass rule, the score formula, the threshold (80), the
 
 What B08 counts as the institution, in order: the item's own `owner_institution`; if it is empty, its deliverable's; if that is empty, its workstream's. A milestone under no deliverable has only its own. A parent that is a row of the same submission counts as it will be after the change; otherwise the stored record is read. Spaces alone name nobody. This is the rule the pages use to show an owner (decision 143).
 
-What does not change: nobody is asked for less than before. A row that passed 1.3.0 passes 1.4.0, except an institution name over 200 characters. Scored rules are untouched; Q13 still asks an open decision for a follow-up owner who is a person. The exceptions list on My items ("No named owner") is not a gate rule: it still lists open items with no named person, because someone has to be able to send the update.
+What does not change: nobody is asked for less than before. A row that passed 1.3.0 passes 1.4.0, except an institution name over 200 characters. (A reform's details could not be sent at all under 1.3.0.) Scored rules are untouched; Q13 still asks an open decision for a follow-up owner who is a person. The exceptions list on My items ("No named owner") is not a gate rule: it still lists open items with no named person, because someone has to be able to send the update.
 
 Tests: one passing and one failing fixture for each change, in `tests/dq/fixtures/B08.json` (an institution of the item's own) and `tests/dq/fixtures/1.4.0/` (an institution from the same upload, one from a stored parent, and the 200-character limit); `tests/dq/ruleset-1-4-0.test.ts` (every case above, and the same rows under 1.3.0), `tests/db/revised-upload.test.ts` (on the database, with approval) and `tests/e2e/bulk-upload.spec.ts` (in the browser). Still to do before approval: the check against last month's submissions, which needs the live database (open question 67).
 
-### A record the rule set does not cover cannot go through the gate (18 Nov 2026; decision 165)
+### Rule set 1.4.0 also covers a reform's own details (18 Nov 2026; decision 165)
 
-Each rule lists the records it applies to (`applies_to`), and the engine checks a row only with the rules that name its record. So a record the code knows but no blocking rule names would pass unchecked. The engine now refuses such a row outright (an error, not a pass and not a score), and `ruleSetCovers()` in `src/lib/gate/engine.ts` answers the question for pages: is there a blocking rule for this record on this route?
+A reform's names, lead institutions and scope note became something a submission may change in migration 0039. The engine checks a row only with the rules whose `applies_to` names its record, and until now the only rule naming `reform` was Q06 (on stored records), so a reform's details would have passed the gate unchecked. Draft rule set 1.4.0 was therefore changed in one more way before anyone was given it: eleven rules apply to a reform as well.
 
-Today this concerns one record. A reform's own details (its names, scope note and lead institutions) became something a submission may change in migration 0039, but rule set 1.4.0 names `reform` in one rule only (Q06, on stored records). The form that sends a reform's details is therefore not offered, and stays closed until a rule set applies the general rules to a reform. The change needed is to add `reform` to `applies_to` of B01, B02, B03, B04, B05, B10, B11, B14, X01, X02 and Q08: the rules that already apply to every other record a submission can carry. No check, message, weight or setting changes. It is a new rule set version, so it follows the steps above and needs the Project Lead's approval (docs/07, open question 80). `tests/support/reform-coverage.ts` holds exactly that change; `tests/dq/reform-details.test.ts` and `tests/db/single-record.test.ts` show the route passing and failing with it, and refused without it.
+| Rule | Rule set 1.3.0, and 1.4.0 as first drafted | Rule set 1.4.0 | What it checks on a reform |
+|---|---|---|---|
+| B01 (blocking) | every record a submission can carry, bar a reform | the same, and `reform` | The code is a reform code (RA1). A new reform with no code is refused: the system never gives one |
+| B02 (blocking) | as above | and `reform` | One change to a reform in one submission |
+| B03 (blocking) | as above | and `reform` | The reform exists |
+| B04 (blocking) | as above | and `reform` | Nothing today: a reform has no choice from a list that a submission may change |
+| B05 (blocking) | as above | and `reform` | Nothing today: no date |
+| B10 (blocking) | as above | and `reform` | Nothing today: no number |
+| B11 (blocking) | as above | and `reform` | The sender, and the person entered for, may change that reform |
+| B14 (blocking) | as above | and `reform` | The two names, the lead institutions and the scope note hold no markup and are 2,000 characters or fewer |
+| X01 (auto-fix) | as above | and `reform` | Spaces around the code are removed |
+| X02 (auto-fix) | as above | and `reform` | Nothing today: no choice from a list |
+| Q08 (scored, weight 2) | as above | and `reform` | The English name says what the reform is; the French name is checked only when filled in |
+
+Nothing else about these rules changes: not the check, the messages, the weight, the routes or a setting, and no other record is checked differently. The threshold and the pass rule are untouched. B04, B05, B10 and X02 are listed with the others so that a choice, a date or a number added to a reform later is checked from the first day. Because a reform change is usually one row, Q08 is its only scored rule: a name that says nothing ("TBC") scores 0 and is sent back.
+
+The checksum of the rules is now `75c02f7382e87172b0afde91952788aba6fd7bbdaac33a332ebedbf7997e79c8` (it was `75b337c1…2ab0` as first drafted), and `db/seed/0110_rule_set_1_4_0.sql` was regenerated with `npm run build:ruleset-seed`. Rule set 1.4.0 had not been published to any hosted database, so this is the same draft, not a new version; a local database that already holds the first draft must be rebuilt with `npm run db:reset`, because the runner refuses a seed file that changed after it was applied.
+
+What does not change for anyone else: an upload has no sheet for reforms, so no upload row is checked differently, and the figures for the revised workbook in docs/06 are as they were (`tests/db/revised-upload.test.ts`). Rule sets 1.0.0 to 1.3.0, all still stored, name no reform in a blocking rule and are read as they always were.
+
+**The safeguard.** A record the code knows but no blocking rule names would pass unchecked, so the engine refuses such a row outright (an error, not a pass and not a score), and `ruleSetCovers()` in `src/lib/gate/engine.ts` answers the question for pages: is there a blocking rule for this record on this route? The form for a reform's details, and the link to it, appear only while the database's current rule set covers a reform. If an earlier rule set is ever made current again, the route closes by itself and says why.
+
+Tests: one passing and one failing fixture for each of the seven rules that have something of a reform's to check, in `tests/dq/fixtures/reform/` (the four with nothing to check are shown to run and find nothing); `tests/dq/reform-details.test.ts` (each field, each rule, the comparison showing only the lists changed, and the safeguard); `tests/db/single-record.test.ts` (on the database with approval, and with rule set 1.3.0 as stored made current); `tests/e2e/single-record.spec.ts` (in the browser, both states).
 
 Adding a workstream, instrument, activity or milestone on screen, and the fields the update card gained (decisions 166 and 167), needed no rule change: they send the same rows a workbook does, checked by the same rules (`tests/dq/single-record-fields.test.ts`).
 

@@ -1968,7 +1968,7 @@
     "edit_reform": "Modifier les détails de la réforme",
     "edit_reform_title": "Modifier les détails de {reform}",
     "edit_reform_lead": "Modifiez les noms de la réforme, ses institutions chefs de file ou sa note sur le périmètre. Le code, l'étape et l'évaluation ne se modifient pas ici. Une autre personne approuve le changement.",
-    "reform_not_open": "Les détails d'une réforme ne peuvent pas encore être modifiés à l'écran. Les contrôles par lesquels passe chaque changement ne couvrent pas les détails d'une réforme tant que le chef de projet n'a pas approuvé le prochain jeu de règles.",
+    "reform_not_open": "Les détails d'une réforme ne peuvent pas être modifiés à l'écran pour le moment. Le jeu de règles en vigueur ne contrôle pas les détails d'une réforme, et un changement qui ne peut pas être contrôlé n'est pas envoyé. Prévenez le Secrétariat.",
     "add_lead": "Les mêmes champs que le modèle de téléversement. Le système attribue l'identifiant quand l'élément est approuvé.",
     "add_workstream": "Ajouter un axe de travail",
     "add_deliverable": "Ajouter un instrument",

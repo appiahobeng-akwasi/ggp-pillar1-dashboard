@@ -1968,7 +1968,7 @@
     "edit_reform": "Edit reform details",
     "edit_reform_title": "Edit the details of {reform}",
     "edit_reform_lead": "Change the reform's names, lead institutions or scope note. The code, the stage and the rating cannot be changed here. Someone else approves the change.",
-    "reform_not_open": "Reform details cannot be changed on screen yet. The checks every change goes through do not cover a reform's details until the Project Lead approves the next rule set.",
+    "reform_not_open": "Reform details cannot be changed on screen for now. The rule set in force does not check a reform's details, and a change that cannot be checked is not sent. Tell the Secretariat.",
     "add_lead": "The same fields as the upload template. The system gives the ID when the record is approved.",
     "add_workstream": "Add a workstream",
     "add_deliverable": "Add an instrument",
