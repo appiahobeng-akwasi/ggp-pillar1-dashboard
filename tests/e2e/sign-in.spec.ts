@@ -195,7 +195,10 @@ test('the sign-in page shows the programme brand beside the form, in both langua
   await expect(brand).toContainText('Green Growth Programme');
   await expect(brand).toContainText('Democratic Republic of the Congo');
   await expect(brand).toContainText('Pillar 1 · Policy and institutional reform');
-  await expect(brand.getByRole('list', { name: 'Reform areas' }).getByRole('listitem')).toHaveCount(3);
+  // The three reform areas of the revised scope (decisions 138 and 146), each with its icon.
+  const areas = brand.getByRole('list', { name: 'Reform areas' }).getByRole('listitem');
+  await expect(areas).toHaveText(['Agricultural finance', 'Agricultural insurance', 'Agricultural value chains']);
+  expect(await areas.locator('svg').evaluateAll((icons) => icons.map((icon) => icon.getAttribute('data-icon')))).toEqual(['coin', 'umbrella', 'sprout']);
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
   await expect(page.getByLabel('Email address')).toBeVisible();
   // No partner names until they confirm how they want to be credited.
@@ -203,6 +206,7 @@ test('the sign-in page shows the programme brand beside the form, in both langua
 
   await page.getByRole('button', { name: 'FR', exact: true }).click();
   await expect(brand).toContainText('Programme de croissance verte');
+  await expect(brand.getByRole('listitem')).toHaveText(['Finance agricole', 'Assurance agricole', 'Chaînes de valeur agricoles']);
   await expect(page.getByRole('heading', { level: 1, name: 'Connexion' })).toBeVisible();
   await page.getByRole('button', { name: 'EN', exact: true }).click();
 

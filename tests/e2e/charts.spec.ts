@@ -13,10 +13,16 @@ test('Executive (decisions 115 and 130): per reform, the share completed, the ov
     const card = page.locator(`[data-reform="${reform}"]`);
     await expect(card.locator('[data-count="overdue"]')).toHaveText(/^\d+ overdue$/);
     await expect(card.locator('.stage-track li')).toHaveCount(8);
-    // The bar says its share in words, and the count beside it gives the numbers.
-    await expect(card.getByRole('img', { name: /% of milestones completed|No milestones yet/ }).or(card.getByText('No milestones yet'))).toBeVisible();
+    // The bar says its share in words, and the count beside it gives the numbers. (The reform's
+    // own bar: its workstreams have bars of their own underneath, decision 145.)
+    const bar = card.locator('.xp-mid');
+    await expect(bar.getByRole('img', { name: /% of milestones completed|No milestones yet/ }).or(bar.getByText('No milestones yet'))).toBeVisible();
     await expect(card.locator('.xp-count strong')).toHaveText(/^\d+ \/ \d+$/);
-    await expect(card.getByRole('list', { name: new RegExp(`${reform}`) })).toBeVisible();
+    await expect(card.getByRole('list', { name: new RegExp(`Pathway stages for ${reform}`) })).toBeVisible();
+  }
+  // Each reform's icon suits it (decision 146): a coin for finance, an umbrella for insurance, a sprout for the value chains.
+  for (const [reform, icon] of Object.entries({ RA1: 'coin', RA2: 'umbrella', RA3: 'sprout' })) {
+    await expect(page.locator(`[data-reform="${reform}"] .reform-chip svg`)).toHaveAttribute('data-icon', icon);
   }
   // The quality chart says what it shows, with the numbers in a table for screen readers.
   const quality = page.getByRole('img', { name: /quality/i });

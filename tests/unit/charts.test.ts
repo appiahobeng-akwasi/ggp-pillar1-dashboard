@@ -132,9 +132,10 @@ describe('due bar', () => {
 });
 
 describe('reform theme', () => {
-  it('gives each reform area its fixed colour and icon (decision 74)', () => {
-    expect(reformTheme('RA1')).toEqual({ key: 'ra1', icon: 'land' });
-    expect(reformTheme('RA2')).toEqual({ key: 'ra2', icon: 'coin' });
+  it('gives each reform area its fixed colour and icon (decision 74), for the reforms of the revised scope (decision 146)', () => {
+    // Agricultural finance, agricultural insurance, agricultural value chains.
+    expect(reformTheme('RA1')).toEqual({ key: 'ra1', icon: 'coin' });
+    expect(reformTheme('RA2')).toEqual({ key: 'ra2', icon: 'umbrella' });
     expect(reformTheme('RA3')).toEqual({ key: 'ra3', icon: 'sprout' });
   });
 
