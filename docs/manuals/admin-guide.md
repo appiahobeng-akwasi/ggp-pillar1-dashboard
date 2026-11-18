@@ -39,6 +39,7 @@ The app runs at http://localhost:4321. Sign-in emails do not leave your Mac: ope
 |---|---|---|
 | `npm run db:reset` | Deletes everything, applies `db/migrations` in order, then loads `db/seed` | Only a database on this machine. It refuses any other host. |
 | `npm run db:migrate` | Applies only the migration and seed files not applied yet. Safe to run again. | Any database, including a hosted one |
+| `npm run seed:revised` | Rebuilds the revised seed (`db/seed/0120…`) from `seed/revised_2026_11`. With `-- --import <workbook.xlsx>` it first re-reads the revised workbook and rewrites those files and their transformation log | Files only; no database |
 
 Both read `DATABASE_URL` from `.env` (or the environment).
 
@@ -58,6 +59,8 @@ The schema is plain Postgres 15+. To point the app at a hosted or self-hosted da
 1. Create an empty Postgres 15+ database on the new host.
 2. Set `DATABASE_URL` to its connection string (in `.env` locally, or in the host's environment settings).
 3. Run `npm run db:migrate`. It applies all migrations and the seed.
+
+**Replacing the reform records (decision 138).** Seed `0120` removes the earlier reform records and loads the revised structure. On a database where people have already submitted updates it stops with a message and changes nothing. To let it run: back the database up (`npm run backup`), agree the change with the Project Lead, tell the users, then run the migration once with `PGOPTIONS="-c app.allow_reform_reset=yes"`. Updates still waiting for approval are withdrawn, open escalations and reminders are cleared, and every user's reform scope is removed, because RA1 and RA2 now mean different reforms: set the scopes again afterwards.
 4. To move existing data, run `npm run backup` against the old host and `npm run restore -- <folder> --to <new database>` instead of step 3 (section 14, and the SOP [Backup and restore](sops/backup-and-restore.md)).
 
 No code changes are needed. Supabase-specific code (sign-in, and file storage later) stays in `src/lib/platform/`.
