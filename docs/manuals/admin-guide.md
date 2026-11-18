@@ -61,6 +61,8 @@ The schema is plain Postgres 15+. To point the app at a hosted or self-hosted da
 3. Run `npm run db:migrate`. It applies all migrations and the seed.
 
 **Replacing the reform records (decision 138).** Seed `0120` removes the earlier reform records and loads the revised structure. On a database where people have already submitted updates it stops with a message and changes nothing. To let it run: back the database up (`npm run backup`), agree the change with the Project Lead, tell the users, then run the migration once with `PGOPTIONS="-c app.allow_reform_reset=yes"`. Updates still waiting for approval are withdrawn, open escalations and reminders are cleared, and every user's reform scope is removed, because RA1 and RA2 now mean different reforms: set the scopes again afterwards.
+
+Two more things before that run. First, merge the revised seed to the main branch only when the reset of the hosted database has been agreed: until the reset has run, every `npm run db:migrate` against that database applies the newer migrations and then stops on seed `0120` with an error, which blocks the usual release routine. Second, the reset removes the evidence records but not their files. List the files in evidence storage with the backup, and decide for each whether it is removed or kept for the record; a file left behind has nothing pointing at it, and some are Restricted.
 4. To move existing data, run `npm run backup` against the old host and `npm run restore -- <folder> --to <new database>` instead of step 3 (section 14, and the SOP [Backup and restore](sops/backup-and-restore.md)).
 
 No code changes are needed. Supabase-specific code (sign-in, and file storage later) stays in `src/lib/platform/`.

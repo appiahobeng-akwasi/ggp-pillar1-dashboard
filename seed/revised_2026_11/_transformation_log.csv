@@ -46,6 +46,7 @@ reform_stages,ST-006,renumbered,Provisional ID ST-006 -> PT-019 (the system's ID
 workstreams,WS-RA1-01,moved,"""Institutional owner: BCC"" moved from comments to owner_institution"
 workstreams,WS-RA2-01,moved,"""Institutional owner: ARCA"" moved from comments to owner_institution"
 workstreams,WS-RA3-01,moved,"""Institutional owner: MINAGRI / relevant fisheries services"" moved from comments to owner_institution"
+workstreams,WS-RA3-01,flagged,"""MINAGRI / relevant fisheries services"" is not a name in the institutions list, so the workstream has no lead institution link; owner_institution keeps the text"
 deliverables,DL-RA1-001,moved,"""Institutional owner: BCC"" moved from comments to owner_institution"
 deliverables,DL-RA1-002,moved,"""Institutional owner: BCC / relevant public institutions to confirm"" moved from comments to owner_institution"
 deliverables,DL-RA1-003,moved,"""Institutional owner: BCC"" moved from comments to owner_institution"

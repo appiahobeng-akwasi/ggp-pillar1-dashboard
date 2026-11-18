@@ -100,6 +100,19 @@ describe('the revised seed', () => {
     }
   });
 
+  it('links a workstream to an institution only where the name is in the institutions list', () => {
+    const listed = new Set(fromCsv(readFileSync(join(CSV_DIR, '..', 'stakeholders.csv'), 'utf8')).map((row) => row['institution']));
+    const workstreams = read('workstreams');
+    for (const w of workstreams) if (w['lead_institution']) expect(listed.has(w['lead_institution']), w['workstream_id']).toBe(true);
+    expect(workstreams.filter((w) => w['lead_institution']).map((w) => `${w['workstream_id']} ${w['lead_institution']}`)).toEqual(['WS-RA1-01 BCC', 'WS-RA2-01 ARCA']);
+    // A name that is not in the list is kept as text and logged, and no lookup is written for it.
+    const log = read('_transformation_log');
+    expect(log.some((line) => line['record'] === 'WS-RA3-01' && line['action'] === 'flagged' && line['detail']!.includes('not a name in the institutions list'))).toBe(true);
+    const sql = readFileSync(SQL_FILE, 'utf8');
+    expect(sql).not.toContain('where name = null');
+    expect(sql).not.toContain("where name = 'MINAGRI / relevant fisheries services'");
+  });
+
   it('invents no person: no row names an owner by email', () => {
     for (const file of ['workstreams', 'deliverables', 'activities', 'milestones', 'actions']) {
       for (const row of read(file)) expect(Object.keys(row)).not.toContain('owner_email');
