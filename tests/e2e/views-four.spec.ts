@@ -174,21 +174,24 @@ test('Governance: tiles, one tab at a time, a decision and an adaptation in the 
   await expect(page.getByText('No review meeting is in the calendar yet.')).toBeVisible();
 });
 
-test('counterparts see Executive and Pathway; Portfolio and the other three views are closed to them (decision 103)', async ({ page }) => {
+test('counterparts see Executive, Pathway, Risks and Governance for their reforms; Portfolio and MERL are closed to them (decisions 103 and 155)', async ({ page }) => {
   await signIn(page, await createAccount('cpviews', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
   const views = page.getByTestId('nav-views');
-  for (const name of ['Executive', 'Pathway']) await expect(views.getByRole('link', { name })).toBeVisible();
-  for (const name of ['Portfolio', 'Risks', 'MERL', 'Governance']) await expect(views.getByRole('link', { name })).toHaveCount(0);
+  for (const name of ['Executive', 'Pathway', 'Risks', 'Governance']) await expect(views.getByRole('link', { name })).toBeVisible();
+  for (const name of ['Portfolio', 'MERL']) await expect(views.getByRole('link', { name })).toHaveCount(0);
   await page.goto('/portfolio');
   await expect(page.getByTestId('readiness')).toHaveCount(0);
   await expect(page.getByText('Readiness and dependencies are for programme staff only.')).toBeVisible();
-  for (const [path, text] of [
-    ['/risks', 'Risks are for programme staff only.'],
-    ['/merl', 'Indicators and learning are for programme staff only.'],
-    ['/governance', 'Decisions and adaptations are for programme staff only.'],
+  await page.goto('/merl');
+  await expect(page.getByText('Indicators and learning are for programme staff only.')).toBeVisible();
+  // Proposed (decision 155): Risks and Governance open for their own reforms, and say so.
+  for (const [path, heading] of [
+    ['/risks', 'Risks and bottlenecks'],
+    ['/governance', 'Governance and adaptation'],
   ] as const) {
     await page.goto(path);
-    await expect(page.getByText(text)).toBeVisible();
+    await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+    await expect(page.getByTestId('counterpart-note')).toHaveText('This view is limited to your reforms. It names institutions, not people.');
   }
 });
 

@@ -446,7 +446,7 @@ test('milestones overdue and next due: one table, the longest overdue first, the
   await expect(lists.locator('[data-milestone]')).toHaveCount(1);
 });
 
-test('key management actions: the open ones, overdue first, five rows and a link to the rest; not for counterparts', async ({ page, browser }) => {
+test('key management actions: the open ones, overdue first, five rows and a link to the rest; a counterpart sees those of their reform', async ({ page, browser }) => {
   const decision = await addDecision('DC-890', ['RA1']);
   // Six of this test's own, overdue before any other, so the first five rows are theirs.
   const dates = ['2026-01-06', '2026-01-02', '2026-01-04', '2026-01-03', '2026-01-05', '2026-01-07'];
@@ -485,14 +485,18 @@ test('key management actions: the open ones, overdue first, five rows and a link
   await page.goto('/executive?reform=RA2');
   await expect(page.getByTestId('actions').locator('[data-action="AN-8901"]')).toHaveCount(0);
 
-  // The database gives a government counterpart no actions, so the panel is not there.
+  // A government counterpart reads the actions that arise in their own reform and no other
+  // (proposed, decision 155): here the one from the RA1 decision, not those with no source.
   const counterpart = await browser.newContext();
   const theirs = await counterpart.newPage();
   await signIn(theirs, await createAccount('execactcp', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
   await theirs.goto('/executive');
   await expect(theirs.getByTestId('milestone-lists')).toBeVisible();
-  await expect(theirs.getByTestId('actions')).toHaveCount(0);
-  await expect(theirs.locator('main')).not.toContainText('Key management actions');
+  const theirActions = theirs.getByTestId('actions');
+  await expect(theirActions.getByRole('heading', { name: /Key management actions/ })).toBeVisible();
+  await expect(theirActions.locator('[data-action="AN-8901"]')).toHaveCount(1);
+  await expect(theirActions.locator('[data-action="AN-8901"] td').nth(2)).toHaveText('Test ministry');
+  for (const other of ['AN-8900', 'AN-8902', 'AN-8903', 'AN-8904', 'AN-8905']) await expect(theirActions.locator(`[data-action="${other}"]`)).toHaveCount(0);
   await counterpart.close();
 });
 
