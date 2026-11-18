@@ -1958,6 +1958,7 @@
     "parent_milestone": "Reform instrument, or the reform itself",
     "parent_reform_itself": "{reform} (the reform itself, no instrument)",
     "parent_needed": "Choose where the record belongs. Nothing was sent.",
+    "required_field": "Fill this in. The record cannot be saved without it.",
     "kind_label": "Kind of record to add",
     "approval_note": "Nothing changes until someone else approves it. You will get a notice when they do.",
     "not_allowed": "You can read this, but you cannot propose changes here. Ask your reform lead or the Secretariat.",

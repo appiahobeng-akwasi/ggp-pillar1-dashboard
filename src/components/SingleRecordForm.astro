@@ -188,6 +188,10 @@ const reformsOffered = [...new Set((parents ?? []).map((p) => p.reform))];
 </form>
 
 <style>
+  /* Room between what the checks said and the first section. */
+  #card-status:not(:empty) {
+    margin-bottom: var(--space-4);
+  }
   fieldset {
     margin: 0;
     padding: 0;

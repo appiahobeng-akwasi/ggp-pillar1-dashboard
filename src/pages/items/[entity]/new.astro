@@ -66,10 +66,15 @@ if (Astro.request.method === 'POST') {
   const kept = form.get('submission_id');
   submissionId = isUuid(kept) ? kept : null;
   const placed = parentFields(entity, parent, parents);
+  // What the record cannot be stored without (its name; a workstream's type). Left empty, the
+  // change could pass the checks and then be refused when approved, so it is not sent at all.
+  const missing = fields.filter((f) => f.required && (values[f.name] === null || values[f.name] === ''));
   if (placed === null) {
     // No place chosen, or one this person was not offered: nothing is sent.
     parent = '';
     notice = 'parent_needed';
+  } else if (missing.length > 0) {
+    problems = missing.map((f) => ({ field: f.name, row: null, severity: 'error', message: t(lang, 'single.required_field') }));
   } else {
     const sent = await sendUpdate(user, [singleCreateRow(entity, placed, values)], submissionId, null, formToken);
     submissionId = sent.submissionId;

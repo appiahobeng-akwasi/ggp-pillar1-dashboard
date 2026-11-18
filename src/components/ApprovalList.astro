@@ -4,7 +4,7 @@
 // long it has waited; the open one is marked.
 import { daysSince } from '../lib/time';
 import { t, type MessageKey } from '../i18n';
-import type { QueueItem } from '../lib/approvals';
+import { firstItemTitle, type QueueItem } from '../lib/approvals';
 import { reformTheme } from '../lib/charts';
 import ObjectIcon from './ObjectIcon.astro';
 
@@ -19,7 +19,7 @@ const { lang } = Astro.locals;
 const days = (text: string) => daysSince(text);
 // A bulk upload is named by its file; anything else by its item (an update card may also carry evidence rows).
 const titleOf = (q: QueueItem) =>
-  q.route === 'bulk_upload' || !q.first ? (q.fileName ?? t(lang, 'approvals.rows', { n: q.rowCount })) : `${q.first.id}${q.first.name ? `: ${q.first.name}` : ''}`;
+  q.route === 'bulk_upload' || !q.first ? (q.fileName ?? t(lang, 'approvals.rows', { n: q.rowCount })) : firstItemTitle(q.first);
 const groups = [...new Set(queue.map((q) => q.submittedBy))].map((name) => ({ name, items: queue.filter((q) => q.submittedBy === name) }));
 ---
 

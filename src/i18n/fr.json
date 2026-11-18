@@ -1958,6 +1958,7 @@
     "parent_milestone": "Instrument de réforme, ou la réforme elle-même",
     "parent_reform_itself": "{reform} (la réforme elle-même, sans instrument)",
     "parent_needed": "Choisissez où l'élément se place. Rien n'a été envoyé.",
+    "required_field": "Remplissez ce champ. L'élément ne peut pas être enregistré sans lui.",
     "kind_label": "Type d'élément à ajouter",
     "approval_note": "Rien ne change tant qu'une autre personne n'a pas approuvé. Vous recevrez un avis à ce moment-là.",
     "not_allowed": "Vous pouvez lire ceci, mais vous ne pouvez pas proposer de changements ici. Adressez-vous à votre responsable de réforme ou au Secrétariat.",

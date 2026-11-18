@@ -1,7 +1,9 @@
 // One record at a time, on screen, in place of a workbook row (decisions 165 to 168): a reform's
 // details, a new instrument and a milestone under it, a workstream's type, Update in the row
 // menu on Pathway, the note on the upload page, and what people who only read are shown and
-// refused. Each change goes through the same checks and approval as any update.
+// refused. Each change goes through the same checks and approval as any update. A reform's
+// details are checked from rule set 1.4.0; one test puts rule set 1.3.0 back for its length to
+// show the form closing by itself.
 // Records of this file's own: workstreams WS-RA1-86 to WS-RA1-88, instrument DL-RA1-870,
 // milestone MS-885. The instrument and milestone added on screen get the next real numbers from
 // the system, so the test finds them by their names (unique to this run) and removes them itself.
@@ -165,15 +167,31 @@ test('Update in a row menu on Pathway opens the update card', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Send for approval' })).toBeVisible();
 });
 
-test("a reform's details wait for a rule set that checks them: no Edit link, the page says why, a post is refused", async ({ page, baseURL }) => {
-  test.skip(await reformDetailsOpen(), 'The rule set in force covers a reform: the next test runs instead.');
+/**
+ * Makes rule set 1.3.0, which is still stored, the one in force until the test ends. It names
+ * no reform in a blocking rule, as every rule set before 1.4.0.
+ */
+async function useEarlierRuleSet(): Promise<void> {
+  const current = (await query<{ v: string }>('select ruleset_version as v from dq_rulesets where is_current'))[0]!.v;
+  const make = async (version: string) => {
+    await query('update dq_rulesets set is_current = false where is_current');
+    await query('update dq_rulesets set is_current = true where ruleset_version = $1', [version]);
+  };
+  afterTest(() => make(current));
+  await make('1.3.0');
+}
+
+test("under a rule set that does not check a reform's details the form closes by itself: no Edit link, the page says why, a post is refused", async ({ page, baseURL }) => {
+  expect(await reformDetailsOpen()).toBe(true);
+  await useEarlierRuleSet();
+  expect(await reformDetailsOpen()).toBe(false);
   await signIn(page, await lead('reformwait'));
   await page.goto('/pathway?reform=RA1');
   await expect(page.getByTestId('reform-scope-note')).toBeVisible();
   await expect(page.getByTestId('reform-lead-institutions')).toBeVisible();
   await expect(page.getByTestId('edit-reform')).toHaveCount(0);
   await page.goto('/records/reform/RA1');
-  await expect(page.getByTestId('reform-not-open')).toBeVisible();
+  await expect(page.getByTestId('reform-not-open')).toContainText('Reform details cannot be changed on screen for now.');
   await expect(page.locator('#record-form')).toHaveCount(0);
   const post = await page.request.post('/records/reform/RA1', { form: { scope_note: 'Posted although the form is not offered' }, headers: { origin: baseURL! } });
   expect(post.status()).toBe(403);
@@ -181,8 +199,8 @@ test("a reform's details wait for a rule set that checks them: no Edit link, the
 });
 
 test("a reform's scope note is edited, approved by someone else, and shows on Pathway", async ({ browser }) => {
-  // Open question 80: rule set 1.4.0 has no blocking rule for a reform, so the form is not offered.
-  test.skip(!(await reformDetailsOpen()), 'Waits for a rule set whose general rules apply to a reform (docs/07, open question 80).');
+  // Rule set 1.4.0 checks a reform's details (decision 165), so the form is offered.
+  expect(await reformDetailsOpen()).toBe(true);
   await keepRows('reforms', 'reform_id', ['RA1']);
   const owner = await contributor('reformedit');
   const approver = await lead('reformlead');
@@ -209,6 +227,9 @@ test("a reform's scope note is edited, approved by someone else, and shows on Pa
 
   const leadPage = await signedIn(browser, approver);
   await leadPage.goto(`/approvals/${sent.submission_id}`);
+  // The inbox names the reform, and the page is titled with it.
+  await expect(leadPage.locator(`[data-submission="${sent.submission_id}"] .title`)).toHaveText('RA1: Agricultural Finance');
+  await expect(leadPage.getByRole('heading', { level: 1 })).toContainText('Reform RA1: Agricultural Finance');
   const change = leadPage.locator('.diff tr[data-field="scope_note"]');
   await expect(change.locator('th')).toHaveText('Scope note');
   await expect(change.locator('.current')).toHaveText(before);
@@ -227,11 +248,15 @@ test('the upload page says one record does not need a workbook, and where to go 
   await expect(note).toContainText('Only one record to change or add? You do not need a workbook.');
   await expect(note.getByRole('link', { name: 'Find it on Pathway' })).toHaveAttribute('href', '/pathway');
   await expect(note.getByRole('link', { name: 'Search for it' })).toHaveAttribute('href', '/search');
+  // New (+) offers the same. (The add form is a page for one task, without the top bar, so the
+  // menu is read here, before following the link.)
+  const menu = page.getByTestId('new-menu');
+  await menu.locator('summary').click();
+  await expect(menu.getByRole('link', { name: /Add a record to a reform/ })).toHaveAttribute('href', '/items/deliverable/new');
+  await page.keyboard.press('Escape');
   await note.getByRole('link', { name: 'Add a record' }).click();
   await expect(page).toHaveURL(/\/items\/deliverable\/new$/);
-  // New (+) offers the same.
-  await page.getByTestId('new-menu').locator('summary').click();
-  await expect(page.getByTestId('new-menu').getByRole('link', { name: /Add a record to a reform/ })).toHaveAttribute('href', '/items/deliverable/new');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add a reform instrument');
 });
 
 for (const [label, role] of [
@@ -277,8 +302,12 @@ test('the forms and actions read in French', async ({ page }) => {
   await expect(page.getByLabel('Type d\'axe de travail')).toBeVisible();
   await expect(page.getByLabel('Institution responsable')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Envoyer pour approbation' })).toBeVisible();
-  // The gate answers in French too: a new open workstream needs an owner.
+  // A record cannot be saved without its type, so it is not sent without one.
   await page.locator('#f-name').fill(`Financement sur récépissé d'entrepôt ${RUN}`);
+  await page.getByRole('button', { name: 'Envoyer pour approbation' }).click();
+  await expect(page.locator('[data-hint-for="workstream_type"]')).toContainText('Remplissez ce champ.');
+  expect(await query('select 1 from submissions where payload::text like $1', [`%Financement sur récépissé%${RUN}%`])).toHaveLength(0);
+  // The gate answers in French too: a new open workstream needs an owner.
   await page.getByLabel('Type d\'axe de travail').selectOption('financing_instrument');
   await page.getByRole('button', { name: 'Envoyer pour approbation' }).click();
   await expect(page.locator('#card-status')).toContainText('Pas encore envoyé');

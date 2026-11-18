@@ -20,9 +20,17 @@ export type QueueItem = {
   qualityScore: number | null;
   isConfirmation: boolean;
   fileName: string | null;
-  /** The first item in the update, so the inbox can name it ("MS-008: Working group set up"). */
-  first: { type: string; id: string; name: string | null } | null;
+  /**
+   * The first item in the update, so the inbox can name it ("MS-008: Working group set up"). A
+   * record added on screen has no ID until it is approved, so it is named by the name proposed.
+   */
+  first: { type: string; id: string | null; name: string | null } | null;
 };
+
+/** How the inbox names an update's first item: "MS-008: Working group set up", or the name alone for a new record. */
+export function firstItemTitle(first: NonNullable<QueueItem['first']>): string {
+  return [first.id, first.name].filter(Boolean).join(': ');
+}
 
 export async function loadQueue(user: User): Promise<QueueItem[]> {
   return asUser(user.claims, async (db) => {
@@ -42,14 +50,15 @@ export async function loadQueue(user: User): Promise<QueueItem[]> {
       first_id: string | null;
       first_name: string | null;
     }>(
-      `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id, f.name as first_name
+      `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id, coalesce(f.name, rf.name_en, r.proposed_name) as first_name
          from approvable_submissions() a
          left join submissions s on s.submission_id = a.submission_id
-         left join lateral (select e ->> 'entity' as entity, e ->> 'id' as id
+         left join lateral (select e ->> 'entity' as entity, nullif(btrim(e ->> 'id'), '') as id, e -> 'fields' ->> 'name' as proposed_name
                               from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, n)
-                             where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
+                             where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone', 'reform')
                              order by n limit 1) r on true
          left join v_delivery_flags f on f.object_type = r.entity and f.object_id = r.id
+         left join reforms rf on r.entity = 'reform' and rf.reform_id = r.id
         order by a.created_at, a.submission_id`,
     );
     return rows.map((r) => ({
@@ -64,7 +73,7 @@ export async function loadQueue(user: User): Promise<QueueItem[]> {
       qualityScore: r.quality_score === null ? null : Number(r.quality_score),
       isConfirmation: r.is_confirmation,
       fileName: r.file_name,
-      first: r.first_type && r.first_id ? { type: r.first_type, id: r.first_id, name: r.first_name } : null,
+      first: r.first_type && (r.first_id || r.first_name) ? { type: r.first_type, id: r.first_id, name: r.first_name } : null,
     }));
   });
 }

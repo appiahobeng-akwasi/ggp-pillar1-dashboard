@@ -3,7 +3,7 @@
 // "what you can do without a workbook": every column of the four delivery sheets is either on a
 // form or on the short list of columns that stay with the workbook.
 import { describe, expect, it } from 'vitest';
-import { inRecordOrder, PARENT_FIELDS } from '../../src/lib/approvals';
+import { firstItemTitle, inRecordOrder, PARENT_FIELDS } from '../../src/lib/approvals';
 import { SHEETS } from '../../src/lib/bulk/map';
 import { ENTITY_SPECS } from '../../src/lib/gate/entities';
 import { TEMPLATE_SHEETS } from '../../src/lib/gate/template';
@@ -208,6 +208,13 @@ describe('what the approver reads for a new record', () => {
   it('a field the record does not know goes last, and an unknown kind of record is left as it is', () => {
     expect(inRecordOrder('milestone', [{ field: 'made_up' }, { field: 'name' }]).map((c) => c.field)).toEqual(['name', 'made_up']);
     expect(inRecordOrder('nothing', [{ field: 'b' }, { field: 'a' }]).map((c) => c.field)).toEqual(['b', 'a']);
+  });
+
+  it('the inbox names an update by its first item: ID and name, or the name alone for a record that has no ID yet', () => {
+    expect(firstItemTitle({ type: 'milestone', id: 'MS-008', name: 'Working group set up' })).toBe('MS-008: Working group set up');
+    expect(firstItemTitle({ type: 'reform', id: 'RA1', name: 'Agricultural Finance' })).toBe('RA1: Agricultural Finance');
+    expect(firstItemTitle({ type: 'deliverable', id: null, name: 'Warehouse receipt regulation' })).toBe('Warehouse receipt regulation');
+    expect(firstItemTitle({ type: 'milestone', id: 'MS-008', name: null })).toBe('MS-008');
   });
 
   it('the fields that say where a record belongs are shown with the name of what they point at', () => {
