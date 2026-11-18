@@ -62,8 +62,20 @@ create policy rl_read_cp on risk_links for select using (
   (select my_role()) = 'viewer_counterpart' and object_in_my_reforms(object_type, object_id));
 create policy dcl_read_cp on decision_links for select using (
   (select my_role()) = 'viewer_counterpart' and object_in_my_reforms(object_type, object_id));
+-- An evidence link is read only when the entry it points at may be shared: not evidence marked
+-- internal, and not restricted evidence that was rejected. So a counterpart never learns that
+-- such a document exists, and a count of links is a count of what they can read.
+create or replace function evidence_entry_shared(p_evidence text) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (select 1 from evidence_items e
+                  where e.evidence_id = p_evidence
+                    and (e.access_level in ('public', 'external') or (e.access_level = 'restricted' and e.validation_status <> 'rejected')))
+$$;
+comment on function evidence_entry_shared(text) is
+  'True when an evidence entry may be shown to a counterpart whose reform it is linked to (proposed, decision 155).';
+
 create policy evl_read_cp on evidence_links for select using (
-  (select my_role()) = 'viewer_counterpart' and object_in_my_reforms(object_type, object_id));
+  (select my_role()) = 'viewer_counterpart' and object_in_my_reforms(object_type, object_id) and evidence_entry_shared(evidence_id));
 
 -- 3. The shared columns, for counterparts only ------------------------------------------------
 -- Left out of risks: owner_person_id, owner_text, source, updated_by.

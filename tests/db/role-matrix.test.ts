@@ -56,7 +56,7 @@ const CLOSED_TO_COUNTERPARTS = [
   'escalations', 'dependencies', 'indicators', 'indicator_reform_links', 'indicator_values', 'disaggregation_facts', 'learning_log',
   'reform_status_snapshots', 'publications', 'reporting_periods', 'institutions', 'people', 'review_packs', 'v_readiness',
   'submissions', 'dq_runs', 'dq_findings', 'upload_batches', 'evidence_uploads', 'audit_log', 'error_log', 'job_runs', 'job_schedules',
-  'notification_log', 'rate_limit_counters',
+  'rate_limit_counters',
 ];
 // Business tables only a super administrator writes directly (everyone else sends an update).
 const DIRECT_WRITE_SUPER_ONLY = [
@@ -220,6 +220,23 @@ describe('administrators only: the audit log, errors and jobs', () => {
   });
 });
 
+describe('notices: each person their own, administrators everyone\'s', () => {
+  it.each(EVERYONE)('%s reads their own notices only, unless an administrator', async (key) => {
+    await withUsers(client, async (users) => {
+      await actAsServer(client);
+      // A notice about a milestone, not a risk: no notice about a risk is ever recorded for a counterpart (decision 91).
+      for (const personId of new Set([users[key].personId, users.contributor_ra1.personId, users.viewer.personId])) {
+        await insert('notification_log', { kind: 'due_soon', person_id: personId, channel: 'in_app', object_type: 'milestone', object_id: 'MS-801', subject: 'Matrix notice' });
+      }
+      const all = await count(client, "select 1 from notification_log where subject = 'Matrix notice'");
+      const own = await count(client, "select 1 from notification_log where subject = 'Matrix notice' and person_id = $1", [users[key].personId]);
+      await actAs(client, users[key]);
+      expect(await count(client, "select 1 from notification_log where subject = 'Matrix notice'"), key).toBe(ADMINS.includes(key) ? all : own);
+      expect(own).toBeGreaterThan(0);
+    });
+  });
+});
+
 describe('everyone with an account reads the lists of labels, stage names, rule sets and entity list', () => {
   const OPEN_TO_ALL = ['lookup_values', 'pathway_stages', 'dq_rulesets', 'submission_entities'];
 
@@ -355,7 +372,8 @@ describe('PROPOSED (migration 0038): risks, decisions, actions and evidence entr
       expect(await count(client, "select 1 from risk_links where object_id = 'RA2'")).toBe(0);
       expect(await ids("select decision_id as id from decision_links where decision_id like 'DC-81_'")).toEqual(['DC-811']);
       expect(await count(client, "select 1 from decision_links where object_id = 'RA2'")).toBe(0);
-      expect(await ids("select evidence_id as id from evidence_links where evidence_id like 'EV-981_'")).toEqual(['EV-9811', 'EV-9813', 'EV-9815', 'EV-9816', 'EV-9817']);
+      // Not the links of evidence marked internal (EV-9815) or rejected (EV-9816): they would say such a document exists.
+      expect(await ids("select evidence_id as id from evidence_links where evidence_id like 'EV-981_'")).toEqual(['EV-9811', 'EV-9813', 'EV-9817']);
     });
   });
 
