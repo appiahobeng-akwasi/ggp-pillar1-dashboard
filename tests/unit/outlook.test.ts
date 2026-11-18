@@ -8,6 +8,15 @@ describe('namesFrom', () => {
     expect(namesFrom(['CTO / FCDO', 'TBI / FCDO', 'Reform owners; MERL Lead'])).toEqual(['CTO', 'FCDO', 'TBI', 'Reform owners', 'MERL Lead']);
     expect(namesFrom([])).toEqual([]);
   });
+
+  it('keeps a name that has a slash inside it whole', () => {
+    // The revised scope records "institutions/associations": one name, not a second one called "associations".
+    expect(namesFrom(['MINAGRI, Ministry of Fisheries and Livestock and relevant sector institutions/associations'])).toEqual([
+      'MINAGRI',
+      'Ministry of Fisheries and Livestock and relevant sector institutions/associations',
+    ]);
+    expect(namesFrom(['MINAGRI / relevant fisheries services', 'BCC /ARCA'])).toEqual(['MINAGRI', 'relevant fisheries services', 'BCC', 'ARCA']);
+  });
 });
 
 import { progressStep, splitShared, type Benefit, type Outlook } from '../../src/lib/outlook';

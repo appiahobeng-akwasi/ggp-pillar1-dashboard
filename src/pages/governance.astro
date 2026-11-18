@@ -148,6 +148,9 @@ const data = internal
 const tier = (n: number | null) => (n ? t(lang, `reviews.tier_${n}` as MessageKey) : t(lang, 'reviews.tier_unset'));
 const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
 const statusCount = (status: string) => data?.byStatus.find((b) => b.status === status)?.n ?? 0;
+// Every decision in the log for the chosen reform, whatever its status: an empty table then says
+// whether nothing is recorded or the status filter hides what is.
+const decisionsRecorded = (data?.byStatus ?? []).reduce((sum, b) => sum + b.n, 0);
 const followUpsOverdue = (data?.byStatus ?? []).reduce((sum, b) => sum + b.overdue, 0);
 const adaptationsApproved = (data?.adaptations ?? []).filter((a) => a.change_approved === true).length;
 const today = kinshasaToday();
@@ -234,7 +237,17 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
           <section aria-label={t(lang, 'governance.tab_decisions')}>
             <Fold id="gov-decisions" title={t(lang, 'governance.tab_decisions')} level={2} class="tab-fold">
             {data.decisions.length === 0 ? (
-              <EmptyState icon="governance" title={t(lang, 'governance.decisions_none_title')} message={t(lang, 'governance.decisions_none')} />
+              decisionsRecorded === 0 ? (
+                <EmptyState icon="governance" title={t(lang, 'governance.decisions_empty_title')} message={t(lang, 'governance.decisions_empty')} testId="decisions-empty" />
+              ) : (
+                <EmptyState
+                  icon="governance"
+                  title={t(lang, 'governance.decisions_other_status_title')}
+                  message={t(lang, 'governance.decisions_other_status', { n: decisionsRecorded })}
+                  action={{ href: link({ tab: 'decisions', status: 'all' }), label: t(lang, 'governance.decisions_show_all') }}
+                  testId="decisions-empty"
+                />
+              )
             ) : (
               <div class="table-wrap">
                 <table class="data-table quiet" data-testid="decisions">
