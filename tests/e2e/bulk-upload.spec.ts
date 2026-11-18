@@ -6,7 +6,7 @@ import { csv, workbook, type BookSpec } from '../support/workbooks';
 import { addMilestone, afterTest, createAccount, query, removeTestRecords, removeWorkstreams, RUN, signIn } from './helpers';
 
 // Records of this file's own: milestones MS-820 and MS-821, and what the 1.2.0 upload creates
-// (workstream WS-RA3-85, instrument DL-RA3-850, activity AC-RA3-8500).
+// (workstream WS-RA3-86, instrument DL-RA3-860, activity AC-RA3-8600).
 test.afterEach(removeTestRecords);
 
 const FILE_LABEL = 'Excel file (.xlsx) or CSV, up to 5 MB';
@@ -170,16 +170,16 @@ const day = (year: number, month: number, date: number) => new Date(Date.UTC(yea
 function newInstrument(institution: string | null): BookSpec['sheets'] {
   return {
     Workstreams: [
-      { workstream_id: 'WS-RA3-85', reform_id: 'RA3', name: `Test workstream WS-RA3-85 (${RUN})`, workstream_type: 'regulatory_reform', start_date: day(2026, 11, 1), due_date: day(2027, 6, 30), status: 'on_track', progress_pct: 20, next_action: 'Agree the drafting plan', comments: `Test run ${RUN}`, owner_institution: institution },
+      { workstream_id: 'WS-RA3-86', reform_id: 'RA3', name: `Test workstream WS-RA3-86 (${RUN})`, workstream_type: 'regulatory_reform', start_date: day(2026, 11, 1), due_date: day(2027, 6, 30), status: 'on_track', progress_pct: 20, next_action: 'Agree the drafting plan', comments: `Test run ${RUN}`, owner_institution: institution },
     ],
     Deliverables: [
-      { deliverable_id: 'DL-RA3-850', workstream_id: 'WS-RA3-85', name: `Test instrument DL-RA3-850 (${RUN})`, description: 'A ministerial order used only by this test', start_date: day(2026, 11, 1), due_date: day(2027, 5, 31), status: 'on_track', progress_pct: 30, next_action: 'Draft the order', acceptance_criteria: 'Order signed and published', instrument_type: 'ministerial_order' },
+      { deliverable_id: 'DL-RA3-860', workstream_id: 'WS-RA3-86', name: `Test instrument DL-RA3-860 (${RUN})`, description: 'A ministerial order used only by this test', start_date: day(2026, 11, 1), due_date: day(2027, 5, 31), status: 'on_track', progress_pct: 30, next_action: 'Draft the order', acceptance_criteria: 'Order signed and published', instrument_type: 'ministerial_order' },
     ],
     Activities: [
-      { activity_id: 'AC-RA3-8500', deliverable_id: 'DL-RA3-850', name: `Test activity AC-RA3-8500 (${RUN})`, start_date: day(2026, 11, 1), due_date: day(2027, 1, 31), status: 'on_track', progress_pct: 10, next_action: 'Collect the existing texts' },
+      { activity_id: 'AC-RA3-8600', deliverable_id: 'DL-RA3-860', name: `Test activity AC-RA3-8600 (${RUN})`, start_date: day(2026, 11, 1), due_date: day(2027, 1, 31), status: 'on_track', progress_pct: 10, next_action: 'Collect the existing texts' },
     ],
     Milestones: [
-      { milestone_id: 'MS-821', reform_id: 'RA3', deliverable_id: 'DL-RA3-850', name: `Test milestone MS-821 (${RUN})`, milestone_type: 'legal', pathway_stage: 'technical_design', is_decision_gate: 'no', planned_date: day(2027, 2, 15), status: 'on_track', next_action: 'Send the draft for comment' },
+      { milestone_id: 'MS-821', reform_id: 'RA3', deliverable_id: 'DL-RA3-860', name: `Test milestone MS-821 (${RUN})`, milestone_type: 'legal', pathway_stage: 'technical_design', is_decision_gate: 'no', planned_date: day(2027, 2, 15), status: 'on_track', next_action: 'Send the draft for comment' },
     ],
   };
 }
@@ -199,8 +199,8 @@ test('the upload page offers template 1.1.0 until the newer one is agreed', asyn
 test('a 1.2.0 file with an institution and no named person passes, someone else approves it, and Pathway shows the institution and the kind', async ({ page, browser }) => {
   const uploader = await createAccount('bulk12lead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
   const approver = await createAccount('bulk12approver', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
-  await removeWorkstreams('WS-RA3-85');
-  afterTest(() => removeWorkstreams('WS-RA3-85'));
+  await removeWorkstreams('WS-RA3-86');
+  afterTest(() => removeWorkstreams('WS-RA3-86'));
 
   await signIn(page, uploader);
   const id = await uploadFile(page, 'ra3-new-instrument.xlsx', workbook({ template: '1.2.0', sheets: newInstrument(INSTITUTION) }));
@@ -218,7 +218,7 @@ test('a 1.2.0 file with an institution and no named person passes, someone else 
   await page.goto(`/uploads/${id}?sheet=Workstreams&all=1`);
   await expect(page.locator('[data-cell="owner_institution2"]')).toHaveText(INSTITUTION);
   // Nothing appears on the dashboard before approval, and the uploader cannot approve their own upload.
-  expect(await query("select 1 from workstreams where workstream_id = 'WS-RA3-85'")).toEqual([]);
+  expect(await query("select 1 from workstreams where workstream_id = 'WS-RA3-86'")).toEqual([]);
   await page.goto('/approvals');
   await expect(page.locator(`[data-submission="${id}"]`)).toHaveCount(0);
 
@@ -236,20 +236,20 @@ test('a 1.2.0 file with an institution and no named person passes, someone else 
   // Pathway, the reform's own view: the workstream with its institution, the instrument with its kind.
   await approverPage.goto('/pathway?reform=RA3');
   const table = approverPage.locator('[data-reform="RA3"] details[data-fold="ra3-instruments"]').getByTestId('instruments');
-  await expect(table.locator('tbody[data-workstream="WS-RA3-85"] .ins-group')).toContainText(INSTITUTION);
-  const row = table.locator('tr[data-instrument="DL-RA3-850"]');
+  await expect(table.locator('tbody[data-workstream="WS-RA3-86"] .ins-group')).toContainText(INSTITUTION);
+  const row = table.locator('tr[data-instrument="DL-RA3-860"]');
   await expect(row.locator('.ins-name .ins-sub')).toHaveText('Ministerial order');
   await expect(row.locator('.ins-inst')).toContainText(INSTITUTION);
   await expect(row.locator('.ins-next').getByRole('link')).toHaveAttribute('href', '/items/milestone/MS-821');
   // No person was named anywhere: the institution is the owner.
-  expect(await query("select 1 from v_delivery_items where object_id in ('WS-RA3-85', 'DL-RA3-850', 'AC-RA3-8500', 'MS-821') and owner_person_id is not null")).toEqual([]);
+  expect(await query("select 1 from v_delivery_items where object_id in ('WS-RA3-86', 'DL-RA3-860', 'AC-RA3-8600', 'MS-821') and owner_person_id is not null")).toEqual([]);
   await approverContext.close();
 });
 
 test('the same rows with neither an institution nor a person are refused, and the message says what to give, in English and French', async ({ page }) => {
   const uploader = await createAccount('bulk12none', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
-  await removeWorkstreams('WS-RA3-85');
-  afterTest(() => removeWorkstreams('WS-RA3-85'));
+  await removeWorkstreams('WS-RA3-86');
+  afterTest(() => removeWorkstreams('WS-RA3-86'));
   await signIn(page, uploader);
   const id = await uploadFile(page, 'ra3-new-instrument-no-owner.xlsx', workbook({ template: '1.2.0', sheets: newInstrument(null) }));
   await expect(page.getByTestId('summary')).toContainText('has not passed yet');

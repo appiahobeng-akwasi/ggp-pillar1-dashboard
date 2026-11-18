@@ -7,6 +7,7 @@ import { checked, failIf, UNKNOWN, type Failure, type FileCheck } from './common
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ROWS_PER_SHEET = 2000;
+
 function extension(fileName: string): string {
   return fileName.split('.').pop()?.toLowerCase() ?? '';
 }
