@@ -7,13 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { ENTITY_SPECS, textFields } from '../../src/lib/gate/entities';
 import { runGate } from '../../src/lib/gate/engine';
 import type { GateRow } from '../../src/lib/gate/types';
+// As in lookup_values after migration 0036 (tests/db/instruments.test.ts checks the two agree).
+import { INSTRUMENT_TYPES } from '../support/instrument-types';
 import { buildCase } from './harness';
 
-// As in lookup_values after migration 0036 (tests/db/instruments.test.ts checks the two agree).
-export const INSTRUMENT_TYPES = [
-  'law', 'decree', 'ministerial_order', 'regulation', 'standards_norms', 'policy_framework', 'roadmap',
-  'regulatory_guideline', 'methodology', 'institutional_framework', 'mou', 'technical_instrument',
-];
 const DELIVERABLE = {
   deliverable_id: 'DL-RA1-001',
   workstream_id: 'WS-RA1-01',

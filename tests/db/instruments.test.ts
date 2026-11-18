@@ -6,7 +6,7 @@ import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
 import { actAs, actAsServer, addActivity, addDeliverable, addMilestone, addWorkstream, APPROVE, count, expectFailure, inRollback, propose, type UserKey, withUsers } from './harness';
-import { INSTRUMENT_TYPES } from '../dq/instrument-fields.test';
+import { INSTRUMENT_TYPES } from '../support/instrument-types';
 
 let client: pg.Client;
 
