@@ -1,11 +1,15 @@
 ---
 // Pathway view (spec 01 section 8, decision 89): where each reform is in its eight-stage journey,
-// and the drill down reform → workstream → deliverable → activity → milestone with each item's
-// rating, owner, due date and next action. Server-rendered; the drill down uses <details> and a
-// stage opens in the side panel by its address (?stage=…), so there is no page JavaScript.
-// Filters by link: reform (pills), rating, status, owner (form).
+// its reform instruments by workstream (what is being developed, which institution owns it, the
+// stage it has reached and what comes next; decisions 142 and 143), and the drill down reform →
+// workstream → deliverable → activity → milestone with each item's rating, owner, due date and
+// next action. All reforms together show each reform's first activities and milestones with a
+// link to the reform's own view, which shows everything (decision 144). Server-rendered; the drill
+// down uses <details> and a stage opens in the side panel by its address (?stage=…), so there is
+// no page JavaScript. Filters by link: reform (pills), rating, status, owner (form).
 import DeliveryTable from '../components/DeliveryTable.astro';
 import Icon from '../components/Icon.astro';
+import InstrumentTable from '../components/InstrumentTable.astro';
 import PathwayStepper from '../components/PathwayStepper.astro';
 import RagPill from '../components/RagPill.astro';
 import ReformChip from '../components/ReformChip.astro';
@@ -16,7 +20,8 @@ import SampleBadge from '../components/SampleBadge.astro';
 import SidePanel from '../components/SidePanel.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
-import { nextEscalation, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
+import { loadInstruments, loadPathwayStages } from '../lib/instruments';
+import { fold, nextEscalation, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
 import { asUser } from '../lib/server-db';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import { isIsoDate, kinshasaToday } from '../lib/gate/dates';
@@ -49,6 +54,8 @@ type Item = {
   owner_person_id: string | null;
   owner_name: string | null;
   owner_text: string | null;
+  /** The institution shown as owner: the item's own, else its instrument's, else its workstream's. */
+  institution: string | null;
   slip_days: number | null;
   tolerance: string | null;
   can_assign?: boolean;
@@ -87,14 +94,17 @@ const data = await asUser(user.claims, async (db) => {
   );
   const items = await db.query<Item>(
     `select f.object_type, f.object_id, f.reform_id, f.name, f.status, f.due_date, f.rag, f.days_overdue, f.days_to_due, f.next_action,
-            f.owner_person_id::text, p.full_name as owner_name, f.workstream_id, f.deliverable_id, f.is_sample, f.slip_days, f.tolerance,
+            f.owner_person_id::text, p.full_name as owner_name, f.workstream_id, f.deliverable_id, f.is_sample, f.slip_days, f.tolerance, f.institution,
             (select m.owner_text from milestones m where f.object_type = 'milestone' and m.milestone_id = f.object_id) as owner_text
        from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
       order by f.due_date nulls last, f.object_id`,
   );
   const labels = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>(
-    "select list_name, code, label_en, label_fr from lookup_values where list_name in ('rag', 'delivery_status', 'stage_status', 'validation_status') order by sort_order",
+    "select list_name, code, label_en, label_fr from lookup_values where list_name in ('rag', 'delivery_status', 'stage_status', 'validation_status', 'instrument_type') order by sort_order",
   );
+  // Reform instruments with their stage, worked out in the database from their milestones.
+  const instruments = await loadInstruments(db);
+  const pathwayStages = await loadPathwayStages(db);
   const scope = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
   // Row actions (decision 107): who may assign an owner or ask for a new date. The UI only shows
   // the links; the database checks again when the update is sent and approved.
@@ -125,7 +135,7 @@ const data = await asUser(user.claims, async (db) => {
         )
       ).rowCount! > 0;
   }
-  return { reforms: reforms.rows, stages: stages.rows, items: items.rows, labels: labels.rows, mine: [...mine], gate, people, gatePending };
+  return { reforms: reforms.rows, stages: stages.rows, items: items.rows, labels: labels.rows, mine: [...mine], gate, people, gatePending, instruments, pathwayStages };
 });
 
 const label = (list: string, code: string) => {
@@ -154,6 +164,10 @@ const stageDate = (s: Stage) =>
       : null;
 
 const shownReforms = data.reforms.filter((r) => !filter.reform || r.reform_id === filter.reform);
+// One reform on its own shows everything; all reforms together show each reform's first rows and
+// link to its own view, so the page stays light on a slow line (decision 144).
+const single = Boolean(filter.reform);
+const ownerLine = (i: Item) => i.institution ?? i.owner_name ?? t(lang, i.owner_person_id ? 'views.owner_not_shown' : 'views.no_owner');
 const matches = (i: Item) =>
   (!filter.rag || i.rag === filter.rag) && (!filter.status || i.status === filter.status) && (!filter.owner || i.owner_person_id === filter.owner);
 // An item is shown if it matches, or if something under it matches (so the path to it stays visible).
@@ -169,6 +183,7 @@ const visible = (i: Item): boolean => !filtering || matches(i) || under(i).some(
 const owners = [...new Map(data.items.filter((i) => i.owner_person_id && i.owner_name).map((i) => [i.owner_person_id!, i.owner_name!])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
 const typeLabel = (type: string) => t(lang, `items.type_${type}` as MessageKey);
 const isLeaf = (i: Item) => i.object_type === 'activity' || i.object_type === 'milestone';
+const isClosed = (i: Item) => i.status === 'complete' || i.status === 'cancelled';
 const counts = (leaves: Item[]) => ({ open: leaves.filter((x) => x.status !== 'complete').length, overdue: leaves.filter((x) => x.days_overdue > 0).length });
 // Programme-wide milestones are listed on Executive only (decision 103), not here.
 
@@ -292,6 +307,19 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
       const looseMilestones = orderLeaves(data.items.filter((i) => i.reform_id === reform.reform_id && i.object_type === 'milestone' && !i.deliverable_id && visible(i)));
       const leaves = data.items.filter((i) => i.reform_id === reform.reform_id && isLeaf(i) && visible(i));
       const tally = counts(leaves);
+      // The first rows are what is still open, most overdue first; finished items come after them.
+      const firstLeaves = single ? [] : fold([...orderLeaves(leaves.filter((x) => !isClosed(x))), ...orderLeaves(leaves.filter(isClosed))]).shown;
+      // Every workstream of the reform with its instruments; under a filter, only what matches.
+      const shownDeliverables = new Set(data.items.filter((i) => i.object_type === 'deliverable' && visible(i)).map((i) => i.object_id));
+      const groups = workstreams
+        .map((ws) => ({
+          workstream_id: ws.object_id,
+          name: ws.name,
+          institution: ws.institution,
+          is_sample: ws.is_sample,
+          instruments: data.instruments.filter((i) => i.workstream_id === ws.object_id && shownDeliverables.has(i.deliverable_id)),
+        }))
+        .filter((g) => !filtering || g.instruments.length > 0);
       const hasSample = data.items.some((i) => i.reform_id === reform.reform_id && i.is_sample);
       const anyStructure = data.items.some((i) => i.reform_id === reform.reform_id && i.object_type === 'workstream');
       return (
@@ -347,6 +375,14 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
           )}
           </Fold>
 
+          <Fold id={foldId(reform.reform_id, 'instruments')} level={3} title={t(lang, 'views.ins_title')} class="instruments">
+            {groups.length === 0 ? (
+              <p class="meta">{t(lang, filtering ? 'views.no_match' : 'views.ins_no_workstream')}</p>
+            ) : (
+              <InstrumentTable reformId={reform.reform_id} groups={groups} stages={data.pathwayStages} typeLabel={(code) => label('instrument_type', code)} />
+            )}
+          </Fold>
+
           <Fold
             id={foldId(reform.reform_id, 'delivery')}
             level={3}
@@ -356,7 +392,13 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
           >
             {!anyStructure && <p class="meta">{t(lang, 'views.no_structure')}</p>}
             {filtering && workstreams.length === 0 && looseMilestones.length === 0 && <p>{t(lang, 'views.no_match')}</p>}
-            {workstreams.map((ws) => (
+            {!single && firstLeaves.length > 0 && <DeliveryTable rows={firstLeaves} ragLabel={ragLabel} showType actions={false} />}
+            {!single && leaves.length > firstLeaves.length && (
+              <p class="see-all" data-testid="see-all">
+                <a href={reformLink(reform.reform_id)}>{t(lang, 'views.pw_see_all', { n: leaves.length })}</a>
+              </p>
+            )}
+            {single && workstreams.map((ws) => (
               <details class="level group" open>
                 <summary class="group-row">
                   <span class="group-id">{ws.object_id}</span>
@@ -365,7 +407,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
                     <a href={`/items/workstream/${ws.object_id}`}>{ws.name}</a>
                     {ws.is_sample && <SampleBadge />}
                   </span>
-                  <span class="group-meta">{ws.owner_name ?? t(lang, ws.owner_person_id ? 'views.owner_not_shown' : 'views.no_owner')}</span>
+                  <span class="group-meta">{ownerLine(ws)}</span>
                   <RagPill rag={ws.rag} label={ragLabel(ws.rag)} />
                 </summary>
                 {data.items
@@ -379,7 +421,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
                           <a href={`/items/deliverable/${d.object_id}`}>{d.name}</a>
                           {d.is_sample && <SampleBadge />}
                         </span>
-                        <span class="group-meta">{d.owner_name ?? t(lang, d.owner_person_id ? 'views.owner_not_shown' : 'views.no_owner')}</span>
+                        <span class="group-meta">{ownerLine(d)}</span>
                         <RagPill rag={d.rag} label={ragLabel(d.rag)} />
                       </summary>
                       <div class="group-body">
@@ -393,7 +435,7 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
                   ))}
               </details>
             ))}
-            {looseMilestones.length > 0 && (
+            {single && looseMilestones.length > 0 && (
               <>
                 {anyStructure && <h4 class="loose-title">{t(lang, 'views.reform_milestones')}</h4>}
                 <DeliveryTable rows={looseMilestones} ragLabel={ragLabel} />
@@ -779,8 +821,14 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
   .reform :global(.stages-fold) {
     margin-top: var(--space-4);
   }
-  .reform :global(.fold.delivery) {
+  .reform :global(.fold.delivery),
+  .reform :global(.fold.instruments) {
     margin-top: var(--space-6);
+  }
+  .see-all {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
   }
   .meta {
     color: var(--color-text-muted);
