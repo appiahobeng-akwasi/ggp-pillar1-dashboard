@@ -250,5 +250,5 @@ test('a reform lead sees items with no owner and can assign one', async ({ page 
   await page.goto('/my-items?tab=reforms&no_owner=1');
   await expect(page.getByRole('row').filter({ hasText: 'MS-856' })).toContainText('No owner');
   await page.goto('/items/milestone/MS-856');
-  await expect(page.getByLabel('Owner')).toBeVisible();
+  await expect(page.getByLabel('Person who updates this')).toBeVisible();
 });

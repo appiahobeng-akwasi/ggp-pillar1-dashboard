@@ -182,7 +182,9 @@ export async function sampleData(action: 'load' | 'remove'): Promise<void> {
 // IDs are valid for the rule set and outside anything the seed or the sample uses: 800 to 899 for
 // risks (RK-), decisions (DC-), adaptations (AD-) and readiness assessments (RD-), and 700 to 899
 // for milestones (MS-). Each spec file keeps to its own block of milestone numbers, listed at the
-// top of the file.
+// top of the file. Workstreams, reform instruments (deliverables) and activities a test adds are
+// numbered 80 to 89, 800 to 899 and 8000 to 8999 within their reform (WS-RA3-80, DL-RA3-800,
+// AC-RA3-8000): above what the programme uses and below the sample's range (decision 139).
 // ---------------------------------------------------------------------------
 
 type Fields = Record<string, unknown>;
@@ -206,7 +208,14 @@ export function afterTest(cleanup: () => Promise<void>): void {
   cleanups.push(cleanup);
 }
 
+const DELIVERY_TEST_IDS: Record<string, RegExp> = { WS: /^WS-RA[0-9]-8[0-9]$/, DL: /^DL-RA[0-9]-8[0-9]{2}$/, AC: /^AC-RA[0-9]-8[0-9]{3}$/ };
+
 function assertTestId(id: string, prefix: string): void {
+  const delivery = DELIVERY_TEST_IDS[prefix];
+  if (delivery) {
+    if (!delivery.test(id)) throw new Error(`${id} is not in the range kept for test records (${prefix}- numbers starting with 8, in a reform)`);
+    return;
+  }
   // Milestones have 700 to 899: two tests fill a page of a table with them.
   const first = prefix === 'MS' ? 7 : 8;
   if (!new RegExp(`^${prefix}-[${first}-8][0-9]{2}$`).test(id)) throw new Error(`${id} is not in the range kept for test records (${prefix}-${first}00 to ${prefix}-899)`);
@@ -225,7 +234,21 @@ const POINT_AT_ITEMS = ['evidence_links', 'risk_links', 'decision_links', 'adapt
  * update to an item that is gone.
  */
 export async function removeMilestones(...ids: string[]): Promise<void> {
-  for (const id of ids) assertTestId(id, 'MS');
+  await removeItems('milestone', ids);
+}
+
+const ITEM_TABLES = {
+  workstream: { table: 'workstreams', key: 'workstream_id', prefix: 'WS' },
+  deliverable: { table: 'deliverables', key: 'deliverable_id', prefix: 'DL' },
+  activity: { table: 'activities', key: 'activity_id', prefix: 'AC' },
+  milestone: { table: 'milestones', key: 'milestone_id', prefix: 'MS' },
+} as const;
+type ItemEntity = keyof typeof ITEM_TABLES;
+
+/** Removes delivery items a test added, each with what points at it, in one transaction. */
+async function removeItems(entity: ItemEntity, ids: string[]): Promise<void> {
+  const { table, key, prefix } = ITEM_TABLES[entity];
+  for (const id of ids) assertTestId(id, prefix);
   const client = await connect(databaseUrl());
   try {
     await client.query('begin');
@@ -233,12 +256,12 @@ export async function removeMilestones(...ids: string[]): Promise<void> {
       await client.query(
         `update submissions set status = 'withdrawn'
           where status in ('draft', 'proposed', 'returned')
-            and payload -> 'rows' @> jsonb_build_array(jsonb_build_object('entity', 'milestone', 'id', $1::text))`,
-        [id],
+            and payload -> 'rows' @> jsonb_build_array(jsonb_build_object('entity', $2::text, 'id', $1::text))`,
+        [id, entity],
       );
-      for (const table of POINT_AT_ITEMS) await client.query(`delete from ${table} where object_type = 'milestone' and object_id = $1`, [id]);
-      await client.query("delete from dependencies where (from_type = 'milestone' and from_id = $1) or (to_type = 'milestone' and to_id = $1)", [id]);
-      await client.query('delete from milestones where milestone_id = $1', [id]);
+      for (const pointing of POINT_AT_ITEMS) await client.query(`delete from ${pointing} where object_type = $2 and object_id = $1`, [id, entity]);
+      await client.query('delete from dependencies where (from_type = $2 and from_id = $1) or (to_type = $2 and to_id = $1)', [id, entity]);
+      await client.query(`delete from ${table} where ${key} = $1`, [id]);
     }
     await client.query('commit');
   } catch (error) {
@@ -247,6 +270,53 @@ export async function removeMilestones(...ids: string[]): Promise<void> {
   } finally {
     await client.end();
   }
+}
+
+/**
+ * Removes reform instruments (deliverables) a test added, with the activities and milestones under
+ * them. Everything under a test instrument must itself be a test record, or this refuses.
+ */
+export async function removeInstruments(...ids: string[]): Promise<void> {
+  for (const id of ids) assertTestId(id, 'DL');
+  const under = async (table: string, key: string) => (await query<{ id: string }>(`select ${key} as id from ${table} where deliverable_id = any($1::text[])`, [ids])).map((r) => r.id);
+  await removeItems('milestone', await under('milestones', 'milestone_id'));
+  await removeItems('activity', await under('activities', 'activity_id'));
+  await removeItems('deliverable', ids);
+}
+
+/** Removes workstreams a test added, with the instruments under them. */
+export async function removeWorkstreams(...ids: string[]): Promise<void> {
+  for (const id of ids) assertTestId(id, 'WS');
+  await removeInstruments(...(await query<{ id: string }>('select deliverable_id as id from deliverables where workstream_id = any($1::text[])', [ids])).map((r) => r.id));
+  await removeItems('workstream', ids);
+}
+
+/**
+ * Adds a workstream for this test (WS-RAn-80 to 89), on track, confirmed today, with no
+ * institution and no named person unless `fields` gives them. It is removed after the test, with
+ * what the test put under it.
+ */
+export async function addWorkstream(id: string, reformId: string, fields: Fields = {}): Promise<{ id: string; name: string }> {
+  assertTestId(id, 'WS');
+  await removeWorkstreams(id);
+  const name = `Test workstream ${id} (${RUN})`;
+  await insertRecord('workstreams', { workstream_id: id, reform_id: reformId, name, workstream_type: 'regulatory_reform', status: 'on_track', start_date: '2026-07-01', due_date: '2027-06-30', last_confirmed_at: new Date().toISOString(), ...fields });
+  afterTest(() => removeWorkstreams(id));
+  return { id, name };
+}
+
+/**
+ * Adds a reform instrument (a deliverable, DL-RAn-800 to 899) under a workstream: on track,
+ * confirmed today, with no institution, no kind of instrument and no named person unless `fields`
+ * gives them. It is removed after the test, with the milestones and activities under it.
+ */
+export async function addInstrument(id: string, workstreamId: string, fields: Fields = {}): Promise<{ id: string; name: string }> {
+  assertTestId(id, 'DL');
+  await removeInstruments(id);
+  const name = `Test instrument ${id} (${RUN})`;
+  await insertRecord('deliverables', { deliverable_id: id, workstream_id: workstreamId, name, status: 'on_track', progress_pct: 40, start_date: '2026-07-01', due_date: '2027-06-30', last_confirmed_at: new Date().toISOString(), ...fields });
+  afterTest(() => removeInstruments(id));
+  return { id, name };
 }
 
 /**

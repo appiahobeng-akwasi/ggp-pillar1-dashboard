@@ -29,7 +29,7 @@ test('assign an owner and request a new date from the Pathway row; approval keep
   await expect(page).toHaveURL(/\/items\/milestone\/MS-840\?focus=plan$/);
   await expect(page.getByLabel('New planned date')).toBeFocused();
   await page.getByLabel('New planned date').fill('2027-02-15');
-  await page.getByLabel('Owner').selectOption({ label: 'E2E schedadmin' });
+  await page.getByLabel('Person who updates this').selectOption({ label: 'E2E schedadmin' });
 
   // No reason: refused, and the card says why.
   await page.getByRole('button', { name: 'Send for approval' }).click();

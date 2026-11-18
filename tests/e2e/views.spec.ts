@@ -2,9 +2,11 @@
 // when real data is missing), counterparts' limited view, and the Slow 3G budget (spec 13.3,
 // decision 41).
 import { expect, test } from '@playwright/test';
-import { addMilestone, createAccount, createPerson, query, removeTestRecords, sampleData, signIn } from './helpers';
+import { addInstrument, addMilestone, addWorkstream, createAccount, createPerson, query, removeTestRecords, sampleData, signIn } from './helpers';
 
-// Milestones of this file's own: MS-860 to MS-872, and MS-730 to MS-749 for the Slow 3G budget.
+// Milestones of this file's own: MS-860 to MS-872, and MS-730 to MS-749 and MS-780 to MS-797 for
+// the Slow 3G budget, with workstreams WS-RA1-85, WS-RA2-85 and WS-RA3-85 and their instruments
+// DL-RA1-850, DL-RA2-850 and DL-RA3-850.
 test.afterEach(removeTestRecords);
 
 // Today in Kinshasa (UTC+1), plus n days.
@@ -219,11 +221,28 @@ test('a government counterpart sees their reform only, without risks or decision
 
 test.describe('on a phone over Slow 3G (decision 41)', () => {
   // My items as a reform lead's "My reforms": the hero ring and a full table (docs/08 v0.2).
-  for (const path of ['/executive', '/pathway', '/portfolio', '/risks', '/merl', '/governance', '/my-items?tab=reforms']) {
+  // Pathway twice: all reforms together, and one reform on its own, which shows everything (decision 144).
+  for (const path of ['/executive', '/pathway', '/pathway?reform=RA3', '/portfolio', '/risks', '/merl', '/governance', '/my-items?tab=reforms']) {
     test(`${path} is usable within 8 seconds, under 150 KB, with only the shared shortcut script`, async ({ browser }) => {
       const viewer = path.startsWith('/my-items')
         ? await createAccount('3gmyitems', { role: 'reform_lead', scope: ['RA1', 'RA2', 'RA3'].map((reformId) => ({ reformId, canApprove: true })) })
-        : await createAccount(`3g${path.slice(1, 4)}`, { role: 'viewer_internal' });
+        : await createAccount(`3g${path.slice(1, 4)}${path.includes('=') ? 'one' : ''}`, { role: 'viewer_internal' });
+      if (path.startsWith('/pathway')) {
+        // Beside what the programme holds, each reform gets a workstream with an instrument and six
+        // milestones of the heaviest kind this page has: overdue, with a named person under the
+        // institution, at a stage of the instrument's track (MS-780 to MS-797). So all reforms
+        // together show a full first table and the link under every reform, and RA3 on its own
+        // shows all of it.
+        const owner = await createPerson(`3gpwowner${path.includes('=') ? 'one' : ''}`);
+        for (const [r, reformId] of ['RA1', 'RA2', 'RA3'].entries()) {
+          const ws = await addWorkstream(`WS-${reformId}-85`, reformId, { owner_institution: 'Test ministry / relevant services to confirm' });
+          const instrument = await addInstrument(`DL-${reformId}-850`, ws.id, { instrument_type: 'ministerial_order' });
+          const stages = ['reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation'];
+          for (const [i, stage] of stages.entries()) {
+            await addMilestone(`MS-${780 + r * 6 + i}`, reformId, owner.email, { deliverable_id: instrument.id, pathway_stage: stage, status: 'delayed', planned_date: '2026-09-15' });
+          }
+        }
+      }
       if (path.startsWith('/my-items')) {
         // A full page of the heaviest rows this table has: 20 items of the lead's reforms, each
         // overdue, stale and with a named owner (MS-730 to MS-749). The budget holds for a full page.
@@ -262,6 +281,18 @@ test.describe('on a phone over Slow 3G (decision 41)', () => {
       expect(measured.scripts).toBeLessThanOrEqual(1);
       expect(measured.scriptBytes).toBeLessThan(2 * 1024);
       if (path.startsWith('/my-items')) await expect(page.getByTestId('items').locator('tbody tr')).toHaveCount(20);
+      if (path === '/pathway') {
+        // The page measured is a full one: three reforms, each with its instruments, five rows and the link.
+        await expect(page.getByTestId('instruments')).toHaveCount(3);
+        await expect(page.locator('tr[data-instrument]')).toHaveCount((await query<{ n: number }>('select count(*)::int as n from v_instruments'))[0]!.n);
+        await expect(page.locator('tr[data-item]')).toHaveCount(15);
+        await expect(page.getByTestId('see-all')).toHaveCount(3);
+      }
+      if (path === '/pathway?reform=RA3') {
+        const [leaves] = await query<{ n: number }>("select count(*)::int as n from v_delivery_flags where reform_id = 'RA3' and object_type in ('activity', 'milestone')");
+        await expect(page.locator('tr[data-item]')).toHaveCount(leaves!.n);
+        await expect(page.locator('tr[data-instrument="DL-RA3-850"] .it-now')).toHaveText('Implementation, under way (7 of 8)');
+      }
       await context.close();
     });
   }
