@@ -218,7 +218,7 @@
     "sample": "Sample",
     "sample_title": "Placeholder data for the demo, not real programme data.",
     "sample_note": "This reform shows sample workstreams (placeholders) because its real structure has not been provided yet.",
-    "counterpart_note": "Risks and decisions are not shown to government counterparts.",
+    "counterpart_note": "This view is limited to your reforms. It names institutions, not people.",
     "rag_legend": "Ratings: blue complete, green on track, amber at risk, red off track or stale, grey not started.",
     "stage_stalled": "Not moved for two review cycles",
     "reason_overdue_1": "1 day or more overdue",

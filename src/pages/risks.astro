@@ -2,7 +2,9 @@
 // Risk and bottleneck view (spec 01 section 8, decision 90): what could stop delivery? Tiles for
 // the open risks by level and the overdue reviews, then three tabs: the register (one quiet row
 // per risk, the rest in the side panel), the 5 x 5 heatmap (inherent or residual), and blocked
-// or overdue items by owner and by institution. Internal users only (spec 01 section 3).
+// or overdue items by owner and by institution. Read through the views that give each reader what
+// they may read (migration 0038): programme staff every risk; an institutional viewer the risks of
+// their own reforms, with no owner and without the bottlenecks tab, which groups by named person.
 import { pageNumber } from '../lib/http';
 import BarList from '../components/BarList.astro';
 import DataAsOf from '../components/DataAsOf.astro';
@@ -27,7 +29,8 @@ import { dataAsOf, loadLabels } from '../lib/views';
 const PAGE_SIZE = 50;
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Frisks', 303);
-const internal = user.role !== 'viewer_counterpart';
+// An institutional viewer (government counterpart): the database gives them no person's name.
+const institutional = user.role === 'viewer_counterpart';
 
 const params = Astro.url.searchParams;
 const cell = /^(inherent|residual)-([1-5])-([1-5])$/.exec(params.get('cell') ?? '');
@@ -42,7 +45,8 @@ const filter = {
 };
 const TABS = ['register', 'heatmap', 'bottlenecks'] as const;
 type Tab = (typeof TABS)[number];
-const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'register';
+const askedTab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'register';
+const tab: Tab = institutional && askedTab === 'bottlenecks' ? 'register' : askedTab;
 const map = params.get('map') === 'residual' ? 'residual' : 'inherent';
 const openRiskId = /^RK-[\w-]+$/.test(params.get('risk') ?? '') ? params.get('risk') : null;
 
@@ -67,11 +71,10 @@ type Risk = {
 };
 type Bottleneck = { group_key: string | null; group_name: string | null; blocked: number; overdue: number; items: { type: string; id: string; name: string; blocker: string | null; days: number }[] };
 
-const data = internal
-  ? await asUser(user.claims, async (db) => {
+const data = await asUser(user.claims, async (db) => {
       const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
       // The heatmaps follow the reform and status filters, not the cell or page.
-      const scope = `from risks k
+      const scope = `from v_risk_register k
          where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
            and (case $2 when 'all' then true when 'active' then k.status <> 'closed' else k.status = $2 end)`;
       const grid = await db.query<{ kind: string; l: number; i: number; n: number }>(
@@ -86,7 +89,7 @@ const data = internal
                 coalesce(k.status <> 'closed' and k.review_date < current_date, false) as review_overdue, k.status,
                 coalesce((select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform'), '{}') as reforms,
                 count(*) over ()::int as total
-           from risks k left join people p on p.person_id = k.owner_person_id
+           from v_risk_register k left join people p on p.person_id = k.owner_person_id
           where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
             and (case $2 when 'all' then true when 'active' then k.status <> 'closed' else k.status = $2 end)
             and (not $3 or (k.status <> 'closed' and k.review_date < current_date))
@@ -119,7 +122,7 @@ const data = internal
           )
         ).rows;
       const overdue = await db.query<{ n: number }>(
-        `select count(*)::int as n from risks k
+        `select count(*)::int as n from v_risk_register k
           where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
             and k.status <> 'closed' and k.review_date < current_date`,
         [filter.reform],
@@ -132,7 +135,7 @@ const data = internal
                     coalesce(k.status <> 'closed' and k.review_date < current_date, false) as review_overdue, k.status,
                     coalesce((select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform'), '{}') as reforms,
                     1 as total
-               from risks k left join people p on p.person_id = k.owner_person_id where k.risk_id = $1`,
+               from v_risk_register k left join people p on p.person_id = k.owner_person_id where k.risk_id = $1`,
             [openRiskId],
           )
         : null;
@@ -142,17 +145,16 @@ const data = internal
         reforms: reforms.rows.map((r) => r.reform_id),
         grid: grid.rows,
         list: list.rows,
-        byOwner: await bottlenecks('owner'),
-        byInstitution: await bottlenecks('institution'),
+        byOwner: institutional ? [] : await bottlenecks('owner'),
+        byInstitution: institutional ? [] : await bottlenecks('institution'),
         asOf: await dataAsOf(db, 'risks'),
         label: await loadLabels(db, ['risk_category', 'risk_status'], lang),
       };
-    })
-  : null;
+    });
 
 const matrix = (kind: string) => {
   const m = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => 0));
-  for (const g of data?.grid ?? []) if (g.kind === kind) m[g.l - 1]![g.i - 1] = g.n;
+  for (const g of data.grid) if (g.kind === kind) m[g.l - 1]![g.i - 1] = g.n;
   return m;
 };
 const link = (changes: Record<string, string | null>) => {
@@ -169,17 +171,17 @@ const link = (changes: Record<string, string | null>) => {
 const level = (score: number | null) => (score === null ? 'none' : score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low');
 const scoreDetail = (score: number | null, l: number | null, i: number | null) =>
   score === null ? t(lang, 'risks.not_scored') : l !== null && i !== null ? t(lang, 'risks.score_detail', { score, likelihood: l, impact: i }) : String(score);
-const total = data?.list[0]?.total ?? 0;
+const total = data.list[0]?.total ?? 0;
 // Risks by level, from the same inherent scores and bands as the heatmap (15 and over high).
 const levels = { high: 0, medium: 0, low: 0 };
-for (const g of data?.grid ?? []) {
+for (const g of data.grid) {
   if (g.kind !== 'inherent') continue;
   const score = g.l * g.i;
   levels[score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low'] += g.n;
 }
 const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 // On-screen entry (decision 123): administrators and reform leads add and update risks here.
-const canRecord = Boolean(data && user && mayRecord(user));
+const canRecord = mayRecord(user);
 const sentKind = Astro.url.searchParams.get('sent');
 const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind === 'risk_update' ? t(lang, 'record.sent_risk_update') : null;
 ---
@@ -193,12 +195,9 @@ const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind
     {canRecord && <a class="btn head-action" href="/records/risk/new" data-testid="add-risk"><Icon name="plus" /> {t(lang, 'record.add_risk')}</a>}
   </div>
   {sentMessage && <Toast testId="sent" message={sentMessage} />}
-  {
-    !data ? (
-      <p class="notice">{t(lang, 'risks.not_allowed')}</p>
-    ) : (
       <>
         <DataAsOf value={data.asOf} />
+        {institutional && <p class="notice" data-testid="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
         <form method="get" class="filters">
           <input type="hidden" name="tab" value={tab} />
           {tab === 'heatmap' && <input type="hidden" name="map" value={map} />}
@@ -244,7 +243,7 @@ const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind
           tabs={[
             { key: 'register', label: t(lang, 'risks.tab_register'), count: total, href: link({ tab: 'register', map: null }) },
             { key: 'heatmap', label: t(lang, 'risks.tab_heatmap'), href: link({ tab: 'heatmap' }) },
-            { key: 'bottlenecks', label: t(lang, 'risks.tab_bottlenecks'), count: data.byOwner.reduce((n, g) => n + g.blocked + g.overdue, 0), href: link({ tab: 'bottlenecks', map: null }) },
+            ...(institutional ? [] : [{ key: 'bottlenecks', label: t(lang, 'risks.tab_bottlenecks'), count: data.byOwner.reduce((n, g) => n + g.blocked + g.overdue, 0), href: link({ tab: 'bottlenecks', map: null }) }]),
           ]}
         />
         <FoldAll />
@@ -268,7 +267,7 @@ const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind
                       <th scope="col" class="col-id">{t(lang, 'risks.col_id')}</th>
                       <th scope="col">{t(lang, 'reviews.risk')}</th>
                       <th scope="col" class="col-score">{t(lang, 'risks.col_score')}</th>
-                      <th scope="col" class="col-owner">{t(lang, 'reviews.owner')}</th>
+                      {!institutional && <th scope="col" class="col-owner">{t(lang, 'reviews.owner')}</th>}
                       <th scope="col" class="col-review">{t(lang, 'reviews.review_due')}</th>
                     </tr>
                   </thead>
@@ -295,7 +294,7 @@ const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind
                           <span class="score-residual">{k.residual_score ?? '?'}</span>
                           <span class="visually-hidden">{t(lang, 'risks.score_sr', { inherent: k.inherent_score ?? '?', residual: k.residual_score ?? '?' })}</span>
                         </td>
-                        <td class="col-owner">{k.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</td>
+                        {!institutional && <td class="col-owner">{k.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</td>}
                         <td class="col-review">
                           {k.review_date ? formatDate(k.review_date, lang) : <span class="muted">{t(lang, 'risks.not_set')}</span>}
                           {k.review_overdue && (
@@ -426,8 +425,12 @@ const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind
               <dd>{data.openRisk.trigger ?? <span class="muted">{t(lang, 'risks.not_recorded')}</span>}</dd>
               <dt>{t(lang, 'risks.mitigation')}</dt>
               <dd>{data.openRisk.mitigation ?? <span class="muted">{t(lang, 'risks.not_recorded')}</span>}</dd>
-              <dt>{t(lang, 'reviews.owner')}</dt>
-              <dd>{data.openRisk.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</dd>
+              {!institutional && (
+                <>
+                  <dt>{t(lang, 'reviews.owner')}</dt>
+                  <dd>{data.openRisk.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</dd>
+                </>
+              )}
               <dt>{t(lang, 'reviews.review_due')}</dt>
               <dd>
                 {data.openRisk.review_date ? formatDate(data.openRisk.review_date, lang) : <span class="muted">{t(lang, 'risks.not_set')}</span>}
@@ -444,8 +447,6 @@ const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind
           </SidePanel>
         )}
       </>
-    )
-  }
 </Base>
 
 <style>

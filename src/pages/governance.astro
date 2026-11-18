@@ -3,7 +3,10 @@
 // required? Four tiles, then one tab at a time: the decision log (one row per decision, CLAUDE.md),
 // follow-up actions, adaptations, who does what (RACI, one reform at a time) and the review
 // calendar, with a link to the review packs on the Reviews page (decision 103). A decision or adaptation opens in the side panel with its full text.
-// Internal users only.
+// Decisions and actions are read through the views that give each reader what they may read
+// (migration 0038). An institutional viewer sees the decisions and actions of their own reforms,
+// with institutions and no named person; adaptations, who does what and the review calendar stay
+// with programme staff, so those tabs are not offered to them.
 import { kinshasaToday } from '../lib/gate/dates';
 import DataAsOf from '../components/DataAsOf.astro';
 import EmptyState from '../components/EmptyState.astro';
@@ -23,7 +26,8 @@ import { dataAsOf, loadLabels } from '../lib/views';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fgovernance', 303);
-const internal = user.role !== 'viewer_counterpart';
+// An institutional viewer (government counterpart): the database gives them no person's name.
+const institutional = user.role === 'viewer_counterpart';
 const params = Astro.url.searchParams;
 const status = params.get('status');
 const filter = {
@@ -32,7 +36,8 @@ const filter = {
 };
 const TABS = ['decisions', 'actions', 'adaptations', 'raci', 'reviews'] as const;
 type Tab = (typeof TABS)[number];
-const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'decisions';
+const offeredTabs: readonly string[] = institutional ? ['decisions', 'actions'] : TABS;
+const tab: Tab = offeredTabs.includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'decisions';
 const openDecisionId = /^DC-[\w-]+$/.test(params.get('decision') ?? '') ? params.get('decision') : null;
 const openAdaptationId = /^AD-[\w-]+$/.test(params.get('adaptation') ?? '') ? params.get('adaptation') : null;
 const link = (changes: Record<string, string | null>) => {
@@ -78,8 +83,7 @@ type Adaptation = {
 };
 type Raci = { raci_id: string; reform_id: string | null; activity: string; responsible: string | null; accountable: string | null; consulted: string | null; informed: string | null; approval_gate: string | null; review_forum: string | null };
 
-const data = internal
-  ? await asUser(user.claims, async (db) => {
+const data = await asUser(user.claims, async (db) => {
       const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
       const reformClause = (table: string, key: string) =>
         `($1::text is null or exists (select 1 from ${table} l where l.${key} = x.${key} and l.object_type = 'reform' and l.object_id = $1))`;
@@ -88,7 +92,7 @@ const data = internal
                 coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
                 x.status = 'open' and x.follow_up_due < current_date as overdue,
                 coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
-           from decisions x left join people p on p.person_id = x.follow_up_owner_person_id
+           from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id
           where ${reformClause('decision_links', 'decision_id')} and ($2 = 'all' or x.status = $2)
           order by x.decision_date desc, x.decision_id`,
         [filter.reform, filter.status],
@@ -96,12 +100,13 @@ const data = internal
       // Decisions by status for the ring, whatever the status filter (the reform filter still applies).
       const byStatus = await db.query<{ status: string; n: number; overdue: number }>(
         `select x.status, count(*)::int as n, count(*) filter (where x.status = 'open' and x.follow_up_due < current_date)::int as overdue
-           from decisions x where ${reformClause('decision_links', 'decision_id')} group by x.status`,
+           from v_decision_log x where ${reformClause('decision_links', 'decision_id')} group by x.status`,
         [filter.reform],
       );
-      const actions = await db.query<{ action_id: string; source_type: string; source_id: string | null; description: string; owner: string | null; due_date: string | null; status: string; overdue: boolean }>(
-        `select a.action_id, a.source_type, a.source_id, a.description, p.full_name as owner, a.due_date, a.status, a.status = 'open' and a.due_date < current_date as overdue
-           from actions a left join people p on p.person_id = a.owner_person_id
+      const actions = await db.query<{ action_id: string; source_type: string; source_id: string | null; description: string; owner: string | null; institution: string | null; due_date: string | null; status: string; overdue: boolean }>(
+        `select a.action_id, a.source_type, a.source_id, a.description, p.full_name as owner, nullif(btrim(a.owner_institution), '') as institution,
+                a.due_date, a.status, a.status = 'open' and a.due_date < current_date as overdue
+           from v_action_list a left join people p on p.person_id = a.owner_person_id
           order by a.status, a.due_date nulls last, a.action_id`,
       );
       const adaptations = await db.query<Adaptation>(
@@ -127,7 +132,7 @@ const data = internal
                     coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
                     x.status = 'open' and x.follow_up_due < current_date as overdue,
                     coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
-               from decisions x left join people p on p.person_id = x.follow_up_owner_person_id where x.decision_id = $1`,
+               from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id where x.decision_id = $1`,
             [openDecisionId],
           )
         : null;
@@ -143,19 +148,18 @@ const data = internal
         asOf: await dataAsOf(db, 'governance'),
         label: await loadLabels(db, ['decision_type', 'decision_status', 'action_status', 'action_source'], lang),
       };
-    })
-  : null;
+    });
 const tier = (n: number | null) => (n ? t(lang, `reviews.tier_${n}` as MessageKey) : t(lang, 'reviews.tier_unset'));
-const raciReforms = [...new Set((data?.raci ?? []).map((r) => r.reform_id))];
-const statusCount = (status: string) => data?.byStatus.find((b) => b.status === status)?.n ?? 0;
+const raciReforms = [...new Set(data.raci.map((r) => r.reform_id))];
+const statusCount = (status: string) => data.byStatus.find((b) => b.status === status)?.n ?? 0;
 // Every decision in the log for the chosen reform, whatever its status: an empty table then says
 // whether nothing is recorded or the status filter hides what is.
-const decisionsRecorded = (data?.byStatus ?? []).reduce((sum, b) => sum + b.n, 0);
-const followUpsOverdue = (data?.byStatus ?? []).reduce((sum, b) => sum + b.overdue, 0);
-const adaptationsApproved = (data?.adaptations ?? []).filter((a) => a.change_approved === true).length;
+const decisionsRecorded = data.byStatus.reduce((sum, b) => sum + b.n, 0);
+const followUpsOverdue = data.byStatus.reduce((sum, b) => sum + b.overdue, 0);
+const adaptationsApproved = data.adaptations.filter((a) => a.change_approved === true).length;
 const today = kinshasaToday();
-const nextReview = (data?.reviews ?? []).find((r) => r.review_date >= today) ?? null;
-const openAdaptation = openAdaptationId ? ((data?.adaptations ?? []).find((a) => a.adaptation_id === openAdaptationId) ?? null) : null;
+const nextReview = data.reviews.find((r) => r.review_date >= today) ?? null;
+const openAdaptation = openAdaptationId ? (data.adaptations.find((a) => a.adaptation_id === openAdaptationId) ?? null) : null;
 const raciReform = raciReforms.includes(params.get('raci') ?? '') ? params.get('raci') : (raciReforms[0] ?? null);
 const adaptationState = (a: Adaptation) =>
   a.change_approved === true
@@ -165,7 +169,7 @@ const adaptationState = (a: Adaptation) =>
       : { tone: 'amber', text: t(lang, 'governance.pending') };
 const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigger_${type}` as MessageKey) : null);
 // On-screen entry (decision 123): administrators and reform leads record decisions here.
-const canRecord = Boolean(data && user && mayRecord(user));
+const canRecord = mayRecord(user);
 const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
 ---
 
@@ -178,12 +182,9 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
     {canRecord && <a class="btn head-action" href="/records/decision/new" data-testid="record-decision"><Icon name="plus" /> {t(lang, 'record.record_decision')}</a>}
   </div>
   {sentDecision && <Toast testId="sent" message={t(lang, 'record.sent_decision')} />}
-  {
-    !data ? (
-      <p class="notice">{t(lang, 'governance.not_allowed')}</p>
-    ) : (
       <>
         <DataAsOf value={data.asOf} />
+        {institutional && <p class="notice" data-testid="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
         <form method="get" class="filters">
           <input type="hidden" name="tab" value={tab} />
           <div>
@@ -206,18 +207,22 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
         <ul class="stats" aria-label={t(lang, 'governance.summary_label')}>
           <StatCard label={t(lang, 'governance.open_decisions')} value={statusCount('open')} href={link({ tab: 'decisions', status: null })} testId="open-decisions" />
           <StatCard label={t(lang, 'governance.follow_ups_overdue')} value={followUpsOverdue} tone={followUpsOverdue > 0 ? 'red' : 'default'} testId="follow-ups-overdue" />
-          <StatCard
-            label={t(lang, 'governance.adaptations_approved')}
-            value={adaptationsApproved}
-            context={t(lang, 'governance.adaptations_context', { n: data.adaptations.length })}
-            href={link({ tab: 'adaptations' })}
-          />
-          <StatCard
-            label={t(lang, 'governance.next_review')}
-            value={nextReview ? formatDate(nextReview.review_date, lang) : t(lang, 'governance.not_scheduled')}
-            href={link({ tab: 'reviews' })}
-            testId="next-review"
-          />
+          {!institutional && (
+            <StatCard
+              label={t(lang, 'governance.adaptations_approved')}
+              value={adaptationsApproved}
+              context={t(lang, 'governance.adaptations_context', { n: data.adaptations.length })}
+              href={link({ tab: 'adaptations' })}
+            />
+          )}
+          {!institutional && (
+            <StatCard
+              label={t(lang, 'governance.next_review')}
+              value={nextReview ? formatDate(nextReview.review_date, lang) : t(lang, 'governance.not_scheduled')}
+              href={link({ tab: 'reviews' })}
+              testId="next-review"
+            />
+          )}
         </ul>
 
         <LinkTabs
@@ -229,7 +234,7 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
             { key: 'adaptations', label: t(lang, 'governance.adaptations'), count: data.adaptations.length, href: link({ tab: 'adaptations' }) },
             { key: 'raci', label: t(lang, 'governance.raci'), href: link({ tab: 'raci' }) },
             { key: 'reviews', label: t(lang, 'governance.tab_reviews'), count: data.reviews.length, href: link({ tab: 'reviews' }) },
-          ]}
+          ].filter((entry) => offeredTabs.includes(entry.key))}
         />
         <FoldAll />
 
@@ -275,7 +280,7 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
                             )}
                           </span>
                         </th>
-                        <td class="col-who">{d.decision_maker ?? <span class="muted">{t(lang, 'governance.not_recorded')}</span>}</td>
+                        <td class="col-who">{(institutional ? d.decision_body : d.decision_maker) ?? <span class="muted">{t(lang, 'governance.not_recorded')}</span>}</td>
                         <td class="col-due">
                           {d.follow_up_due ? formatDate(d.follow_up_due, lang) : <span class="muted">{t(lang, 'governance.not_set')}</span>}
                           {d.overdue && (
@@ -307,7 +312,7 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
                     <tr>
                       <th scope="col" class="col-id">{t(lang, 'governance.col_id')}</th>
                       <th scope="col">{t(lang, 'reviews.action')}</th>
-                      <th scope="col" class="col-who">{t(lang, 'reviews.owner')}</th>
+                      <th scope="col" class="col-who">{t(lang, institutional ? 'views.ins_col_institution' : 'reviews.owner')}</th>
                       <th scope="col" class="col-due">{t(lang, 'reviews.due')}</th>
                     </tr>
                   </thead>
@@ -321,7 +326,7 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
                             {data.label('action_source', a.source_type)} {a.source_id} · {data.label('action_status', a.status)}
                           </span>
                         </th>
-                        <td class="col-who">{a.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</td>
+                        <td class="col-who">{(institutional ? a.institution : a.owner) ?? <span class="muted">{t(lang, institutional ? 'views.ins_institution_none' : 'dq.no_owner')}</span>}</td>
                         <td class="col-due">
                           {a.due_date ? formatDate(a.due_date, lang) : <span class="muted">{t(lang, 'governance.not_set')}</span>}
                           {a.overdue && <span class="late">{t(lang, 'reviews.overdue')}</span>}
@@ -484,8 +489,12 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
               <dd>{data.openDecision.reason ?? <span class="muted">{t(lang, 'governance.not_recorded')}</span>}</dd>
               <dt>{t(lang, 'reviews.follow_up')}</dt>
               <dd>{data.openDecision.follow_up_action ?? <span class="muted">{t(lang, 'governance.not_recorded')}</span>}</dd>
-              <dt>{t(lang, 'reviews.owner')}</dt>
-              <dd>{data.openDecision.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</dd>
+              {!institutional && (
+                <>
+                  <dt>{t(lang, 'reviews.owner')}</dt>
+                  <dd>{data.openDecision.owner ?? <span class="muted">{t(lang, 'dq.no_owner')}</span>}</dd>
+                </>
+              )}
               <dt>{t(lang, 'reviews.due')}</dt>
               <dd>
                 {data.openDecision.follow_up_due ? formatDate(data.openDecision.follow_up_due, lang) : <span class="muted">{t(lang, 'governance.not_set')}</span>}
@@ -531,8 +540,6 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
           </SidePanel>
         )}
       </>
-    )
-  }
 </Base>
 
 <style>

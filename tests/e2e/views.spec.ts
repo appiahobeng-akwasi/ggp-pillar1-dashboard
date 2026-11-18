@@ -256,15 +256,18 @@ test('the sample RA1 structure shows end to end, labelled Sample everywhere, and
   expect(left[0]!.n).toBe(0);
 });
 
-test('a government counterpart sees their reform only, without risks or decisions', async ({ page }) => {
+// Proposed (decision 155): the tiles and lists are there for a counterpart too, holding their own
+// reform's records; tests/e2e/counterpart.spec.ts checks what is in them.
+test('a government counterpart sees their reform only, with the tiles and lists for its risks and decisions', async ({ page }) => {
   const counterpart = await createAccount('excounterpart', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] });
   await signIn(page, counterpart);
   await page.goto('/executive');
   await expect(page.locator('[data-reform]')).toHaveCount(1);
-  await expect(page.getByTestId('exec-tiles')).not.toContainText('Open high risks');
-  await expect(page.getByTestId('exec-tiles')).not.toContainText('Decisions pending');
-  await expect(page.getByTestId('attention')).toHaveCount(0);
-  await expect(page.locator('main')).toContainText('Risks and decisions are not shown to government counterparts.');
+  await expect(page.getByTestId('exec-tiles')).toContainText('Open high risks');
+  await expect(page.getByTestId('exec-tiles')).toContainText('Decisions pending');
+  await expect(page.getByTestId('attention')).toBeVisible();
+  await expect(page.getByTestId('escalations')).toHaveCount(0);
+  await expect(page.getByTestId('counterpart-note')).toHaveText('This view is limited to your reforms. It names institutions, not people.');
 });
 
 test.describe('on a phone over Slow 3G (decision 41)', () => {

@@ -31,16 +31,13 @@ const work: Link[] = [
 ];
 const views: Link[] = [
   { href: '/executive', key: 'nav.executive', icon: 'executive' },
-  // Portfolio is for programme staff only (decision 103), like Risks, MERL and Governance.
+  // Portfolio and MERL are for programme staff only (decision 103). Institutional viewers also get
+  // Risks and Governance, for their own reforms (proposed, decision 155).
   ...(access.internal ? [{ href: '/portfolio', key: 'nav.portfolio' as MessageKey, icon: 'portfolio' as const }] : []),
   { href: '/pathway', key: 'nav.pathway', icon: 'pathway' },
-  ...(access.internal
-    ? ([
-        { href: '/risks', key: 'nav.risks', icon: 'risks' },
-        { href: '/merl', key: 'nav.merl', icon: 'merl' },
-        { href: '/governance', key: 'nav.governance', icon: 'governance' },
-      ] as Link[])
-    : []),
+  { href: '/risks', key: 'nav.risks', icon: 'risks' },
+  ...(access.internal ? [{ href: '/merl', key: 'nav.merl' as MessageKey, icon: 'merl' as const }] : []),
+  { href: '/governance', key: 'nav.governance', icon: 'governance' },
 ];
 const admin: Link[] = access.admin
   ? [

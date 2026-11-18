@@ -517,7 +517,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
           {evidence.map((e) => (
             <li>
               {e.hasFile ? <a href={`/evidence/${e.evidenceId}`}>{e.title}</a> : e.title} ({e.evidenceId},{' '}
-              {t(lang, `evidence.status_${e.validationStatus}` as MessageKey)}){!e.hasFile && <> · {t(lang, 'evidence.no_file')}</>}
+              {t(lang, `evidence.status_${e.validationStatus}` as MessageKey)}){!e.hasFile && user.role !== 'viewer_counterpart' && <> · {t(lang, 'evidence.no_file')}</>}
             </li>
           ))}
         </ul>
