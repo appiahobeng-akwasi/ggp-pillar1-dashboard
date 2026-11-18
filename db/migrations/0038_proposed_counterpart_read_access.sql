@@ -65,17 +65,29 @@ create policy dcl_read_cp on decision_links for select using (
 -- An evidence link is read only when the entry it points at may be shared: not evidence marked
 -- internal, and not restricted evidence that was rejected. So a counterpart never learns that
 -- such a document exists, and a count of links is a count of what they can read.
-create or replace function evidence_entry_shared(p_evidence text) returns boolean
+--
+-- One function answers for the whole link, because anyone signed in can call it: it says yes
+-- only for a link that exists, on a record in the caller's own reforms, to an entry that may be
+-- shared. Asked about another reform's link, an entry that is not linked to that record, or an
+-- ID that does not exist, it gives the same "no", so it cannot be used to find out what exists
+-- elsewhere. (A helper that took the evidence ID alone would have told any signed-in person
+-- whether a given entry exists and may be shared.)
+create or replace function evidence_shared_in_my_reforms(p_type text, p_id text, p_evidence text) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
-  select exists (select 1 from evidence_items e
-                  where e.evidence_id = p_evidence
+  select object_in_my_reforms(p_type, p_id)
+     and exists (select 1 from evidence_links l join evidence_items e using (evidence_id)
+                  where l.evidence_id = p_evidence and l.object_type = p_type and l.object_id = p_id
                     and (e.access_level in ('public', 'external') or (e.access_level = 'restricted' and e.validation_status <> 'rejected')))
 $$;
-comment on function evidence_entry_shared(text) is
-  'True when an evidence entry may be shown to a counterpart whose reform it is linked to (proposed, decision 149).';
+comment on function evidence_shared_in_my_reforms(text, text, text) is
+  'True when this evidence link exists, belongs to a record in the signed-in person''s reforms, and points at an entry that may be shown to a counterpart (proposed, decision 149).';
 
+-- The three link policies call their scope function for each row, on purpose: the answer depends
+-- on the row's own record, so it cannot be worked out once for the query the way (select my_role())
+-- is. Do not move these calls into a subquery to "fix" the per-row cost; that would test one row
+-- and apply the answer to all.
 create policy evl_read_cp on evidence_links for select using (
-  (select my_role()) = 'viewer_counterpart' and object_in_my_reforms(object_type, object_id) and evidence_entry_shared(evidence_id));
+  (select my_role()) = 'viewer_counterpart' and evidence_shared_in_my_reforms(object_type, object_id, evidence_id));
 
 -- 3. The shared columns, for counterparts only ------------------------------------------------
 -- Left out of risks: owner_person_id, owner_text, source, updated_by.

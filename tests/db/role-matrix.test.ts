@@ -324,6 +324,27 @@ describe('PROPOSED (migration 0038): risks, decisions, actions and evidence entr
     });
   });
 
+  it('the evidence helper a signed-in person can call answers only about links in their own reforms', async () => {
+    await withUsers(client, async (users) => {
+      await addRecords();
+      await actAs(client, users.counterpart_ra1);
+      const shared = async (type: string, id: string, evidence: string) =>
+        (await client.query<{ ok: boolean }>('select evidence_shared_in_my_reforms($1, $2, $3) as ok', [type, id, evidence])).rows[0]!.ok;
+      // Their own milestone's restricted entry.
+      expect(await shared('milestone', 'MS-801', 'EV-9811')).toBe(true);
+      // Another reform's link, and their own milestone paired with another reform's entry: the
+      // same "no" as for an entry that does not exist, so nothing is learnt about what exists.
+      expect(await shared('milestone', 'MS-802', 'EV-9812')).toBe(false);
+      expect(await shared('milestone', 'MS-801', 'EV-9812')).toBe(false);
+      expect(await shared('milestone', 'MS-801', 'EV-0000')).toBe(false);
+      // Internal, and rejected restricted, evidence on their own milestone.
+      expect(await shared('milestone', 'MS-801', 'EV-9815')).toBe(false);
+      expect(await shared('milestone', 'MS-801', 'EV-9816')).toBe(false);
+      // No helper is left that answers about an entry by its ID alone.
+      expect(await count(client, "select 1 from pg_proc where proname = 'evidence_entry_shared'")).toBe(0);
+    });
+  });
+
   it('a counterpart of RA2 reads the mirror image', async () => {
     await withUsers(client, async () => {
       await addRecords();
