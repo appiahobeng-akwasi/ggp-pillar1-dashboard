@@ -3,6 +3,7 @@
 // "what you can do without a workbook": every column of the four delivery sheets is either on a
 // form or on the short list of columns that stay with the workbook.
 import { describe, expect, it } from 'vitest';
+import { inRecordOrder, PARENT_FIELDS } from '../../src/lib/approvals';
 import { SHEETS } from '../../src/lib/bulk/map';
 import { ENTITY_SPECS } from '../../src/lib/gate/entities';
 import { TEMPLATE_SHEETS } from '../../src/lib/gate/template';
@@ -195,5 +196,21 @@ describe('the row the browser builds for live hints is the row the server builds
       status: 'not_started',
       progress_pct: 0,
     });
+  });
+});
+
+describe('what the approver reads for a new record', () => {
+  it('its fields come in the order of the record, where it belongs first, whatever order they were stored in', () => {
+    const stored = ['name', 'status', 'due_date', 'start_date', 'description', 'next_action', 'progress_pct', 'workstream_id', 'instrument_type'].map((field) => ({ field }));
+    expect(inRecordOrder('deliverable', stored).map((c) => c.field)).toEqual(['workstream_id', 'name', 'description', 'start_date', 'due_date', 'status', 'progress_pct', 'next_action', 'instrument_type']);
+  });
+
+  it('a field the record does not know goes last, and an unknown kind of record is left as it is', () => {
+    expect(inRecordOrder('milestone', [{ field: 'made_up' }, { field: 'name' }]).map((c) => c.field)).toEqual(['name', 'made_up']);
+    expect(inRecordOrder('nothing', [{ field: 'b' }, { field: 'a' }]).map((c) => c.field)).toEqual(['b', 'a']);
+  });
+
+  it('the fields that say where a record belongs are shown with the name of what they point at', () => {
+    expect(PARENT_FIELDS).toEqual({ reform_id: 'reform', workstream_id: 'workstream', deliverable_id: 'deliverable' });
   });
 });
