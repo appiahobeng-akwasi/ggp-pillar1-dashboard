@@ -2,7 +2,9 @@
 // workstream, instrument, activity or milestone, and the kind of instrument. Neither needs a rule
 // of its own: the institution is free text, checked like any other text (B14), and the kind of
 // instrument is a choice from a list, checked like any other choice (B04; X02 reads a known value
-// whatever its capitals). One passing and one failing case for each field.
+// whatever its capitals). One passing and one failing case for each field. Rule set 1.4.0 lets an
+// institution stand as an item's owner and limits its name to 200 characters: those cases are in
+// ruleset-1-4-0.test.ts.
 import { describe, expect, it } from 'vitest';
 import { ENTITY_SPECS, textFields } from '../../src/lib/gate/entities';
 import { runGate } from '../../src/lib/gate/engine';

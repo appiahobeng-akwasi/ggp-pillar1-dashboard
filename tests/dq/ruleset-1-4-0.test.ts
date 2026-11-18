@@ -10,6 +10,8 @@
 // The lists are not part of the rule set: the six newer workstream types and the kinds of
 // instrument are values of lookup_values, which rule B04 reads. They are tested here because the
 // template's manifest now carries them.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import rulesFile from '../../rules/dq_rules.v1.json';
 import manifest from '../../templates/template_manifest.v1.json';
@@ -17,7 +19,7 @@ import { runGate } from '../../src/lib/gate/engine';
 import { parseRuleSet, RULE_SET_V1, type RuleSet } from '../../src/lib/gate/rules';
 import type { GateContext, GateRow, Route } from '../../src/lib/gate/types';
 import { INSTRUMENT_TYPES } from '../support/instrument-types';
-import { buildCase, PERSON } from './harness';
+import { buildCase, PERSON, type Fixture } from './harness';
 
 /** Rule set 1.3.0 as it was: the same rules, with none of the settings 1.4.0 adds. */
 const RULE_SET_1_3_0: RuleSet = parseRuleSet({
@@ -81,6 +83,42 @@ describe('rule set 1.4.0', () => {
     const odd = { ...rulesFile, rules: rulesFile.rules.map((r) => (r.id === 'B08' ? { ...r, params: { owner: 'anyone' } } : r)) };
     expect(() => parseRuleSet(odd)).toThrow(/B08\.params\.owner/);
   });
+});
+
+// One passing and one failing fixture for each thing 1.4.0 changes, in the format of
+// tests/dq/fixtures (CLAUDE.md rule 12). B08.json there holds the plainest pair: an institution of
+// the item's own, and neither an institution nor a person.
+const DIR = join(import.meta.dirname, 'fixtures', '1.4.0');
+const changes = readdirSync(DIR)
+  .filter((name) => name.endsWith('.json'))
+  .map((name) => [name, JSON.parse(readFileSync(join(DIR, name), 'utf8')) as Fixture & { about: string }] as const);
+
+describe.each(changes)('fixture %s', (_name, fixture) => {
+  it(`passes: ${fixture.about}`, () => {
+    const { input, context } = buildCase(fixture.pass);
+    const result = runGate(input, context);
+    expect(result.findings.filter((f) => f.ruleId === fixture.rule)).toEqual([]);
+    expect(result.checksRun[fixture.rule] ?? 0).toBeGreaterThan(0);
+  });
+
+  it('fails without it, and the same rows are judged as before under rule set 1.3.0', () => {
+    const { input, context } = buildCase(fixture.fail);
+    const result = runGate(input, context);
+    const found = result.findings.filter((f) => f.ruleId === fixture.rule);
+    expect(found.length).toBeGreaterThan(0);
+    expect(found[0]).toMatchObject({ severity: 'error', field: fixture.fail.expect?.field });
+    expect(found[0]!.messageEn).not.toMatch(/\{\w+\}/);
+    expect(found[0]!.messageFr).not.toMatch(/\{\w+\}/);
+    expect(result.outcome).toBe('reject');
+    // Under 1.3.0 an institution did not count for B08, and its name could be 2,000 characters long.
+    const passing = buildCase(fixture.pass);
+    const before = runGate(passing.input, passing.context, RULE_SET_1_3_0).findings.filter((f) => f.ruleId === fixture.rule);
+    expect(before.length > 0).toBe(fixture.rule === 'B08');
+  });
+});
+
+it('has a fixture for each rule that 1.4.0 changes', () => {
+  expect([...new Set(changes.map(([, f]) => f.rule))].sort()).toEqual(['B08', 'B14']);
 });
 
 describe('B08: an institution or a named person', () => {

@@ -1,0 +1,49 @@
+{
+  "rule": "B14",
+  "about": "An institution's name is 200 characters or fewer.",
+  "pass": {
+    "route": "bulk_upload",
+    "rows": [
+      {
+        "entity": "workstream",
+        "op": "create",
+        "id": "WS-RA1-80",
+        "fields": {
+          "reform_id": "RA1",
+          "name": "Agricultural finance reform instruments",
+          "workstream_type": "policy_framework",
+          "start_date": "2026-11-01",
+          "due_date": "2027-03-31",
+          "status": "on_track",
+          "progress_pct": 20,
+          "next_action": "Hold the first working group",
+          "owner_institution": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
+        }
+      }
+    ]
+  },
+  "fail": {
+    "route": "bulk_upload",
+    "rows": [
+      {
+        "entity": "workstream",
+        "op": "create",
+        "id": "WS-RA1-80",
+        "fields": {
+          "reform_id": "RA1",
+          "name": "Agricultural finance reform instruments",
+          "workstream_type": "policy_framework",
+          "start_date": "2026-11-01",
+          "due_date": "2027-03-31",
+          "status": "on_track",
+          "progress_pct": 20,
+          "next_action": "Hold the first working group",
+          "owner_institution": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"
+        }
+      }
+    ],
+    "expect": {
+      "field": "owner_institution"
+    }
+  }
+}
