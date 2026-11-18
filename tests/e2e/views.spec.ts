@@ -2,17 +2,20 @@
 // when real data is missing), counterparts' limited view, and the Slow 3G budget (spec 13.3,
 // decision 41).
 import { expect, test } from '@playwright/test';
-import { addInstrument, addMilestone, addWorkstream, createAccount, createPerson, query, removeTestRecords, sampleData, signIn } from './helpers';
+import { addAction, addDecision, addInstrument, addMilestone, addRisk, addWorkstream, createAccount, createPerson, query, removeTestRecords, RUN, sampleData, signIn } from './helpers';
 
-// Milestones of this file's own: MS-860 to MS-872, and MS-730 to MS-749 and MS-780 to MS-797 for
+// Milestones of this file's own: MS-860 to MS-875, and MS-721 to MS-749 and MS-780 to MS-797 for
 // the Slow 3G budget, with workstreams WS-RA1-85, WS-RA2-85 and WS-RA3-85 and their instruments
-// DL-RA1-850, DL-RA2-850 and DL-RA3-850.
+// DL-RA1-850, DL-RA2-850 and DL-RA3-850; for the Executive page's budget also risks RK-870 to
+// RK-874, decisions DC-870 to DC-874 and actions AN-8870 to AN-8875.
 test.afterEach(removeTestRecords);
 
 // Today in Kinshasa (UTC+1), plus n days.
 const inDays = (n: number) => new Date(Date.now() + 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
 
 test('the Executive view: a row per reform, programme-wide milestones apart, data as of, the trend', async ({ page }) => {
+  // The programme-wide panel shows only while there is a programme-wide milestone (decision 145).
+  await addMilestone('MS-873', null, null);
   const viewer = await createAccount('exviewer', { role: 'viewer_internal' });
   await signIn(page, viewer);
   await expect(page).toHaveURL(/\/executive$/);
@@ -159,6 +162,47 @@ test('the Pathway delivery table: overdue first, six rows or fewer all shown, in
   await expect(page.getByTestId('side-panel').getByRole('heading', { level: 2 })).toHaveText(/^RA2 : Conception technique/);
 });
 
+test('the Pathway filter is the institutional owner, not a named person (decision 146)', async ({ page }) => {
+  // Two milestones in RA1 under an instrument of a test institution, and one that names none.
+  const institution = `Test finance authority / to confirm (${RUN})`;
+  const ws = await addWorkstream('WS-RA1-85', 'RA1', { owner_institution: institution });
+  const instrument = await addInstrument('DL-RA1-850', ws.id);
+  await addMilestone('MS-874', 'RA1', null, { deliverable_id: instrument.id });
+  const unowned = await addMilestone('MS-875', 'RA1', null);
+  await signIn(page, await createAccount('pwinst', { role: 'viewer_internal' }));
+  await page.goto('/pathway?reform=RA1');
+  const filters = page.getByRole('form', { name: 'Filter the pathway' });
+  await expect(filters.locator('select[name="owner"]')).toHaveCount(0);
+  await expect(filters.getByLabel('Owner', { exact: true })).toHaveCount(0);
+  const select = filters.getByLabel('Institutional owner');
+  // The choices are the institutions the items name, once each, then "Not set".
+  const named = await query<{ institution: string }>('select distinct institution from v_delivery_flags where institution is not null order by 1');
+  await expect(select.locator('option')).toHaveCount(named.length + 2);
+  await expect(select.locator('option').last()).toHaveText('Not set');
+  await select.selectOption(institution);
+  await filters.getByRole('button', { name: 'Apply' }).click();
+  await expect(page).toHaveURL(/reform=RA1/);
+  await expect(select).toHaveValue(institution);
+  // The workstream, its instrument and the milestone under it: all the test institution's.
+  const items = page.locator('[data-reform="RA1"] tr[data-item]');
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toHaveAttribute('data-item', 'MS-874');
+  await expect(page.locator('[data-reform="RA1"]')).not.toContainText(unowned.name);
+  // Items that name no institution.
+  await select.selectOption({ label: 'Not set' });
+  await filters.getByRole('button', { name: 'Apply' }).click();
+  await expect(page).toHaveURL(/institution=none/);
+  await expect(page.locator(`[data-reform="RA1"] tr[data-item="${unowned.id}"]`)).toHaveCount(1);
+  await expect(page.locator('[data-reform="RA1"] tr[data-item="MS-874"]')).toHaveCount(0);
+  // An institution that was not offered is ignored.
+  await page.goto('/pathway?reform=RA1&institution=Nobody');
+  await expect(select).toHaveValue('');
+  await expect(page.locator('[data-reform="RA1"] tr[data-item="MS-874"]')).toHaveCount(1);
+  // In French the label is the institution's, too.
+  await page.getByRole('button', { name: 'FR', exact: true }).click();
+  await expect(page.getByLabel('Institution responsable')).toBeVisible();
+});
+
 test('the Pathway view on a phone: no sideways scrolling, the stepper as a list', async ({ browser }) => {
   const viewer = await createAccount('pwphone', { role: 'viewer_internal' });
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
@@ -195,7 +239,11 @@ test('the sample RA1 structure shows end to end, labelled Sample everywhere, and
     await expect(workstreams).toHaveCount(2 + real!.n);
     await expect(workstreams.locator('.sample')).toHaveCount(2);
     await page.goto('/executive');
-    await expect(page.locator('[data-reform="RA1"] .sample')).toHaveText('Sample');
+    await expect(page.locator('[data-reform="RA1"] .xp-tags .sample')).toHaveText('Sample');
+    // The reform now lists its workstreams (decision 145): each sample one is labelled, the real one is not.
+    await expect(page.locator('[data-reform="RA1"] [data-workstream]')).toHaveCount(2 + real!.n);
+    await expect(page.locator('[data-reform="RA1"] [data-workstream] .sample')).toHaveText(['Sample', 'Sample']);
+    await expect(page.locator('[data-reform="RA1"] [data-workstream="WS-RA1-91"] .sample')).toHaveCount(1);
     await page.goto('/items/milestone/MS-901');
     await expect(page.getByRole('heading', { level: 1 }).locator('.sample')).toHaveText('Sample');
   } finally {
@@ -243,6 +291,28 @@ test.describe('on a phone over Slow 3G (decision 41)', () => {
           }
         }
       }
+      if (path === '/executive') {
+        // A full Executive page (decision 145), heavier than the programme's records make it today:
+        // five high risks and five decisions waiting with their texts, six open actions, seven
+        // overdue milestones under an instrument with a long institution name (so the overdue list
+        // is full and the Programme Director's list has its five rows and "Show more"), a second
+        // workstream in RA1 (so two reforms list their workstreams) and a programme-wide milestone
+        // (so its panel and its row show).
+        const long = 'Test ministry of fisheries / relevant public institutions to confirm';
+        const ws = await addWorkstream('WS-RA1-85', 'RA1', { owner_institution: long });
+        const instrument = await addInstrument('DL-RA1-850', ws.id, { instrument_type: 'ministerial_order' });
+        const late: string[] = [];
+        for (let i = 0; i < 7; i += 1) late.push((await addMilestone(`MS-${721 + i}`, 'RA1', null, { deliverable_id: instrument.id, status: 'delayed', planned_date: '2026-09-15' })).id);
+        await addMilestone('MS-728', null, null, { planned_date: inDays(20) });
+        await query("insert into escalations (object_type, object_id, level, reason) select 'milestone', id, 3, 'overdue_14' from unnest($1::text[]) as id", [late]);
+        const text = 'Counterpart capacity delays validation of the framework and the consultation that follows it';
+        for (let i = 0; i < 5; i += 1) {
+          await addRisk(`RK-${870 + i}`, ['RA1', 'RA3'], { likelihood: 5, impact: 5, description: `${text} (test ${i})`, mitigation: 'Agree a validation calendar with the institution and name a focal point for each instrument' });
+          const decision = await addDecision(`DC-${870 + i}`, ['RA1', 'RA2'], { summary: `Decide whether the cooperative reform is its own workstream or sits in each value chain (test ${i})`, follow_up_due: '2026-01-05' });
+          await addAction(`AN-${8870 + i}`, { source_type: 'decision', source_id: decision.id, owner_institution: long, due_date: '2026-01-05', description: `Share the options note with the ministry and confirm the validation route (test ${i})` });
+        }
+        await addAction('AN-8875', { source_type: 'review', source_id: instrument.id, owner_institution: long, due_date: '2026-01-06' });
+      }
       if (path.startsWith('/my-items')) {
         // A full page of the heaviest rows this table has: 20 items of the lead's reforms, each
         // overdue, stale and with a named owner (MS-730 to MS-749). The budget holds for a full page.
@@ -281,6 +351,23 @@ test.describe('on a phone over Slow 3G (decision 41)', () => {
       expect(measured.scripts).toBeLessThanOrEqual(1);
       expect(measured.scriptBytes).toBeLessThan(2 * 1024);
       if (path.startsWith('/my-items')) await expect(page.getByTestId('items').locator('tbody tr')).toHaveCount(20);
+      if (path === '/executive') {
+        // The page measured is a full one: every tile, every list at its five rows, both extra panels.
+        await expect(page.locator('[data-tile]')).toHaveCount(6);
+        await expect(page.getByTestId('exec-filters').locator('select')).toHaveCount(6);
+        await expect(page.locator('[data-reform]')).toHaveCount(3);
+        expect(await page.locator('[data-workstream]').count()).toBeGreaterThanOrEqual(6);
+        await expect(page.getByTestId('attention-risks').locator('tbody tr')).toHaveCount(5);
+        await expect(page.getByTestId('attention-decisions').locator('tbody tr')).toHaveCount(5);
+        await expect(page.locator('#xp-overdue [data-milestone]')).toHaveCount(5);
+        await expect(page.locator('#xp-upcoming [data-milestone]')).toHaveCount(5);
+        await expect(page.getByTestId('milestones-more')).toHaveCount(1);
+        await expect(page.getByTestId('actions').locator('[data-action]')).toHaveCount(5);
+        await expect(page.getByTestId('escalation-rows').locator('tbody tr')).toHaveCount(5);
+        expect(await page.getByTestId('escalation-more').locator('tbody tr').count()).toBeGreaterThanOrEqual(2);
+        await expect(page.locator('.programme-panel li')).toHaveCount(1);
+        await expect(page.getByTestId('delivery-by-reform').locator('tr[data-row="programme"]')).toHaveCount(1);
+      }
       if (path === '/pathway') {
         // The page measured is a full one: three reforms, each with its instruments, five rows and the link.
         await expect(page.getByTestId('instruments')).toHaveCount(3);

@@ -176,7 +176,7 @@ The page opens with four tiles (average score against the pass mark, first-time 
 - **By person:** listed by name, never ranked. Do not share these figures beyond the person and the administrators (docs/03 section 8).
 - **Checks that fail most, by month:** with an example message. A check marked *Review this check first* failed for more than 30% of the people who sent updates that month: fix the wording, the template or the form before training anyone, and log the decision.
 - **Time to fix:** updates checked, fixed after a rejection, not passed yet, the median hours to fix and the average attempts.
-- **Stale items by owner:** open items not confirmed for over 30 days. The owner's name opens the Pathway view filtered to them.
+- **Stale items by owner:** open items not confirmed for over 30 days. The owner's name opens the Pathway view showing that person's items. This link is the only way to list one person's items there: the filter on Pathway itself is by institutional owner (decision 146).
 - **All attempts:** every gate attempt, passed or not. Bulk upload attempts open the upload.
 
 Everyone else sees only their own figures, under **My data quality**.

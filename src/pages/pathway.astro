@@ -6,7 +6,7 @@
 // next action. All reforms together show each reform's first activities and milestones with a
 // link to the reform's own view, which shows everything (decision 144). Server-rendered; the drill
 // down uses <details> and a stage opens in the side panel by its address (?stage=…), so there is
-// no page JavaScript. Filters by link: reform (pills), rating, status, owner (form).
+// no page JavaScript. Filters by link: reform (pills), rating, status, institutional owner (form).
 import DeliveryTable from '../components/DeliveryTable.astro';
 import Icon from '../components/Icon.astro';
 import InstrumentTable from '../components/InstrumentTable.astro';
@@ -21,6 +21,7 @@ import SidePanel from '../components/SidePanel.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { loadInstruments, loadPathwayStages } from '../lib/instruments';
+import { institutionMatches, institutionsOf, NO_INSTITUTION } from '../lib/executive';
 import { fold, nextEscalation, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
 import { asUser } from '../lib/server-db';
 import { withoutRowPrefix } from '../lib/gate/messages';
@@ -31,14 +32,17 @@ import { sendUpdate } from '../lib/updates';
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fpathway', 303);
 const params = Astro.url.searchParams;
+// The filter people see is the institutional owner (decision 146). A named person can still be
+// given in the address (`owner`), for the link from the data quality page to one person's items;
+// it is not offered here.
 const filter = {
   reform: params.get('reform') || null,
   rag: params.get('rag') || null,
   status: params.get('status') || null,
+  institution: params.get('institution') || null,
   owner: params.get('owner') || null,
 };
 const openStageId = params.get('stage');
-const filtering = Boolean(filter.rag || filter.status || filter.owner);
 
 type Item = {
   object_type: string;
@@ -168,8 +172,16 @@ const shownReforms = data.reforms.filter((r) => !filter.reform || r.reform_id ==
 // link to its own view, so the page stays light on a slow line (decision 144).
 const single = Boolean(filter.reform);
 const ownerLine = (i: Item) => i.institution ?? i.owner_name ?? t(lang, i.owner_person_id ? 'views.owner_not_shown' : 'views.no_owner');
+// The institutions to offer: those the items this person may see name, as on Executive. A value
+// that is not one of them is ignored.
+const institutions = institutionsOf(data.items);
+if (filter.institution !== NO_INSTITUTION && !institutions.includes(filter.institution ?? '')) filter.institution = null;
+const filtering = Boolean(filter.rag || filter.status || filter.institution || filter.owner);
 const matches = (i: Item) =>
-  (!filter.rag || i.rag === filter.rag) && (!filter.status || i.status === filter.status) && (!filter.owner || i.owner_person_id === filter.owner);
+  (!filter.rag || i.rag === filter.rag) &&
+  (!filter.status || i.status === filter.status) &&
+  (!filter.institution || institutionMatches(i.institution, filter.institution)) &&
+  (!filter.owner || i.owner_person_id === filter.owner);
 // An item is shown if it matches, or if something under it matches (so the path to it stays visible).
 const under = (i: Item): Item[] =>
   i.object_type === 'workstream'
@@ -178,9 +190,6 @@ const under = (i: Item): Item[] =>
       ? data.items.filter((x) => x.deliverable_id === i.object_id && x.object_id !== i.object_id)
       : [];
 const visible = (i: Item): boolean => !filtering || matches(i) || under(i).some(visible);
-// Only owners whose name this person may read (government counterparts cannot read people):
-// an owner filter of blank lines helps nobody.
-const owners = [...new Map(data.items.filter((i) => i.owner_person_id && i.owner_name).map((i) => [i.owner_person_id!, i.owner_name!])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
 const typeLabel = (type: string) => t(lang, `items.type_${type}` as MessageKey);
 const isLeaf = (i: Item) => i.object_type === 'activity' || i.object_type === 'milestone';
 const isClosed = (i: Item) => i.status === 'complete' || i.status === 'cancelled';
@@ -286,10 +295,11 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
         </select>
       </div>
       <div class="pw-field">
-        <label for="pw-owner">{t(lang, 'views.filter_owner')}</label>
-        <select id="pw-owner" name="owner">
+        <label for="pw-institution">{t(lang, 'views.ins_col_institution')}</label>
+        <select id="pw-institution" name="institution">
           <option value="">{t(lang, 'views.all')}</option>
-          {owners.map(([id, name]) => <option value={id} selected={filter.owner === id}>{name}</option>)}
+          {institutions.map((name) => <option value={name} selected={filter.institution === name}>{name}</option>)}
+          <option value={NO_INSTITUTION} selected={filter.institution === NO_INSTITUTION}>{t(lang, 'views.pw_not_set')}</option>
         </select>
       </div>
       <button class="btn btn-secondary" type="submit">{t(lang, 'views.apply')}</button>
@@ -729,6 +739,8 @@ const reformLink = (reform: string | null) => pathwayLink(params, { reform, stag
   .pw-filters select {
     width: auto;
     min-width: 7rem;
+    /* An institution's name can be long; the list still opens at full width. */
+    max-width: 14rem;
   }
   .reform {
     margin-top: var(--space-8);
