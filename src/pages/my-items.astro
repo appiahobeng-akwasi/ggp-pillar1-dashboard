@@ -146,15 +146,13 @@ const data = await asUser(user.claims, async (db) => {
   if (open) {
     const item = await loadItem(db, open.entity, open.id);
     if (item) {
-      const [evidence, latest, last, reforms] = await Promise.all([
-        loadEvidence(db, open.entity, open.id),
-        loadLatestSubmission(db, open.entity, open.id),
-        db.query<{ changed_at: string; entered_by: string | null; entered_for: string | null }>('select changed_at::text, entered_by, entered_for from item_last_update($1, $2)', [
-          open.entity,
-          open.id,
-        ]),
-        db.query<{ reforms: string[] }>('select my_reform_ids() as reforms'),
-      ]);
+      const evidence = await loadEvidence(db, open.entity, open.id);
+      const latest = await loadLatestSubmission(db, open.entity, open.id);
+      const last = await db.query<{ changed_at: string; entered_by: string | null; entered_for: string | null }>(
+        'select changed_at::text, entered_by, entered_for from item_last_update($1, $2)',
+        [open.entity, open.id],
+      );
+      const reforms = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
       const activityAllowed = mayReadActivity(user, item, reforms.rows[0]?.reforms ?? []);
       const activity = activityAllowed && panelTab === 'activity' ? await loadActivity(db, open.entity, open.id) : [];
       panel = { item, evidence, latest, last: last.rows[0] ?? null, activityAllowed, activity };

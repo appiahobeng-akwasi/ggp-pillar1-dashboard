@@ -135,16 +135,17 @@ export async function loadReview(user: User, submissionId: string, page: number,
     );
     const submission = found.rows[0];
     if (!submission) return null;
-    const [canApprove, canBreakGlass, quality, files, lookups] = await Promise.all([
-      db.query<{ ok: boolean }>('select can_i_approve($1) as ok', [submissionId]),
-      db.query<{ ok: boolean }>("select my_role() = 'super_admin' and can_i_approve($1, true) as ok", [submissionId]),
-      db.query<{ quality_score: string | null; threshold: string | null; rule_id: string | null; severity: string | null; field: string | null; sheet: string | null; row_ref: number | null; message_en: string | null; message_fr: string | null }>(
-        'select * from submission_quality($1)',
-        [submissionId],
-      ),
-      db.query<{ kind: string; label: string; file_path: string }>('select * from review_files($1)', [submissionId]),
-      db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>('select list_name, code, label_en, label_fr from lookup_values'),
-    ]);
+    const permissions = await db.query<{ approve: boolean; break_glass: boolean }>(
+      `select can_i_approve($1) as approve,
+              my_role() = 'super_admin' and can_i_approve($1, true) as break_glass`,
+      [submissionId],
+    );
+    const quality = await db.query<{ quality_score: string | null; threshold: string | null; rule_id: string | null; severity: string | null; field: string | null; sheet: string | null; row_ref: number | null; message_en: string | null; message_fr: string | null }>(
+      'select * from submission_quality($1)',
+      [submissionId],
+    );
+    const files = await db.query<{ kind: string; label: string; file_path: string }>('select * from review_files($1)', [submissionId]);
+    const lookups = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>('select list_name, code, label_en, label_fr from lookup_values');
 
     const allRows = submission.payload.rows ?? [];
     const pageRows = allRows.slice((page - 1) * pageSize, page * pageSize);
@@ -201,8 +202,8 @@ export async function loadReview(user: User, submissionId: string, page: number,
       channel: submission.on_behalf_channel,
       receivedOn: submission.on_behalf_received_on,
       note: submission.on_behalf_note,
-      canApprove: canApprove.rows[0]?.ok === true,
-      canBreakGlass: canBreakGlass.rows[0]?.ok === true,
+      canApprove: permissions.rows[0]?.approve === true,
+      canBreakGlass: permissions.rows[0]?.break_glass === true,
       quality: {
         score: first?.quality_score == null ? null : Number(first.quality_score),
         threshold: first?.threshold == null ? null : Number(first.threshold),

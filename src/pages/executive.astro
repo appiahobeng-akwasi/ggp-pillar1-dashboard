@@ -14,6 +14,8 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import { formatDate, t } from '../i18n';
 import { asUser } from '../lib/server-db';
+import { area } from '../lib/charts';
+import { kinshasaDay } from '../lib/time';
 import { ATTENTION_ROWS, escalationMatches, isFiltered, linkedMatches, matches, orderEscalations, periodsOf, quarterMonths, readFilter, tally, widthStep, type EscalationRow, type Milestone } from '../lib/executive';
 
 const { lang, user } = Astro.locals;
@@ -132,8 +134,10 @@ const trackFor = (reformId: string) =>
       date: st.entry_date && stageState(st.status) === 'current' ? t(lang, 'views.stage_from', { entry: formatDate(st.entry_date, lang) }) : null,
     }));
 const lastTrend = data.trend.at(-1);
-const chartAnchor = lastTrend?.month ?? data.asOf?.as_of;
-const chartStart = chartAnchor ? new Date(`${chartAnchor.slice(0, 10)}T00:00:00Z`) : new Date();
+const confirmedDay = data.asOf?.as_of ? kinshasaDay(data.asOf.as_of) : null;
+const chartAnchor = lastTrend?.month ?? confirmedDay;
+const anchorDate = chartAnchor ? new Date(`${chartAnchor}T00:00:00Z`) : new Date();
+const chartStart = Number.isNaN(anchorDate.getTime()) ? new Date() : anchorDate;
 // The six months up to the latest one with data, so the line shows where the score came from.
 // (Counting forward from the latest month dropped every earlier month and left one dot.)
 const chartMonths = Array.from({ length: 6 }, (_, index) => {
@@ -148,9 +152,10 @@ const chartMonths = Array.from({ length: 6 }, (_, index) => {
   };
 });
 const chart = { width: 660, height: 280, left: 42, right: 8, top: 10, bottom: 30 };
-const chartY = (score: number) => chart.top + ((100 - Math.max(50, Math.min(100, score))) / 50) * (chart.height - chart.top - chart.bottom);
-const chartX = (index: number) => chart.left + (index * (chart.width - chart.left - chart.right)) / (chartMonths.length - 1);
-const chartPoints = chartMonths.flatMap((point, index) => point.score === null ? [] : [{ x: chartX(index), y: chartY(point.score), ...point }]);
+const chartScores = chartMonths.map((month) => month.score);
+const { xAt: chartX, yAt: chartY, points: chartPoints } = area(chartScores, chart);
+// Start a new segment after any month with no measured score.
+const chartLine = chartScores.map((score, i) => score === null ? '' : `${chartScores[i - 1] == null ? 'M' : 'L'}${chartX(i)} ${chartY(score)}`).join('');
 
 // Filters (decision 130): each is one of the offered choices or it is ignored.
 const reformName = (r: Reform) => (lang === 'fr' && r.name_fr ? r.name_fr : r.name_en);
@@ -201,7 +206,7 @@ const RING = 2 * Math.PI * 48;
     <div class="report-date" data-testid="as-of" data-kind="delivery">
       <Icon name="calendar" />
       <span class="visually-hidden">{t(lang, 'views.latest_confirmed')}:</span>
-      <time datetime={data.asOf?.as_of?.slice(0, 10)}>{data.asOf?.as_of ? formatDate(data.asOf.as_of, lang) : t(lang, 'views.no_confirmed')}</time>
+      {confirmedDay ? <time datetime={confirmedDay}>{formatDate(confirmedDay, lang)}</time> : t(lang, 'views.no_confirmed')}
     </div>
   </header>
 
@@ -471,15 +476,15 @@ const RING = 2 * Math.PI * 48;
       <Fold id={foldId('exec', 'quality')} level={2} title={t(lang, 'views.exec_trend')}>
         <figure class="quality-chart">
           <svg viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-labelledby="exec-quality-title" width="100%">
-            <title id="exec-quality-title">{t(lang, 'views.trend_alt')}</title>
-            {Array.from({ length: 6 }, (_, index) => 100 - index * 10).map((tick) => (
+            <title id="exec-quality-title">{t(lang, 'views.exec_trend')}</title>
+            {[100, 80, 60, 40, 20, 0].map((tick) => (
               <g>
                 <line x1={chart.left} x2={chart.width - chart.right} y1={chartY(tick)} y2={chartY(tick)} class="quality-grid-line" />
                 <text x={chart.left - 8} y={chartY(tick) + 4} class="quality-axis" text-anchor="end">{tick}</text>
               </g>
             ))}
             <line x1={chart.left} x2={chart.width - chart.right} y1={chart.height - chart.bottom} y2={chart.height - chart.bottom} class="quality-axis-line" />
-            {chartPoints.length > 1 && <polyline points={chartPoints.map((point) => `${point.x},${point.y}`).join(' ')} class="quality-line" />}
+            {chartPoints.length > 1 && <path d={chartLine} class="quality-line" />}
             {chartPoints.map((point) => <circle cx={point.x} cy={point.y} r="3.5" class="quality-point" />)}
             {chartMonths.map((month, index) => <text x={chartX(index)} y={chart.height - 6} class="quality-axis" text-anchor="middle">{month.label}</text>)}
           </svg>

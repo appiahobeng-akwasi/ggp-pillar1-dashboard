@@ -65,15 +65,18 @@ function start(form: HTMLFormElement, config: Config): void {
     for (const box of form.querySelectorAll<HTMLElement>('[data-hint-for]')) box.replaceChildren();
     const states = new Map<string, string>();
     for (const problem of problems) {
-      if (problem.row !== null && problem.row !== 1) continue;
-      const box = form.querySelector<HTMLElement>(`[data-hint-for="${problem.field ?? ''}"]`) ?? form.querySelector<HTMLElement>('[data-hint-for="_live"]');
+      const itemProblem = problem.row === null || problem.row === 1;
+      const fieldBox = itemProblem && problem.field
+        ? form.querySelector<HTMLElement>(`[data-hint-for="${CSS.escape(problem.field)}"]`)
+        : null;
+      const box = fieldBox ?? form.querySelector<HTMLElement>('[data-hint-for="_other"]');
       const line = document.createElement('p');
       line.className = problem.severity === 'error' ? 'hint-error' : 'hint-warning';
       line.textContent = problem.message;
       box?.append(line);
       // A problem inside a folded section opens it, so no hint is hidden.
       box?.closest('details')?.setAttribute('open', '');
-      if (problem.field && states.get(problem.field) !== 'error') states.set(problem.field, problem.severity === 'error' ? 'error' : 'warning');
+      if (fieldBox && problem.field && states.get(problem.field) !== 'error') states.set(problem.field, problem.severity === 'error' ? 'error' : 'warning');
     }
     // The tick and cross chips at the top of the card follow the same findings.
     for (const chip of form.querySelectorAll<HTMLElement>('[data-chip-for]')) chip.dataset['state'] = states.get(chip.dataset['chipFor'] ?? '') ?? 'ok';
@@ -83,7 +86,7 @@ function start(form: HTMLFormElement, config: Config): void {
     const result = runGate({ route: 'web_form', rows: rowsFromForm() }, config.context);
     showProblems(
       result.findings
-        .filter((f) => f.severity !== 'fixed')
+        .filter((f) => f.severity !== 'fixed' && (f.rowRef === null || f.rowRef === 1))
         .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(config.lang === 'fr' ? f.messageFr : f.messageEn) })),
     );
     status.className = '';

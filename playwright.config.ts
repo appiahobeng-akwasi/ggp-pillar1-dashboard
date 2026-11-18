@@ -2,11 +2,11 @@
 // (`supabase start`, then `npm run db:reset`). Sign-in emails are read from the local mail
 // catcher (Mailpit). Run with `npm run test:e2e`.
 //
-// The tests always build and start their own server on port 4329, so a development server
-// on 4321 (npm run dev) is never tested by mistake.
+// The tests build and start their own server. Set PLAYWRIGHT_PORT if another checkout is
+// already using the default port.
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4329;
+const PORT = process.env.PLAYWRIGHT_PORT ?? '4329';
 
 export default defineConfig({
   testDir: 'tests/e2e',

@@ -38,10 +38,11 @@ const hits =
       });
 
 const href = (h: Hit) => {
-  if (['workstream', 'deliverable', 'activity', 'milestone'].includes(h.kind)) return `/items/${h.kind}/${h.id}`;
-  if (h.kind === 'risk') return '/risks?status=all#risk-list';
-  if (h.kind === 'decision') return '/governance?status=all';
-  return '/merl';
+  const id = encodeURIComponent(h.id);
+  if (['workstream', 'deliverable', 'activity', 'milestone'].includes(h.kind)) return `/items/${h.kind}/${id}`;
+  if (h.kind === 'risk') return `/risks?risk=${id}`;
+  if (h.kind === 'decision') return `/governance?decision=${id}`;
+  return `/merl?indicator=${id}`;
 };
 const kindLabel = (kind: string) => {
   try {

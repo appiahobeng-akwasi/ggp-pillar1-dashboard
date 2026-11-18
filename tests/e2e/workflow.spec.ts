@@ -3,6 +3,7 @@
 // next update). Uses the programme-wide milestones MS-007 and MS-012, which no other browser test
 // touches, and approves everything it sends so other tests' queues are unchanged.
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { randomInt } from 'node:crypto';
 import { png } from '../support/files';
 import { createAccount, prepareMilestone, query, signIn, signInAdmin } from './helpers';
 
@@ -70,7 +71,8 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   await senderPage.getByLabel('New expected date').fill('2027-02-15');
   await senderPage.getByLabel('What is blocking or delaying it').fill('Waiting for the Secretariat');
   await senderPage.getByLabel('Next action').fill('Agree the date with the Secretariat');
-  await senderPage.locator('#evidence-file').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png(64, 48) });
+  // A fresh image on each run passes the gate's duplicate file check.
+  await senderPage.locator('#evidence-file').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png(randomInt(64, 1024), randomInt(48, 1024)) });
   await expect(senderPage.locator('#pending-uploads')).toContainText('is ready');
   await senderPage.getByLabel('Type of evidence').selectOption('screenshot');
   await senderPage.getByLabel('Date of the document').fill('2026-11-03');
@@ -145,11 +147,11 @@ test('on a phone no page is wider than the screen', async ({ browser }) => {
 
 test('the item panel: Actions, a warning line, Activity; the update card is a focused page with live chips', async ({ browser }) => {
   const owner = await createAccount('wfowner', { role: 'programme_admin' });
-  await prepareMilestone('MS-007', owner, { next_action: 'Share the dashboard with the Secretariat', planned_date: '2027-03-31' });
+  await prepareMilestone('MS-007', owner, { next_action: 'Share the dashboard with the Secretariat', planned_date: '2027-03-31', last_confirmed_at: new Date(Date.now() - 45 * 86_400_000) });
   const page = await adminPage(browser, owner);
   await page.goto('/my-items?open=milestone/MS-007');
   const panel = page.getByTestId('side-panel');
-  // Seeded data was last confirmed on 29 Jul 2026, so the item is stale.
+  // The fixture was last confirmed 45 days ago, so the item is stale.
   await expect(panel.getByTestId('panel-warning')).toContainText('Not confirmed for over 30 days');
   await panel.getByTestId('panel-actions').locator('summary').click();
   await expect(panel.getByRole('link', { name: 'Open the full update card' })).toBeVisible();

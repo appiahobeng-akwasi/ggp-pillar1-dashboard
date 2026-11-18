@@ -32,15 +32,13 @@ if (!isDeliveryEntity(entity) || !id) return new Response(null, { status: 404 })
 const loaded = await asUser(user.claims, async (db) => {
   const item = await loadItem(db, entity, id);
   if (!item) return null;
-  const [choices, evidence, latest, scope, evidenceTypes] = await Promise.all([
-    loadChoices(db),
-    loadEvidence(db, entity, id),
-    loadLatestSubmission(db, entity, id),
-    db.query<{ reforms: string[] }>('select my_reform_ids() as reforms'),
-    db.query<{ code: string; label_en: string; label_fr: string }>(
-      "select code, label_en, label_fr from lookup_values where list_name = 'evidence_type' and is_active order by sort_order",
-    ),
-  ]);
+  const choices = await loadChoices(db);
+  const evidence = await loadEvidence(db, entity, id);
+  const latest = await loadLatestSubmission(db, entity, id);
+  const scope = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
+  const evidenceTypes = await db.query<{ code: string; label_en: string; label_fr: string }>(
+    "select code, label_en, label_fr from lookup_values where list_name = 'evidence_type' and is_active order by sort_order",
+  );
   const rag = await db.query<{ label_en: string; label_fr: string }>("select label_en, label_fr from lookup_values where list_name = 'rag' and code = $1", [item.rag]);
   const lastUpdate = await db.query<{ changed_at: string; entered_by: string | null; entered_for: string | null }>(
     'select changed_at::text, entered_by, entered_for from item_last_update($1, $2)',
@@ -435,13 +433,18 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     canSubmit ? (
       <form method="post" enctype="multipart/form-data" class="card stack" id="update-card" novalidate>
         <h2>{t(lang, 'card.title')}</h2>
-        <div id="card-status" role="status" aria-live="polite" class:list={[{ error: problems.length > 0 }]}>
+        <div id="card-status" role="status" aria-live="polite" tabindex="-1" class:list={[{ error: problems.length > 0 }]}>
           {problems.length > 0 && (
             <>
               <p>{t(lang, 'card.rejected')}</p>
               {score !== null && <p data-testid="score">{t(lang, 'card.score', { score })}</p>}
             </>
           )}
+        </div>
+        <div class="hints" data-hint-for="_other" aria-live="polite">
+          {otherProblems.map((p) => (
+            <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+          ))}
         </div>
         <input type="hidden" name="base_updated_at" value={item.version} />
         <ul class="check-chips" aria-label={t(lang, 'card.checks_label')}>
@@ -564,16 +567,6 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
             )}
           </details>
         ))}
-
-        {otherProblems.length > 0 && (
-          <div class="hints" data-hint-for="_other">
-            <p>{t(lang, 'card.other_problems')}</p>
-            {otherProblems.map((p) => (
-              <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
-            ))}
-          </div>
-        )}
-        <div class="hints" data-hint-for="_live" aria-live="polite"></div>
 
         <div class="actions">
           <button class="button" type="submit" name="action" value="update">{t(lang, 'card.submit')}</button>
