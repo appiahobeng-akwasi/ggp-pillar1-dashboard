@@ -98,25 +98,6 @@ export async function freshTotp(secret: string, used?: string): Promise<string> 
   return code;
 }
 
-/**
- * Puts a seeded milestone into a known state for one test and gives it an owner. These tests
- * change the local database; run `npm run db:reset` for a clean start (CI always does).
- */
-export async function prepareMilestone(id: string, ownerEmail: string | null, changes: Record<string, unknown> = {}): Promise<{ name: string }> {
-  const client = await connect(databaseUrl());
-  try {
-    const fields = { status: 'on_track', forecast_date: null, actual_date: null, blocker: null, comments: null, next_action: null, evidence_confidence: null, ...changes };
-    const sets = Object.keys(fields).map((field, i) => `${field} = $${i + 3}`);
-    const { rows } = await client.query<{ name: string }>(
-      `update milestones set owner_person_id = (select person_id from people where email = $2), ${sets.join(', ')} where milestone_id = $1 returning name`,
-      [id, ownerEmail, ...Object.values(fields)],
-    );
-    return rows[0]!;
-  } finally {
-    await client.end();
-  }
-}
-
 export async function query<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
   const client = await connect(databaseUrl());
   try {
@@ -183,4 +164,243 @@ export async function sampleData(action: 'load' | 'remove'): Promise<void> {
   } finally {
     await client.end();
   }
+}
+
+// ---------------------------------------------------------------------------
+// Records a test adds for itself
+//
+// A test never relies on the programme's own records being in a particular state (overdue, stale,
+// no owner, programme-wide, a high risk, a decision waiting, a readiness assessment): the
+// programme's data changes, as it did on 18 Nov 2026. A test that needs such a record adds it
+// here and it is taken away again after the test. Every spec file that adds records has
+//
+//   test.afterEach(removeTestRecords);
+//
+// which also runs when the test fails or times out. A record left behind by a run that was killed
+// is removed before it is added again, so the IDs can be fixed ones.
+//
+// IDs are valid for the rule set and outside anything the seed or the sample uses: 800 to 899 for
+// risks (RK-), decisions (DC-), adaptations (AD-) and readiness assessments (RD-), and 700 to 899
+// for milestones (MS-). Each spec file keeps to its own block of milestone numbers, listed at the
+// top of the file.
+// ---------------------------------------------------------------------------
+
+type Fields = Record<string, unknown>;
+const cleanups: (() => Promise<void>)[] = [];
+
+/** Takes away everything the test added, newest first. Use as `test.afterEach(removeTestRecords)`. */
+export async function removeTestRecords(): Promise<void> {
+  const errors: unknown[] = [];
+  while (cleanups.length > 0) {
+    try {
+      await cleanups.pop()!();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length > 0) throw errors[0];
+}
+
+/** Something else to put back after the test, such as a seeded row it had to change. */
+export function afterTest(cleanup: () => Promise<void>): void {
+  cleanups.push(cleanup);
+}
+
+function assertTestId(id: string, prefix: string): void {
+  // Milestones have 700 to 899: two tests fill a page of a table with them.
+  const first = prefix === 'MS' ? 7 : 8;
+  if (!new RegExp(`^${prefix}-[${first}-8][0-9]{2}$`).test(id)) throw new Error(`${id} is not in the range kept for test records (${prefix}-${first}00 to ${prefix}-899)`);
+}
+
+async function insertRecord(table: string, record: Fields): Promise<void> {
+  const columns = Object.keys(record);
+  await query(`insert into ${table} (${columns.join(', ')}) select ${columns.join(', ')} from jsonb_populate_record(null::${table}, $1)`, [JSON.stringify(record)]);
+}
+
+const POINT_AT_ITEMS = ['evidence_links', 'risk_links', 'decision_links', 'adaptation_links', 'escalations', 'notification_log', 'schedule_changes'];
+
+/**
+ * Removes milestones a test added, with what points at them. Updates still waiting on them are
+ * withdrawn, as the revised seed does for the records it replaces, so no queue is left holding an
+ * update to an item that is gone.
+ */
+export async function removeMilestones(...ids: string[]): Promise<void> {
+  for (const id of ids) assertTestId(id, 'MS');
+  const client = await connect(databaseUrl());
+  try {
+    await client.query('begin');
+    for (const id of ids) {
+      await client.query(
+        `update submissions set status = 'withdrawn'
+          where status in ('draft', 'proposed', 'returned')
+            and payload -> 'rows' @> jsonb_build_array(jsonb_build_object('entity', 'milestone', 'id', $1::text))`,
+        [id],
+      );
+      for (const table of POINT_AT_ITEMS) await client.query(`delete from ${table} where object_type = 'milestone' and object_id = $1`, [id]);
+      await client.query("delete from dependencies where (from_type = 'milestone' and from_id = $1) or (to_type = 'milestone' and to_id = $1)", [id]);
+      await client.query('delete from milestones where milestone_id = $1', [id]);
+    }
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Adds a milestone for this test: in a reform, or programme-wide when `reformId` is null. Unless
+ * the test says otherwise it is like a record nobody has touched for months: on track on paper,
+ * its planned date passed (15 Sept 2026), last confirmed on 29 Jul 2026, with the owner only as
+ * free text. Pass `fields` for any other state. It is removed after the test.
+ */
+export async function addMilestone(id: string, reformId: string | null, ownerEmail: string | null, fields: Fields = {}): Promise<{ id: string; name: string }> {
+  assertTestId(id, 'MS');
+  await removeMilestones(id);
+  const owner = ownerEmail === null ? null : (await query<{ person_id: string }>('select person_id from people where email = $1', [ownerEmail]))[0]?.person_id;
+  if (owner === undefined) throw new Error(`addMilestone: nobody has the email ${ownerEmail}`);
+  const name = `Test milestone ${id} (${RUN})`;
+  await insertRecord('milestones', {
+    milestone_id: id,
+    scope: reformId === null ? 'programme' : 'reform',
+    reform_id: reformId,
+    name,
+    owner_person_id: owner,
+    owner_text: 'MINAGRI',
+    planned_date: '2026-09-15',
+    status: 'on_track',
+    last_confirmed_at: '2026-07-29T00:00:00Z',
+    ...fields,
+  });
+  afterTest(() => removeMilestones(id));
+  return { id, name };
+}
+
+async function removeLinked(table: string, key: string, links: string, prefix: string, ids: string[]): Promise<void> {
+  for (const id of ids) assertTestId(id, prefix);
+  await query(`delete from ${links} where ${key} = any($1::text[])`, [ids]);
+  await query(`delete from ${table} where ${key} = any($1::text[])`, [ids]);
+}
+
+/** Adds an open risk linked to these reforms (likelihood 5 by impact 4, so a high risk, unless `fields` says otherwise). */
+export async function addRisk(id: string, reformIds: string[], fields: Fields = {}): Promise<{ id: string; description: string }> {
+  assertTestId(id, 'RK');
+  await removeRisks(id);
+  const description = `Test risk ${id} (${RUN})`;
+  const record = { risk_id: id, category: 'institutional', description, likelihood: 5, impact: 4, mitigation: 'Test mitigation', trigger: 'Test trigger', review_date: '2027-06-30', status: 'open', ...fields };
+  await insertRecord('risks', record);
+  for (const reformId of reformIds) await insertRecord('risk_links', { risk_id: id, object_type: 'reform', object_id: reformId });
+  afterTest(() => removeRisks(id));
+  return { id, description: String(record.description) };
+}
+
+export async function removeRisks(...ids: string[]): Promise<void> {
+  await removeLinked('risks', 'risk_id', 'risk_links', 'RK', ids);
+}
+
+/** Adds a decision linked to these reforms: open, with a follow-up due in 2027, unless `fields` says otherwise. */
+export async function addDecision(id: string, reformIds: string[], fields: Fields = {}): Promise<{ id: string; summary: string }> {
+  assertTestId(id, 'DC');
+  await removeDecisions(id);
+  const summary = `Test decision ${id} (${RUN})`;
+  const record = { decision_id: id, decision_date: '2026-11-02', decision_type: 'continue', summary, reason: 'Test reason', follow_up_action: 'Test follow-up', follow_up_due: '2027-06-30', status: 'open', ...fields };
+  await insertRecord('decisions', record);
+  for (const reformId of reformIds) await insertRecord('decision_links', { decision_id: id, object_type: 'reform', object_id: reformId });
+  afterTest(() => removeDecisions(id));
+  return { id, summary: String(record.summary) };
+}
+
+export async function removeDecisions(...ids: string[]): Promise<void> {
+  for (const id of ids) assertTestId(id, 'DC');
+  await query("delete from actions where source_type = 'decision' and source_id = any($1::text[])", [ids]);
+  await removeLinked('decisions', 'decision_id', 'decision_links', 'DC', ids);
+}
+
+/** Adds an adaptation linked to these reforms. */
+export async function addAdaptation(id: string, reformIds: string[], fields: Fields = {}): Promise<{ id: string }> {
+  assertTestId(id, 'AD');
+  await removeLinked('adaptations', 'adaptation_id', 'adaptation_links', 'AD', [id]);
+  await insertRecord('adaptations', { adaptation_id: id, trigger_event: `Test trigger ${id} (${RUN})`, trigger_type: 'delay', original_plan: 'Test original plan', change_requested: 'Test change', ...fields });
+  for (const reformId of reformIds) await insertRecord('adaptation_links', { adaptation_id: id, object_type: 'reform', object_id: reformId });
+  afterTest(() => removeLinked('adaptations', 'adaptation_id', 'adaptation_links', 'AD', [id]));
+  return { id };
+}
+
+/** Adds a readiness assessment for a reform, dated today unless `fields` says otherwise. */
+export async function addReadiness(id: string, reformId: string, fields: Fields = {}): Promise<{ id: string }> {
+  assertTestId(id, 'RD');
+  await query('delete from readiness_assessments where readiness_id = $1', [id]);
+  await insertRecord('readiness_assessments', { readiness_id: id, reform_id: reformId, assessment_date: new Date().toISOString().slice(0, 10), assessor: 'Test assessor', ...fields });
+  afterTest(() => query('delete from readiness_assessments where readiness_id = $1', [id]).then(() => undefined));
+  return { id };
+}
+
+/**
+ * Remembers rows of a table as they are now and puts them back after the test, for the few tests
+ * that must change a seeded record (a reform's stage records, for one). Generated columns are left
+ * to the database.
+ */
+export async function keepRows(table: string, key: string, ids: string[]): Promise<void> {
+  const columns = (
+    await query<{ column_name: string }>(
+      "select column_name from information_schema.columns where table_schema = 'public' and table_name = $1 and is_generated = 'NEVER' and column_name <> $2 order by ordinal_position",
+      [table, key],
+    )
+  ).map((c) => c.column_name);
+  const before = await query<{ id: string; row: unknown }>(`select t.${key}::text as id, to_jsonb(t) as row from ${table} t where t.${key}::text = any($1::text[])`, [ids]);
+  if (before.length !== ids.length) throw new Error(`keepRows: not every one of ${ids.join(', ')} is in ${table}`);
+  afterTest(async () => {
+    for (const b of before) {
+      await query(`update ${table} set (${columns.join(', ')}) = (select ${columns.join(', ')} from jsonb_populate_record(null::${table}, $2)) where ${key}::text = $1`, [b.id, JSON.stringify(b.row)]);
+    }
+  });
+}
+
+/**
+ * Adds an outcome indicator for this test, linked to these reforms, with an approved programme
+ * value when one is given. Codes O9.1 to O9.9 are kept for tests: the programme's own run from O1.
+ */
+export async function addIndicator(code: string, reformIds: string[], fields: Fields = {}, programmeValue?: number): Promise<{ code: string; name: string }> {
+  if (!/^O9\.[1-9]$/.test(code)) throw new Error(`${code} is not in the range kept for test indicators (O9.1 to O9.9)`);
+  const remove = async () => {
+    await query('delete from indicator_values where indicator_code = $1', [code]);
+    await query('delete from indicators where indicator_code = $1', [code]);
+  };
+  await remove();
+  const name = `Test outcome ${code} (${RUN})`;
+  await insertRecord('indicators', { indicator_code: code, result_level: 'outcome', name_en: name, programme_area: 'pillar_1', unit: 'count', target_y1: 2, ...fields });
+  if (programmeValue !== undefined) {
+    await insertRecord('indicator_values', { indicator_code: code, reform_id: null, period_end: '2026-10-31', snapshot_type: 'Monthly', value: programmeValue, approval_status: 'approved' });
+  }
+  for (const reformId of reformIds) await insertRecord('indicator_reform_links', { indicator_code: code, reform_id: reformId });
+  afterTest(remove);
+  return { code, name };
+}
+
+/** Adds rows to a reference table for this test (who-does-what rows, for one) and removes them afterwards. */
+export async function addRows(table: string, key: string, rows: Fields[]): Promise<void> {
+  const ids = rows.map((row) => String(row[key]));
+  const remove = () => query(`delete from ${table} where ${key}::text = any($1::text[])`, [ids]).then(() => undefined);
+  await remove();
+  for (const row of rows) await insertRecord(table, row);
+  afterTest(remove);
+}
+
+/**
+ * Takes every row of a table away for the length of the test and puts them back afterwards, for
+ * a test of what a page says when there is nothing to show. Tables whose rows other tables point
+ * at go last (their links first), so the rows come back in the right order.
+ */
+export async function setAside(table: string, where = 'true'): Promise<number> {
+  const before = await query<{ row: unknown }>(`select to_jsonb(t) as row from ${table} t where ${where}`);
+  if (before.length === 0) return 0;
+  const columns = (
+    await query<{ column_name: string }>("select column_name from information_schema.columns where table_schema = 'public' and table_name = $1 and is_generated = 'NEVER' order by ordinal_position", [table])
+  ).map((c) => c.column_name);
+  await query(`delete from ${table} t where ${where}`);
+  afterTest(async () => {
+    for (const b of before) await query(`insert into ${table} (${columns.join(', ')}) select ${columns.join(', ')} from jsonb_populate_record(null::${table}, $1)`, [JSON.stringify(b.row)]);
+  });
+  return before.length;
 }

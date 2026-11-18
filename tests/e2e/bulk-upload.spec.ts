@@ -2,18 +2,21 @@
 // fix a cell in the preview, pass; file rules on real files; the same file twice; no JavaScript.
 import { expect, test } from '@playwright/test';
 import { csv, workbook } from '../support/workbooks';
-import { createAccount, prepareMilestone, query, RUN, signIn } from './helpers';
+import { addMilestone, createAccount, query, removeTestRecords, RUN, signIn } from './helpers';
+
+// Milestone of this file's own: MS-820.
+test.afterEach(removeTestRecords);
 
 const uploadIdFrom = (url: string) => /\/uploads\/([0-9a-f-]{36})/.exec(url)?.[1] ?? '';
 
 test('upload, see what to fix, fix it in the preview, pass; the same file again is refused', async ({ page }) => {
   const email = await createAccount('bulklead', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
-  await prepareMilestone('MS-104', email);
+  await addMilestone('MS-820', 'RA1', email);
   const file = workbook({
     sheets: {
       Milestones: [
         {
-          milestone_id: 'MS-104',
+          milestone_id: 'MS-820',
           status: 'finished',
           forecast_date: new Date(Date.UTC(2026, 11, 20)),
           blocker: 'Waiting for the ministry to confirm the date',

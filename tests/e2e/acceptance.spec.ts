@@ -1,23 +1,17 @@
 // Acceptance criteria (decision 110): a decision-gate milestone says what "done" means. Without
 // it rule Q25 says so (it costs score, it does not block); once approved it is stored on the item.
 import { expect, test } from '@playwright/test';
-import { approveAsSecondAdmin, createAccount, prepareMilestone, query, signInAdmin } from './helpers';
+import { addMilestone, approveAsSecondAdmin, createAccount, query, removeTestRecords, signInAdmin } from './helpers';
 
-let planned: string | null = null;
-test.beforeEach(async () => {
-  [{ planned }] = (await query<{ planned: string | null }>("select planned_date::text as planned from milestones where milestone_id = 'MS-008'")) as [{ planned: string | null }];
-});
-test.afterEach(async () => {
-  await query("update milestones set is_decision_gate = false, acceptance_criteria = null, planned_date = $1 where milestone_id = 'MS-008'", [planned]);
-  await query("delete from schedule_changes where object_type = 'milestone' and object_id = 'MS-008' and submission_id is null");
-});
+// Milestone of this file's own: MS-801.
+test.afterEach(removeTestRecords);
 
 test('a decision-gate milestone is asked for its acceptance criteria, and they go through approval', async ({ page }) => {
   const email = await createAccount('accadmin', { role: 'programme_admin' });
   // Owned by this admin and not yet due, so only the acceptance criteria are missing.
-  await prepareMilestone('MS-008', email, { status: 'not_started', planned_date: '2027-03-31', is_decision_gate: true, acceptance_criteria: null });
+  await addMilestone('MS-801', 'RA1', email, { status: 'not_started', planned_date: '2027-03-31', is_decision_gate: true, acceptance_criteria: null });
   await signInAdmin(page, email);
-  await page.goto('/items/milestone/MS-008');
+  await page.goto('/items/milestone/MS-801');
 
   // Sent without criteria: the card names the gap on the field.
   await page.getByLabel('Next action').fill('Send the reviewed draft to the minister');
@@ -34,6 +28,6 @@ test('a decision-gate milestone is asked for its acceptance criteria, and they g
     [email],
   );
   await approveAsSecondAdmin(submission!.id);
-  const [stored] = await query<{ acceptance_criteria: string }>("select acceptance_criteria from milestones where milestone_id = 'MS-008'");
+  const [stored] = await query<{ acceptance_criteria: string }>("select acceptance_criteria from milestones where milestone_id = 'MS-801'");
   expect(stored!.acceptance_criteria).toBe('Decree signed by the minister and published in the Journal officiel.');
 });

@@ -1,7 +1,10 @@
 // The chart views (decision 87): each view leads with its charts, each chart says in words what
 // it shows (a label, or the numbers beside it), and the exact numbers are one click away.
 import { expect, test } from '@playwright/test';
-import { createAccount, signIn, signInAdmin } from './helpers';
+import { addMilestone, addReadiness, createAccount, removeTestRecords, signIn, signInAdmin } from './helpers';
+
+// Records of this file's own: milestone MS-895 and readiness assessment RD-895.
+test.afterEach(removeTestRecords);
 
 test('Executive (decisions 115 and 130): per reform, the share completed, the overdue count and an eight-stage track that names its stages', async ({ page }) => {
   await signIn(page, await createAccount('chartexec', { role: 'viewer_internal' }));
@@ -22,6 +25,9 @@ test('Executive (decisions 115 and 130): per reform, the share completed, the ov
 });
 
 test('Portfolio, Risks and Governance lead with their charts', async ({ page }) => {
+  // A readiness assessment for the gauges, and an overdue item with no owner for the bottleneck chart.
+  await addReadiness('RD-895', 'RA1', { political_commitment: 'high', institutional_ownership: 'high', technical_readiness: 'medium', financial_readiness: 'medium', stakeholder_alignment: 'medium', implementation_capacity: 'medium' });
+  await addMilestone('MS-895', 'RA1', null);
   await signIn(page, await createAccount('chartviews', { role: 'viewer_internal' }));
   await page.goto('/portfolio');
   // Readiness is shown as a proposed method until question 12 is settled.

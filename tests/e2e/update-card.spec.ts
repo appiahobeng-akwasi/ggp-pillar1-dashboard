@@ -2,7 +2,10 @@
 // each field, drafts on the device, "nothing changed", evidence upload, and the form without JavaScript.
 import { expect, test } from '@playwright/test';
 import { docx, pdf, png } from '../support/files';
-import { createAccount, prepareMilestone, query, signIn, RUN } from './helpers';
+import { addMilestone, createAccount, query, removeTestRecords, signIn, RUN } from './helpers';
+
+// Milestones of this file's own: MS-850 to MS-856, all in RA1.
+test.afterEach(removeTestRecords);
 
 const latestStatus = async (milestone: string, email: string) =>
   (
@@ -16,22 +19,23 @@ const latestStatus = async (milestone: string, email: string) =>
 
 test('an owner finds their item, is told what to fix next to each field, fixes it and sends it for approval', async ({ page }) => {
   const email = await createAccount('owner', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
-  const { name } = await prepareMilestone('MS-008', email);
+  // Like a record nobody has touched: planned for 15 Sept 2026, still "on track".
+  const { name } = await addMilestone('MS-850', 'RA1', email);
   await signIn(page, email);
 
   await page.getByRole('link', { name: 'My items' }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'MS-008' })).toContainText('days overdue');
+  await expect(page.getByRole('row').filter({ hasText: 'MS-850' })).toContainText('days overdue');
   // The row opens the side panel; Update opens the full card (decision 69).
   await page.getByRole('link', { name }).click();
   await page.getByTestId('panel-update').click();
 
-  // The seeded milestone is overdue but still says "on track": sending only a next action is refused.
+  // The milestone is overdue but still says "on track": sending only a next action is refused.
   await page.getByLabel('Next action').fill('Send the draft decree to the minister');
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.locator('#card-status')).toContainText('Not sent yet');
   await expect(page.locator('#card-status')).toContainText('Quality score: 50');
   await expect(page.locator('[data-hint-for="status"]')).toContainText('The due date has passed but the status says on track');
-  expect(await latestStatus('MS-008', email)).toBe('rejected_by_gate');
+  expect(await latestStatus('MS-850', email)).toBe('rejected_by_gate');
 
   // Live hints, from the same engine, as the person fixes it.
   await page.getByLabel('Status').selectOption('delayed');
@@ -43,7 +47,7 @@ test('an owner finds their item, is told what to fix next to each field, fixes i
 
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
-  expect(await latestStatus('MS-008', email)).toBe('proposed');
+  expect(await latestStatus('MS-850', email)).toBe('proposed');
   const attempts = await query<{ n: number }>(
     'select count(*)::int as n from dq_runs r join submissions s using (submission_id) join app_users u on u.user_id = s.submitted_by where u.email = $1',
     [email],
@@ -53,7 +57,7 @@ test('an owner finds their item, is told what to fix next to each field, fixes i
 
 test('"nothing changed" confirms an item that is still accurate', async ({ page }) => {
   const email = await createAccount('confirm', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
-  const { name } = await prepareMilestone('MS-009', email, { planned_date: '2027-03-31', next_action: 'Hold the validation workshop' });
+  const { name } = await addMilestone('MS-851', 'RA1', email, { planned_date: '2027-03-31', next_action: 'Hold the validation workshop' });
   await signIn(page, email);
   await page.goto('/my-items');
   await page.getByRole('link', { name }).click();
@@ -68,9 +72,9 @@ test('"nothing changed" confirms an item that is still accurate', async ({ page 
 
 test('unsent changes are kept on the device and come back after a reload', async ({ page }) => {
   const email = await createAccount('draft', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
-  await prepareMilestone('MS-101', email);
+  await addMilestone('MS-852', 'RA1', email);
   await signIn(page, email);
-  await page.goto('/items/milestone/MS-101');
+  await page.goto('/items/milestone/MS-852');
   await page.getByLabel('Next action').fill('Phone the director before Friday');
   await page.waitForTimeout(800);
   await page.reload();
@@ -83,9 +87,9 @@ test('unsent changes are kept on the device and come back after a reload', async
 test('a draft is not shown to the next person on a shared browser, and sign-out clears it', async ({ page }) => {
   const first = await createAccount('draftfirst', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
   const second = await createAccount('draftsecond', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
-  await prepareMilestone('MS-103', first);
+  await addMilestone('MS-853', 'RA1', first);
   await signIn(page, first);
-  await page.goto('/items/milestone/MS-103');
+  await page.goto('/items/milestone/MS-853');
   await page.getByLabel('Next action').fill('Private note for the director');
   await page.waitForTimeout(800);
   const keys = () =>
@@ -106,7 +110,7 @@ test('a draft is not shown to the next person on a shared browser, and sign-out 
   // The draft is kept under the person's account, not just the item.
   const saved = await keys();
   expect(saved).toHaveLength(1);
-  expect(saved[0]).toMatch(/^[0-9a-f-]{36}:milestone:MS-103$/);
+  expect(saved[0]).toMatch(/^[0-9a-f-]{36}:milestone:MS-853$/);
 
   // The update card is a focus page (decision 84): sign out from the normal shell.
   await page.goto('/my-items');
@@ -117,16 +121,16 @@ test('a draft is not shown to the next person on a shared browser, and sign-out 
   expect(await keys()).toEqual([]);
 
   await signIn(page, second);
-  await page.goto('/items/milestone/MS-103');
+  await page.goto('/items/milestone/MS-853');
   await expect(page.getByLabel('Next action')).not.toHaveValue('Private note for the director');
   await expect(page.getByTestId('draft-restored')).toHaveCount(0);
 });
 
 test('a photo is made smaller, sent with a resumable upload, and attached as evidence', async ({ page }) => {
   const email = await createAccount('photo', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
-  await prepareMilestone('MS-102', email);
+  await addMilestone('MS-854', 'RA1', email);
   await signIn(page, email);
-  await page.goto('/items/milestone/MS-102');
+  await page.goto('/items/milestone/MS-854');
 
   const photo = png(3200, 2400);
   await page.locator('#evidence-file').setInputFiles({ name: 'site-visit-photo.png', mimeType: 'image/png', buffer: photo });
@@ -203,7 +207,7 @@ test('someone else cannot carry on or claim your upload', async ({ page, browser
 
 test('the update card works with JavaScript switched off', async ({ browser }) => {
   const email = await createAccount('nojs', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
-  await prepareMilestone('MS-103', email);
+  await addMilestone('MS-855', 'RA1', email);
   const withJs = await browser.newContext();
   const signInPage = await withJs.newPage();
   await signIn(signInPage, email);
@@ -213,7 +217,7 @@ test('the update card works with JavaScript switched off', async ({ browser }) =
   const context = await browser.newContext({ javaScriptEnabled: false });
   await context.addCookies(cookies);
   const page = await context.newPage();
-  await page.goto('/items/milestone/MS-103');
+  await page.goto('/items/milestone/MS-855');
   await page.getByLabel('Status').selectOption('delayed');
   await page.getByLabel('New expected date').fill('2027-01-31');
   await page.getByLabel('What is blocking or delaying it').fill('Budget line not yet released');
@@ -241,10 +245,10 @@ test('the update card works with JavaScript switched off', async ({ browser }) =
 
 test('a reform lead sees items with no owner and can assign one', async ({ page }) => {
   const lead = await createAccount('lead', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
-  await prepareMilestone('MS-104', null);
+  await addMilestone('MS-856', 'RA1', null);
   await signIn(page, lead);
   await page.goto('/my-items?tab=reforms&no_owner=1');
-  await expect(page.getByRole('row').filter({ hasText: 'MS-104' })).toContainText('No owner');
-  await page.goto('/items/milestone/MS-104');
+  await expect(page.getByRole('row').filter({ hasText: 'MS-856' })).toContainText('No owner');
+  await page.goto('/items/milestone/MS-856');
   await expect(page.getByLabel('Owner')).toBeVisible();
 });

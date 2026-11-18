@@ -2,7 +2,10 @@
 // reloads; headline numbers count up to their real value; the current stage pulses twice; arrows
 // nudge on hover; and nothing moves for people who ask for reduced motion.
 import { expect, test, type Page } from '@playwright/test';
-import { createAccount, signIn } from './helpers';
+import { addMilestone, createAccount, removeTestRecords, signIn } from './helpers';
+
+// Milestone of this file's own: MS-896, overdue in RA1, so RA1's overdue figure is not 0.
+test.afterEach(removeTestRecords);
 
 const animationOf = (page: Page, selector: string) =>
   page.locator(selector).first().evaluate((el) => {
@@ -26,6 +29,7 @@ test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
   test('arriving on Executive: blocks ease in, bars grow, numbers count up to their real value', async ({ page }) => {
+    await addMilestone('MS-896', 'RA1', null);
     await signIn(page, await createAccount('motion', { role: 'viewer_internal' }));
     await page.goto('/my-items');
     await recordOverdue(page);
@@ -42,7 +46,9 @@ test.describe('with motion', () => {
     const final = (await overdue.textContent())!.trim();
     const seen = await page.evaluate(() => (window as unknown as { __overdue: string[] }).__overdue);
     expect(seen[seen.length - 1]).toBe(final);
-    if (Number(final) > 0) expect(seen).toContain('0');
+    // The figure counts up from 0 to its value.
+    expect(Number(final)).toBeGreaterThan(0);
+    expect(seen).toContain('0');
   });
 
   test('the same page reloaded (a filter, a side panel) does not replay; the current stage pulses twice', async ({ page }) => {
@@ -221,6 +227,7 @@ test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('nothing animates and numbers show their value at once', async ({ page }) => {
+    await addMilestone('MS-896', 'RA1', null);
     await signIn(page, await createAccount('still', { role: 'viewer_internal' }));
     await page.goto('/my-items');
     await recordOverdue(page);

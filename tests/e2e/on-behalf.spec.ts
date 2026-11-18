@@ -3,14 +3,17 @@
 // shows "entered by A for B" (acceptance 6).
 import { expect, test } from '@playwright/test';
 import { pdf, png } from '../support/files';
-import { approveAsSecondAdmin, createAccount, createPerson, prepareMilestone, query, signIn, signInAdmin, RUN } from './helpers';
+import { addMilestone, approveAsSecondAdmin, createAccount, createPerson, query, removeTestRecords, signIn, signInAdmin, RUN } from './helpers';
+
+// Milestones of this file's own: MS-835 and MS-836.
+test.afterEach(removeTestRecords);
 
 test('an admin enters an update for a focal point, with proof of the instruction, and it shows who entered it for whom', async ({ page }) => {
   // MFA set-up and a later code can take up to 30 seconds.
   test.setTimeout(90_000);
   const admin = await createAccount('obadmin', { role: 'programme_admin' });
   const focal = await createPerson('focal');
-  const { name } = await prepareMilestone('MS-101', focal.email);
+  const { name } = await addMilestone('MS-835', 'RA1', focal.email);
   await signInAdmin(page, admin);
 
   await page.getByRole('link', { name: 'For someone else' }).click();
@@ -44,7 +47,7 @@ test('an admin enters an update for a focal point, with proof of the instruction
   expect(notices[0]!.n).toBe(1);
 
   await approveAsSecondAdmin(submissions[0]!.submission_id);
-  await page.goto('/items/milestone/MS-101');
+  await page.goto('/items/milestone/MS-835');
   await expect(page.getByTestId('last-update')).toContainText(`entered by E2E obadmin for ${focal.name}`);
 });
 
@@ -52,14 +55,14 @@ test('on-behalf entry works without JavaScript', async ({ page, browser }) => {
   test.setTimeout(90_000);
   const admin = await createAccount('obnojs', { role: 'programme_admin' });
   const focal = await createPerson('focalnojs');
-  await prepareMilestone('MS-102', focal.email);
+  await addMilestone('MS-836', 'RA1', focal.email);
   await signInAdmin(page, admin);
   const cookies = await page.context().cookies();
 
   const context = await browser.newContext({ javaScriptEnabled: false });
   await context.addCookies(cookies);
   const plain = await context.newPage();
-  await plain.goto(`/items/milestone/MS-102?for=${focal.personId}`);
+  await plain.goto(`/items/milestone/MS-836?for=${focal.personId}`);
   await plain.getByLabel('How you received it').selectOption('meeting');
   await plain.getByLabel('Status').selectOption('delayed');
   await plain.getByLabel('New expected date').fill('2027-02-28');
@@ -78,6 +81,7 @@ test('only programme admins enter for someone else', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'For someone else' })).toHaveCount(0);
   await page.goto('/on-behalf');
   await expect(page.locator('main')).toContainText('Only programme administrators enter updates for someone else.');
-  await page.goto(`/items/milestone/MS-104?for=${focal.personId}`);
+  // Any milestone of the lead's reform will do: MS-002 is in the seed.
+  await page.goto(`/items/milestone/MS-002?for=${focal.personId}`);
   await expect(page.locator('fieldset.on-behalf')).toHaveCount(0);
 });

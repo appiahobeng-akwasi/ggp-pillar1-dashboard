@@ -38,7 +38,9 @@ test('a folded section stays folded on that page, and Expand all / Collapse all 
 });
 
 test('a folded Executive panel keeps its Sample label, and the headline figures stay in the tiles', async ({ page }) => {
-  await sampleData('load').catch(() => undefined);
+  // A sample left by a run that was stopped is removed first; a load that fails is a failure.
+  await sampleData('remove');
+  await sampleData('load');
   try {
     await signIn(page, await createAccount('folder2', { role: 'viewer_internal' }));
     await page.goto('/executive');

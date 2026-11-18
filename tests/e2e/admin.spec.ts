@@ -1,10 +1,12 @@
 // Build step 11 acceptance: the data quality page shows a rejected upload and its passing retry
 // (spec 01 section 13, criterion 5); admins add, edit and turn off accounts; a super administrator
 // resets an authenticator app; people see their own data quality; non-admins are kept out.
-// Uses MS-105 (RA2), which no other browser test touches.
+// Milestone of this file's own: MS-802 (RA2).
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { workbook } from '../support/workbooks';
-import { createAccount, prepareMilestone, query, RUN, signIn, signInAdmin, unlistedEmail } from './helpers';
+import { addMilestone, createAccount, query, removeTestRecords, RUN, signIn, signInAdmin, unlistedEmail } from './helpers';
+
+test.afterEach(removeTestRecords);
 
 async function newPage(browser: Browser): Promise<Page> {
   return (await browser.newContext()).newPage();
@@ -12,12 +14,12 @@ async function newPage(browser: Browser): Promise<Page> {
 
 test('a rejected upload and its fixed retry both appear on the data quality page (criterion 5)', async ({ browser }) => {
   const lead = await createAccount('dqlead', { role: 'reform_lead', scope: [{ reformId: 'RA2', canApprove: true }] });
-  await prepareMilestone('MS-105', lead);
+  await addMilestone('MS-802', 'RA2', lead);
   const file = workbook({
     sheets: {
       Milestones: [
         {
-          milestone_id: 'MS-105',
+          milestone_id: 'MS-802',
           status: 'finished',
           forecast_date: new Date(Date.UTC(2026, 11, 20)),
           blocker: 'Waiting for the ministry to confirm the date',
