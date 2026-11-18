@@ -82,9 +82,18 @@ test('Portfolio, Risks and Executive say what is missing, in English and French'
     await expect(attention).toContainText(text('views', 'xp_none_decisions'));
     await expect(page.getByTestId('attention-risks')).toHaveCount(0);
     await expect(page.getByTestId('attention-decisions')).toHaveCount(0);
-    await expect(page.getByRole('main')).toContainText(text('views', 'programme_none'));
-    // The programme-wide row stays in the delivery table, with nothing to count.
-    await expect(page.getByTestId('delivery-by-reform').locator('tr[data-row="programme"] td')).toHaveText(['0', '0', '0', '0']);
+    // With no programme-wide milestone, neither its panel nor its row in the delivery table is
+    // shown (decision 145), so the page never prints a row of zeros for something that is not there.
+    await expect(page.getByRole('heading', { name: text('views', 'programme') })).toHaveCount(0);
+    await expect(page.getByRole('main')).not.toContainText(text('views', 'programme_none'));
+    await expect(page.getByTestId('delivery-by-reform').locator('tr[data-row="programme"]')).toHaveCount(0);
+    // Completed milestones are neither overdue nor still to come: each list says so in a
+    // sentence, with no rows.
+    await page.goto('/executive?status=complete');
+    const lists = page.getByTestId('milestone-lists');
+    await expect(lists).toContainText(text('views', 'xp_ms_overdue_none'));
+    await expect(lists).toContainText(text('views', 'xp_ms_upcoming_none'));
+    await expect(lists.locator('[data-milestone]')).toHaveCount(0);
   }
 });
 

@@ -7,7 +7,8 @@
 import { countAt, countTarget } from '../lib/count-up';
 
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset['motion'] === 'enter' && performance.now() < 1200) {
-  const items = [...document.querySelectorAll<HTMLElement>('.reform-overdue > span, .counts dd, .stat-value')].flatMap((el) => {
+  // An Executive tile's figure is a link inside its .stat-value (decision 145): the link's text counts.
+  const items = [...document.querySelectorAll<HTMLElement>('.reform-overdue > span, .counts dd, .stat-value, .stat-value > a')].flatMap((el) => {
     const text = el.textContent ?? '';
     const target = el.childElementCount ? null : countTarget(text);
     return target ? [{ el, text, target }] : [];

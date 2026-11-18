@@ -1,6 +1,8 @@
 ---
-// Executive report view (decision 130): headline tiles, each reform's share of milestones completed,
-// delivery by reform, what needs management attention, then programme milestones and the quality trend.
+// Executive report view (decisions 130 and 145): the filters, the headline tiles (each a link to
+// its records), each reform's share of milestones completed with its workstreams, delivery by
+// reform, what needs management attention, the milestones overdue and next due, the open actions,
+// then programme-wide milestones (while there is one) and the quality trend.
 // Server-rendered, no page JavaScript, and read through row-level security as the viewer.
 import RagPill from '../components/RagPill.astro';
 import ReformChip from '../components/ReformChip.astro';
@@ -12,11 +14,36 @@ import SampleBadge from '../components/SampleBadge.astro';
 import EscalationList from '../components/EscalationList.astro';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { formatDate, t } from '../i18n';
+import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { area } from '../lib/charts';
 import { kinshasaDay } from '../lib/time';
-import { ATTENTION_ROWS, escalationMatches, isFiltered, linkedMatches, matches, orderEscalations, periodsOf, quarterMonths, readFilter, tally, widthStep, type EscalationRow, type Milestone } from '../lib/executive';
+import {
+  actionSourceHref,
+  ATTENTION_ROWS,
+  escalationMatches,
+  institutionsOf,
+  isFiltered,
+  linkedMatches,
+  matches,
+  milestoneLists,
+  NO_INSTITUTION,
+  orderActions,
+  orderEscalations,
+  ownedMatches,
+  periodsOf,
+  quarterMonths,
+  readFilter,
+  reformStatusCounts,
+  tally,
+  TILE_TARGETS,
+  viewLink,
+  widthStep,
+  workstreamRows,
+  type EscalationRow,
+  type Milestone,
+  type Workstream,
+} from '../lib/executive';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fexecutive', 303);
@@ -27,63 +54,74 @@ type Reform = {
   name_fr: string | null;
   stage_en: string | null;
   stage_fr: string | null;
-  milestones_due_30d: number;
-  items_overdue: number;
-  items_stale: number;
   risks_high: number | null;
-  decisions_open: number | null;
   rag: string;
   has_sample: boolean;
 };
+type Action = { action_id: string; source_type: string; source_id: string | null; description: string; institution: string | null; due_date: string | null; days_overdue: number; reforms: string[] };
 const data = await asUser(user.claims, async (db) => {
   const reforms = await db.query<Reform>(
     `select s.reform_id, s.name_en, (select x.name_fr from reforms x where x.reform_id = s.reform_id) as name_fr, (select string_agg(ps.label_en, ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_en,
             (select string_agg(coalesce(ps.label_fr, ps.label_en), ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_fr,
-            s.milestones_due_30d::int, s.items_overdue::int, s.items_stale::int,
-            s.risks_high::int, s.decisions_open::int, s.rag,
+            s.risks_high::int, s.rag,
             exists (select 1 from v_delivery_items i where i.reform_id = s.reform_id and i.is_sample) as has_sample
        from v_reform_summary s
       order by s.reform_id`,
   );
-  const programme = await db.query<{ object_id: string; name: string; due_date: string | null; rag: string; days_overdue: number; is_sample: boolean }>(
-    `select object_id, name, due_date, rag, days_overdue, is_sample from v_delivery_flags
-      where object_type = 'milestone' and reform_id is null and status not in ('complete', 'cancelled')
-      order by due_date nulls last`,
-  );
   const asOf = await db.query<{ as_of: string | null }>(
     `select max(last_confirmed_at)::text as as_of from v_delivery_flags`,
   );
+  // The eight stages in pathway order: the stage filter's choices, and the final stage for the reform status rule.
+  const pathway = await db.query<{ code: string; label_en: string; label_fr: string | null }>('select code, label_en, label_fr from pathway_stages order by sort_order');
   const stages = await db.query<{ reform_id: string; stage: string; label_en: string; label_fr: string | null; status: string; entry_date: string | null }>(
     `select s.reform_id, s.stage, ps.label_en, ps.label_fr, s.status, s.entry_date::text
        from reform_stages s join pathway_stages ps on ps.code = s.stage order by s.reform_id, ps.sort_order`,
   );
   const trend = await db.query<{ month: string; average_score: string; runs: number }>("select to_char(month, 'YYYY-MM-DD') as month, average_score, runs from quality_trend()");
-  const labels = await db.query<{ code: string; label_en: string; label_fr: string }>("select code, label_en, label_fr from lookup_values where list_name = 'rag'");
+  const labels = await db.query<{ code: string; label_en: string; label_fr: string | null }>("select code, label_en, label_fr from lookup_values where list_name = 'rag'");
   const statuses = await db.query<{ code: string; label_en: string; label_fr: string | null }>(
     "select code, label_en, label_fr from lookup_values where list_name = 'delivery_status' and code <> 'cancelled' order by sort_order",
   );
-  // Every milestone the viewer may see; the figures and filters are worked out from these rows.
-  const milestones = await db.query<Milestone & { owner_name: string | null }>(
-    `select f.object_id, f.reform_id, f.status, f.due_date::text, f.days_overdue::int, f.days_to_due::int, f.is_stale, f.is_sample,
-            f.owner_person_id::text, p.full_name as owner_name
-       from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
+  // Every milestone the viewer may see; the figures, lists and filters are worked out from these
+  // rows. A milestone belongs to a workstream through its instrument (deliverable).
+  const milestones = await db.query<Milestone & { name: string; rag: string }>(
+    `select f.object_id, f.name, f.reform_id, f.status, f.due_date::text, f.days_overdue::int, f.days_to_due::int, f.is_stale, f.is_sample, f.rag,
+            f.institution, d.workstream_id
+       from v_delivery_flags f left join deliverables d on d.deliverable_id = f.deliverable_id
       where f.object_type = 'milestone'`,
   );
+  const workstreams = await db.query<Workstream>(
+    `select object_id, reform_id, name, institution, is_sample from v_delivery_flags where object_type = 'workstream' and reform_id is not null order by object_id`,
+  );
   // Open high risks and decisions pending. Row-level security returns none to counterparts.
-  const risks = await db.query<{ risk_id: string; description: string; mitigation: string | null; owner: string | null; owner_person_id: string | null; reforms: string[] }>(
-    `select k.risk_id, k.description, k.mitigation, coalesce(p.full_name, k.owner_text) as owner, k.owner_person_id::text,
+  const risks = await db.query<{ risk_id: string; description: string; mitigation: string | null; owner: string | null; reforms: string[] }>(
+    `select k.risk_id, k.description, k.mitigation, coalesce(p.full_name, k.owner_text) as owner,
             coalesce((select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform'), '{}') as reforms
        from risks k left join people p on p.person_id = k.owner_person_id
       where k.status <> 'closed' and k.inherent_score >= 15
       order by k.inherent_score desc, k.risk_id`,
   );
-  const decisions = await db.query<{ decision_id: string; summary: string; owner: string | null; owner_person_id: string | null; follow_up_due: string | null; overdue: boolean; reforms: string[] }>(
-    `select x.decision_id, x.summary, coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_owner_person_id::text as owner_person_id,
+  const decisions = await db.query<{ decision_id: string; summary: string; owner: string | null; follow_up_due: string | null; overdue: boolean; reforms: string[] }>(
+    `select x.decision_id, x.summary, coalesce(p.full_name, x.follow_up_owner_text) as owner,
             x.follow_up_due::text, coalesce(x.follow_up_due < current_date, false) as overdue,
             coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
        from decisions x left join people p on p.person_id = x.follow_up_owner_person_id
       where x.status = 'open'
       order by x.follow_up_due nulls last, x.decision_id`,
+  );
+  // Open actions (decision 145). Row-level security returns none to counterparts. An action's
+  // reforms are those of the record it came from: a decision's or a risk's links, or the reform
+  // of the delivery item its source names.
+  const actions = await db.query<Action>(
+    `select a.action_id, a.source_type, a.source_id, a.description, nullif(btrim(a.owner_institution), '') as institution, a.due_date::text,
+            (case when a.due_date < current_date then current_date - a.due_date else 0 end)::int as days_overdue,
+            coalesce(
+              (select array_agg(l.object_id order by l.object_id) from decision_links l where a.source_type = 'decision' and l.decision_id = a.source_id and l.object_type = 'reform'),
+              (select array_agg(l.object_id order by l.object_id) from risk_links l where a.source_type = 'risk' and l.risk_id = a.source_id and l.object_type = 'reform'),
+              (select array_agg(distinct f.reform_id) from v_delivery_flags f where f.object_id = a.source_id and f.reform_id is not null),
+              '{}') as reforms
+       from actions a
+      where a.status = 'open'`,
   );
   // The Programme Director's list (spec 01 section 10): shown only while one is open (decision 115),
   // each row with its name, reform, owner and days late (decision 136). The owner is the
@@ -108,22 +146,28 @@ const data = await asUser(user.claims, async (db) => {
   );
   return {
     reforms: reforms.rows,
-    programme: programme.rows,
     asOf: asOf.rows[0],
     trend: trend.rows,
     labels: labels.rows,
+    pathway: pathway.rows,
     stages: stages.rows,
     escalations: escalations.rows,
     statuses: statuses.rows,
     milestones: milestones.rows,
+    workstreams: workstreams.rows,
     risks: risks.rows,
     decisions: decisions.rows,
+    actions: actions.rows,
   };
 });
+const inLang = (l: { label_en: string; label_fr: string | null }) => (lang === 'fr' ? l.label_fr : null) ?? l.label_en;
 const ragLabel = (code: string) => {
   const l = data.labels.find((x) => x.code === code);
-  return l ? (lang === 'fr' ? l.label_fr : l.label_en) : code;
+  return l ? inLang(l) : code;
 };
+// Where an action came from, in the reader's language (the six kinds the database allows).
+const ACTION_SOURCES = ['decision', 'review', 'risk', 'escalation', 'adaptation', 'other'];
+const sourceLabel = (type: string) => (ACTION_SOURCES.includes(type) ? t(lang, `views.xp_src_${type}` as MessageKey) : type);
 const internal = data.reforms.some((r) => r.risks_high !== null);
 const stageState = (status: string) => (status === 'complete' ? 'done' : status === 'in_progress' || status === 'blocked' ? 'current' : 'todo');
 const trackFor = (reformId: string) =>
@@ -131,7 +175,7 @@ const trackFor = (reformId: string) =>
     .filter((st) => st.reform_id === reformId)
     .map((st) => ({
       code: st.stage,
-      label: (lang === 'fr' ? st.label_fr : null) ?? st.label_en,
+      label: inLang(st),
       state: stageState(st.status) as 'done' | 'current' | 'todo',
       date: st.entry_date && stageState(st.status) === 'current' ? t(lang, 'views.stage_from', { entry: formatDate(st.entry_date, lang) }) : null,
     }));
@@ -159,29 +203,44 @@ const { xAt: chartX, yAt: chartY, points: chartPoints } = area(chartScores, char
 // Start a new segment after any month with no measured score.
 const chartLine = chartScores.map((score, i) => score === null ? '' : `${chartScores[i - 1] == null ? 'M' : 'L'}${chartX(i)} ${chartY(score)}`).join('');
 
-// Filters (decision 130): each is one of the offered choices or it is ignored.
+// Filters (decisions 130 and 145): each is one of the offered choices or it is ignored.
 const reformName = (r: Reform) => (lang === 'fr' && r.name_fr ? r.name_fr : r.name_en);
-const stageChoices = [...new Map(data.stages.map((st) => [st.stage, (lang === 'fr' ? st.label_fr : null) ?? st.label_en])).entries()];
-const ownerChoices = [...new Map(data.milestones.filter((m) => m.owner_person_id && m.owner_name).map((m) => [m.owner_person_id!, m.owner_name!])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+const institutionChoices = institutionsOf(data.milestones);
 const periodChoices = periodsOf(data.milestones);
 const filter = readFilter(Astro.url.searchParams, {
   reforms: data.reforms.map((r) => r.reform_id),
-  stages: stageChoices.map(([code]) => code),
+  workstreams: data.workstreams.map((w) => ({ id: w.object_id, reform_id: w.reform_id })),
+  stages: data.pathway.map((st) => st.code),
   statuses: data.statuses.map((s) => s.code),
-  owners: ownerChoices.map(([id]) => id),
+  institutions: institutionChoices,
   periods: periodChoices,
 });
 const filtered = isFiltered(filter);
+// With a reform chosen, only its workstreams are offered.
+const workstreamChoices = data.workstreams.filter((w) => !filter.reform || w.reform_id === filter.reform);
 const reformsInStage = filter.stage ? new Set(data.stages.filter((st) => st.stage === filter.stage && stageState(st.status) === 'current').map((st) => st.reform_id)) : null;
 const shownReforms = data.reforms.filter((r) => (!filter.reform || r.reform_id === filter.reform) && (!reformsInStage || reformsInStage.has(r.reform_id)));
 const counted = data.milestones.filter((m) => matches(m, filter, reformsInStage));
 const overall = tally(counted);
-const rows = shownReforms.map((r) => ({ reform: r, tally: tally(counted.filter((m) => m.reform_id === r.reform_id)) }));
-// Programme-wide milestones belong to no reform: their own row, and none when a reform or stage is chosen.
-const programmeTally = filter.reform || filter.stage ? null : tally(counted.filter((m) => m.reform_id === null));
+const rows = shownReforms.map((r) => ({
+  reform: r,
+  tally: tally(counted.filter((m) => m.reform_id === r.reform_id)),
+  workstreams: workstreamRows(r.reform_id, data.workstreams, counted, filter),
+}));
+const reformSplit = reformStatusCounts(shownReforms.map((r) => r.reform_id), data.stages, data.pathway.at(-1)?.code ?? '');
+// Programme-wide milestones belong to no reform: their own row and panel, only while there is one
+// (decision 145), and none when a reform, workstream or stage is chosen.
+const programmeCounted = counted.filter((m) => m.reform_id === null);
+const showProgramme = data.milestones.some((m) => m.reform_id === null) && !filter.reform && !filter.stage;
+const programmeTally = showProgramme ? tally(programmeCounted) : null;
+const programmeOpen = programmeCounted
+  .filter((m) => m.status !== 'complete' && m.status !== 'cancelled')
+  .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.object_id.localeCompare(b.object_id));
 const shownRisks = internal ? data.risks.filter((k) => linkedMatches(k, filter, reformsInStage)) : [];
 const shownDecisions = internal ? data.decisions.filter((d) => linkedMatches(d, filter, reformsInStage)) : [];
+const shownActions = internal ? orderActions(data.actions.filter((a) => ownedMatches(a, filter, reformsInStage))) : [];
 const shownEscalations = internal ? orderEscalations(data.escalations.filter((e) => escalationMatches(e, filter, reformsInStage))) : [];
+const lists = milestoneLists(counted);
 const anySample = counted.some((m) => m.is_sample) || shownReforms.some((r) => r.has_sample);
 const periodLabel = (key: string) => {
   const q = quarterMonths(key);
@@ -189,8 +248,23 @@ const periodLabel = (key: string) => {
   const month = (m: number) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(q.year, m - 1, 1)));
   return t(lang, 'views.xp_period', { from: month(q.first), to: month(q.last), year: q.year });
 };
-const statusLabel = (s: { label_en: string; label_fr: string | null }) => (lang === 'fr' ? s.label_fr : null) ?? s.label_en;
 const RING = 2 * Math.PI * 48;
+// "No milestones yet" would be wrong when a filter has left none to count.
+const noMilestones = t(lang, filtered ? 'views.xp_none_match' : 'views.xp_no_milestones');
+const days = (kind: 'late' | 'togo', n: number) => (n === 0 ? t(lang, 'views.xp_today') : t(lang, `views.xp_${kind}_${n === 1 ? 'one' : 'many'}` as MessageKey, { n }));
+// The tiles with one figure each (the ring is drawn apart). Each figure is a link to its records on this page.
+const tiles = [
+  { key: 'reforms', tone: 'green', icon: 'reviews', label: t(lang, 'views.xp_tracked'), small: null, value: shownReforms.length, show: true },
+  { key: 'risks', tone: 'red', icon: 'warning', label: t(lang, 'views.risks_high'), small: null, value: shownRisks.length, show: internal },
+  { key: 'due', tone: 'blue', icon: 'calendar', label: t(lang, 'views.xp_due_tile'), small: t(lang, 'views.xp_due_window'), value: overall.due, show: true },
+  { key: 'overdue', tone: 'red', icon: 'clock', label: t(lang, 'views.xp_overdue_tile'), small: null, value: overall.overdue, show: true },
+  { key: 'decisions', tone: 'amber', icon: 'checklist', label: t(lang, 'views.decisions_open'), small: null, value: shownDecisions.length, show: internal },
+] as const;
+const milestoneGroups = [
+  { key: 'overdue', tone: 's-red', rows: lists.overdue, title: t(lang, 'views.xp_ms_overdue', { n: lists.overdue.length }), none: t(lang, 'views.xp_ms_overdue_none') },
+  { key: 'upcoming', tone: 's-blue', rows: lists.upcoming, title: t(lang, 'views.xp_ms_upcoming', { n: lists.upcoming.length, due: overall.due }), none: t(lang, 'views.xp_ms_upcoming_none') },
+] as const;
+const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.length > ATTENTION_ROWS;
 ---
 
 <Base title={t(lang, 'views.report_title')}>
@@ -212,65 +286,73 @@ const RING = 2 * Math.PI * 48;
     </div>
   </header>
 
+  {/* The filters come first: they drive everything below (decision 145). A plain form, so it works without JavaScript. */}
+  <form method="get" action="/executive" class="xp-filters" aria-label={t(lang, 'views.xp_filters')} data-testid="exec-filters">
+    <span class="xp-flabel"><Icon name="items" /> {t(lang, 'views.xp_filters')}:</span>
+    <label class="xp-sel" for="xf-reform"><span>{t(lang, 'views.filter_reform')}:</span>
+      <select id="xf-reform" name="reform"><option value="">{t(lang, 'views.all')}</option>{data.reforms.map((r) => <option value={r.reform_id} selected={filter.reform === r.reform_id}>{r.reform_id}</option>)}</select>
+    </label>
+    <label class="xp-sel" for="xf-workstream"><span>{t(lang, 'views.xp_filter_workstream')}:</span>
+      <select id="xf-workstream" name="workstream"><option value="">{t(lang, 'views.all')}</option>{workstreamChoices.map((w) => <option value={w.object_id} selected={filter.workstream === w.object_id}>{w.reform_id} · {w.name}</option>)}</select>
+    </label>
+    <label class="xp-sel" for="xf-stage"><span>{t(lang, 'views.xp_filter_stage')}:</span>
+      <select id="xf-stage" name="stage"><option value="">{t(lang, 'views.all')}</option>{data.pathway.map((st) => <option value={st.code} selected={filter.stage === st.code}>{inLang(st)}</option>)}</select>
+    </label>
+    <label class="xp-sel" for="xf-status"><span>{t(lang, 'views.xp_filter_status')}:</span>
+      <select id="xf-status" name="status"><option value="">{t(lang, 'views.all')}</option>{data.statuses.map((s) => <option value={s.code} selected={filter.status === s.code}>{inLang(s)}</option>)}</select>
+    </label>
+    <label class="xp-sel" for="xf-institution"><span>{t(lang, 'views.ins_col_institution')}:</span>
+      <select id="xf-institution" name="institution">
+        <option value="">{t(lang, 'views.all')}</option>
+        {institutionChoices.map((name) => <option value={name} selected={filter.institution === name}>{name}</option>)}
+        <option value={NO_INSTITUTION} selected={filter.institution === NO_INSTITUTION}>{t(lang, 'views.pw_not_set')}</option>
+      </select>
+    </label>
+    <label class="xp-sel" for="xf-period"><span>{t(lang, 'views.xp_filter_period')}:</span>
+      <select id="xf-period" name="period"><option value="">{t(lang, 'views.all')}</option>{periodChoices.map((key) => <option value={key} selected={filter.period === key}>{periodLabel(key)}</option>)}</select>
+    </label>
+    <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+    {filtered && <a class="xp-clear" href="/executive">{t(lang, 'views.xp_clear')}</a>}
+  </form>
+  {filtered && (
+    <p class="xp-note" data-testid="exec-filter-note">
+      {t(lang, 'views.xp_filtered_note')}
+      {internal && (filter.workstream || filter.institution || filter.status || filter.period) && <> {t(lang, 'views.xp_filtered_links')}</>}
+    </p>
+  )}
+
   <dl class="xp-tiles" data-testid="exec-tiles">
-    <div class="xp-tile t-green" data-tile="reforms">
-      <span class="xp-ico" aria-hidden="true"><Icon name="reviews" /></span>
-      <div>
-        <dt>{t(lang, 'views.xp_tracked')}</dt>
-        <dd class="stat-value">{shownReforms.length}</dd>
-      </div>
-    </div>
     {
-      internal && (
-        <div class="xp-tile t-red" data-tile="risks">
-          <span class="xp-ico" aria-hidden="true"><Icon name="warning" /></span>
+      tiles.filter((tile) => tile.show).map((tile) => (
+        <div class={`xp-tile t-${tile.tone}`} data-tile={tile.key}>
+          <span class="xp-ico" aria-hidden="true"><Icon name={tile.icon} /></span>
           <div>
-            <dt>{t(lang, 'views.risks_high')}</dt>
-            <dd class="stat-value">{shownRisks.length}</dd>
+            <dt id={`xt-${tile.key}`}>{tile.label}{tile.small && <> <small>{tile.small}</small></>}</dt>
+            <dd class="stat-value"><a id={`xv-${tile.key}`} href={`#${TILE_TARGETS[tile.key]}`} aria-labelledby={`xt-${tile.key} xv-${tile.key}`}>{tile.value}</a></dd>
           </div>
+          {tile.key === 'reforms' && (
+            <dd class="xp-of xp-split" data-testid="reform-split">
+              {(['not_started', 'ongoing', 'completed'] as const).map((status) => <span data-status={status}>{t(lang, `views.xp_reforms_${status}`, { n: reformSplit[status] })}</span>)}
+            </dd>
+          )}
         </div>
-      )
-    }
-    <div class="xp-tile t-blue" data-tile="due">
-      <span class="xp-ico" aria-hidden="true"><Icon name="calendar" /></span>
-      <div>
-        <dt>{t(lang, 'views.xp_due_tile')}<small>{t(lang, 'views.xp_due_window')}</small></dt>
-        <dd class="stat-value">{overall.due}</dd>
-      </div>
-    </div>
-    <div class="xp-tile t-red" data-tile="overdue">
-      <span class="xp-ico" aria-hidden="true"><Icon name="clock" /></span>
-      <div>
-        <dt>{t(lang, 'views.xp_overdue_tile')}</dt>
-        <dd class="stat-value">{overall.overdue}</dd>
-      </div>
-    </div>
-    {
-      internal && (
-        <div class="xp-tile t-amber" data-tile="decisions">
-          <span class="xp-ico" aria-hidden="true"><Icon name="checklist" /></span>
-          <div>
-            <dt>{t(lang, 'views.decisions_open')}</dt>
-            <dd class="stat-value">{shownDecisions.length}</dd>
-          </div>
-        </div>
-      )
+      ))
     }
     <div class="xp-tile t-green xp-overall" data-tile="overall">
-      <svg class="xp-ring" viewBox="0 0 120 120" width="92" height="92" role="img" aria-label={overall.percent === null ? t(lang, 'views.xp_no_milestones') : t(lang, 'views.xp_pct_label', { pct: overall.percent })}>
+      <svg class="xp-ring" viewBox="0 0 120 120" width="92" height="92" role="img" aria-label={overall.percent === null ? noMilestones : t(lang, 'views.xp_pct_label', { pct: overall.percent })}>
         <circle class="xp-ring-track" cx="60" cy="60" r="48" fill="none" stroke-width="13"></circle>
         {overall.percent !== null && overall.percent > 0 && <circle class="xp-ring-value" cx="60" cy="60" r="48" fill="none" stroke-width="13" stroke-dasharray={`${(RING * overall.percent) / 100} ${RING}`} transform="rotate(-90 60 60)"></circle>}
         <text class="xp-ring-text" x="60" y="61" text-anchor="middle" dominant-baseline="central" font-size="27">{overall.percent === null ? '' : `${overall.percent}%`}</text>
       </svg>
       <div>
-        <dt>{t(lang, 'views.xp_overall')}</dt>
-        <dd class="xp-of">{overall.percent === null ? t(lang, 'views.xp_no_milestones') : t(lang, 'views.xp_of_milestones', { done: overall.completed, total: overall.total })}</dd>
+        <dt id="xt-overall">{t(lang, 'views.xp_overall')}</dt>
+        <dd class="xp-of"><a id="xv-overall" href={`#${TILE_TARGETS.overall}`} aria-labelledby="xt-overall xv-overall">{overall.percent === null ? noMilestones : t(lang, 'views.xp_of_milestones', { done: overall.completed, total: overall.total })}</a></dd>
       </div>
     </div>
   </dl>
 
   <FoldAll />
-  <section class="xp-panel" aria-label={t(lang, 'views.pw_board_title')}>
+  <section class="xp-panel" id="xp-progress" aria-label={t(lang, 'views.pw_board_title')}>
     <Fold id={foldId('exec', 'progress')} level={2}>
       <Fragment slot="title"><Icon name="executive" /> {t(lang, 'views.xp_progress')} <span class="xp-head-note">{t(lang, 'views.xp_progress_note')}</span></Fragment>
       {/* Sample data stays labelled even when the panel is folded (CLAUDE.md rule 11). */}
@@ -280,7 +362,7 @@ const RING = 2 * Math.PI * 48;
           <p class="xp-empty">{t(lang, 'views.no_match')}</p>
         ) : (
           <ul class="xp-progress">
-            {rows.map(({ reform: r, tally: n }) => {
+            {rows.map(({ reform: r, tally: n, workstreams }) => {
               const track = trackFor(r.reform_id);
               return (
                 <li data-reform={r.reform_id}>
@@ -292,7 +374,7 @@ const RING = 2 * Math.PI * 48;
                   </div>
                   <div class="xp-mid">
                     {n.percent === null ? (
-                      <p class="xp-nobar">{t(lang, 'views.xp_no_milestones')}</p>
+                      <p class="xp-nobar">{noMilestones}</p>
                     ) : (
                       <div class="xp-bar" role="img" aria-label={t(lang, 'views.xp_pct_label', { pct: n.percent })}>
                         <span class={`xp-fill w-${widthStep(n.percent)}`}><span class:list={['xp-bar-label', { out: n.percent < 15 }]}>{n.percent}%</span></span>
@@ -309,6 +391,24 @@ const RING = 2 * Math.PI * 48;
                     <span class:list={['reform-overdue', { late: n.overdue > 0 }]} data-count="overdue"><span>{n.overdue}</span> {t(lang, 'views.overdue_word')}</span>
                     <a class="xp-link" href={`/pathway?reform=${r.reform_id}`}>{t(lang, 'views.open_pathway')} <Icon name="arrow_right" /></a>
                   </div>
+                  {workstreams.length > 0 && (
+                    <ul class="xp-ws" aria-label={t(lang, 'views.xp_ws_label', { reform: r.reform_id })}>
+                      {workstreams.map(({ workstream: w, tally: wn }) => (
+                        <li data-workstream={w.object_id}>
+                          <a class="xp-ws-name" href={`/items/workstream/${w.object_id}`}>{w.name}</a>
+                          <span class="xp-ws-inst">{w.is_sample && <SampleBadge />}{w.institution ?? t(lang, 'views.ins_institution_none')}</span>
+                          {wn.percent === null ? (
+                            <span class="xp-ws-none">{noMilestones}</span>
+                          ) : (
+                            <>
+                              <span class="xp-ws-bar" role="img" aria-label={t(lang, 'views.xp_pct_label', { pct: wn.percent })}><span class={`xp-fill w-${widthStep(wn.percent)}`}></span></span>
+                              <span class="xp-ws-fig"><b>{wn.percent}%</b> {wn.completed} / {wn.total}</span>
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               );
             })}
@@ -373,7 +473,7 @@ const RING = 2 * Math.PI * 48;
         <section class="xp-panel" data-testid="attention">
           <Fold id={foldId('exec', 'attention')} level={2}>
             <Fragment slot="title"><Icon name="errors" /> {t(lang, 'views.xp_attention')}</Fragment>
-            <h3 class="xp-sub s-red"><Icon name="warning" /> {t(lang, 'views.xp_high_risks', { n: shownRisks.length })}</h3>
+            <h3 class="xp-sub s-red" id="xp-risks"><Icon name="warning" /> {t(lang, 'views.xp_high_risks', { n: shownRisks.length })}</h3>
             {shownRisks.length === 0 ? (
               <p class="xp-empty">{t(lang, 'views.xp_none_risks')}</p>
             ) : (
@@ -394,8 +494,8 @@ const RING = 2 * Math.PI * 48;
                 </table>
               </div>
             )}
-            {shownRisks.length > ATTENTION_ROWS && <p class="xp-foot"><a href="/risks">{t(lang, 'views.xp_see_risks', { n: shownRisks.length })}</a></p>}
-            <h3 class="xp-sub s-amber"><Icon name="governance" /> {t(lang, 'views.xp_pending', { n: shownDecisions.length })}</h3>
+            {shownRisks.length > ATTENTION_ROWS && <p class="xp-foot"><a href={viewLink('/risks', filter)}>{t(lang, 'views.xp_see_risks', { n: shownRisks.length })}</a></p>}
+            <h3 class="xp-sub s-amber" id="xp-decisions"><Icon name="governance" /> {t(lang, 'views.xp_pending', { n: shownDecisions.length })}</h3>
             {shownDecisions.length === 0 ? (
               <p class="xp-empty">{t(lang, 'views.xp_none_decisions')}</p>
             ) : (
@@ -416,63 +516,117 @@ const RING = 2 * Math.PI * 48;
                 </table>
               </div>
             )}
-            {shownDecisions.length > ATTENTION_ROWS && <p class="xp-foot"><a href="/governance">{t(lang, 'views.xp_see_decisions', { n: shownDecisions.length })}</a></p>}
+            {shownDecisions.length > ATTENTION_ROWS && <p class="xp-foot"><a href={viewLink('/governance', filter)}>{t(lang, 'views.xp_see_decisions', { n: shownDecisions.length })}</a></p>}
           </Fold>
         </section>
       )
     }
   </div>
 
-  <form method="get" action="/executive" class="xp-filters" aria-label={t(lang, 'views.xp_filters')} data-testid="exec-filters">
-    <span class="xp-flabel"><Icon name="items" /> {t(lang, 'views.xp_filters')}:</span>
-    <label class="xp-sel" for="xf-reform"><span>{t(lang, 'views.filter_reform')}:</span>
-      <select id="xf-reform" name="reform"><option value="">{t(lang, 'views.all')}</option>{data.reforms.map((r) => <option value={r.reform_id} selected={filter.reform === r.reform_id}>{r.reform_id}</option>)}</select>
-    </label>
-    <label class="xp-sel" for="xf-stage"><span>{t(lang, 'views.xp_filter_stage')}:</span>
-      <select id="xf-stage" name="stage"><option value="">{t(lang, 'views.all')}</option>{stageChoices.map(([code, label]) => <option value={code} selected={filter.stage === code}>{label}</option>)}</select>
-    </label>
-    <label class="xp-sel" for="xf-status"><span>{t(lang, 'views.xp_filter_status')}:</span>
-      <select id="xf-status" name="status"><option value="">{t(lang, 'views.all')}</option>{data.statuses.map((s) => <option value={s.code} selected={filter.status === s.code}>{statusLabel(s)}</option>)}</select>
-    </label>
-    <label class="xp-sel" for="xf-owner"><span>{t(lang, 'views.filter_owner')}:</span>
-      <select id="xf-owner" name="owner"><option value="">{t(lang, 'views.all')}</option>{ownerChoices.map(([id, name]) => <option value={id} selected={filter.owner === id}>{name}</option>)}</select>
-    </label>
-    <label class="xp-sel" for="xf-period"><span>{t(lang, 'views.xp_filter_period')}:</span>
-      <select id="xf-period" name="period"><option value="">{t(lang, 'views.all')}</option>{periodChoices.map((key) => <option value={key} selected={filter.period === key}>{periodLabel(key)}</option>)}</select>
-    </label>
-    <button class="button" type="submit">{t(lang, 'views.apply')}</button>
-    {filtered && <a class="xp-clear" href="/executive">{t(lang, 'views.xp_clear')}</a>}
-  </form>
-  {filtered && <p class="xp-foot" data-testid="exec-filter-note">{t(lang, 'views.xp_filtered_note')}</p>}
-
-  <div class="xp-two">
-    <section class="xp-panel programme-panel">
-      <Fold id={foldId('exec', 'programme')} level={2} title={t(lang, 'views.programme')}>
-        {
-          data.programme.length === 0 ? (
-            <p>{t(lang, 'views.programme_none')}</p>
-          ) : (
-            <ul class="milestones">
-              {data.programme.map((m) => (
-                <li class:list={{ upcoming: m.days_overdue <= 0 }}>
-                  <span class="milestone-dot" aria-hidden="true"></span>
-                  <span class="row-main">
-                    <a href={`/items/milestone/${m.object_id}`}>{m.name}</a>
-                    {m.is_sample && <SampleBadge />}
-                    <span class="meta">
-                      {m.due_date && t(lang, 'views.due', { date: formatDate(m.due_date, lang) })}
-                      {m.days_overdue > 0 && <> · {t(lang, 'items.overdue', { days: m.days_overdue })}</>}
-                    </span>
-                  </span>
-                  {/* As in the agreed design (decision 115): a rating only where it needs attention. */}
-                  {m.rag !== 'green' ? <RagPill rag={m.rag} label={ragLabel(m.rag)} /> : <span />}
-                </li>
+  <section class="xp-panel" data-testid="milestone-lists">
+    <Fold id={foldId('exec', 'milestones')} level={2}>
+      <Fragment slot="title"><Icon name="calendar" /> {t(lang, 'views.xp_ms_title')}</Fragment>
+      <div class="xp-scroll">
+        <table class="xp-mini xp-ms">
+          <thead>
+            <tr>
+              <th scope="col">{t(lang, 'views.xp_col_id')}</th>
+              <th scope="col">{t(lang, 'items.type_milestone')}</th>
+              <th scope="col">{t(lang, 'views.filter_reform')}</th>
+              <th scope="col">{t(lang, 'views.ins_col_institution')}</th>
+              <th scope="col">{t(lang, 'views.xp_col_due')}</th>
+              <th scope="col">{t(lang, 'views.xp_col_days')}</th>
+            </tr>
+          </thead>
+          {milestoneGroups.map((g) => (
+            <tbody id={`xp-${g.key}`} data-group={g.key}>
+              <tr><th colspan="6" scope="rowgroup" class={`xp-group ${g.tone}`}>{g.title}</th></tr>
+              {g.rows.length === 0 && <tr><td colspan="6" class="xp-none">{g.none}</td></tr>}
+              {g.rows.slice(0, ATTENTION_ROWS).map((m) => (
+                <tr data-milestone={m.object_id}>
+                  <td><a href={`/items/milestone/${m.object_id}`}>{m.object_id}</a></td>
+                  <td>{m.name}{m.is_sample && <SampleBadge />}</td>
+                  <td>{m.reform_id ?? t(lang, 'views.xp_programme_row')}</td>
+                  <td>{m.institution ?? t(lang, 'views.ins_institution_none')}</td>
+                  <td>{m.due_date && formatDate(m.due_date, lang)}</td>
+                  <td class:list={{ 'n-red': g.key === 'overdue' }}>{g.key === 'overdue' ? days('late', m.days_overdue) : days('togo', m.days_to_due ?? 0)}</td>
+                </tr>
               ))}
-            </ul>
-          )
-        }
-      </Fold>
-    </section>
+            </tbody>
+          ))}
+        </table>
+      </div>
+      {moreMilestones && <p class="xp-foot"><a href={viewLink('/pathway', filter)} data-testid="milestones-more">{t(lang, 'views.xp_ms_more')}</a></p>}
+    </Fold>
+  </section>
+
+  <div class:list={['xp-two', { solo: !internal && !showProgramme }]}>
+    {
+      internal && (
+        <section class:list={['xp-panel', { wide: showProgramme }]} data-testid="actions">
+          <Fold id={foldId('exec', 'actions')} level={2}>
+            <Fragment slot="title"><Icon name="checklist" /> {t(lang, 'views.xp_actions')} <span class="xp-head-note">{t(lang, 'views.xp_actions_open', { n: shownActions.length })}</span></Fragment>
+            {shownActions.length === 0 ? (
+              <p class="xp-empty">{t(lang, filtered ? 'views.no_match' : 'views.xp_actions_none')}</p>
+            ) : (
+              <div class="xp-scroll">
+                <table class="xp-mini xp-act">
+                  <thead><tr><th scope="col">{t(lang, 'views.xp_col_id')}</th><th scope="col">{t(lang, 'views.xp_col_action')}</th><th scope="col">{t(lang, 'views.ins_col_institution')}</th><th scope="col">{t(lang, 'views.xp_col_due')}</th></tr></thead>
+                  <tbody>
+                    {shownActions.slice(0, ATTENTION_ROWS).map((a) => {
+                      const href = actionSourceHref(a.source_id);
+                      return (
+                        <tr data-action={a.action_id}>
+                          <td>{a.action_id}</td>
+                          <td>
+                            {a.description}
+                            <span class="xp-src">{t(lang, 'views.xp_action_from', { source: sourceLabel(a.source_type) })} {href ? <a href={href}>{a.source_id}</a> : a.source_id}</span>
+                          </td>
+                          <td>{a.institution ?? t(lang, 'views.ins_institution_none')}</td>
+                          <td class:list={{ 'n-red': a.days_overdue > 0 }}>{a.due_date ? formatDate(a.due_date, lang) : t(lang, 'views.xp_not_recorded')}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {shownActions.length > 0 && <p class="xp-foot"><a href="/governance?tab=actions">{t(lang, 'views.xp_see_actions', { n: shownActions.length })}</a></p>}
+          </Fold>
+        </section>
+      )
+    }
+    {
+      showProgramme && (
+        <section class="xp-panel programme-panel">
+          <Fold id={foldId('exec', 'programme')} level={2} title={t(lang, 'views.programme')}>
+            {
+              programmeOpen.length === 0 ? (
+                <p>{t(lang, filtered ? 'views.no_match' : 'views.programme_none')}</p>
+              ) : (
+                <ul class="milestones">
+                  {programmeOpen.map((m) => (
+                    <li class:list={{ upcoming: m.days_overdue <= 0 }}>
+                      <span class="milestone-dot" aria-hidden="true"></span>
+                      <span class="row-main">
+                        <a href={`/items/milestone/${m.object_id}`}>{m.name}</a>
+                        {m.is_sample && <SampleBadge />}
+                        <span class="meta">
+                          {m.due_date && t(lang, 'views.due', { date: formatDate(m.due_date, lang) })}
+                          {m.days_overdue > 0 && <> · {t(lang, 'items.overdue', { days: m.days_overdue })}</>}
+                        </span>
+                      </span>
+                      {/* As in the agreed design (decision 115): a rating only where it needs attention. */}
+                      {m.rag !== 'green' ? <RagPill rag={m.rag} label={ragLabel(m.rag)} /> : <span />}
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+          </Fold>
+        </section>
+      )
+    }
 
     <section class="xp-panel quality-panel">
       <Fold id={foldId('exec', 'quality')} level={2} title={t(lang, 'views.exec_trend')}>
@@ -502,7 +656,6 @@ const RING = 2 * Math.PI * 48;
     </section>
   </div>
 
-
   {
     internal && data.escalations.length > 0 && (
       <section class="xp-panel" data-testid="escalations">
@@ -517,7 +670,11 @@ const RING = 2 * Math.PI * 48;
   {!internal && <p class="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
 </Base>
 
-<style>
+<style is:global>
+  /* Global on purpose (decision 145): the page has some 600 elements, and a scoped style would
+     put an attribute on each one and on every selector, about 20 KB on a slow line. This style
+     sheet is loaded by this page only, and no component the page uses has a class named here
+     (the layout, Fold, StageTrack, RagPill, ReformChip, SampleBadge, EscalationList, Icon). */
   .report-masthead {
     display: flex;
     align-items: center;
@@ -564,7 +721,7 @@ const RING = 2 * Math.PI * 48;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .report-date :global(.icon) { color: var(--color-heading); }
+  .report-date .icon { color: var(--color-heading); }
 
 
   /* Tiles (decision 130): one headline figure each, its colour saying what kind it is. */
@@ -572,9 +729,10 @@ const RING = 2 * Math.PI * 48;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin: var(--space-5) 0 var(--space-4);
+    margin: var(--space-4) 0;
   }
   .xp-tile {
+    position: relative;
     display: flex;
     flex: 1 1 9.5rem;
     align-items: center;
@@ -584,7 +742,38 @@ const RING = 2 * Math.PI * 48;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md);
     background: var(--color-surface);
+    transition: border-color var(--motion);
   }
+  /* Each tile is a link to its records (decision 145): the figure is the link and covers the tile. */
+  .xp-tile:hover { border-color: var(--color-accent-line-strong); }
+  .xp-tile a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .xp-tile a::after {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-md);
+    content: '';
+  }
+  .xp-tile a:focus-visible { outline: 0; }
+  .xp-tile a:focus-visible::after {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+  /* The three reform counts sit under the icon and figure, across the tile. */
+  .xp-tile[data-tile='reforms'] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+  }
+  .xp-tile dd.xp-split {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .xp-split span { display: block; }
+  /* What a tile or a link points at stays clear of the top bar. */
+  :is(#xp-progress, #xp-risks, #xp-decisions, #xp-overdue, #xp-upcoming) { scroll-margin-top: 5rem; }
   .xp-tile dt {
     color: var(--color-text-muted);
     font-size: var(--text-sm);
@@ -616,7 +805,7 @@ const RING = 2 * Math.PI * 48;
     height: 3.25rem;
     border-radius: 50%;
   }
-  .xp-ico :global(.icon) {
+  .xp-ico .icon {
     width: 1.6rem;
     height: 1.6rem;
   }
@@ -649,18 +838,18 @@ const RING = 2 * Math.PI * 48;
     background: var(--color-surface);
     overflow: hidden;
   }
-  .xp-panel :global(.fold > .fold-head) {
+  .xp-panel .fold > .fold-head {
     padding: 0.6rem var(--space-4);
     border-radius: 0;
     background: var(--color-accent-soft);
   }
-  .xp-panel :global(.fold[open] > .fold-head) {
+  .xp-panel .fold[open] > .fold-head {
     border-bottom: 1px solid var(--color-border-strong);
   }
-  .xp-panel :global(.fold > .fold-head:focus-visible) {
+  .xp-panel .fold > .fold-head:focus-visible {
     outline-offset: -3px;
   }
-  .xp-panel :global(.fold-title) {
+  .xp-panel .fold-title {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -669,7 +858,7 @@ const RING = 2 * Math.PI * 48;
     font-weight: var(--weight-medium);
     line-height: 1.3;
   }
-  .xp-panel :global(.fold[open] > .fold-body) {
+  .xp-panel .fold[open] > .fold-body {
     margin-top: 0;
   }
   .xp-head-note {
@@ -722,11 +911,11 @@ const RING = 2 * Math.PI * 48;
     gap: var(--space-2);
     margin: var(--space-2) 0 0;
   }
-  .xp-tags :global(.pill) {
+  .xp-tags .pill {
     font-size: var(--text-sm);
     font-weight: var(--weight-normal);
   }
-  .xp-tags :global(.pill)::before {
+  .xp-tags .pill::before {
     width: 0.45rem;
     height: 0.45rem;
     border-radius: 50%;
@@ -773,12 +962,13 @@ const RING = 2 * Math.PI * 48;
     color: var(--color-text-muted);
     font-size: var(--text-md);
   }
-  .reform-stage :global(.stage-now) {
+  /* Two classes more than the track's own rule, so these win whatever order the style sheets load in. */
+  .xp-mid .reform-stage .stage-now {
     margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
-  .reform-stage :global(.stage-now strong) {
+  .xp-mid .reform-stage .stage-now strong {
     color: var(--color-text);
     font-weight: var(--weight-medium);
   }
@@ -804,9 +994,49 @@ const RING = 2 * Math.PI * 48;
     gap: var(--space-1);
     margin-top: var(--space-1);
   }
-  .xp-link :global(.icon) {
+  .xp-link .icon {
     width: 1rem;
     height: 1rem;
+  }
+  /* Workstreams of a reform (decision 145): name, institution, a thin bar, the share and the count. */
+  .xp-ws {
+    display: grid;
+    grid-column: 3 / -1;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3) 0 0;
+    border-top: 1px solid var(--color-border);
+    list-style: none;
+  }
+  .xp-ws > li {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) minmax(0, 1fr) 11.5rem;
+    gap: var(--space-4);
+    align-items: center;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+  .xp-ws-name {
+    color: var(--color-heading);
+    text-decoration: none;
+  }
+  .xp-ws-name:hover { text-decoration: underline; }
+  .xp-ws-bar {
+    height: 0.5rem;
+    border-radius: var(--radius-round);
+    background: var(--color-track);
+  }
+  .xp-ws-none { grid-column: span 2; }
+  .xp-ws-fig {
+    padding-left: var(--space-4);
+    font-variant-numeric: tabular-nums;
+  }
+  .xp-ws-fig b {
+    display: inline-block;
+    min-width: 2.75rem;
+    color: var(--color-text);
+    font-weight: var(--weight-medium);
   }
 
   .xp-two {
@@ -816,16 +1046,22 @@ const RING = 2 * Math.PI * 48;
     align-items: start;
   }
   .xp-two.solo { grid-template-columns: minmax(0, 1fr); }
+  .xp-two > .wide { grid-column: 1 / -1; }
+  /* On its own row the chart keeps a readable size. */
+  .xp-two.solo .quality-chart { max-width: 42rem; }
   .xp-scroll {
     max-width: 100%;
     overflow-x: auto;
   }
 
   /* Delivery by reform: the column heads carry the colour, the cells the figures. */
+  /* The four figure columns keep a fixed width and the reform's name wraps in what is left, so
+     the last column is never pushed out of the panel (decision 145). */
   .xp-table {
     width: calc(100% - 1.5rem);
     margin: 0.75rem;
     border-collapse: collapse;
+    table-layout: fixed;
     font-size: var(--text-md);
   }
   .xp-table th,
@@ -834,13 +1070,23 @@ const RING = 2 * Math.PI * 48;
     border-bottom: 1px solid var(--color-border);
   }
   .xp-table thead th {
+    width: 5rem;
+    padding-right: var(--space-1);
+    padding-left: var(--space-1);
+    font-size: var(--text-sm);
     font-weight: var(--weight-medium);
+    line-height: 1.25;
     text-align: center;
-    white-space: nowrap;
+    vertical-align: bottom;
   }
-  .xp-table thead th :global(.icon) {
-    margin-right: 0.2rem;
-    vertical-align: -3px;
+  .xp-table thead th:first-child {
+    width: auto;
+    padding-left: var(--space-3);
+    font-size: var(--text-md);
+  }
+  .xp-table thead th .icon {
+    display: block;
+    margin: 0 auto 0.15rem;
   }
   .xp-table thead th:first-child,
   .xp-table tbody th,
@@ -883,7 +1129,11 @@ const RING = 2 * Math.PI * 48;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
-  .xp-filters + .xp-foot { margin: var(--space-2) 0 0; }
+  .xp-note {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
 
   /* What needs attention: a tinted band names each list. */
   .xp-sub {
@@ -898,6 +1148,7 @@ const RING = 2 * Math.PI * 48;
   }
   .s-red { background: var(--color-rag-red-bg); color: var(--color-rag-red); }
   .s-amber { background: var(--color-rag-amber-bg); color: var(--color-rag-amber); }
+  .s-blue { background: var(--color-rag-blue-bg); color: var(--color-rag-blue); }
   .xp-mini {
     width: calc(100% - 1.5rem);
     margin: 0 0.75rem 0.25rem;
@@ -919,6 +1170,17 @@ const RING = 2 * Math.PI * 48;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  /* Milestones overdue and next due: one table, a tinted band naming each group. */
+  .xp-ms { margin-top: 0.75rem; }
+  .xp-ms td:nth-child(n + 5) { white-space: nowrap; }
+  .xp-mini th.xp-group { font-size: var(--text-md); }
+  .xp-act td:last-child { white-space: nowrap; }
+  .xp-src {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--color-text-muted);
+  }
+  .xp-mini td.xp-none { color: var(--color-text-muted); }
 
   /* Filters: a plain form, so it works without JavaScript. */
   .xp-filters {
@@ -926,7 +1188,7 @@ const RING = 2 * Math.PI * 48;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    margin-top: var(--space-4);
+    margin-top: var(--space-5);
     padding: 0.6rem var(--space-4);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md);
@@ -959,6 +1221,7 @@ const RING = 2 * Math.PI * 48;
     flex: 1 1 auto;
     width: auto;
     min-width: 3.75rem;
+    max-width: 11rem;
     height: 100%;
     padding: 0;
     border: 0;
@@ -971,11 +1234,11 @@ const RING = 2 * Math.PI * 48;
   .xp-clear { font-size: var(--text-sm); }
 
   /* Programme-wide milestones and the quality chart, each in a panel. */
-  .programme-panel :global(.fold-body),
-  .quality-panel :global(.fold-body) {
+  .programme-panel .fold-body,
+  .quality-panel .fold-body {
     padding: var(--space-4) var(--space-5);
   }
-  .milestones :global(.pill)::before {
+  .milestones .pill::before {
     width: 0.45rem;
     height: 0.45rem;
     border-radius: 50%;
@@ -1046,7 +1309,7 @@ const RING = 2 * Math.PI * 48;
     font-size: var(--text-base);
     line-height: 1.4;
   }
-  .milestones :global(.pill) {
+  .milestones .pill {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -1098,7 +1361,7 @@ const RING = 2 * Math.PI * 48;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
-  [data-testid='escalations'] :global(.fold-body) {
+  [data-testid='escalations'] .fold-body {
     padding-bottom: 0.75rem;
   }
   .counterpart-note {
@@ -1129,6 +1392,9 @@ const RING = 2 * Math.PI * 48;
       border-left: 0;
     }
     .xp-link { margin-top: 0; }
+    .xp-ws { grid-column: 1 / -1; }
+    .xp-ws > li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+    .xp-ws-fig { padding-left: 0; }
     .xp-two { grid-template-columns: minmax(0, 1fr); }
   }
 
@@ -1152,11 +1418,39 @@ const RING = 2 * Math.PI * 48;
       height: 2.5rem;
     }
     .xp-progress > li { padding: var(--space-3); }
+    .xp-ws > li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-1) var(--space-3);
+    }
+    .xp-ws-name,
+    .xp-ws-inst,
+    .xp-ws-none { grid-column: 1 / -1; }
+    /* On a phone the tables keep their shape and scroll sideways inside their panel. */
+    .xp-table { min-width: 27rem; }
     .xp-table th,
     .xp-table td { padding: 0.5rem var(--space-2); }
     .xp-mini { min-width: 30rem; }
-    .xp-sel { flex: 1 1 100%; }
-    .programme-panel :global(.fold-body),
-    .quality-panel :global(.fold-body) { padding: var(--space-3); }
+    .xp-ms { min-width: 38rem; }
+    /* A long workstream or institution name must not widen the page: the box shrinks, the list still opens in full. */
+    /* Two to a row, the name over the box, so the filters do not fill the first screen. */
+    .xp-flabel { flex: 1 0 100%; }
+    .xp-sel {
+      flex: 1 1 40%;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      min-width: 0;
+      height: auto;
+      padding: var(--space-1) var(--space-3);
+    }
+    .xp-sel select {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      height: 1.75rem;
+    }
+    .programme-panel .fold-body,
+    .quality-panel .fold-body { padding: var(--space-3); }
   }
 </style>

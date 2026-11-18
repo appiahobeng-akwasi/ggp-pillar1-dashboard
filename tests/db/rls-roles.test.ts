@@ -72,6 +72,40 @@ describe('reading', () => {
     });
   });
 
+  // The Executive view lists the open actions (decision 145) and shows the list to whoever the
+  // database gives actions to. These are the rules it leans on; nothing was widened.
+  const addAction = (id: string, sourceId: string | null) =>
+    client.query("insert into actions (action_id, source_type, source_id, description, owner_institution, due_date) values ($1, 'other', $2, 'Test action', 'Test ministry', '2026-01-05')", [id, sourceId]);
+
+  it.each(INTERNAL)('%s reads every action', async (key) => {
+    await withUsers(client, async (users) => {
+      await addAction('AN-8801', null);
+      const actions = await count(client, 'select * from actions');
+      await actAs(client, users[key]);
+      expect(await count(client, 'select * from actions')).toBe(actions);
+      expect(await count(client, "select * from actions where action_id = 'AN-8801'")).toBe(1);
+    });
+  });
+
+  it('a counterpart reads no action, even one that came from an item of their own reform', async () => {
+    await withUsers(client, async (users) => {
+      await addAction('AN-8801', ra1Milestone);
+      await actAs(client, users.counterpart_ra1);
+      expect(await count(client, 'select * from milestones where milestone_id = $1', [ra1Milestone])).toBe(1);
+      expect(await count(client, 'select * from actions')).toBe(0);
+    });
+  });
+
+  it.each(NOT_SUPER)('%s cannot add or change an action directly', async (key) => {
+    await withUsers(client, async (users) => {
+      await addAction('AN-8801', null);
+      await actAs(client, users[key]);
+      await expectFailure(client, "insert into actions (action_id, source_type, description) values ('AN-8802', 'other', 'Not allowed')");
+      const changed = await client.query("update actions set status = 'done' where action_id = 'AN-8801'");
+      expect(changed.rowCount).toBe(0);
+    });
+  });
+
   it('only admins read the audit log', async () => {
     await withUsers(client, async (users) => {
       await actAs(client, users.programme_admin);

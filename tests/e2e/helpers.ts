@@ -180,8 +180,8 @@ export async function sampleData(action: 'load' | 'remove'): Promise<void> {
 // is removed before it is added again, so the IDs can be fixed ones.
 //
 // IDs are valid for the rule set and outside anything the seed or the sample uses: 800 to 899 for
-// risks (RK-), decisions (DC-), adaptations (AD-) and readiness assessments (RD-), and 700 to 899
-// for milestones (MS-). Each spec file keeps to its own block of milestone numbers, listed at the
+// risks (RK-), decisions (DC-), adaptations (AD-) and readiness assessments (RD-), 700 to 899
+// for milestones (MS-), and 8000 to 8999 for actions (AN-). Each spec file keeps to its own block of milestone numbers, listed at the
 // top of the file. Workstreams, reform instruments (deliverables) and activities a test adds are
 // numbered 80 to 89, 800 to 899 and 8000 to 8999 within their reform (WS-RA3-80, DL-RA3-800,
 // AC-RA3-8000): above what the programme uses and below the sample's range (decision 139).
@@ -214,6 +214,10 @@ function assertTestId(id: string, prefix: string): void {
   const delivery = DELIVERY_TEST_IDS[prefix];
   if (delivery) {
     if (!delivery.test(id)) throw new Error(`${id} is not in the range kept for test records (${prefix}- numbers starting with 8, in a reform)`);
+    return;
+  }
+  if (prefix === 'AN') {
+    if (!/^AN-8[0-9]{3}$/.test(id)) throw new Error(`${id} is not in the range kept for test records (AN-8000 to AN-8999)`);
     return;
   }
   // Milestones have 700 to 899: two tests fill a page of a table with them.
@@ -385,6 +389,20 @@ export async function removeDecisions(...ids: string[]): Promise<void> {
   for (const id of ids) assertTestId(id, 'DC');
   await query("delete from actions where source_type = 'decision' and source_id = any($1::text[])", [ids]);
   await removeLinked('decisions', 'decision_id', 'decision_links', 'DC', ids);
+}
+
+/**
+ * Adds an action for this test (AN-8000 to AN-8999): open, with no source record, no institution
+ * and no due date unless `fields` gives them. It is removed after the test.
+ */
+export async function addAction(id: string, fields: Fields = {}): Promise<{ id: string; description: string }> {
+  assertTestId(id, 'AN');
+  const remove = () => query('delete from actions where action_id = $1', [id]).then(() => undefined);
+  await remove();
+  const record = { action_id: id, source_type: 'other', description: `Test action ${id} (${RUN})`, status: 'open', ...fields };
+  await insertRecord('actions', record);
+  afterTest(remove);
+  return { id, description: String(record.description) };
 }
 
 /** Adds an adaptation linked to these reforms. */

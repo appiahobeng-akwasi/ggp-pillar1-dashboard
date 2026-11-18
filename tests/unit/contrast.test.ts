@@ -90,6 +90,15 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-primary-contrast', 'color-forest'],
     ['color-accent', 'color-surface'],
     ['color-accent', 'color-canvas'],
+    // Executive tiles, panels and tables sit on the surface colour (decision 145): the tile
+    // figures (now links) in their own colour, table links, muted notes and headings.
+    ['color-rag-red', 'color-surface'],
+    ['color-rag-amber', 'color-surface'],
+    ['color-rag-blue', 'color-surface'],
+    ['color-rag-green', 'color-surface'],
+    ['color-text-muted', 'color-surface'],
+    ['color-link', 'color-surface'],
+    ['color-heading', 'color-surface'],
   ];
   for (const [text, background] of PAIRS) {
     it(`${text} on ${background}`, () => {
