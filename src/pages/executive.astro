@@ -85,15 +85,18 @@ const data = await asUser(user.claims, async (db) => {
   );
   // The Programme Director's list (spec 01 section 10): shown only while one is open (decision 115),
   // each row with its name, reform, owner and days late (decision 136). A pathway stage has no
-  // delivery row, so its name, reform and owner come from the stage.
+  // delivery row, so its name, reform and owner come from the stage. Where no person is named,
+  // the owner as the source recorded it is shown under "No owner" (decision 137).
   const escalations = await db.query<EscalationRow>(
     `select e.level, e.object_type, e.object_id, e.reason,
             coalesce(f.name, ps.label_en) as name, ps.label_fr as name_fr, coalesce(f.reform_id, s.reform_id) as reform_id,
             coalesce(po.full_name, pr.full_name) as owner, coalesce(f.owner_person_id, s.responsible_person_id)::text as owner_person_id,
+            coalesce(m.owner_text, s.responsible_text) as owner_text,
             coalesce(f.days_overdue, 0)::int as days_overdue, coalesce(f.is_sample, false) as is_sample
        from escalations e
        left join v_delivery_flags f on f.object_type = e.object_type and f.object_id = e.object_id
        left join people po on po.person_id = f.owner_person_id
+       left join milestones m on e.object_type = 'milestone' and m.milestone_id = e.object_id
        left join reform_stages s on e.object_type = 'reform_stage' and s.stage_record_id = e.object_id
        left join pathway_stages ps on ps.code = s.stage
        left join people pr on pr.person_id = s.responsible_person_id

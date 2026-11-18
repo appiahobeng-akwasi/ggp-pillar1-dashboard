@@ -2,6 +2,8 @@
 // The Programme Director's list as a short table (decision 136): ID, item, reform, owner and how
 // late it is. The first five rows show; the rest sit behind "Show more" (a <details>, no
 // JavaScript), as on the Pathway delivery table. On a phone each row stacks into two lines.
+// Where no person is named as owner, the owner as the source recorded it is shown underneath,
+// worded as on Pathway (decision 137).
 import { t, type MessageKey } from '../i18n';
 import { escalationHref, type EscalationRow } from '../lib/executive';
 import { fold } from '../lib/pathway';
@@ -62,7 +64,10 @@ const heads = [
                   {row.level !== 3 && <span class="pill pill-red">{t(lang, 'views.level', { n: row.level })}</span>}
                 </td>
                 <td class="esc-reform">{row.reform_id ?? t(lang, 'items.programme_wide')}</td>
-                <td class="esc-owner">{row.owner ?? t(lang, 'views.no_owner')}</td>
+                <td class="esc-owner">
+                  {row.owner ?? t(lang, 'views.no_owner')}
+                  {!row.owner && row.owner_text && <span class="esc-recorded">{t(lang, 'views.recorded_as', { owner: row.owner_text })}</span>}
+                </td>
                 <td class="esc-late">{row.days_overdue > 0 ? t(lang, 'views.esc_days', { n: row.days_overdue }) : reasonText(row.reason)}</td>
               </tr>
             );
@@ -133,6 +138,11 @@ const heads = [
   .esc-item .pill {
     margin-left: var(--space-1);
   }
+  .esc-recorded {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
   .esc-more summary {
     width: max-content;
     margin: var(--space-2) 0.75rem 0;
@@ -180,6 +190,10 @@ const heads = [
     }
     .esc td:not(.esc-item) {
       font-size: var(--text-xs);
+    }
+    .esc-recorded {
+      display: inline;
+      margin-left: var(--space-1);
     }
   }
 </style>

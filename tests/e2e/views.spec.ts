@@ -2,7 +2,7 @@
 // when real data is missing), counterparts' limited view, and the Slow 3G budget (spec 13.3,
 // decision 41).
 import { expect, test } from '@playwright/test';
-import { createAccount, query, sampleData, signIn } from './helpers';
+import { createAccount, createPerson, query, sampleData, signIn } from './helpers';
 
 test('the Executive view: a row per reform, programme-wide milestones apart, data as of, the trend', async ({ page }) => {
   const viewer = await createAccount('exviewer', { role: 'viewer_internal' });
@@ -23,9 +23,9 @@ test('the Executive view: a row per reform, programme-wide milestones apart, dat
   // An overdue milestone of a reform goes in at level 4, so it sorts first whatever earlier tests
   // opened; a few more go in at level 3 so the list is longer than its first five rows. Only the
   // rows this test adds are removed afterwards.
-  const [target] = await query<{ id: string; name: string; reform_id: string; days_overdue: number; owner: string | null }>(
-    `select f.object_id as id, f.name, f.reform_id, f.days_overdue::int, p.full_name as owner
-       from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
+  const [target] = await query<{ id: string; name: string; reform_id: string; days_overdue: number }>(
+    `select f.object_id as id, f.name, f.reform_id, f.days_overdue::int
+       from v_delivery_flags f
       where f.object_type = 'milestone' and f.days_overdue > 0 and f.reform_id is not null
         and not exists (select 1 from escalations e where e.object_type = 'milestone' and e.object_id = f.object_id and e.level = 4 and e.resolved_at is null)
       order by f.days_overdue desc, f.object_id limit 1`,
@@ -41,6 +41,22 @@ test('the Executive view: a row per reform, programme-wide milestones apart, dat
      returning escalation_id`,
     [target!.id],
   );
+  // The first row has no named owner, only the owner as the source recorded it (decision 137);
+  // the second has a named person. Both milestones get their owners back afterwards.
+  const [second] = await query<{ id: string }>(
+    `select f.object_id as id from v_delivery_flags f join escalations e on e.object_type = f.object_type and e.object_id = f.object_id
+      where f.object_type = 'milestone' and e.level = 3 and e.resolved_at is null and f.object_id <> $1
+        and not exists (select 1 from escalations x where x.object_type = 'milestone' and x.object_id = f.object_id and x.level = 4 and x.resolved_at is null)
+      order by f.days_overdue desc, f.object_id limit 1`,
+    [target!.id],
+  );
+  const before = await query<{ milestone_id: string; owner_person_id: string | null; owner_text: string | null }>(
+    'select milestone_id, owner_person_id::text, owner_text from milestones where milestone_id = any($1::text[])',
+    [[target!.id, second!.id]],
+  );
+  const named = await createPerson('exowner');
+  await query("update milestones set owner_person_id = null, owner_text = 'MINAGRI / TBI' where milestone_id = $1", [target!.id]);
+  await query('update milestones set owner_person_id = $2::uuid where milestone_id = $1', [second!.id, named.personId]);
   try {
     await page.reload();
     const list = page.getByTestId('escalations');
@@ -57,7 +73,12 @@ test('the Executive view: a row per reform, programme-wide milestones apart, dat
     await expect(first.locator('.esc-item')).toContainText(target!.name);
     await expect(first.locator('.esc-item')).toContainText('Level 4');
     await expect(first.locator('.esc-reform')).toHaveText(target!.reform_id);
-    await expect(first.locator('.esc-owner')).toHaveText(target!.owner ?? 'No owner');
+    await expect(first.locator('.esc-owner')).toContainText('No owner');
+    await expect(first.locator('.esc-owner .esc-recorded')).toHaveText('Recorded as: MINAGRI / TBI');
+    // A named person is shown alone, without the recorded text.
+    const namedRow = list.locator(`[data-escalation="${second!.id}"]`);
+    await expect(namedRow.locator('.esc-owner')).toHaveText(named.name);
+    await expect(namedRow.locator('.esc-recorded')).toHaveCount(0);
     await expect(first.locator('.esc-late')).toHaveText(`${target!.days_overdue} days`);
     // The rest sit behind "Show more".
     const more = page.getByTestId('escalation-more');
@@ -75,6 +96,7 @@ test('the Executive view: a row per reform, programme-wide milestones apart, dat
     await page.goto('/executive');
   } finally {
     await query('delete from escalations where escalation_id = any($1::uuid[])', [added.map((row) => row.escalation_id)]);
+    for (const row of before) await query('update milestones set owner_person_id = $2::uuid, owner_text = $3 where milestone_id = $1', [row.milestone_id, row.owner_person_id, row.owner_text]);
   }
   await page.locator('[data-reform="RA2"]').getByRole('link', { name: 'See the pathway' }).click();
   await expect(page).toHaveURL(/\/pathway\?reform=RA2$/);

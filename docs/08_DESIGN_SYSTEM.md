@@ -32,6 +32,7 @@
   is open: one line saying what the list is, then a table of ID, item, reform, owner and days
   late (in the red rating colour). Five rows, then "Show more". On a phone each row stacks: the
   item on top, the other facts on one small line.
+  With no named owner, the recorded owner sits under "No owner" in small muted text (decision 137).
 
 ## Direction v0.3: Nordic (6 Nov 2026, decision 115)
 

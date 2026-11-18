@@ -125,6 +125,8 @@ export type EscalationRow = {
   reform_id: string | null;
   owner: string | null;
   owner_person_id: string | null;
+  /** The owner as the source recorded it ("MINAGRI / TBI"), kept while no person is named (decision 137). */
+  owner_text: string | null;
   days_overdue: number;
   is_sample: boolean;
 };
