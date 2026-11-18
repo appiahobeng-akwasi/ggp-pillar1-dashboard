@@ -1,0 +1,150 @@
+---
+// One row of the My items table. A component of its own with global styles, so its cells carry
+// no per-page style attributes: on a phone over Slow 3G every row is paid for, and a page of
+// rows has to fit the 150 KB budget (decisions 41 and 140).
+import DueBar from './DueBar.astro';
+import RagPill from './RagPill.astro';
+import ReformChip from './ReformChip.astro';
+import SampleBadge from './SampleBadge.astro';
+import StatusPill from './StatusPill.astro';
+import { formatDate, t, type MessageKey } from '../i18n';
+
+export type MyItem = {
+  object_type: string;
+  object_id: string;
+  reform_id: string | null;
+  name: string;
+  status: string;
+  due_date: string | null;
+  rag: string;
+  days_overdue: number;
+  days_to_due: number | null;
+  is_stale: boolean;
+  last_confirmed_at: string | null;
+  owner_name: string | null;
+  pending: string | null;
+  is_sample: boolean;
+};
+
+interface Props {
+  row: MyItem;
+  /** Opens the item in the side panel. */
+  href: string;
+  /** The reform's code and name in the reader's language. */
+  reformLabel: string;
+  statusLabel: string;
+  ragLabel: string;
+  /** My reforms shows who owns each item. */
+  showOwner: boolean;
+  selected: boolean;
+}
+const { row, href, reformLabel, statusLabel, ragLabel, showOwner, selected } = Astro.props;
+const { lang } = Astro.locals;
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+---
+
+<tr aria-selected={selected ? 'true' : undefined}>
+  <td>
+    <div class="my-item">
+      <ReformChip reformId={row.reform_id} label={reformLabel} compact />
+      <div class="my-item-text">
+        <span class={`my-item-reform is-${row.reform_id?.toLowerCase() ?? 'programme'}`} aria-hidden="true">{reformLabel}</span>
+        <a class="row-link" href={href}>{row.name}</a>
+        {row.is_sample && <SampleBadge />}
+        <span class="sub">
+          {t(lang, `items.type_${row.object_type}` as MessageKey)} · {row.object_id}
+          {
+            row.pending && (
+              <>
+                {' '}
+                <span class="pill pill-accent">{t(lang, `items.pending_${row.pending}` as MessageKey)}</span>
+              </>
+            )
+          }
+        </span>
+      </div>
+    </div>
+  </td>
+  <td>
+    <StatusPill status={row.status} label={statusLabel} />
+  </td>
+  <td class="tabular my-item-due">
+    <DueBar daysOverdue={row.days_overdue} daysToDue={row.days_to_due} hasDueDate={row.due_date !== null} />
+    {row.due_date ? formatDate(row.due_date, lang) : ''}
+    {
+      row.days_overdue > 0 ? (
+        <span class="late">{t(lang, 'items.overdue', { days: row.days_overdue })}</span>
+      ) : (
+        row.days_to_due !== null && <span class="sub">{t(lang, 'items.days_left', { days: row.days_to_due })}</span>
+      )
+    }
+  </td>
+  <td>
+    <RagPill rag={row.rag} label={ragLabel} />
+  </td>
+  {
+    showOwner && (
+      <td>
+        {row.owner_name ? (
+          <>
+            <span class="avatar" aria-hidden="true">
+              {initials(row.owner_name)}
+            </span>
+            {row.owner_name}
+          </>
+        ) : (
+          <span class="late">{t(lang, 'items.no_owner')}</span>
+        )}
+      </td>
+    )
+  }
+  <td class="tabular">
+    {row.last_confirmed_at ? formatDate(row.last_confirmed_at, lang) : t(lang, 'items.never')}
+    {row.is_stale && <span class="sub my-item-stale">{t(lang, 'items.stale')}</span>}
+  </td>
+</tr>
+
+<style is:global>
+  .my-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 16rem;
+  }
+  .my-item-text {
+    display: grid;
+    min-width: 0;
+  }
+  .my-item-reform {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+  }
+  .my-item-reform.is-ra1 { color: var(--color-ra1); }
+  .my-item-reform.is-ra2 { color: var(--color-ra2); }
+  .my-item-reform.is-ra3 { color: var(--color-ra3); }
+  .my-item-reform.is-programme { color: var(--color-programme); }
+  .my-item-text .row-link {
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+  }
+  .my-item-due {
+    min-width: 11rem;
+  }
+  .my-item-stale {
+    color: var(--color-rag-amber);
+  }
+  @media (max-width: 767px) {
+    .my-item {
+      min-width: 12rem;
+    }
+    .my-item-due {
+      min-width: 8rem;
+    }
+  }
+</style>
