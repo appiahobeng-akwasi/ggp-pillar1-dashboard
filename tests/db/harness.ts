@@ -236,3 +236,32 @@ export async function addDecision(client: pg.Client, id: string, reformIds: stri
   for (const reformId of reformIds) await insertRecord(client, 'decision_links', { decision_id: id, object_type: 'reform', object_id: reformId });
   return id;
 }
+
+/**
+ * A workstream in a reform, with no institution unless `fields` names one. IDs 80 to 89 in each
+ * reform are for tests (the seed uses the first few, the sample 90 to 99). Leaves the connection
+ * acting as the server.
+ */
+export async function addWorkstream(client: pg.Client, id: string, reformId: string, fields: Fields = {}): Promise<string> {
+  await actAsServer(client);
+  await insertRecord(client, 'workstreams', { workstream_id: id, reform_id: reformId, name: `Test workstream ${id}`, workstream_type: 'regulatory_reform', status: 'on_track', ...fields });
+  return id;
+}
+
+/**
+ * A reform instrument (deliverable) under a workstream, with no institution and no kind of
+ * instrument unless `fields` gives them. IDs 800 to 899 in each reform are for tests. Leaves the
+ * connection acting as the server.
+ */
+export async function addDeliverable(client: pg.Client, id: string, workstreamId: string, fields: Fields = {}): Promise<string> {
+  await actAsServer(client);
+  await insertRecord(client, 'deliverables', { deliverable_id: id, workstream_id: workstreamId, name: `Test instrument ${id}`, status: 'on_track', ...fields });
+  return id;
+}
+
+/** An activity under an instrument. IDs 8000 to 8999 in each reform are for tests. Leaves the connection acting as the server. */
+export async function addActivity(client: pg.Client, id: string, deliverableId: string, fields: Fields = {}): Promise<string> {
+  await actAsServer(client);
+  await insertRecord(client, 'activities', { activity_id: id, deliverable_id: deliverableId, name: `Test activity ${id}`, status: 'on_track', ...fields });
+  return id;
+}

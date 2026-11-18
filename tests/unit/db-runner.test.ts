@@ -63,6 +63,7 @@ describe('sqlFiles()', () => {
       'migration:0033_security_review_hardening.sql',
       'migration:0034_revised_scope_fields.sql',
       'migration:0035_id_numbers_beside_seeded_records.sql',
+      'migration:0036_reform_instruments.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',
