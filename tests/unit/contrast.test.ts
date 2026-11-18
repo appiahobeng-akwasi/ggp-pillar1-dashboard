@@ -134,6 +134,16 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     });
   }
 
+  // The marks of the instrument stage track (decision 142) are graphics that carry meaning: 3:1
+  // against the page and against the tinted band of the key's neighbours (WCAG 1.4.11).
+  for (const mark of ['color-accent', 'color-text-muted']) {
+    for (const background of ['color-canvas', 'color-surface-hover']) {
+      it(`an instrument stage mark in ${mark} on ${background} (3:1)`, () => {
+        expect(ratio(mark, background)).toBeGreaterThanOrEqual(3);
+      });
+    }
+  }
+
   it('the faint grey is kept for placeholders only (in the light theme it is too light for text)', () => {
     if (theme === 'light') expect(ratio('color-text-faint', 'color-bg')).toBeLessThan(4.5);
     const global = readFileSync(join(import.meta.dirname, '../../src/styles/global.css'), 'utf8');
