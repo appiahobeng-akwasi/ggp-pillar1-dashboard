@@ -80,7 +80,7 @@ Rule set 1.4.0 accepts an institution, and template 1.2.0 has a column for it. W
 
 - **12 rows under three workstreams with no institution.** The source says "Institutional owner to confirm with MINAGRI" for Cassava, Rice and Coffee (open question 50), so nothing under them has an institution either: WS-RA3-02, WS-RA3-03, WS-RA3-04; DL-RA3-003, DL-RA3-004, DL-RA3-005; AC-RA3-0004, AC-RA3-0005, AC-RA3-0006; MS-012, MS-013, MS-014. Naming one institution on each of the three workstreams clears all twelve.
 - **5 risks with no named person:** RK-001 to RK-005. A risk has no institution field.
-- **7 actions with no named person:** AN-0001 to AN-0007. The source names an institution for each (BCC, ARCA and others) and the database keeps it, but an upload cannot carry an action's institution and the rule does not count it (open question 66).
+- **7 actions with no named person:** AN-0001 to AN-0007. The source names an institution for three of them (AN-0001 BCC, AN-0002 ARCA, AN-0003 MINAGRI / relevant fisheries services) and the database keeps it, but an upload cannot carry an action's institution and the rule does not count it (open question 66). AN-0004 to AN-0007 name no institution either.
 
 ### Amber findings (they lower the score, they do not block)
 
