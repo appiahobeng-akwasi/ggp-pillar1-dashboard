@@ -187,3 +187,52 @@ export async function recordUpload(client: pg.Client, user: TestUser, path: stri
 
 export const APPROVE = 'select * from approve_submission($1, $2, $3)';
 export const RETURN = 'select * from return_submission($1, $2)';
+
+// ---------------------------------------------------------------------------
+// Records a test adds for itself, inside its rolled-back transaction. A test never relies on the
+// programme's own records being in a particular state (programme-wide, overdue, open, linked to
+// two reforms): the programme's data changes, as it did on 18 Nov 2026. IDs are in 800 to 899,
+// which neither the seed nor the sample uses.
+// ---------------------------------------------------------------------------
+type Fields = Record<string, unknown>;
+
+async function insertRecord(client: pg.Client, table: string, record: Fields): Promise<void> {
+  const columns = Object.keys(record);
+  await client.query(`insert into ${table} (${columns.join(', ')}) select ${columns.join(', ')} from jsonb_populate_record(null::${table}, $1)`, [JSON.stringify(record)]);
+}
+
+/**
+ * A milestone in a reform, or programme-wide when `reformId` is null: on track on paper, planned
+ * for 15 Sept 2026 and last confirmed on 29 Jul 2026, unless `fields` says otherwise. Leaves the
+ * connection acting as the server.
+ */
+export async function addMilestone(client: pg.Client, id: string, reformId: string | null, fields: Fields = {}): Promise<string> {
+  await actAsServer(client);
+  await insertRecord(client, 'milestones', {
+    milestone_id: id,
+    scope: reformId === null ? 'programme' : 'reform',
+    reform_id: reformId,
+    name: `Test milestone ${id}`,
+    status: 'on_track',
+    planned_date: '2026-09-15',
+    last_confirmed_at: '2026-07-29T00:00:00Z',
+    ...fields,
+  });
+  return id;
+}
+
+/** An open risk linked to these reforms. Leaves the connection acting as the server. */
+export async function addRisk(client: pg.Client, id: string, reformIds: string[], fields: Fields = {}): Promise<string> {
+  await actAsServer(client);
+  await insertRecord(client, 'risks', { risk_id: id, category: 'institutional', description: `Test risk ${id}`, likelihood: 3, impact: 3, status: 'open', ...fields });
+  for (const reformId of reformIds) await insertRecord(client, 'risk_links', { risk_id: id, object_type: 'reform', object_id: reformId });
+  return id;
+}
+
+/** An open decision linked to these reforms. Leaves the connection acting as the server. */
+export async function addDecision(client: pg.Client, id: string, reformIds: string[], fields: Fields = {}): Promise<string> {
+  await actAsServer(client);
+  await insertRecord(client, 'decisions', { decision_id: id, decision_date: '2026-11-02', decision_type: 'continue', summary: `Test decision ${id}`, status: 'open', ...fields });
+  for (const reformId of reformIds) await insertRecord(client, 'decision_links', { decision_id: id, object_type: 'reform', object_id: reformId });
+  return id;
+}

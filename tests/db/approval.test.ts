@@ -6,6 +6,7 @@ import { connect, databaseUrl } from '../../scripts/lib/db';
 import {
   actAs,
   actAsServer,
+  addMilestone,
   APPROVE,
   count,
   expectFailure,
@@ -20,7 +21,6 @@ import {
 let client: pg.Client;
 let ra1Milestone: string;
 let ra2Milestone: string;
-let programmeMilestone: string;
 let indicator: string;
 
 beforeAll(async () => {
@@ -28,7 +28,6 @@ beforeAll(async () => {
   const pick = async (sql: string) => (await client.query<{ id: string }>(sql)).rows[0]!.id;
   ra1Milestone = await pick("select milestone_id as id from milestones where reform_id = 'RA1' order by milestone_id limit 1");
   ra2Milestone = await pick("select milestone_id as id from milestones where reform_id = 'RA2' order by milestone_id limit 1");
-  programmeMilestone = await pick("select milestone_id as id from milestones where scope = 'programme' order by milestone_id limit 1");
   indicator = await pick('select indicator_code as id from indicators order by indicator_code limit 1');
 });
 
@@ -116,9 +115,14 @@ describe('the full chain', () => {
 
   it('creates new items, assigns IDs and lets a later row refer to an earlier one', async () => {
     await withUsers(client, async (users) => {
+      // The IDs the two new items will get: the next free number in RA1, whatever the reform already holds.
+      await actAsServer(client);
+      const next = (await client.query<{ ws: string; dl: string }>("select next_child_id('workstream', 'RA1') as ws, next_child_id('deliverable', 'RA1') as dl")).rows[0]!;
+      expect(await count(client, 'select * from workstreams where workstream_id = $1', [next.ws])).toBe(0);
+      expect(await count(client, 'select * from deliverables where deliverable_id = $1', [next.dl])).toBe(0);
       const id = await propose(client, users.contributor_ra1, [
         { entity: 'workstream', op: 'create', fields: { reform_id: 'RA1', name: 'Land registry reform workstream', workstream_type: 'policy' } },
-        { entity: 'deliverable', op: 'create', fields: { workstream_id: 'WS-RA1-01', name: 'Draft decree on land registration' } },
+        { entity: 'deliverable', op: 'create', fields: { workstream_id: next.ws, name: 'Draft decree on land registration' } },
         {
           entity: 'risk',
           op: 'create',
@@ -129,8 +133,8 @@ describe('the full chain', () => {
       await actAs(client, users.lead_ra1);
       await client.query(APPROVE, [id, null, false]);
       await actAsServer(client);
-      expect(await count(client, "select * from workstreams where workstream_id = 'WS-RA1-01' and reform_id = 'RA1'")).toBe(1);
-      expect(await count(client, "select * from deliverables where deliverable_id = 'DL-RA1-001' and workstream_id = 'WS-RA1-01'")).toBe(1);
+      expect(await count(client, "select * from workstreams where workstream_id = $1 and reform_id = 'RA1' and name = 'Land registry reform workstream'", [next.ws])).toBe(1);
+      expect(await count(client, "select * from deliverables where deliverable_id = $1 and workstream_id = $2 and name = 'Draft decree on land registration'", [next.dl, next.ws])).toBe(1);
       const risk = await client.query<{ risk_id: string; updated_by: string }>(
         "select risk_id, updated_by from risks where description = 'Test risk created through the workflow'",
       );
@@ -215,6 +219,7 @@ describe('who may approve', () => {
 
   it('programme-wide milestones need a programme admin', async () => {
     await withUsers(client, async (users) => {
+      const programmeMilestone = await addMilestone(client, 'MS-890', null);
       const id = await propose(client, users.programme_admin, [milestoneUpdate(programmeMilestone)]);
       await actAs(client, users.lead_ra1);
       expect((await expectFailure(client, APPROVE, [id, null, false])).message).toMatch(/^W05/);

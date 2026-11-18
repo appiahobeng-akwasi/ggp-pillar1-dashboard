@@ -3,7 +3,7 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
-import { actAs, actAsServer, count, expectFailure, withUsers, type TestUser, type Users } from './harness';
+import { actAs, actAsServer, addMilestone, count, expectFailure, withUsers, type TestUser, type Users } from './harness';
 
 let client: pg.Client;
 
@@ -37,15 +37,12 @@ async function openEscalations(objectId: string): Promise<{ level: number; reaso
   return (await client.query('select level, reason from escalations where object_id = $1 and resolved_at is null order by level', [objectId])).rows;
 }
 
-/** An RA1 milestone owned by `owner`, due on `due`, confirmed today so it is not stale. */
-async function milestone(owner: TestUser | null, due: string, id = 'MS-101'): Promise<string> {
-  await actAsServer(client);
-  await client.query("update milestones set owner_person_id = $2, planned_date = $3, forecast_date = null, status = 'on_track', last_confirmed_at = $3::date - 1 where milestone_id = $1", [
-    id,
-    owner?.personId ?? null,
-    due,
-  ]);
-  return id;
+/**
+ * A milestone of the test's own owned by `owner`, due on `due`, confirmed the day before so it is
+ * not stale: MS-801 in RA1, or programme-wide when `reformId` is null.
+ */
+async function milestone(owner: TestUser | null, due: string, id = 'MS-801', reformId: string | null = 'RA1'): Promise<string> {
+  return addMilestone(client, id, reformId, { owner_person_id: owner?.personId ?? null, planned_date: due, last_confirmed_at: shift(due, -1) });
 }
 
 /** A workstream owned by `lead` with a deliverable owned by `owner`, so the workstream owner is the lead. */
@@ -130,8 +127,7 @@ describe('the escalation ladder (spec 01 section 10)', () => {
       await job('daily', D);
       expect((await notices(dl, 'escalation')).map((n) => n.person_id)).toEqual([users.lead_ra2.personId]);
 
-      const programmeWide = (await client.query<{ id: string }>("select milestone_id as id from milestones where scope = 'programme' and status <> 'complete' order by 1 limit 1")).rows[0]!.id;
-      await milestone(users.contributor_ra1, shift(D, -1), programmeWide);
+      const programmeWide = await milestone(users.contributor_ra1, shift(D, -1), 'MS-802', null);
       await job('daily', D);
       const leads = (await notices(programmeWide, 'escalation')).map((n) => n.person_id);
       expect(leads).toContain(users.programme_admin.personId);
@@ -205,10 +201,7 @@ describe('people without accounts (decision 49)', () => {
     await withUsers(client, async (users: Users) => {
       await actAsServer(client);
       const person = (await client.query<{ person_id: string }>("insert into people (full_name) values ('Ministry focal point') returning person_id")).rows[0]!.person_id;
-      await client.query("update milestones set owner_person_id = $1, planned_date = $2, status = 'on_track', last_confirmed_at = $2::date - 1 where milestone_id = 'MS-102'", [
-        person,
-        shift(D, 2),
-      ]);
+      await addMilestone(client, 'MS-803', 'RA1', { owner_person_id: person, planned_date: shift(D, 2), last_confirmed_at: shift(D, 1) });
       await job('daily', D);
       const lists = await notices(D, 'follow_up_list');
       const admins = lists.map((n) => n.person_id);

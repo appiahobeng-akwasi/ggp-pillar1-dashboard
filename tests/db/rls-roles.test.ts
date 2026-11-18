@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
-import { actAs, actAsServer, count, expectFailure, propose, submitDraft, type UserKey, withUsers, passGate } from './harness';
+import { actAs, actAsServer, addDecision, addRisk, count, expectFailure, propose, submitDraft, type UserKey, withUsers, passGate } from './harness';
 
 let client: pg.Client;
 let ra1Milestone: string;
@@ -37,10 +37,17 @@ describe('reading', () => {
 
   it.each(INTERNAL)('%s reads every reform, risk and decision', async (key) => {
     await withUsers(client, async (users) => {
+      // A risk and a decision in a reform that is not theirs, and how many there are in all.
+      await addRisk(client, 'RK-801', ['RA2']);
+      await addDecision(client, 'DC-801', ['RA3']);
+      const risks = await count(client, 'select * from risks');
+      const decisions = await count(client, 'select * from decisions');
       await actAs(client, users[key]);
       expect(await count(client, 'select * from reforms')).toBe(3);
-      expect(await count(client, 'select * from risks')).toBe(14);
-      expect(await count(client, 'select * from decisions')).toBe(6);
+      expect(await count(client, 'select * from risks')).toBe(risks);
+      expect(await count(client, "select * from risks where risk_id = 'RK-801'")).toBe(1);
+      expect(await count(client, 'select * from decisions')).toBe(decisions);
+      expect(await count(client, "select * from decisions where decision_id = 'DC-801'")).toBe(1);
       const { rows } = await client.query<{ risks_open: string | null }>('select risks_open from v_reform_summary');
       expect(rows).toHaveLength(3);
       expect(rows.every((r) => r.risks_open !== null)).toBe(true);
