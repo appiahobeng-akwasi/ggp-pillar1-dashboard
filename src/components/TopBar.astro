@@ -8,6 +8,7 @@ import { templateDownload } from '../lib/bulk/template-download';
 import { t, type MessageKey } from '../i18n';
 import type { Access } from '../lib/shell';
 import { mayRecord } from '../lib/record-server';
+import { mayPropose } from '../lib/single-record-server';
 import Icon from './Icon.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 import ThemeSwitch from './ThemeSwitch.astro';
@@ -50,6 +51,8 @@ const starts: Start[] = [
         { href: '/records/risk/new', icon: 'risks', title: 'new.add_risk', text: 'new.add_risk_text' },
       ] as Start[])
     : []),
+  // One record without a workbook (decision 166): a workstream, instrument, activity or milestone.
+  ...(user && mayPropose(user) ? [{ href: '/items/deliverable/new', icon: 'pathway', title: 'new.add_record', text: 'new.add_record_text' } as Start] : []),
   ...(access.bulk
     ? ([
         { href: '/uploads/new', icon: 'upload', title: 'new.upload', text: 'new.upload_text' },
