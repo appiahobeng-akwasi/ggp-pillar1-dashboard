@@ -1,5 +1,5 @@
 // What an institutional viewer (a government counterpart) sees and cannot do: the proposal of
-// decision 155 (migration 0038, open question 51) and the external-facing controls of the
+// decision 149 (migration 0038, open question 51) and the external-facing controls of the
 // Revised Scope of Work. They read the risks, decisions, actions and evidence entries of their
 // own reforms, with institutions and no person's name; they change nothing; and the pages kept
 // for programme staff refuse them on the server, whatever address they type.
@@ -38,6 +38,8 @@ async function noNames(page: Page): Promise<void> {
 test('Executive: the high risk, pending decision and action of their own reform, with no owner column', async ({ page }) => {
   const { mine, theirs } = await addBoth();
   await signInCounterpart(page, 'cpexec');
+  // Update quality is for programme staff; the panel is not shown to an institutional viewer.
+  await expect(page.getByRole('heading', { name: 'Update quality score, by month' })).toHaveCount(0);
   await expect(page.locator('[data-reform]')).toHaveCount(1);
   await expect(page.locator('[data-reform="RA1"]')).toBeVisible();
   const tiles = page.getByTestId('exec-tiles');

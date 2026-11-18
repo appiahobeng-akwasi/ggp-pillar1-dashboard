@@ -562,7 +562,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   </section>
 
   <div class="xp-two">
-        <section class:list={['xp-panel', { wide: showProgramme }]} data-testid="actions">
+        <section class:list={['xp-panel', { wide: showProgramme || institutional }]} data-testid="actions">
           <Fold id={foldId('exec', 'actions')} level={2}>
             <Fragment slot="title"><Icon name="checklist" /> {t(lang, 'views.xp_actions')} <span class="xp-head-note">{t(lang, 'views.xp_actions_open', { n: shownActions.length })}</span></Fragment>
             {shownActions.length === 0 ? (
@@ -625,32 +625,37 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
       )
     }
 
-    <section class="xp-panel quality-panel">
-      <Fold id={foldId('exec', 'quality')} level={2} title={t(lang, 'views.exec_trend')}>
-        <figure class="quality-chart">
-          <svg viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-labelledby="exec-quality-title" width="100%">
-            <title id="exec-quality-title">{t(lang, 'views.exec_trend')}</title>
-            {[100, 80, 60, 40, 20, 0].map((tick) => (
-              <g>
-                <line x1={chart.left} x2={chart.width - chart.right} y1={chartY(tick)} y2={chartY(tick)} class="quality-grid-line" />
-                <text x={chart.left - 8} y={chartY(tick) + 4} class="quality-axis" text-anchor="end">{tick}</text>
-              </g>
-            ))}
-            <line x1={chart.left} x2={chart.width - chart.right} y1={chart.height - chart.bottom} y2={chart.height - chart.bottom} class="quality-axis-line" />
-            {chartPoints.length > 1 && <path d={chartLine} class="quality-line" />}
-            {chartPoints.map((point) => <circle cx={point.x} cy={point.y} r="3.5" class="quality-point" />)}
-            {chartMonths.map((month, index) => <text x={chartX(index)} y={chart.height - 6} class="quality-axis" text-anchor="middle">{month.label}</text>)}
-          </svg>
-          {chartPoints.length === 0 && <figcaption class="quality-empty">{t(lang, 'views.trend_none')}</figcaption>}
-          <div class="visually-hidden">
-            <table>
-              <thead><tr><th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th></tr></thead>
-              <tbody>{chartMonths.map((month) => <tr><td>{month.label}</td><td>{month.score ?? ''}</td><td>{month.runs || ''}</td></tr>)}</tbody>
-            </table>
-          </div>
-        </figure>
-      </Fold>
-    </section>
+    {
+      // Update quality is for programme staff: an institutional viewer cannot read the checks behind it.
+      !institutional && (
+        <section class="xp-panel quality-panel">
+          <Fold id={foldId('exec', 'quality')} level={2} title={t(lang, 'views.exec_trend')}>
+            <figure class="quality-chart">
+              <svg viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-labelledby="exec-quality-title" width="100%">
+                <title id="exec-quality-title">{t(lang, 'views.exec_trend')}</title>
+                {[100, 80, 60, 40, 20, 0].map((tick) => (
+                  <g>
+                    <line x1={chart.left} x2={chart.width - chart.right} y1={chartY(tick)} y2={chartY(tick)} class="quality-grid-line" />
+                    <text x={chart.left - 8} y={chartY(tick) + 4} class="quality-axis" text-anchor="end">{tick}</text>
+                  </g>
+                ))}
+                <line x1={chart.left} x2={chart.width - chart.right} y1={chart.height - chart.bottom} y2={chart.height - chart.bottom} class="quality-axis-line" />
+                {chartPoints.length > 1 && <path d={chartLine} class="quality-line" />}
+                {chartPoints.map((point) => <circle cx={point.x} cy={point.y} r="3.5" class="quality-point" />)}
+                {chartMonths.map((month, index) => <text x={chartX(index)} y={chart.height - 6} class="quality-axis" text-anchor="middle">{month.label}</text>)}
+              </svg>
+              {chartPoints.length === 0 && <figcaption class="quality-empty">{t(lang, 'views.trend_none')}</figcaption>}
+              <div class="visually-hidden">
+                <table>
+                  <thead><tr><th scope="col">{t(lang, 'views.trend_month')}</th><th scope="col">{t(lang, 'views.trend_score')}</th><th scope="col">{t(lang, 'views.trend_runs')}</th></tr></thead>
+                  <tbody>{chartMonths.map((month) => <tr><td>{month.label}</td><td>{month.score ?? ''}</td><td>{month.runs || ''}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </figure>
+          </Fold>
+        </section>
+      )
+    }
   </div>
 
   {
