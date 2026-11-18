@@ -27,6 +27,12 @@ people ← app_users (sign-in), institutions
 
 Valid `object_type` values: reform, workstream, deliverable, activity, milestone, reform_stage, risk, decision, action, adaptation, indicator, indicator_value, evidence_item.
 
+### What a submission may change
+
+Nobody writes these tables directly. A change is a submission: it names a record, says whether it is new or an update, and gives the fields that change. The table `submission_entities` lists the records a submission may carry and, for each, the columns it may write; `apply_submission()` refuses anything else (W07). The list: workstream, deliverable, activity, milestone, reform_stage, risk, decision, action, adaptation, evidence_item, indicator_value, readiness_assessment (migration 0005, with columns added since) and, from migration 0039, **reform**.
+
+A reform is the one record a submission can change but never add: the scope fixes the reforms, and a trigger on `reforms` refuses an insert made while a submission is applied. Only four of its columns are writable: `name_en`, `name_fr`, `scope_note` and `lead_institutions` (decision 165). Its code, its stage (worked out from `reform_stages`) and its rating are not. The gate's picture of the same list is `ENTITY_SPECS` in `src/lib/gate/entities.ts`; a database test checks the two agree.
+
 ## 2. IDs
 
 | Entity | Pattern | Example | Assigned by |
