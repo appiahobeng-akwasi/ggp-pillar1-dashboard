@@ -45,3 +45,59 @@ Additional points found while building the seed:
 ## 3. Seed load result (tested on PostgreSQL 16)
 
 3 reforms, 24 pathway stage records, 24 milestones (12 master after de-duplication, 12 PoC), 14 risks with 16 links, 6 decisions with 10 links, 4 adaptations with 8 links, 10 evidence items with 17 links, 21 indicators, 13 indicator values, 37 disaggregation facts, 3 readiness assessments, 18 RACI rows, 19 institutions, 7 learning entries, 6 historical snapshots, 1 publication, 1 rule set, 1 locked period. All three reforms show red on load because their milestones are overdue and stale. That is correct and is the first thing to fix with the data refresh.
+
+## 4. The revised seed workbook through the upload gate (18 Nov 2026)
+
+The programme issued `GGP_Policy_Reform_Dashboard_Revised_Seed_Data_v1.xlsx` in the format of upload template 1.1.0. Step 1 of the reset loaded it through `npm run seed:revised` (decision 138), not through the upload page. This section records what the upload gate says about it, so the Project Lead can see what is missing before anyone uploads data in this shape. Nothing was changed in the data and no rule was bent to pass it.
+
+How it was measured: `tests/db/revised-upload.test.ts` reads each workbook with the real upload reader, maps the rows and runs the gate on the database, as a first upload into an empty programme (the programme's records are taken away inside a transaction that is rolled back). "Cleaned records" are `seed/revised_2026_11/*.csv` put back into a workbook by `tests/support/revised-workbook.ts`. The test fails if any figure below changes. The workbook as issued is Restricted and not in git, so its test runs only where the file is present.
+
+### Result
+
+| Workbook | Template | Rule set | Rows | Blocking failures | Rows blocked | Score | Outcome |
+|---|---|---|---|---|---|---|---|
+| As issued | 1.1.0 | 1.3.0 | 75 | 116 | 67 | 81.2 | Refused |
+| As issued | 1.1.0 | 1.4.0 | 75 | 116 | 67 | 81.2 | Refused |
+| Cleaned records | 1.1.0 | 1.3.0 | 93 | 54 | 54 | 81.2 | Refused |
+| Cleaned records | 1.1.0 | 1.4.0 | 93 | 54 | 54 | 81.2 | Refused |
+| Cleaned records | 1.2.0 | 1.3.0 | 93 | 54 | 54 | 81.2 | Refused |
+| Cleaned records | 1.2.0 | 1.4.0 | 93 | 27 | 27 | 81.2 | Refused |
+
+The cleaned records have 18 more rows than the workbook: the stage records step 1 added so each reform has all eight stages. No file rule fails in any run. The score is the same in every run (349 of 430 weighted points) and is above the pass mark of 80, so every refusal is for blocking failures alone.
+
+### Blocking failures, by rule
+
+| Rule | As issued | Cleaned, 1.1.0 file or rule set 1.3.0 | Cleaned, 1.2.0 file and rule set 1.4.0 | Why |
+|---|---|---|---|---|
+| B01 ID format | 44 | 0 | 0 | Data. The IDs are provisional (WS-001, DL-001, AC-001, ST-001, AT-001): 6 workstreams, 11 deliverables, 14 activities, 6 stage records, 7 actions. Step 1 renumbered them |
+| B03 reference exists | 18 | 0 | 0 | Data. The evidence register links to those provisional IDs (DL-001 to DL-011, ST-002, ST-005), which name no kind of record |
+| B08 owner | 51 | 51 | 24 | Rule and data. See below |
+| B09 complete needs evidence | 3 | 3 | 3 | Data. AC-RA1-0001, AC-RA2-0001 and AC-RA3-0001 are complete with no evidence linked; AC-RA2-0001 also has no completion date |
+
+**B08, the owner rule.** Under rule set 1.3.0 every open item needs a named person, and the workbook names nobody: 6 workstreams, 11 deliverables, 11 activities, 11 milestones, 5 risks and 7 actions. That is the rule predating the revised scope, which makes the institution the owner. The workbook writes "Institutional owner: BCC." in the comments column, because template 1.1.0 has no column for it; a comment is not read as an owner under any rule set.
+
+Rule set 1.4.0 accepts an institution, and template 1.2.0 has a column for it. With both, 27 of the 51 pass. The 24 that remain are data:
+
+- **12 rows under three workstreams with no institution.** The source says "Institutional owner to confirm with MINAGRI" for Cassava, Rice and Coffee (open question 50), so nothing under them has an institution either: WS-RA3-02, WS-RA3-03, WS-RA3-04; DL-RA3-003, DL-RA3-004, DL-RA3-005; AC-RA3-0004, AC-RA3-0005, AC-RA3-0006; MS-012, MS-013, MS-014. Naming one institution on each of the three workstreams clears all twelve.
+- **5 risks with no named person:** RK-001 to RK-005. A risk has no institution field.
+- **7 actions with no named person:** AN-0001 to AN-0007. The source names an institution for each (BCC, ARCA and others) and the database keeps it, but an upload cannot carry an action's institution and the rule does not count it (open question 66).
+
+### Amber findings (they lower the score, they do not block)
+
+The same in every run:
+
+- **Q01, no next action: 13.** AC-RA3-0003 to AC-RA3-0006; MS-004, MS-006, MS-007, MS-008, MS-010 to MS-014.
+- **Q05, progress does not match status: 12.** Not started but with progress above zero: WS-RA3-02 to WS-RA3-04; DL-RA1-002, DL-RA1-003, DL-RA3-002 to DL-RA3-005; AC-RA1-0003, AC-RA1-0004, AC-RA3-0003.
+- **Q25, no acceptance criteria: 9.** Decision-gate milestones MS-003, MS-004, MS-007, MS-008, MS-009, MS-011 to MS-014.
+
+The score has little room: 81.2 against a pass mark of 80. A few more gaps would refuse the file on score as well.
+
+### What does not fail
+
+- **Workstream types.** The workbook's six newer types (regulatory_reform, policy_framework, standards_and_norms, institutional_reform, financing_instrument, implementation_support) pass rule B04 under both rule sets: the gate reads the list from the database, which has held them since migration 0034. Only the template's own Lists sheet and its drop-down lacked them, and template 1.2.0 adds them.
+- **Evidence without a file or link.** No rule asks an evidence row in an upload for a link. The nine evidence items load as pending.
+- **Dates and controlled values.** All valid.
+
+### For the Project Lead
+
+To get these records through the upload gate as they stand, the programme needs to supply: an institution (or a person) for Cassava, Rice and Coffee; a named person for each of the 5 risks and 7 actions, or a decision that risks and actions may answer to an institution too; and evidence for the three completed activities, with a completion date for AC-RA2-0001. The next actions, progress figures and acceptance criteria listed above would lift the score away from the pass mark.

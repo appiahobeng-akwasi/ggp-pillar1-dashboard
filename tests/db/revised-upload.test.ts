@@ -5,7 +5,7 @@
 //   1. What the gate says about the revised records (seed/revised_2026_11), put back into an
 //      upload workbook, and about the workbook as the programme issued it: under rule set 1.3.0
 //      and under 1.4.0, in template 1.1.0 and 1.2.0. The figures here are the ones recorded in
-//      docs/06 section 5. They state what the source data is missing; no rule is bent to pass it.
+//      docs/06 section 4. They state what the source data is missing; no rule is bent to pass it.
 //   2. The acceptance case on records of the test's own: a 1.2.0 file with an institution and no
 //      named person passes, goes to someone else to approve, and is applied; the same rows with
 //      neither are refused; a 1.1.0 file still works; approval checks live data again.
@@ -133,7 +133,7 @@ const SCORE = { qualityScore: 81.2, scoredApplicable: 430, scoredPassed: 349, th
 const NO_PERSON = { workstream: 6, deliverable: 11, activity: 11, milestone: 11, risk: 5, action: 7 };
 const NO_EVIDENCE = { 'B09 error': { activity: 3 } };
 
-describe('the revised records as a first upload (docs/06 section 5)', () => {
+describe('the revised records as a first upload (docs/06 section 4)', () => {
   const firstUpload = async (users: Users, bytes: Buffer, ruleSet: string): Promise<Uploaded> => {
     await emptyProgramme();
     await useRuleSet(ruleSet);
@@ -193,7 +193,7 @@ describe('the revised records as a first upload (docs/06 section 5)', () => {
 });
 
 // The workbook is Restricted and not in git: these run where it is (source/, or REVISED_SEED_WORKBOOK).
-describe.skipIf(issuedWorkbook() === null)('the revised seed workbook as issued (docs/06 section 5)', () => {
+describe.skipIf(issuedWorkbook() === null)('the revised seed workbook as issued (docs/06 section 4)', () => {
   it.each(['1.3.0', '1.4.0'])('rule set %s: refused on 67 of 75 rows; its IDs are provisional and its institutions sit in the comments', async (ruleSet) => {
     await withUsers(client, async (users) => {
       await emptyProgramme();
