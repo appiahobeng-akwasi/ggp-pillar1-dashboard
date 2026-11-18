@@ -1,0 +1,234 @@
+---
+// The form for one record (decisions 165 to 167): a reform's details, or a new workstream, reform
+// instrument, activity or milestone. A plain HTML form that works without JavaScript; the shared
+// record script (scripts/record-form) adds live hints, drafts on the device and retries, as on
+// the risk and decision forms. The page that uses it reads the post and sends the submission.
+import { t, type MessageKey } from '../i18n';
+import type { Parent, SingleField, SingleSection } from '../lib/single-record';
+import type { SingleChoices } from '../lib/single-record-server';
+
+export type FormProblem = { field: string | null; row: number | null; message: string; severity: string };
+interface Props {
+  sections: readonly SingleSection[];
+  /** The fields this person is shown (a section with none of them is left out). */
+  fields: readonly SingleField[];
+  values: Record<string, unknown>;
+  choices: SingleChoices;
+  problems: FormProblem[];
+  score: number | null;
+  /** A message above the form: nothing changed, or no place chosen. */
+  notice: string | null;
+  submissionId: string | null;
+  formToken: string;
+  /** For a change to a stored record: the version the form was opened at. */
+  version?: string | null;
+  /** For a new record: where it may go, and the choice made. */
+  parents?: readonly Parent[];
+  parent?: string;
+  parentLabel?: string;
+  cancelHref: string;
+  entity: string;
+}
+const { sections, fields, values, choices, problems, score, notice, submissionId, formToken, version = null, parents, parent = '', parentLabel = '', cancelHref, entity } = Astro.props;
+const { lang } = Astro.locals;
+
+const shown = new Set(fields.map((f) => f.name));
+const visible = sections.map((s) => ({ ...s, fields: s.fields.filter((f) => shown.has(f.name)) })).filter((s) => s.fields.length > 0);
+const names = new Set([...shown, 'parent']);
+const problemsFor = (name: string) => problems.filter((p) => p.field === name && (p.row === null || p.row === 1));
+// A new record's place is three fields in the row and one choice on the form.
+const PLACE_FIELDS = ['reform_id', 'workstream_id', 'deliverable_id', 'scope'];
+const placeProblems = parents ? problems.filter((p) => p.field !== null && PLACE_FIELDS.includes(p.field)) : [];
+const otherProblems = problems.filter((p) => !(p.field !== null && names.has(p.field) && (p.row === null || p.row === 1)) && !placeProblems.includes(p));
+const fieldLabel = (name: string) => t(lang, (name === 'owner_person_id' ? 'card.updater' : `fields.${name}`) as MessageKey);
+const valueOf = (name: string) => {
+  const v = values[name];
+  return v === null || v === undefined ? '' : String(v);
+};
+const optionLabel = (list: string, code: string) => {
+  const found = choices.lists[list]?.find((c) => c.code === code);
+  return found ? (lang === 'fr' ? found.label_fr : found.label_en) : code;
+};
+const reformsOffered = [...new Set((parents ?? []).map((p) => p.reform))];
+---
+
+<form method="post" class="card stack" id="record-form" data-entity={entity} novalidate>
+  <div id="card-status" role="status" aria-live="polite" tabindex="-1" class:list={[{ error: problems.length > 0 || notice !== null }]}>
+    {
+      problems.length > 0 && (
+        <>
+          <p>{t(lang, 'card.rejected')}</p>
+          {score !== null && <p data-testid="score">{t(lang, 'card.score', { score })}</p>}
+        </>
+      )
+    }
+    {notice && <p data-testid="record-notice">{notice}</p>}
+  </div>
+  <input type="hidden" name="submission_id" value={submissionId ?? ''} />
+  <input type="hidden" name="form_token" value={formToken} />
+  {version && <input type="hidden" name="base_updated_at" value={version} />}
+
+  {
+    parents && (
+      <fieldset class="stack section" data-section="single.section_where">
+        <legend>{t(lang, 'single.section_where')}</legend>
+        <div class="field" data-field="parent">
+          <label for="f-parent">
+            {parentLabel}
+            <span class="required" aria-hidden="true"> *</span>
+          </label>
+          <select id="f-parent" name="parent" aria-describedby="h-parent" required>
+            {(parents.length !== 1 || parent === '') && <option value="">{t(lang, 'record.choose')}</option>}
+            {reformsOffered.map((reform) => (
+              <optgroup label={reform}>
+                {parents
+                  .filter((p) => p.reform === reform)
+                  .map((p) => (
+                    <option value={p.value} selected={parent === p.value}>
+                      {p.value.startsWith('reform:') && parents.some((x) => !x.value.startsWith('reform:')) ? t(lang, 'single.parent_reform_itself', { reform: p.label }) : p.label}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+          <div class="hints" id="h-parent" data-hint-for="parent">
+            {placeProblems.map((p) => (
+              <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+            ))}
+          </div>
+        </div>
+      </fieldset>
+    )
+  }
+
+  {
+    visible.map((sec) => (
+      <fieldset class="stack section" data-section={sec.key}>
+        <legend>{t(lang, sec.key)}</legend>
+        <div class="fields">
+          {sec.fields.map((def) => (
+            <div class="field" data-field={def.name}>
+              <label for={`f-${def.name}`}>
+                {fieldLabel(def.name)}
+                {def.required && <span class="required" aria-hidden="true"> *</span>}
+              </label>
+              {def.name === 'owner_institution' && <p class="hint" id="hint-owner-institution">{t(lang, 'card.owner_institution_hint')}</p>}
+              {def.kind === 'textarea' ? (
+                <textarea id={`f-${def.name}`} name={def.name} rows="3" maxlength="2000" aria-describedby={`h-${def.name}`}>{valueOf(def.name)}</textarea>
+              ) : def.kind === 'text' ? (
+                <input
+                  id={`f-${def.name}`}
+                  name={def.name}
+                  type="text"
+                  maxlength={def.name === 'owner_institution' ? '200' : '300'}
+                  autocomplete="off"
+                  value={valueOf(def.name)}
+                  aria-describedby={def.name === 'owner_institution' ? `hint-owner-institution h-${def.name}` : `h-${def.name}`}
+                  required={def.required}
+                />
+              ) : def.kind === 'date' ? (
+                <input id={`f-${def.name}`} name={def.name} type="date" value={valueOf(def.name).slice(0, 10)} aria-describedby={`h-${def.name}`} />
+              ) : def.kind === 'percent' ? (
+                <input id={`f-${def.name}`} name={def.name} type="number" inputmode="numeric" min="0" max="100" step="1" value={valueOf(def.name)} aria-describedby={`h-${def.name}`} />
+              ) : def.kind === 'yes_no' ? (
+                <select id={`f-${def.name}`} name={def.name} aria-describedby={`h-${def.name}`}>
+                  <option value="false" selected={valueOf(def.name) !== 'true'}>{t(lang, 'approvals.no')}</option>
+                  <option value="true" selected={valueOf(def.name) === 'true'}>{t(lang, 'approvals.yes')}</option>
+                </select>
+              ) : def.kind === 'person' ? (
+                <select id={`f-${def.name}`} name={def.name} aria-describedby={`h-${def.name}`}>
+                  <option value="">{t(lang, 'card.owner_none')}</option>
+                  {choices.people.map((p) => (
+                    <option value={p.person_id} selected={valueOf(def.name) === p.person_id}>
+                      {p.full_name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select id={`f-${def.name}`} name={def.name} aria-describedby={`h-${def.name}`} required={def.required}>
+                  {(!def.required || valueOf(def.name) === '') && <option value="">{t(lang, def.required ? 'record.choose' : 'views.pw_not_set')}</option>}
+                  {(choices.lists[def.list ?? ''] ?? []).map((c) => (
+                    <option value={c.code} selected={valueOf(def.name) === c.code}>
+                      {optionLabel(def.list!, c.code)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <div class="hints" id={`h-${def.name}`} data-hint-for={def.name}>
+                {problemsFor(def.name).map((p) => (
+                  <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+    ))
+  }
+
+  {
+    otherProblems.length > 0 && (
+      <div class="hints" data-hint-for="_other">
+        <p>{t(lang, 'card.other_problems')}</p>
+        {otherProblems.map((p) => (
+          <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
+        ))}
+      </div>
+    )
+  }
+  <div class="hints" data-hint-for="_live" aria-live="polite"></div>
+
+  <p class="hint">{t(lang, 'single.approval_note')}</p>
+  <div class="actions">
+    <button class="button" type="submit" name="action" value="send" data-testid="record-send">
+      {t(lang, 'card.submit')}
+    </button>
+    <a class="button button-quiet" href={cancelHref}>{t(lang, 'record.cancel')}</a>
+  </div>
+</form>
+
+<style>
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  /* A floated legend sits inside the fieldset like a heading (as on the risk and decision forms). */
+  legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    color: var(--color-heading);
+  }
+  legend + * {
+    clear: both;
+  }
+  .section + .section {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+  }
+  .fields {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .field label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-weight: var(--weight-medium);
+  }
+  .required {
+    color: var(--color-rag-red);
+  }
+  .field :is(input, select, textarea) {
+    width: 100%;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+</style>

@@ -1,0 +1,202 @@
+---
+// Add one record on screen, in place of a workbook row (decision 166):
+//   /items/workstream/new?reform=RA1            a workstream in a reform
+//   /items/deliverable/new?workstream=WS-RA1-01 a reform instrument under a workstream
+//   /items/activity/new?deliverable=DL-RA1-001  an activity under an instrument
+//   /items/milestone/new?deliverable=…          a milestone under an instrument, or ?reform=RA1
+// The fields are those of the record's sheet in the upload template. The system gives the ID when
+// the change is approved. Every send is a submission that goes through the gate, then approval by
+// someone else (CLAUDE.md rule 2). The form is offered to people who may propose changes, with
+// the places they may put a record; the database decides again when it is sent (rule B11).
+import Icon from '../../../components/Icon.astro';
+import LinkTabs from '../../../components/LinkTabs.astro';
+import ObjectIcon from '../../../components/ObjectIcon.astro';
+import SingleRecordForm, { type FormProblem } from '../../../components/SingleRecordForm.astro';
+import Base from '../../../layouts/Base.astro';
+import { t, type MessageKey } from '../../../i18n';
+import { kinshasaToday } from '../../../lib/gate/dates';
+import { withoutRowPrefix } from '../../../lib/gate/messages';
+import type { GateContext } from '../../../lib/gate/types';
+import { isUuid } from '../../../lib/http';
+import { ADD_SECTIONS, ADDABLE, fieldsOf, isAddable, parentFields, parentValue, readSingle, singleCreateRow, type SingleConfig } from '../../../lib/single-record';
+import { loadParents, loadSingleChoices, mayAssignOwner, mayPropose, proposableReforms, singleHintLists } from '../../../lib/single-record-server';
+import { asUser } from '../../../lib/server-db';
+import { newFormToken, sendUpdate } from '../../../lib/updates';
+
+const { lang, user } = Astro.locals;
+const entity = Astro.params['entity'];
+if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`, 303);
+if (!isAddable(entity)) return new Response(null, { status: 404 });
+
+const allowed = mayPropose(user);
+const sections = ADD_SECTIONS[entity];
+const fields = fieldsOf(sections, mayAssignOwner(user));
+const loaded = allowed
+  ? await asUser(user.claims, async (db) => {
+      const reforms = await proposableReforms(db, user);
+      return { reforms, parents: await loadParents(db, entity, reforms, lang), choices: await loadSingleChoices(db, fields) };
+    })
+  : { reforms: [], parents: [], choices: { lists: {}, people: [] } };
+const { parents, choices } = loaded;
+
+// The place asked for in the address, when it is one this person may use.
+const params = Astro.url.searchParams;
+const asked = (['deliverable', 'workstream', 'reform'] as const).map((type) => (params.get(type) ? parentValue(type, params.get(type)!) : null)).find((value) => value !== null && parents.some((p) => p.value === value));
+let parent = asked ?? (parents.length === 1 ? parents[0]!.value : '');
+
+type Notice = 'parent_needed' | null;
+let problems: FormProblem[] = [];
+let score: number | null = null;
+let notice: Notice = null;
+// A new record starts as not started, with no progress yet; the person changes either as needed.
+let values: Record<string, unknown> = { status: 'not_started', progress_pct: 0 };
+let submissionId: string | null = null;
+const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
+// One token per rendering of the form: a retry or a double click finds the first send (I2).
+let formToken = newFormToken();
+
+if (Astro.request.method === 'POST') {
+  // Posting to a form that is not offered is refused, whatever the page would have shown.
+  if (!allowed || parents.length === 0) return new Response(null, { status: 403 });
+  const form = await Astro.request.formData();
+  const postedToken = form.get('form_token');
+  if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
+  values = readSingle(fields, (name) => form.get(name));
+  parent = String(form.get('parent') ?? '');
+  const kept = form.get('submission_id');
+  submissionId = isUuid(kept) ? kept : null;
+  const placed = parentFields(entity, parent, parents);
+  if (placed === null) {
+    // No place chosen, or one this person was not offered: nothing is sent.
+    parent = '';
+    notice = 'parent_needed';
+  } else {
+    const sent = await sendUpdate(user, [singleCreateRow(entity, placed, values)], submissionId, null, formToken);
+    submissionId = sent.submissionId;
+    if (sent.result.outcome === 'pass') {
+      const reform = parents.find((p) => p.value === parent)!.reform;
+      const next = `/pathway?reform=${reform}&sent=${entity}`;
+      if (wantsJson) return Response.json({ ok: true, redirect: next });
+      return Astro.redirect(next, 303);
+    }
+    score = sent.result.qualityScore;
+    problems = sent.result.findings
+      .filter((f) => f.severity !== 'fixed')
+      .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+  }
+  if (wantsJson) return Response.json({ ok: false, submissionId, score, problems, notice: notice ? t(lang, `single.${notice}`) : null });
+}
+
+const title = t(lang, `single.add_${entity}_title` as MessageKey);
+const chosen = parents.find((p) => p.value === parent);
+const backHref = chosen ? `/pathway?reform=${chosen.reform}` : '/pathway';
+// The same place, as far as it can be kept, when the person switches to another kind of record.
+const tabHref = (kind: string) => `/items/${kind}/new${chosen ? `?reform=${chosen.reform}` : ''}`;
+// What the browser needs for live hints: the same engine and rule set (the server decides).
+const context: GateContext = {
+  today: kinshasaToday(),
+  mode: 'gate',
+  lists: singleHintLists(choices),
+  existing: [
+    ...choices.people.map((p) => `person:${p.person_id}`),
+    ...loaded.reforms.map((r) => `reform:${r}`),
+    ...parents.map((p) => p.value),
+    ...(choices.lists['pathway_stage'] ?? []).map((c) => `pathway_stage:${c.code}`),
+  ],
+};
+const single: SingleConfig = { op: 'create', entity, fields, parents };
+const config = {
+  entity,
+  id: null,
+  owner: user.userId,
+  lang,
+  version: '',
+  context,
+  single,
+  strings: {
+    sending: t(lang, 'card.sending'),
+    offlineRetry: t(lang, 'card.offline_retry'),
+    sendFailed: t(lang, 'card.send_failed'),
+    liveScore: t(lang, 'card.live_score'),
+    score: t(lang, 'card.score'),
+    rejected: t(lang, 'card.rejected'),
+    draftRestored: t(lang, 'card.draft_restored'),
+    draftDiscard: t(lang, 'card.draft_discard'),
+  },
+  maxActions: 0,
+};
+const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
+const offered = allowed && parents.length > 0;
+---
+
+<Base title={title} focus={{ closeHref: backHref }}>
+  <div class="reading">
+    <p class="crumb"><a href={backHref}><Icon name="arrow_left" /> {t(lang, 'views.pathway_title')}</a></p>
+    <div class="page-head focus-head">
+      <p class="item-type"><ObjectIcon kind={entity} size="sm" /> {t(lang, `items.type_${entity}` as MessageKey)}</p>
+      <h1>{title}</h1>
+      <p class="lead">{t(lang, 'single.add_lead')}</p>
+    </div>
+    {
+      !allowed ? (
+        <p class="notice" data-testid="record-not-allowed">{t(lang, 'single.not_allowed')}</p>
+      ) : parents.length === 0 ? (
+        <p class="notice" data-testid="record-no-parent">{t(lang, `single.no_parent_${entity}` as MessageKey)}</p>
+      ) : (
+        <>
+          <LinkTabs
+            label={t(lang, 'single.kind_label')}
+            current={entity}
+            tabs={ADDABLE.map((kind) => ({ key: kind, href: tabHref(kind), label: t(lang, `items.type_${kind}` as MessageKey) }))}
+          />
+          <SingleRecordForm
+            sections={sections}
+            fields={fields}
+            values={values}
+            choices={choices}
+            problems={problems}
+            score={score}
+            notice={notice ? t(lang, `single.${notice}`) : null}
+            submissionId={submissionId}
+            formToken={formToken}
+            parents={parents}
+            parent={parent}
+            parentLabel={t(lang, `single.parent_${entity}` as MessageKey)}
+            cancelHref={backHref}
+            entity={entity}
+          />
+        </>
+      )
+    }
+  </div>
+  {offered && <script type="application/json" id="record-config" set:html={configJson} />}
+</Base>
+
+<script>
+  import '../../../scripts/record-form';
+</script>
+
+<style>
+  .crumb a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .focus-head h1 {
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .item-type {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .lead {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+  }
+</style>
