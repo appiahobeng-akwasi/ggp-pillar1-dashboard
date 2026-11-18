@@ -2,15 +2,16 @@
 // turn its rows into one submission, run the gate (file rules included), and let the person fix
 // cells in the preview, each fix being a new attempt.
 import { createHash } from 'node:crypto';
-import manifest from '../../../templates/template_manifest.v1.json';
+import type pg from 'pg';
 import { notifyEnteredFor, runGateForSubmission } from '../gate-server/run';
 import type { Finding, GateResult, GateRow, WorkbookInfo } from '../gate/types';
 import { isIsoDate } from '../gate/dates';
 import { RULE_SET_V1 } from '../gate/rules';
+import { TEMPLATE_SHEETS } from '../gate/template';
 import { ENTITY_TABLES } from '../entity-tables';
 import { storage } from '../platform/s3-storage';
 import { asUser, inServerTransaction } from '../server-db';
-import { columnForField, mapRow, SHEETS, type Lookups, type MapOptions, type Stored } from './map';
+import { columnForField, mapRow, mapSheets, SHEETS, type Lookups, type MapOptions, type Stored } from './map';
 import { readUpload, type Cell, type SourceRow } from './read';
 import { BULK_ROLES } from './roles';
 
@@ -22,8 +23,8 @@ const TABLES = ENTITY_TABLES;
 
 /** Column letter of a template column on a sheet (A, B, ... AA). */
 export function columnLetter(sheetName: string, column: string): string | null {
-  const columns = (manifest.sheets as Record<string, string[]>)[sheetName];
-  const index = columns?.indexOf(column) ?? -1;
+  // A column keeps its letter in every version of the template: columns are only added at the end.
+  const index = TEMPLATE_SHEETS[sheetName]?.indexOf(column) ?? -1;
   if (index < 0) return null;
   let n = index + 1;
   let letters = '';
@@ -34,16 +35,26 @@ export function columnLetter(sheetName: string, column: string): string | null {
   return letters;
 }
 
-/** The spreadsheet cell a finding points at, e.g. "L14", when it is about one column. */
-export function cellFor(finding: Pick<Finding, 'sheet' | 'rowRef' | 'field'>): string | null {
+/** The columns each sheet of an uploaded file has, as the file rules read them. */
+export function fileColumns(workbook: Pick<WorkbookInfo, 'sheets'> | null | undefined): Record<string, string[]> {
+  return Object.fromEntries((workbook?.sheets ?? []).map((sheet) => [sheet.name, sheet.headers]));
+}
+
+/** The spreadsheet cell a finding points at, e.g. "L14", when it is about one column of the file. */
+export function cellFor(finding: Pick<Finding, 'sheet' | 'rowRef' | 'field'>, columns?: Record<string, string[]>): string | null {
   if (!finding.sheet || finding.rowRef === null) return null;
-  const column = columnForField(finding.sheet, finding.field);
+  const column = columnForField(finding.sheet, finding.field, columns?.[finding.sheet]);
   const letter = column === null ? null : columnLetter(finding.sheet, column);
   return letter === null ? null : `${letter}${finding.rowRef}`;
 }
 
 /** Live data the mapping needs, read as the uploader through row-level security. */
-async function loadLookups(user: User, sheets: Record<string, SourceRow[]>): Promise<Lookups> {
+function loadLookups(user: User, sheets: Record<string, SourceRow[]>): Promise<Lookups> {
+  return asUser(user.claims, (db) => loadLookupsWith(db, sheets));
+}
+
+/** The same, on a connection already acting as the uploader. */
+export async function loadLookupsWith(db: Pick<pg.ClientBase, 'query'>, sheets: Record<string, SourceRow[]>): Promise<Lookups> {
   const ids: Record<string, string[]> = {};
   const emails = new Set<string>();
   const valueKeys: { code: string; reform: string; period: string }[] = [];
@@ -62,38 +73,36 @@ async function loadLookups(user: User, sheets: Record<string, SourceRow[]>): Pro
       }
     }
   }
-  return asUser(user.claims, async (db) => {
-    const people = await db.query<{ person_id: string; email: string }>('select person_id, lower(email) as email from people where lower(email) = any ($1)', [[...emails]]);
-    const stored = new Map<string, Stored>();
-    for (const [entity, list] of Object.entries(ids)) {
-      const table = TABLES[entity];
-      if (!table || list.length === 0) continue;
-      const { rows } = await db.query<{ id: string; record: Record<string, unknown>; version: string }>(
-        `select t.${table.idField} as id, to_jsonb(t) as record, coalesce(t.updated_at::text, '') as version from ${table.table} t where t.${table.idField} = any ($1)`,
-        [list],
-      );
-      for (const row of rows) stored.set(`${entity}:${row.id}`, { record: row.record, version: row.version });
-    }
-    const values = await db.query<{ k: string; value_id: string; record: Record<string, unknown> }>(
-      `select x.code || '|' || x.reform || '|' || x.period as k, v.value_id, to_jsonb(v) as record
-         from unnest($1::text[], $2::text[], $3::date[]) as x(code, reform, period)
-         join indicator_values v on v.indicator_code = x.code and coalesce(v.reform_id, '') = x.reform
-          and v.period_end = x.period and v.snapshot_type = $4`,
-      [valueKeys.map((k) => k.code), valueKeys.map((k) => k.reform), valueKeys.map((k) => k.period), 'Monthly'],
+  const people = await db.query<{ person_id: string; email: string }>('select person_id, lower(email) as email from people where lower(email) = any ($1)', [[...emails]]);
+  const stored = new Map<string, Stored>();
+  for (const [entity, list] of Object.entries(ids)) {
+    const table = TABLES[entity];
+    if (!table || list.length === 0) continue;
+    const { rows } = await db.query<{ id: string; record: Record<string, unknown>; version: string }>(
+      `select t.${table.idField} as id, to_jsonb(t) as record, coalesce(t.updated_at::text, '') as version from ${table.table} t where t.${table.idField} = any ($1)`,
+      [list],
     );
-    const byKey = new Map(values.rows.map((r) => [r.k, r]));
-    const personByEmail = new Map(people.rows.map((p) => [p.email, p.person_id]));
-    return {
-      idPatterns: RULE_SET_V1.idPatterns,
-      personByEmail: (email) => personByEmail.get(email),
-      stored: (entity, id) => stored.get(`${entity}:${id}`),
-      indicatorValue: (code, reform, period) => {
-        const found = byKey.get(`${code}|${reform ?? ''}|${period}`);
-        // indicator_values has no updated_at; values are not version-checked.
-        return found ? { id: found.value_id, record: found.record, version: '' } : undefined;
-      },
-    };
-  });
+    for (const row of rows) stored.set(`${entity}:${row.id}`, { record: row.record, version: row.version });
+  }
+  const values = await db.query<{ k: string; value_id: string; record: Record<string, unknown> }>(
+    `select x.code || '|' || x.reform || '|' || x.period as k, v.value_id, to_jsonb(v) as record
+       from unnest($1::text[], $2::text[], $3::date[]) as x(code, reform, period)
+       join indicator_values v on v.indicator_code = x.code and coalesce(v.reform_id, '') = x.reform
+        and v.period_end = x.period and v.snapshot_type = $4`,
+    [valueKeys.map((k) => k.code), valueKeys.map((k) => k.reform), valueKeys.map((k) => k.period), 'Monthly'],
+  );
+  const byKey = new Map(values.rows.map((r) => [r.k, r]));
+  const personByEmail = new Map(people.rows.map((p) => [p.email, p.person_id]));
+  return {
+    idPatterns: RULE_SET_V1.idPatterns,
+    personByEmail: (email) => personByEmail.get(email),
+    stored: (entity, id) => stored.get(`${entity}:${id}`),
+    indicatorValue: (code, reform, period) => {
+      const found = byKey.get(`${code}|${reform ?? ''}|${period}`);
+      // indicator_values has no updated_at; values are not version-checked.
+      return found ? { id: found.value_id, record: found.record, version: '' } : undefined;
+    },
+  };
 }
 
 /** Only the Secretariat enters updates for someone else (decision 30), so only their uploads attribute rows. */
@@ -101,22 +110,10 @@ export function mapOptionsFor(user: Pick<User, 'role'>): MapOptions {
   return { reportedByPerRow: user.role === 'programme_admin' || user.role === 'super_admin' };
 }
 
-function mapSheets(sheets: Record<string, SourceRow[]>, lookups: Lookups, options: MapOptions): GateRow[] {
-  const rows: GateRow[] = [];
-  for (const sheetName of Object.keys(manifest.sheets)) {
-    for (const source of sheets[sheetName] ?? []) {
-      const row = mapRow(sheetName, source, lookups, options);
-      // Indicator values carry no version (the table has no updated_at).
-      if (row.base_updated_at === '') delete row.base_updated_at;
-      rows.push(row);
-    }
-  }
-  return rows;
-}
-
 const gate = (user: User, submissionId: string, workbook?: Parameters<typeof runGateForSubmission>[1]['workbook']) =>
   inServerTransaction(async (db) => {
-    const run = await runGateForSubmission(db, { submissionId, actingUserId: user.userId, cellFor, ...(workbook ? { workbook } : {}) });
+    const columns = fileColumns(workbook);
+    const run = await runGateForSubmission(db, { submissionId, actingUserId: user.userId, cellFor: (finding) => cellFor(finding, workbook ? columns : undefined), ...(workbook ? { workbook } : {}) });
     if (run.result.outcome === 'pass') await notifyEnteredFor(db, submissionId);
     return run;
   });
@@ -181,7 +178,9 @@ export async function applyPreviewEdits(user: User, submissionId: string, edits:
   for (const edit of edits) {
     const row = rows[edit.rowIndex];
     const sheet = row?.ref?.sheet;
-    if (!row || !sheet || !SHEETS[sheet] || !(edit.column in SHEETS[sheet].columns)) continue;
+    // Only a cell of a column the uploaded file has can be fixed here: a file in template 1.1.0
+    // does not gain the columns of 1.2.0 in the preview.
+    if (!row || !sheet || !SHEETS[sheet] || !(edit.column in SHEETS[sheet].columns) || !Object.hasOwn(row.source ?? {}, edit.column)) continue;
     const value: Cell = edit.value.trim() === '' ? null : edit.value;
     row.source = { ...(row.source ?? {}), [edit.column]: value };
     touched.add(edit.rowIndex);

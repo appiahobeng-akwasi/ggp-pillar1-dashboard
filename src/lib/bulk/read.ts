@@ -5,7 +5,7 @@
 //   - at most 2,001 data rows per sheet are read, enough to show rule F07's limit is passed.
 // The result holds what the file rules need (WorkbookInfo) and each data row's cells by column.
 import * as XLSX from 'xlsx';
-import manifest from '../../../templates/template_manifest.v1.json';
+import { expectedColumns, sheetWithHeadings, TEMPLATE_SHEETS } from '../gate/template';
 import type { WorkbookInfo } from '../gate/types';
 import { workbookZip } from './zip';
 
@@ -13,7 +13,6 @@ export type Cell = string | number | boolean | null;
 export type SourceRow = { row: number; cells: Record<string, Cell> };
 export type ReadResult = { workbook: WorkbookInfo; sheets: Record<string, SourceRow[]> };
 
-const TEMPLATE_SHEETS: Record<string, readonly string[]> = manifest.sheets;
 const NOT_DATA = new Set(['README', 'Lists']);
 const MAX_ROWS_READ = 2001;
 const MAX_TEMPLATE_COLUMNS = Math.max(...Object.values(TEMPLATE_SHEETS).map((columns) => columns.length));
@@ -83,10 +82,10 @@ export function readUpload(bytes: Uint8Array, fileName: string, sha256: string):
       while (headers.length <= MAX_TEMPLATE_COLUMNS) headers.push('');
     }
     // A CSV has one unnamed sheet: name it after the template sheet whose headings it matches.
-    const name = isCsv
-      ? (Object.entries(TEMPLATE_SHEETS).find(([, columns]) => columns.length === headers.length && columns.every((c, i) => c === headers[i]))?.[0] ?? sheetName)
-      : sheetName;
-    const expected = Object.hasOwn(TEMPLATE_SHEETS, name) ? TEMPLATE_SHEETS[name] : undefined;
+    const name = isCsv ? (sheetWithHeadings(headers) ?? sheetName) : sheetName;
+    // The columns of the template version the file is in: a file in an earlier version simply
+    // has no cells for the columns added since.
+    const expected = expectedColumns(name, headers, isCsv ? null : workbook.templateVersion) ?? undefined;
     const validHeaders = expected !== undefined && expected.length === headers.length && expected.every((header, c) => header === headers[c]);
     const formulaCells: string[] = [];
     const rows: SourceRow[] = [];

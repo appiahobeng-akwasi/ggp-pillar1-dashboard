@@ -3,8 +3,10 @@ import type { APIRoute } from 'astro';
 import { t } from '../../../i18n';
 import { csvCell } from '../../../lib/bulk/csv';
 import { columnForField } from '../../../lib/bulk/map';
+import { fileColumns } from '../../../lib/bulk/process';
 import { BULK_ROLES } from '../../../lib/bulk/roles';
 import { withoutRowPrefix } from '../../../lib/gate/messages';
+import type { WorkbookInfo } from '../../../lib/gate/types';
 import { asUser } from '../../../lib/server-db';
 
 // The list of problems from the latest check, in the person's language (docs/03 section 3).
@@ -23,17 +25,24 @@ export const GET: APIRoute = async ({ params, locals }) => {
         order by f.sheet nulls first, f.row_ref nulls first, f.finding_id`,
       [id],
     );
-    return rows;
+    // The columns the uploaded file has, so each problem is put on a column that file really has.
+    const batch = await db.query<{ workbook_info: Pick<WorkbookInfo, 'sheets'> | null }>(
+      `select b.workbook_info from submissions s join upload_batches b on b.batch_id = s.batch_id
+        where s.submission_id = $1 and s.submitted_by = (me()).user_id`,
+      [id],
+    );
+    return { rows, workbook: batch.rows[0]?.workbook_info ?? null };
   });
+  const columns = found.workbook ? fileColumns(found.workbook) : undefined;
   const header = ['csv_sheet', 'csv_row', 'csv_cell', 'csv_column', 'csv_value', 'csv_rule', 'csv_severity', 'csv_message'] as const;
   const lines = [
     header.map((key) => csvCell(t(lang, `bulk.${key}`))).join(','),
-    ...found.map((f) =>
+    ...found.rows.map((f) =>
       [
         f.sheet,
         f.row_ref,
         f.cell,
-        f.sheet ? columnForField(f.sheet, f.field) : null,
+        f.sheet ? columnForField(f.sheet, f.field, columns?.[f.sheet]) : null,
         f.value_seen,
         f.rule_id,
         t(lang, f.severity === 'error' ? 'bulk.severity_error' : 'bulk.severity_warning'),

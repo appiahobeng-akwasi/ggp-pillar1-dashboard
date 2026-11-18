@@ -174,7 +174,7 @@ export function runGate(input: GateInput, context: GateContext, ruleSet: RuleSet
   for (const rule of byTier('blocking')) {
     for (const row of env.rows) {
       if (!applies(rule, row.entity, input)) continue;
-      const outcome = BLOCKING[rule.id]!(row, env);
+      const outcome = BLOCKING[rule.id]!(row, env, rule);
       if (outcome.kind !== 'checked') continue;
       counted(rule.id);
       for (const failure of outcome.failures) findings.push(finding(rule, failure, row, 'error'));
@@ -192,7 +192,7 @@ export function runGate(input: GateInput, context: GateContext, ruleSet: RuleSet
     const weight = rule.weight ?? 0;
     for (const row of env.rows) {
       if (!applies(rule, row.entity, input)) continue;
-      const outcome = SCORED[rule.id]!(row, env);
+      const outcome = SCORED[rule.id]!(row, env, rule);
       if (outcome.kind !== 'checked') continue;
       counted(rule.id);
       const stats = (ruleStats[rule.id] ??= { applicable: 0, passed: 0 });

@@ -4,14 +4,16 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import manifest from '../../templates/template_manifest.v1.json';
 import { csvCell } from '../../src/lib/bulk/csv';
-import { columnForField, mapRow, SHEETS, UPLOAD_SNAPSHOT_TYPE, type Lookups } from '../../src/lib/bulk/map';
-import { cellFor, columnLetter } from '../../src/lib/bulk/process';
+import { columnForField, mapRow, mapSheets, SHEETS, UPLOAD_SNAPSHOT_TYPE, type Lookups } from '../../src/lib/bulk/map';
+import { cellFor, columnLetter, fileColumns } from '../../src/lib/bulk/process';
+import { templateDownload } from '../../src/lib/bulk/template-download';
 import { readUpload } from '../../src/lib/bulk/read';
 import { runGate } from '../../src/lib/gate/engine';
 import { RULE_SET_V1 } from '../../src/lib/gate/rules';
+import { ACCEPTED_TEMPLATE_VERSIONS, expectedColumns, offeredTemplate, templateColumns, type TemplateManifest } from '../../src/lib/gate/template';
 import { baseContext } from '../dq/harness';
 import { zip } from '../support/files';
-import { csv, workbook } from '../support/workbooks';
+import { csv, sheetColumns, workbook } from '../support/workbooks';
 
 const read = (bytes: Buffer, name = 'upload.xlsx') => readUpload(new Uint8Array(bytes), name, 'f'.repeat(64));
 const fileFindings = (bytes: Buffer, name = 'upload.xlsx') => {
@@ -19,12 +21,15 @@ const fileFindings = (bytes: Buffer, name = 'upload.xlsx') => {
   return runGate({ route: 'bulk_upload', rows: [], workbook: info }, baseContext(0)).findings.map((f) => f.ruleId);
 };
 const milestone = { milestone_id: 'MS-009', reform_id: 'RA1', name: 'Validation workshop held', status: 'on_track' };
+// The tests below that do not name a template version run on a 1.1.0 file, the template people
+// have today (tests/support/workbooks.ts). Its headings:
+const V110 = { version: '1.1.0', Milestones: [...templateColumns('Milestones', '1.1.0')!] };
 
 describe('reading a workbook', () => {
   it('reads the template version, sheets, headings and rows', () => {
     const result = read(workbook({ sheets: { Milestones: [milestone, { ...milestone, milestone_id: 'MS-010' }] } }));
-    expect(result.workbook).toMatchObject({ templateVersion: manifest.version, hasMacros: false, readable: true });
-    expect(result.workbook.sheets.find((s) => s.name === 'Milestones')).toMatchObject({ headers: manifest.sheets.Milestones, dataRows: 2, formulaCells: [] });
+    expect(result.workbook).toMatchObject({ templateVersion: V110.version, hasMacros: false, readable: true });
+    expect(result.workbook.sheets.find((s) => s.name === 'Milestones')).toMatchObject({ headers: V110.Milestones, dataRows: 2, formulaCells: [] });
     expect(result.sheets['Milestones']![0]).toEqual({ row: 2, cells: expect.objectContaining({ milestone_id: 'MS-009', status: 'on_track', owner_email: null }) });
   });
 
@@ -68,10 +73,10 @@ describe('reading a workbook', () => {
   });
 
   it('does not build data rows for a sheet with excess headings', () => {
-    const headers = [...manifest.sheets.Milestones, ...Array.from({ length: 1000 }, (_, i) => `extra_${i}`)];
+    const headers = [...V110.Milestones, ...Array.from({ length: 1000 }, (_, i) => `extra_${i}`)];
     const result = read(workbook({ sheets: { Milestones: [milestone] }, headers: { Milestones: headers } }));
     expect(result.sheets['Milestones']).toBeUndefined();
-    expect(result.workbook.sheets.find((s) => s.name === 'Milestones')?.headers.length).toBeGreaterThan(manifest.sheets.Milestones.length);
+    expect(result.workbook.sheets.find((s) => s.name === 'Milestones')?.headers.length).toBeGreaterThan(V110.Milestones.length);
   });
 
   it('marks a file that is not a workbook as unreadable', () => {
@@ -90,7 +95,7 @@ describe('file rules on real files (docs/03 section 11)', () => {
     ['an unreadable file', () => fileFindings(Buffer.from('not a spreadsheet')), 'F01'],
     ['an old template version', () => fileFindings(workbook({ version: '0.9.0', sheets: { Milestones: [milestone] } })), 'F03'],
     ['no recognised sheet', () => fileFindings(workbook({ sheets: { Sheet1: [] } })), 'F04'],
-    ['a renamed heading', () => fileFindings(workbook({ sheets: { Milestones: [milestone] }, headers: { Milestones: manifest.sheets.Milestones.map((h) => (h === 'status' ? 'Status' : h)) } })), 'F05'],
+    ['a renamed heading', () => fileFindings(workbook({ sheets: { Milestones: [milestone] }, headers: { Milestones: V110.Milestones.map((h) => (h === 'status' ? 'Status' : h)) } })), 'F05'],
     ['a formula cell', () => fileFindings(workbook({ sheets: { Milestones: [{ ...milestone, comments: { formula: 'NOW()' } }] } })), 'F06'],
     ['2,001 rows on a sheet', () => fileFindings(workbook({ sheets: { Milestones: Array.from({ length: 2001 }, (_, i) => ({ ...milestone, milestone_id: `MS-${String(i % 1000).padStart(3, '0')}` })) } })), 'F07'],
     ['no data rows', () => fileFindings(workbook({ sheets: { Milestones: [] } })), 'F07'],
@@ -99,14 +104,128 @@ describe('file rules on real files (docs/03 section 11)', () => {
   });
 });
 
-describe('the template people download (decision 114)', () => {
-  it('is the version and has exactly the headings the manifest and file rules expect', () => {
-    const shipped = readFileSync(new URL(`../../templates/Bulk_Upload_Template_v${manifest.version}.xlsx`, import.meta.url));
-    const { workbook: info } = read(shipped, `Bulk_Upload_Template_v${manifest.version}.xlsx`);
-    expect(info.templateVersion).toBe(manifest.version);
-    for (const [sheet, columns] of Object.entries(manifest.sheets)) expect(info.sheets.find((s) => s.name === sheet)?.headers, sheet).toEqual(columns);
-    expect(manifest.sheets.Deliverables).toContain('acceptance_criteria');
-    expect(manifest.sheets.Milestones).toContain('acceptance_criteria');
+describe('the template files (decisions 114 and 148)', () => {
+  const shipped = (version: string) => read(readFileSync(new URL(`../../templates/Bulk_Upload_Template_v${version}.xlsx`, import.meta.url)), `Bulk_Upload_Template_v${version}.xlsx`).workbook;
+
+  it.each(ACCEPTED_TEMPLATE_VERSIONS)('template %s says its version and has exactly the headings the manifest gives it', (version) => {
+    const info = shipped(version);
+    expect(info.templateVersion).toBe(version);
+    for (const sheet of Object.keys(manifest.sheets)) expect(info.sheets.find((s) => s.name === sheet)?.headers, sheet).toEqual(templateColumns(sheet, version));
+    expect(info.sheets.map((s) => s.name)).toEqual(Object.keys(manifest.sheets));
+    // An empty template passes every file rule except "no data rows".
+    expect(runGate({ route: 'bulk_upload', rows: [], workbook: info }, baseContext(0)).findings.map((f) => f.ruleId)).toEqual(['F07']);
+  });
+
+  it('1.1.0 carries acceptance criteria and neither of the columns added in 1.2.0', () => {
+    expect(templateColumns('Deliverables', '1.1.0')).toContain('acceptance_criteria');
+    expect(templateColumns('Milestones', '1.1.0')).toContain('acceptance_criteria');
+    for (const sheet of Object.keys(manifest.sheets)) {
+      expect(templateColumns(sheet, '1.1.0'), sheet).not.toContain('owner_institution');
+      expect(templateColumns(sheet, '1.1.0'), sheet).not.toContain('instrument_type');
+    }
+  });
+
+  it('1.2.0 changes or moves no heading of 1.1.0: every new column is at the end of its sheet', () => {
+    for (const sheet of Object.keys(manifest.sheets)) {
+      const before = templateColumns(sheet, '1.1.0')!;
+      const after = templateColumns(sheet, '1.2.0')!;
+      expect(after.slice(0, before.length), sheet).toEqual(before);
+      expect(after.slice(before.length), sheet).toEqual((manifest.columns_added['1.2.0'] as Record<string, string[]>)[sheet] ?? []);
+    }
+    expect(manifest.columns_added['1.2.0']).toEqual({
+      Workstreams: ['owner_institution'],
+      Deliverables: ['owner_institution', 'instrument_type'],
+      Activities: ['owner_institution'],
+      Milestones: ['owner_institution'],
+    });
+    // So a column keeps its letter, and a cell reference means the same in both versions.
+    expect(columnLetter('Deliverables', 'acceptance_criteria')).toBe('S');
+    expect(columnLetter('Deliverables', 'owner_institution')).toBe('T');
+    expect(columnLetter('Deliverables', 'instrument_type')).toBe('U');
+  });
+
+  it('accepts the current version and the one before, and no other (rule F03)', () => {
+    expect(ACCEPTED_TEMPLATE_VERSIONS).toEqual(['1.1.0', '1.2.0']);
+    expect(templateColumns('Milestones', '1.0.0')).toBeNull();
+    expect(fileFindings(workbook({ version: '1.0.0', sheets: { Milestones: [milestone] } }))).toEqual(['F03']);
+    expect(fileFindings(workbook({ template: '1.2.0', sheets: { Milestones: [milestone] } }))).toEqual([]);
+  });
+});
+
+describe('which template is offered for download: one setting, offered_version in the manifest', () => {
+  it('is 1.1.0 until the Project Lead agrees to the new columns (open question 45)', () => {
+    expect(manifest.offered_version).toBe('1.1.0');
+    expect(offeredTemplate()).toEqual({ version: '1.1.0', fileName: 'Bulk_Upload_Template_v1.1.0.xlsx' });
+    expect(templateDownload()).toMatchObject({ version: '1.1.0', fileName: 'Bulk_Upload_Template_v1.1.0.xlsx' });
+    expect(templateDownload().url).toContain('Bulk_Upload_Template_v1.1.0');
+  });
+
+  it('flipping it offers 1.2.0, with that file', () => {
+    const flipped: TemplateManifest = { ...manifest, offered_version: '1.2.0' };
+    expect(offeredTemplate(flipped)).toEqual({ version: '1.2.0', fileName: 'Bulk_Upload_Template_v1.2.0.xlsx' });
+    expect(templateDownload(flipped)).toMatchObject({ version: '1.2.0', fileName: 'Bulk_Upload_Template_v1.2.0.xlsx' });
+    expect(templateDownload(flipped).url).toContain('Bulk_Upload_Template_v1.2.0');
+  });
+
+  it('refuses to offer a version uploads would not accept', () => {
+    expect(() => offeredTemplate({ ...manifest, offered_version: '1.0.0' })).toThrow(/not an accepted version/);
+  });
+});
+
+describe('files in template 1.1.0 and 1.2.0', () => {
+  const lookups: Lookups = { idPatterns: RULE_SET_V1.idPatterns, personByEmail: () => undefined, stored: () => undefined, indicatorValue: () => undefined };
+  const deliverable = { deliverable_id: 'DL-RA1-800', workstream_id: 'WS-RA1-01', name: 'Agricultural credit guarantee decree', status: 'on_track', owner_institution: 'BCC', instrument_type: 'decree' };
+
+  it('a 1.2.0 file carries the institutional owner and the kind of instrument', () => {
+    const result = read(workbook({ template: '1.2.0', sheets: { Deliverables: [deliverable], Workstreams: [{ workstream_id: 'WS-RA1-80', reform_id: 'RA1', owner_institution: 'BCC' }] } }));
+    expect(result.workbook.templateVersion).toBe('1.2.0');
+    expect(result.workbook.sheets.find((s) => s.name === 'Deliverables')!.headers).toEqual(templateColumns('Deliverables', '1.2.0'));
+    expect(result.sheets['Deliverables']![0]!.cells).toMatchObject({ owner_institution: 'BCC', instrument_type: 'decree' });
+    const rows = mapSheets(result.sheets, lookups);
+    expect(rows.map((r) => [r.entity, r.id, r.fields?.['owner_institution'], r.fields?.['instrument_type']])).toEqual([
+      ['workstream', 'WS-RA1-80', 'BCC', undefined],
+      ['deliverable', 'DL-RA1-800', 'BCC', 'decree'],
+    ]);
+  });
+
+  it('a 1.1.0 file is read exactly as before: its rows have no cell for the newer columns, and nothing is written for them', () => {
+    const result = read(workbook({ sheets: { Deliverables: [deliverable] } }));
+    expect(result.workbook.templateVersion).toBe('1.1.0');
+    expect(Object.keys(result.sheets['Deliverables']![0]!.cells)).toEqual(templateColumns('Deliverables', '1.1.0'));
+    const row = mapSheets(result.sheets, lookups)[0]!;
+    expect(row.fields).not.toHaveProperty('owner_institution');
+    expect(row.fields).not.toHaveProperty('instrument_type');
+    expect(Object.keys(row.source!)).not.toContain('owner_institution');
+  });
+
+  it('a file must have the headings of the version it says it is (rule F05)', () => {
+    const newHeadings = { Deliverables: sheetColumns('1.2.0')['Deliverables']! };
+    const oldHeadings = { Deliverables: sheetColumns('1.1.0')['Deliverables']! };
+    // 1.1.0 on the README with a column added by hand, and 1.2.0 on the README with the columns missing.
+    expect(fileFindings(workbook({ template: '1.1.0', headers: newHeadings, sheets: { Deliverables: [deliverable] } }))).toContain('F05');
+    expect(fileFindings(workbook({ template: '1.2.0', headers: oldHeadings, sheets: { Deliverables: [deliverable] } }))).toContain('F05');
+    // A heading renamed in a 1.2.0 file.
+    expect(fileFindings(workbook({ template: '1.2.0', headers: { Deliverables: newHeadings.Deliverables.map((h) => (h === 'owner_institution' ? 'institution' : h)) }, sheets: { Deliverables: [deliverable] } }))).toContain('F05');
+  });
+
+  it('a CSV has no README, so it may have the headings of either accepted version', () => {
+    for (const template of ['1.1.0', '1.2.0'] as const) {
+      const result = read(csv('Deliverables', [{ deliverable_id: 'DL-RA1-800', owner_institution: 'BCC' }], template), 'deliverables.csv');
+      expect(result.workbook.sheets.map((s) => s.name), template).toEqual(['Deliverables']);
+      expect(result.sheets['Deliverables']![0]!.cells['owner_institution'], template).toBe(template === '1.2.0' ? 'BCC' : undefined);
+      expect(runGate({ route: 'bulk_upload', rows: [], workbook: result.workbook }, baseContext(0)).findings.map((f) => f.ruleId), template).toEqual([]);
+    }
+    expect(expectedColumns('Deliverables', ['deliverable_id', 'name'], null)).toEqual(templateColumns('Deliverables', '1.2.0'));
+  });
+
+  it('a row with no owner is shown on a cell its file has: the institution in 1.2.0, the owner email in 1.1.0', () => {
+    const finding = { sheet: 'Milestones', rowRef: 14, field: 'owner_institution' };
+    const v120 = fileColumns({ sheets: [{ name: 'Milestones', headers: sheetColumns('1.2.0')['Milestones']!, dataRows: 1, formulaCells: [] }] });
+    const v110 = fileColumns({ sheets: [{ name: 'Milestones', headers: sheetColumns('1.1.0')['Milestones']!, dataRows: 1, formulaCells: [] }] });
+    expect(columnForField('Milestones', 'owner_institution', v120['Milestones'])).toBe('owner_institution');
+    expect(cellFor(finding, v120)).toBe('T14');
+    expect(columnForField('Milestones', 'owner_institution', v110['Milestones'])).toBe('owner_email');
+    expect(cellFor(finding, v110)).toBe('H14');
   });
 });
 

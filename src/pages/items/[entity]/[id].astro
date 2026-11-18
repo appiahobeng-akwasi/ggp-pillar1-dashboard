@@ -238,6 +238,21 @@ const value = (field: string) => {
 const dueField = entity === 'milestone' ? 'planned_date' : 'due_date';
 const record = item.record;
 
+// Rule B08 lets an open item answer to the institution above it. The page knows that institution
+// when the item takes it from above, or when there is none anywhere. When the item names its own,
+// what it would take from above is not loaded, so the browser leaves that check to the server.
+const above = (institution: string | null) =>
+  entity === 'workstream'
+    ? {}
+    : entity === 'deliverable'
+      ? { [`workstream:${item.workstreamId}`]: { institution, parent: null } }
+      : item.deliverableId === null
+        ? {}
+        : institutionFrom === 'deliverable'
+          ? { [`deliverable:${item.deliverableId}`]: { institution, parent: null } }
+          : { [`deliverable:${item.deliverableId}`]: { institution: null, parent: item.workstreamId }, [`workstream:${item.workstreamId}`]: { institution, parent: null } };
+const owners = item.institutionFrom === 'own' ? undefined : above(item.institution);
+
 // What the browser needs for live hints: the same engine and rule set, with the live data it can know.
 const context: Omit<GateContext, 'today'> & { today: string } = {
   today: kinshasaToday(),
@@ -251,6 +266,7 @@ const context: Omit<GateContext, 'today'> & { today: string } = {
   existing: [...choices.people.map((p) => `person:${p.person_id}`), `${entity}:${id}`, ...(item.reformId ? [`reform:${item.reformId}`] : [])],
   stored: { [`${entity}:${id}`]: record },
   evidenceLinked: evidence.length > 0 ? [`${entity}:${id}`] : [],
+  ...(owners ? { owners } : {}),
 };
 const config = {
   entity,

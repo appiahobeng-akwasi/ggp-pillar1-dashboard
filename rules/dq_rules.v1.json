@@ -1,6 +1,6 @@
 {
-  "ruleset_version": "1.3.0",
-  "effective_from": "2026-11-10",
+  "ruleset_version": "1.4.0",
+  "effective_from": "2026-11-18",
   "status": "draft for Project Lead approval",
   "pass_rule": {
     "blocking_failures_allowed": 0,
@@ -329,12 +329,15 @@
         "action"
       ],
       "field": "owner",
-      "check": "An owner is set on every active item (status not in (complete, cancelled)). Owner must be a registered person, not free text.",
+      "check": "An owner is set on every active item (status not in (complete, cancelled)): an institutional owner or a named person. For a workstream, deliverable, activity or milestone the institution may be its own, or the one it takes from its deliverable, then from its workstream, in the same submission or already stored. A risk or an action carries no institution in a submission, so it needs a named person. A named person is a registered person, not free text.",
       "weight": null,
       "routes": "all",
       "auto_fix": null,
-      "message_en": "Row {row}: no owner. Every open item needs a named person responsible.",
-      "message_fr": "Ligne {row} : aucun responsable. Chaque élément en cours doit avoir une personne nommée."
+      "message_en": "Row {row}: no owner. Give the institution that owns this item, or a named person. A risk or an action needs a named person.",
+      "message_fr": "Ligne {row} : aucun responsable. Indiquez l'institution responsable de cet élément, ou une personne nommée. Un risque ou une action doit avoir une personne nommée.",
+      "params": {
+        "owner": "institution_or_person"
+      }
     },
     {
       "id": "B09",
@@ -453,12 +456,17 @@
         "readiness_assessment"
       ],
       "field": "<text>",
-      "check": "Text cells contain no line of HTML or script and are 2,000 characters or fewer.",
+      "check": "Text cells contain no line of HTML or script and are 2,000 characters or fewer. The institutional owner (owner_institution) is 200 characters or fewer.",
       "weight": null,
       "routes": "all",
       "auto_fix": null,
       "message_en": "Row {row}: {field} is too long or contains code.",
-      "message_fr": "Ligne {row} : {field} est trop long ou contient du code."
+      "message_fr": "Ligne {row} : {field} est trop long ou contient du code.",
+      "params": {
+        "max_length": {
+          "owner_institution": 200
+        }
+      }
     },
     {
       "id": "B15",
@@ -958,5 +966,5 @@
       "message_fr": "Ligne {row} : une décision de passage doit donner sa raison. Dites pourquoi la réforme continue, est suspendue ou s'arrête."
     }
   ],
-  "checksum_sha256_of_rules": "6ffccd2019ee24686addc46803ff7ac4ae2083db0469778232d9d7f7cd75143c"
+  "checksum_sha256_of_rules": "75b337c1a7e95a2869387739b0e323b6f0e4f79c1fd6d7fb032d3dca740f2ab0"
 }

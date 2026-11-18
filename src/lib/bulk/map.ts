@@ -1,5 +1,7 @@
 // Turns template rows (templates/template_manifest.v1.json) into submission rows. Pure: the
-// live data it needs (people by email, stored records) comes in as Lookups.
+// live data it needs (people by email, stored records) comes in as Lookups. The columns are those
+// of the newest template; a file in an earlier version has no cell for the later ones, and a
+// missing cell is a blank cell.
 //
 //   - An ID that exists means update, with only the changed, non-blank cells (decision 27).
 //   - An ID that does not exist means a new item with that ID; a blank ID means a new item
@@ -29,7 +31,7 @@ export const SHEETS: Record<string, SheetMap> = {
     entity: 'workstream',
     idColumn: 'workstream_id',
     columns: {
-      ...same('workstream_id', 'reform_id', 'name', 'workstream_type', 'start_date', 'due_date', 'status', 'progress_pct', 'rag_override', 'rag_override_reason', 'next_action', 'blocker', 'comments'),
+      ...same('workstream_id', 'reform_id', 'name', 'workstream_type', 'start_date', 'due_date', 'status', 'progress_pct', 'rag_override', 'rag_override_reason', 'next_action', 'blocker', 'comments', 'owner_institution'),
       owner_email: { person: 'owner_person_id' },
       ...REPORTED_BY,
     },
@@ -38,7 +40,7 @@ export const SHEETS: Record<string, SheetMap> = {
     entity: 'deliverable',
     idColumn: 'deliverable_id',
     columns: {
-      ...same('deliverable_id', 'workstream_id', 'name', 'description', 'start_date', 'due_date', 'forecast_date', 'actual_date', 'status', 'progress_pct', 'evidence_confidence', 'next_action', 'blocker', 'comments', 'acceptance_criteria'),
+      ...same('deliverable_id', 'workstream_id', 'name', 'description', 'start_date', 'due_date', 'forecast_date', 'actual_date', 'status', 'progress_pct', 'evidence_confidence', 'next_action', 'blocker', 'comments', 'acceptance_criteria', 'owner_institution', 'instrument_type'),
       owner_email: { person: 'owner_person_id' },
       evidence_ids: { list: 'evidence_ids' },
       depends_on: { list: 'depends_on' },
@@ -49,7 +51,7 @@ export const SHEETS: Record<string, SheetMap> = {
     entity: 'activity',
     idColumn: 'activity_id',
     columns: {
-      ...same('activity_id', 'deliverable_id', 'name', 'start_date', 'due_date', 'forecast_date', 'actual_date', 'status', 'progress_pct', 'next_action', 'blocker', 'comments'),
+      ...same('activity_id', 'deliverable_id', 'name', 'start_date', 'due_date', 'forecast_date', 'actual_date', 'status', 'progress_pct', 'next_action', 'blocker', 'comments', 'owner_institution'),
       owner_email: { person: 'owner_person_id' },
       depends_on: { list: 'depends_on' },
       ...REPORTED_BY,
@@ -59,7 +61,7 @@ export const SHEETS: Record<string, SheetMap> = {
     entity: 'milestone',
     idColumn: 'milestone_id',
     columns: {
-      ...same('milestone_id', 'reform_id', 'deliverable_id', 'name', 'milestone_type', 'pathway_stage', 'planned_date', 'forecast_date', 'actual_date', 'status', 'evidence_confidence', 'next_action', 'blocker', 'comments', 'acceptance_criteria'),
+      ...same('milestone_id', 'reform_id', 'deliverable_id', 'name', 'milestone_type', 'pathway_stage', 'planned_date', 'forecast_date', 'actual_date', 'status', 'evidence_confidence', 'next_action', 'blocker', 'comments', 'acceptance_criteria', 'owner_institution'),
       is_decision_gate: { yesNo: 'is_decision_gate' },
       owner_email: { person: 'owner_person_id' },
       evidence_ids: { list: 'evidence_ids' },
@@ -234,10 +236,30 @@ export function mapRow(sheetName: string, source: SourceRow, lookups: Lookups, o
   return { entity: sheet.entity, op: 'update', id: existing.id, fields: changed, base_updated_at: existing.version, ...common };
 }
 
-/** Template column for a finding's field, so the preview can colour the right cell. */
-export function columnForField(sheetName: string, field: string | null): string | null {
+/** Every data row of an upload as a submission row, sheet by sheet in the template's order. */
+export function mapSheets(sheets: Record<string, SourceRow[]>, lookups: Lookups, options: MapOptions = {}): GateRow[] {
+  const rows: GateRow[] = [];
+  for (const sheetName of Object.keys(SHEETS)) {
+    for (const source of sheets[sheetName] ?? []) {
+      const row = mapRow(sheetName, source, lookups, options);
+      // Indicator values carry no version (the table has no updated_at).
+      if (row.base_updated_at === '') delete row.base_updated_at;
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+
+/**
+ * Template column for a finding's field, so the preview can colour the right cell. `fileColumns`
+ * are the columns the uploaded file has on that sheet: a file in template 1.1.0 has no column for
+ * the institutional owner, so a row with no owner (rule B08) is shown on the owner's email, the
+ * cell that can put it right in that file.
+ */
+export function columnForField(sheetName: string, field: string | null, fileColumns?: readonly string[]): string | null {
   const sheet = SHEETS[sheetName];
   if (!sheet || field === null) return null;
+  if (field === 'owner_institution' && fileColumns !== undefined && !fileColumns.includes(field)) return columnForField(sheetName, 'owner_person_id');
   for (const [column, map] of Object.entries(sheet.columns)) {
     if ('field' in map && map.field === field) return column;
     if ('person' in map && map.person === field) return column;

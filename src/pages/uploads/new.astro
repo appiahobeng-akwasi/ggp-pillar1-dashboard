@@ -1,11 +1,10 @@
 ---
 // Upload a filled-in template. With JavaScript the file goes by resumable upload; without, with the form.
 import { isUuid } from '../../lib/http';
-import templateUrl from '../../../templates/Bulk_Upload_Template_v1.1.0.xlsx?url';
-import manifest from '../../../templates/template_manifest.v1.json';
 import Base from '../../layouts/Base.astro';
 import { t } from '../../i18n';
 import { BULK_ROLES, MAX_UPLOAD_BYTES, processUpload } from '../../lib/bulk/process';
+import { templateDownload } from '../../lib/bulk/template-download';
 import { asUser } from '../../lib/server-db';
 
 const { lang, user } = Astro.locals;
@@ -34,6 +33,7 @@ if (Astro.request.method === 'POST' && allowed) {
     }
   }
 }
+const template = templateDownload();
 const previous = await ownPrevious(Astro.url.searchParams.get('previous'));
 const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'evidence.uploading'), paused: t(lang, 'evidence.paused'), failed: t(lang, 'evidence.failed') };
 ---
@@ -51,8 +51,8 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
       ) : (
         <div class="card stack">
           <p class="template">
-            <a class="btn btn-secondary" href={templateUrl} download="Bulk_Upload_Template_v1.1.0.xlsx">
-              {t(lang, 'bulk.download_template', { version: manifest.version })}
+            <a class="btn btn-secondary" href={template.url} download={template.fileName} data-testid="template-download">
+              {t(lang, 'bulk.download_template', { version: template.version })}
             </a>
           </p>
           {tooBig && (

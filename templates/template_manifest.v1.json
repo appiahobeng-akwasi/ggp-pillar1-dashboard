@@ -1,5 +1,15 @@
 {
-  "version": "1.1.0",
+  "about": "The one description of the bulk upload template: its sheets, their columns in order, and the lists behind the drop-downs. \"sheets\" and \"lists\" describe the newest version (\"version\"). A column is only ever added at the end of a sheet, never renamed or moved, so an earlier version is the newest one without the columns added since (\"columns_added\"). \"accepted_versions\" are the versions an upload may use (rule F03). \"offered_version\" is the one the dashboard gives people to download: change it here, and nowhere else, to offer another accepted version.",
+  "version": "1.2.0",
+  "offered_version": "1.1.0",
+  "accepted_versions": [
+    "1.1.0",
+    "1.2.0"
+  ],
+  "rule_sets": {
+    "1.1.0": "1.3.0",
+    "1.2.0": "1.4.0"
+  },
   "sheets": {
     "Workstreams": [
       "workstream_id",
@@ -16,7 +26,8 @@
       "next_action",
       "blocker",
       "comments",
-      "reported_by_email"
+      "reported_by_email",
+      "owner_institution"
     ],
     "Deliverables": [
       "deliverable_id",
@@ -37,7 +48,9 @@
       "blocker",
       "comments",
       "reported_by_email",
-      "acceptance_criteria"
+      "acceptance_criteria",
+      "owner_institution",
+      "instrument_type"
     ],
     "Activities": [
       "activity_id",
@@ -54,7 +67,8 @@
       "next_action",
       "blocker",
       "comments",
-      "reported_by_email"
+      "reported_by_email",
+      "owner_institution"
     ],
     "Milestones": [
       "milestone_id",
@@ -75,7 +89,8 @@
       "blocker",
       "comments",
       "reported_by_email",
-      "acceptance_criteria"
+      "acceptance_criteria",
+      "owner_institution"
     ],
     "Stage_Updates": [
       "stage_record_id",
@@ -160,6 +175,23 @@
       "reported_by_email"
     ]
   },
+  "columns_added": {
+    "1.2.0": {
+      "Workstreams": [
+        "owner_institution"
+      ],
+      "Deliverables": [
+        "owner_institution",
+        "instrument_type"
+      ],
+      "Activities": [
+        "owner_institution"
+      ],
+      "Milestones": [
+        "owner_institution"
+      ]
+    }
+  },
   "lists": {
     "delivery_status": [
       "not_started",
@@ -197,7 +229,13 @@
       "policy",
       "technical",
       "stakeholder",
-      "implementation"
+      "implementation",
+      "regulatory_reform",
+      "policy_framework",
+      "standards_and_norms",
+      "institutional_reform",
+      "financing_instrument",
+      "implementation_support"
     ],
     "milestone_type": [
       "legal",
@@ -288,6 +326,23 @@
       "RA1",
       "RA2",
       "RA3"
+    ],
+    "instrument_type": [
+      "law",
+      "decree",
+      "ministerial_order",
+      "regulation",
+      "standards_norms",
+      "policy_framework",
+      "roadmap",
+      "regulatory_guideline",
+      "methodology",
+      "institutional_framework",
+      "mou",
+      "technical_instrument"
     ]
+  },
+  "lists_changed": {
+    "1.2.0": "workstream_type gains six values beside the four earlier ones; instrument_type is new."
   }
 }

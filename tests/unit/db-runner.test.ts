@@ -68,6 +68,7 @@ describe('sqlFiles()', () => {
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',
       'seed:0110_rule_set_1_3_0.sql',
+      'seed:0110_rule_set_1_4_0.sql',
       'seed:0120_revised_scope_2026_11.sql',
     ]);
   });

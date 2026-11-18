@@ -95,6 +95,12 @@ export type GateContext = {
   acceptedUploads?: Record<string, string>;
   /** Stored dependencies as ["type:id", "type:id"] (from waits for to). */
   dependencies?: readonly (readonly [string, string])[];
+  /**
+   * Stored workstreams and instruments the rows sit under, "type:id" → the institution each names
+   * itself (null if none) and the ID of the workstream above an instrument (B08: an item with no
+   * institution of its own takes its instrument's, then its workstream's).
+   */
+  owners?: Record<string, { institution: string | null; parent: string | null }>;
   /** Template versions accepted (current and the one before). */
   supportedTemplateVersions?: readonly string[];
 };

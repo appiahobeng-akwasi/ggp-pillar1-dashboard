@@ -1,16 +1,12 @@
 // File rules F01 to F08 (bulk upload only). Any failure stops the run before rows are read.
 // They work on what the server read from the workbook (WorkbookInfo); reading real Excel
 // files comes in build step 7.
-import manifest from '../../../../templates/template_manifest.v1.json';
+import { expectedColumns, TEMPLATE_SHEETS } from '../template';
 import type { WorkbookInfo } from '../types';
 import { checked, failIf, UNKNOWN, type Failure, type FileCheck } from './common';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ROWS_PER_SHEET = 2000;
-const TEMPLATE_SHEETS: Record<string, readonly string[]> = manifest.sheets;
-
-export const TEMPLATE_VERSION = manifest.version;
-
 function extension(fileName: string): string {
   return fileName.split('.').pop()?.toLowerCase() ?? '';
 }
@@ -45,9 +41,11 @@ export const FILE: Record<string, FileCheck> = {
 
   F05(workbook) {
     const failures: Failure[] = [];
+    // The headings of the version the file says it is (README!B2); a CSV says none, so either accepted version's.
+    const version = extension(workbook.fileName) === 'csv' ? null : workbook.templateVersion;
     for (const sheet of knownSheets(workbook)) {
-      const expected = TEMPLATE_SHEETS[sheet.name] ?? [];
       const actual = sheet.headers.map((h) => h.trim());
+      const expected = expectedColumns(sheet.name, actual, version) ?? [];
       if (actual.length !== expected.length || actual.some((h, i) => h !== expected[i])) failures.push({ sheet: sheet.name });
     }
     return checked(failures);
