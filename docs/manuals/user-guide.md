@@ -134,7 +134,9 @@ If someone else's update to the same item is approved after you opened it, yours
 
 **The institution and the person.** The institutional owner is what readers see as the owner. To record or correct it, type the institution's name in **Institutional owner** under **Who is responsible** and send the update; leave it empty and the item shows the institution of its instrument or workstream. On a deliverable you can also choose the **Type of instrument**. Both are approved like any other change. Do not guess: leave them empty if you do not know.
 
-**Every open item also needs a named person** who updates it and is reminded about it. If the card says "No person named", ask your reform lead to set one; reform leads and administrators choose the person in **Person who updates this**.
+**Every open item needs an owner: an institution or a named person.** An item with neither cannot be sent; the card says "No owner. Give the institution that owns this item, or a named person." The institution may be the item's own, or the one of its instrument or workstream. A risk or an action has no institution field, so it needs a named person.
+
+**A named person is still worth having.** They update the item and are reminded about it. If the card says "No person named", ask your reform lead to set one; reform leads and administrators choose the person in **Person who updates this**.
 
 **Changing the planned date.** The planned date is the plan; the expected date is your forecast. If the plan itself has to move, open **Change the planned date** on the card, give the new date, say why it changes and what it affects, then send it. A new planned date without a reason is refused. A reform lead or administrator approves it like any update. The original date is never lost: the item page shows the **original plan** (and how many days it has moved), the current plan, the expected date and the date it was done, and **Changes to the plan** lists every approved change with its reason and who approved it.
 
@@ -240,10 +242,10 @@ People who do not sign in must first be added to the system (see the administrat
 
 For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card. To add a single risk or decision, use the forms on **Risks** and **Governance** instead (see **Adding a risk or recording a decision**); the template is for large batches.
 
-1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it. Use template 1.1.0: older copies are refused, so download it again if yours says 1.0.0 on its README sheet.
+1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it. The dashboard gives you template 1.1.0. A file in 1.1.0 or 1.2.0 is accepted; older copies are refused, so download it again if yours says 1.0.0 on its README sheet.
 2. Fill only the sheets you need. Do not rename sheets or change the headings. Pick values from the drop-down lists, type dates as dates, and do not use formulas.
 3. To update an item, give its existing ID and only the cells that change. **A blank cell leaves the stored value as it is.** To clear a value, use the update card.
-4. Each owner is given by email address, and must already be in the system.
+4. Every open item needs an owner. In template 1.1.0 that is a person, given by email address in **owner_email**; the person must already be in the system. A new activity or milestone under an instrument or workstream that already has an institution on the dashboard needs no person: it takes that institution.
 5. Upload the file (.xlsx or .csv, up to 5 MB). On a poor connection it carries on sending from where it stopped.
 
 The file is checked straight away and you see a preview:
@@ -257,6 +259,8 @@ The file is checked straight away and you see a preview:
 Some template columns are not used by the dashboard: validation_status on Stage_Updates (MERL validates evidence), and comments on Evidence_Register. The preview says when it ignored them.
 
 **reported_by_email:** in an upload by the Secretariat, each row is recorded as entered for the person named in that column, who must be in the system and is told. Nobody named on any row can approve the file. In uploads by others, the column is recorded with the upload only.
+
+**Template 1.2.0.** If the Secretariat has sent you template 1.2.0, it has two more columns, at the end of their sheets: **owner_institution** on Workstreams, Deliverables, Activities and Milestones, and **instrument_type** on Deliverables (pick the kind from the drop-down). With an institution you can leave owner_email empty. Name the institution on the workstream and everything under it takes it, unless a row names its own. Do not add these columns to a 1.1.0 file by hand: a file whose headings do not match its version is refused.
 
 **For now, new items in an upload need an ID.** The template says to leave the ID blank on a new workstream, deliverable, activity or action, but the data quality rules do not yet allow it (open question 25).
 
