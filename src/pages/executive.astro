@@ -86,14 +86,16 @@ const data = await asUser(user.claims, async (db) => {
       order by x.follow_up_due nulls last, x.decision_id`,
   );
   // The Programme Director's list (spec 01 section 10): shown only while one is open (decision 115),
-  // each row with its name, reform, owner and days late (decision 136). A pathway stage has no
-  // delivery row, so its name, reform and owner come from the stage. Where no person is named,
-  // the owner as the source recorded it is shown under "No owner" (decision 137).
+  // each row with its name, reform, owner and days late (decision 136). The owner is the
+  // institution: the item's own, else its instrument's, else its workstream's (decision 143). A
+  // pathway stage has no delivery row and no institution, so its name, reform and owner come from
+  // the stage. Where there is neither an institution nor a named person, the owner as the source
+  // recorded it is shown under "No owner" (decision 137).
   const escalations = await db.query<EscalationRow>(
     `select e.level, e.object_type, e.object_id, e.reason,
             coalesce(f.name, ps.label_en) as name, ps.label_fr as name_fr, coalesce(f.reform_id, s.reform_id) as reform_id,
             coalesce(po.full_name, pr.full_name) as owner, coalesce(f.owner_person_id, s.responsible_person_id)::text as owner_person_id,
-            coalesce(m.owner_text, s.responsible_text) as owner_text,
+            coalesce(m.owner_text, s.responsible_text) as owner_text, f.institution,
             coalesce(f.days_overdue, 0)::int as days_overdue, coalesce(f.is_sample, false) as is_sample
        from escalations e
        left join v_delivery_flags f on f.object_type = e.object_type and f.object_id = e.object_id

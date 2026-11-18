@@ -123,9 +123,11 @@ export type EscalationRow = {
   name_fr: string | null;
   /** Null for a programme-wide milestone. */
   reform_id: string | null;
+  /** The institution shown as owner (decision 143); null for a pathway stage and where none is recorded. */
+  institution: string | null;
   owner: string | null;
   owner_person_id: string | null;
-  /** The owner as the source recorded it ("MINAGRI / TBI"), kept while no person is named (decision 137). */
+  /** The owner as the source recorded it ("MINAGRI / TBI"), shown while there is neither an institution nor a named person (decision 137). */
   owner_text: string | null;
   days_overdue: number;
   is_sample: boolean;
