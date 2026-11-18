@@ -170,7 +170,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<id>",
       "check": "ID present and matches the pattern for the entity (see id_patterns). Blank ID is allowed only on a new row in the web form, where the system assigns it.",
@@ -195,7 +196,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<id>",
       "check": "ID is unique within the submission.",
@@ -220,7 +222,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<parent_id>",
       "check": "Every parent or reference ID exists (reform_id, workstream_id, deliverable_id, milestone_id, indicator_code, linked object IDs).",
@@ -245,7 +248,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<controlled>",
       "check": "Every controlled field holds a value from its active list (status, RAG, stage, type, category, confidence, priority, treatment, decision type, trigger type, frequency, unit).",
@@ -270,7 +274,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<date>",
       "check": "Date fields are real dates (ISO or Excel date cells, not text and not bare numbers) between 2026-01-01 and 2031-12-31.",
@@ -372,7 +377,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<number>",
       "check": "Numeric fields are numbers in range: progress_pct 0 to 100; likelihood and impact 1 to 5; readiness score 0 to 100; indicator value not negative unless the indicator allows it.",
@@ -397,7 +403,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<reform_id>",
       "check": "Uploader may write to the row's reform (user_reform_scope). For on-behalf entry, the subject person must also be in scope.",
@@ -453,7 +460,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<text>",
       "check": "Text cells contain no line of HTML or script and are 2,000 characters or fewer. The institutional owner (owner_institution) is 200 characters or fewer.",
@@ -528,7 +536,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<id>,<code>",
       "check": "Trim leading and trailing spaces in IDs and codes.",
@@ -553,7 +562,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "<controlled>",
       "check": "Case-insensitive match to a list value is normalised to the canonical value (for example \"In Progress\" to in_progress).",
@@ -696,7 +706,8 @@
         "indicator_value",
         "evidence_item",
         "adaptation",
-        "readiness_assessment"
+        "readiness_assessment",
+        "reform"
       ],
       "field": "name,description",
       "check": "Names and descriptions are at least 10 characters and are not placeholders (TBC, TBD, N/A, x, test, \"POC placeholder\", copied header names).",
@@ -966,5 +977,5 @@
       "message_fr": "Ligne {row} : une décision de passage doit donner sa raison. Dites pourquoi la réforme continue, est suspendue ou s'arrête."
     }
   ],
-  "checksum_sha256_of_rules": "75b337c1a7e95a2869387739b0e323b6f0e4f79c1fd6d7fb032d3dca740f2ab0"
+  "checksum_sha256_of_rules": "75c02f7382e87172b0afde91952788aba6fd7bbdaac33a332ebedbf7997e79c8"
 }

@@ -6,6 +6,9 @@
 //        the item's own, or the one it takes from its instrument and then its workstream, in the
 //        same submission or already stored. A risk or an action still needs a named person.
 //   B14  The institutional owner is 200 characters or fewer (other text: 2,000).
+//   A reform's own details (its names, lead institutions and scope note) are checked by the
+//        eleven rules that check every record a submission can carry: `reform` is added to their
+//        applies_to lists (decision 165). Those cases are in reform-details.test.ts.
 //
 // The lists are not part of the rule set: the six newer workstream types and the kinds of
 // instrument are values of lookup_values, which rule B04 reads. They are tested here because the
@@ -19,13 +22,14 @@ import { runGate } from '../../src/lib/gate/engine';
 import { parseRuleSet, RULE_SET_V1, type RuleSet } from '../../src/lib/gate/rules';
 import type { GateContext, GateRow, Route } from '../../src/lib/gate/types';
 import { INSTRUMENT_TYPES } from '../support/instrument-types';
+import { RULES_THAT_CHECK_A_REFORM, withoutReformCovered } from '../support/reform-coverage';
 import { buildCase, PERSON, type Fixture } from './harness';
 
-/** Rule set 1.3.0 as it was: the same rules, with none of the settings 1.4.0 adds. */
+/** Rule set 1.3.0 as it was: the same rules, with none of the settings 1.4.0 adds, and no general rule naming a reform. */
 const RULE_SET_1_3_0: RuleSet = parseRuleSet({
   ...rulesFile,
   ruleset_version: '1.3.0',
-  rules: rulesFile.rules.map(({ params: _params, ...rule }: Record<string, unknown>) => rule),
+  rules: withoutReformCovered(rulesFile).rules.map(({ params: _params, ...rule }: Record<string, unknown>) => rule),
 });
 
 const run = (rows: GateRow[], options: { route?: Route; context?: Partial<GateContext>; ruleSet?: RuleSet } = {}) => {
@@ -68,10 +72,19 @@ describe('rule set 1.4.0', () => {
     expect(RULE_SET_V1.version).toBe('1.4.0');
     expect(RULE_SET_V1.threshold).toBe(80);
     expect(RULE_SET_V1.rules.map((r) => r.id)).toEqual(RULE_SET_1_3_0.rules.map((r) => r.id));
-    expect(RULE_SET_V1.rules.map((r) => [r.id, r.tier, r.weight, r.appliesTo, r.routes])).toEqual(RULE_SET_1_3_0.rules.map((r) => [r.id, r.tier, r.weight, r.appliesTo, r.routes]));
+    expect(RULE_SET_V1.rules.map((r) => [r.id, r.tier, r.weight, r.routes, r.messageEn, r.messageFr])).toEqual(RULE_SET_1_3_0.rules.map((r) => [r.id, r.tier, r.weight, r.routes, r.messageEn, r.messageFr]));
   });
 
-  it('changes only B08 and B14, and says how in the rules file', () => {
+  it('applies each rule to the records 1.3.0 did, and eleven of them to a reform as well', () => {
+    const added = RULE_SET_V1.rules.filter((r) => {
+      const before = RULE_SET_1_3_0.rules.find((b) => b.id === r.id)!.appliesTo;
+      expect(r.appliesTo.filter((entity) => entity !== 'reform' || before.includes('reform')), r.id).toEqual(before);
+      return r.appliesTo.length !== before.length;
+    });
+    expect(added.map((r) => r.id).sort()).toEqual([...RULES_THAT_CHECK_A_REFORM].sort());
+  });
+
+  it('changes the check of only B08 and B14, and says how in the rules file', () => {
     const withSettings = RULE_SET_V1.rules.filter((r) => Object.keys(r.params).length > 0).map((r) => [r.id, r.params]);
     expect(withSettings).toEqual([
       ['B08', { owner: 'institution_or_person' }],

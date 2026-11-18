@@ -7,11 +7,11 @@ import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
 import { runGateForSubmission } from '../../src/lib/gate-server/run';
-import { RULE_SET_V1 } from '../../src/lib/gate/rules';
+import { ruleSetCovers } from '../../src/lib/gate/engine';
+import { parseRuleSet, RULE_SET_V1 } from '../../src/lib/gate/rules';
 import { buildUpdateRow, cardFields, formValue, type DeliveryEntity } from '../../src/lib/item-rows';
 import { ADD_SECTIONS, fieldsOf, parentFields, readSingle, REFORM_SECTIONS, singleCreateRow, singleUpdateRow, type Addable } from '../../src/lib/single-record';
 import { loadParents, loadReform, proposableReforms, reformDetailsOpen } from '../../src/lib/single-record-server';
-import { withReformCovered } from '../support/reform-coverage';
 import { actAs, actAsServer, addActivity, addDeliverable, addMilestone, addWorkstream, APPROVE, count, expectFailure, FIXTURE_USERS, passGate, submitDraft, type PayloadRow, type TestUser, type UserKey, type Users, withUsers } from './harness';
 
 let client: pg.Client;
@@ -33,15 +33,12 @@ async function gate(submissionId: string, user: TestUser) {
   return runGateForSubmission(client, { submissionId, actingUserId: user.userId });
 }
 
-/**
- * Stands in for the Project Lead approving the rule change: the current rule set with `reform`
- * added to the rules that check every record (tests/support/reform-coverage.ts). Rolled back
- * with the rest of the test.
- */
-async function coverReforms(): Promise<void> {
+/** Makes an earlier rule set the current one for this test. The database keeps every version it was given. */
+async function useRuleSet(version: string): Promise<void> {
   await actAsServer(client);
-  const { rows } = await client.query<{ rules: unknown }>('select rules from dq_rulesets where is_current');
-  await client.query('update dq_rulesets set rules = $1 where is_current', [JSON.stringify(withReformCovered(rows[0]!.rules))]);
+  await client.query('update dq_rulesets set is_current = false where is_current');
+  const { rowCount } = await client.query('update dq_rulesets set is_current = true where ruleset_version = $1', [version]);
+  expect(rowCount, `rule set ${version} is stored`).toBe(1);
 }
 
 /** The row the reform form sends when these answers are typed over what is stored. */
@@ -55,12 +52,26 @@ async function reformChange(user: TestUser, id: string, answers: Record<string, 
 const reform = async (id: string) => (await client.query<Record<string, unknown>>('select * from reforms where reform_id = $1', [id])).rows[0]!;
 
 describe("a reform's own details", () => {
-  it('under rule set 1.4.0 the form is not open and the gate refuses the row: nothing is proposed', async () => {
+  it('rule set 1.4.0, the current one, covers a reform; the four earlier ones, still stored, do not', async () => {
+    const { rows } = await client.query<{ ruleset_version: string; is_current: boolean; rules: unknown }>('select ruleset_version, is_current, rules from dq_rulesets order by ruleset_version');
+    expect(rows.map((r) => [r.ruleset_version, r.is_current, ruleSetCovers('reform', 'web_form', parseRuleSet(r.rules))])).toEqual([
+      ['1.0.0', false, false],
+      ['1.1.0', false, false],
+      ['1.2.0', false, false],
+      ['1.3.0', false, false],
+      ['1.4.0', true, true],
+    ]);
+    expect(RULE_SET_V1.version).toBe('1.4.0');
+    await actAsServer(client);
+    expect(await reformDetailsOpen(client)).toBe(true);
+  });
+
+  it('the safety net: with rule set 1.3.0 in force the form is not open and the gate refuses the row, so nothing is proposed', async () => {
     await withUsers(client, async (users) => {
-      expect(RULE_SET_V1.version).toBe('1.4.0');
-      await actAsServer(client);
+      const row = await reformChange(users.lead_ra1, 'RA1', { scope_note: 'A scope note the gate cannot check under this rule set' });
+      await useRuleSet('1.3.0');
       expect(await reformDetailsOpen(client)).toBe(false);
-      const id = await submitDraft(client, users.lead_ra1, [await reformChange(users.lead_ra1, 'RA1', { scope_note: 'A scope note the gate cannot check yet' })]);
+      const id = await submitDraft(client, users.lead_ra1, [row]);
       await expect(gate(id, users.lead_ra1)).rejects.toThrow(/no blocking rule for "reform"/);
       expect(await count(client, "select * from submissions where submission_id = $1 and status = 'draft' and dq_run_id is null", [id])).toBe(1);
       expect(await count(client, 'select * from dq_runs where submission_id = $1', [id])).toBe(0);
@@ -69,8 +80,6 @@ describe("a reform's own details", () => {
 
   it('propose → gate → approved by someone else → only the changed column is written, with the audit row', async () => {
     await withUsers(client, async (users) => {
-      await coverReforms();
-      expect(await reformDetailsOpen(client)).toBe(true);
       const before = await reform('RA1');
       const row = await reformChange(users.contributor_ra1, 'RA1', { scope_note: 'Agricultural credit, guarantees and warehouse receipt financing.' });
       expect(row.fields).toEqual({ scope_note: 'Agricultural credit, guarantees and warehouse receipt financing.' });
@@ -106,7 +115,6 @@ describe("a reform's own details", () => {
 
   it('all four fields can be changed in one go; the names in both languages', async () => {
     await withUsers(client, async (users) => {
-      await coverReforms();
       const answers = { name_en: 'Agricultural Finance and Credit', name_fr: 'Finance et crédit agricoles', lead_institutions: 'BCC and the Ministry of Finance', scope_note: 'Credit guarantees and warehouse receipts.' };
       const id = await submitDraft(client, users.lead_ra1, [await reformChange(users.lead_ra1, 'RA1', answers)]);
       expect((await gate(id, users.lead_ra1)).result.outcome).toBe('pass');
@@ -119,7 +127,6 @@ describe("a reform's own details", () => {
 
   it('the sender cannot approve their own change (four eyes)', async () => {
     await withUsers(client, async (users) => {
-      await coverReforms();
       const id = await submitDraft(client, users.lead_ra1, [await reformChange(users.lead_ra1, 'RA1', { scope_note: 'A scope note its own author would like to approve' })]);
       expect((await gate(id, users.lead_ra1)).result.outcome).toBe('pass');
       await actAs(client, users.lead_ra1);
@@ -131,7 +138,6 @@ describe("a reform's own details", () => {
 
   it('a lead of another reform cannot approve it, and does not see it waiting', async () => {
     await withUsers(client, async (users) => {
-      await coverReforms();
       const id = await submitDraft(client, users.contributor_ra1, [await reformChange(users.contributor_ra1, 'RA1', { scope_note: 'A scope note for the lead of RA1 to approve' })]);
       expect((await gate(id, users.contributor_ra1)).result.outcome).toBe('pass');
       await actAs(client, users.lead_ra2);
@@ -142,7 +148,6 @@ describe("a reform's own details", () => {
 
   it('a contributor outside the reform cannot propose: the gate refuses (B11), and so would approval', async () => {
     await withUsers(client, async (users) => {
-      await coverReforms();
       // RA2 is not in this contributor's scope, so the form would not load its record for them;
       // the row is written by hand, as a crafted post would be.
       const row: PayloadRow = { entity: 'reform', op: 'update', id: 'RA2', fields: { scope_note: 'A scope note from outside the reform' } };
@@ -162,7 +167,6 @@ describe("a reform's own details", () => {
 
   it.each(['counterpart_ra1', 'viewer'] as const)('%s cannot propose a change at all', async (key) => {
     await withUsers(client, async (users) => {
-      await coverReforms();
       await actAs(client, users[key]);
       expect(await proposableReforms(db(), { role: FIXTURE_USERS[key].role })).toEqual([]);
       const error = await expectFailure(client, "insert into submissions (route, submitted_by, entity, payload) values ('web_form', $1, 'reform', $2)", [
@@ -209,7 +213,6 @@ describe("a reform's own details", () => {
 
   it('a change started before someone else changed the reform is refused (W10)', async () => {
     await withUsers(client, async (users) => {
-      await coverReforms();
       const row = await reformChange(users.contributor_ra1, 'RA1', { scope_note: 'Written against the earlier version of the reform' });
       const id = await submitDraft(client, users.contributor_ra1, [row]);
       expect((await gate(id, users.contributor_ra1)).result.outcome).toBe('pass');

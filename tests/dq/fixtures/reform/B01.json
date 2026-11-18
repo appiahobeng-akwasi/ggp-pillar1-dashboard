@@ -1,0 +1,56 @@
+{
+  "rule": "B01",
+  "about": "A reform is named by its code. A code in another shape is refused, and so is a new reform with no code: the system never gives one.",
+  "pass": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "reform",
+        "op": "update",
+        "fields": {
+          "scope_note": "Agricultural credit, guarantees and warehouse receipt financing."
+        },
+        "id": "RA1"
+      }
+    ],
+    "context": {
+      "stored": {
+        "reform:RA1": {
+          "reform_id": "RA1",
+          "name_en": "Agricultural Finance",
+          "name_fr": null,
+          "lead_institutions": "BCC and relevant financial-sector institutions",
+          "scope_note": "Agricultural credit and risk-sharing mechanisms."
+        }
+      }
+    }
+  },
+  "fail": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "reform",
+        "op": "update",
+        "fields": {
+          "scope_note": "Agricultural credit, guarantees and warehouse receipt financing."
+        },
+        "id": "REFORM-1"
+      }
+    ],
+    "context": {
+      "stored": {
+        "reform:RA1": {
+          "reform_id": "RA1",
+          "name_en": "Agricultural Finance",
+          "name_fr": null,
+          "lead_institutions": "BCC and relevant financial-sector institutions",
+          "scope_note": "Agricultural credit and risk-sharing mechanisms."
+        }
+      }
+    },
+    "expect": {
+      "field": "reform_id",
+      "value": "REFORM-1"
+    }
+  }
+}
