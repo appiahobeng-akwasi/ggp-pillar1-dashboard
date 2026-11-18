@@ -52,6 +52,13 @@ test('search finds items and risks by ID or name; Ctrl/Cmd + K goes to it', asyn
   await expect(page.locator('[data-hit="MS-104"]')).toBeVisible();
   await page.goto('/search?q=RK-001');
   await expect(page.locator('[data-hit="RK-001"]')).toContainText('Risk');
+  await page.locator('[data-hit="RK-001"]').getByRole('link').click();
+  await expect(page.getByTestId('side-panel')).toContainText('RK-001');
+  for (const id of ['DC-001', 'O1.1']) {
+    await page.goto(`/search?q=${id}`);
+    await page.locator(`[data-hit="${id}"]`).getByRole('link').click();
+    await expect(page.getByTestId('side-panel')).toContainText(id);
+  }
   await page.goto('/search?q=zzznothing');
   await expect(page.getByTestId('empty-state')).toContainText('Nothing matches');
 });

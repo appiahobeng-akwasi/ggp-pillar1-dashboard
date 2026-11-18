@@ -16,7 +16,9 @@ test('Executive (decisions 115 and 130): per reform, the share completed, the ov
     await expect(card.getByRole('list', { name: new RegExp(`${reform}`) })).toBeVisible();
   }
   // The quality chart says what it shows, with the numbers in a table for screen readers.
-  await expect(page.getByRole('img', { name: /quality/i })).toBeVisible();
+  const quality = page.getByRole('img', { name: /quality/i });
+  await expect(quality).toBeVisible();
+  await expect(quality.locator('g text')).toHaveText(['100', '80', '60', '40', '20', '0']);
 });
 
 test('Portfolio, Risks and Governance lead with their charts', async ({ page }) => {

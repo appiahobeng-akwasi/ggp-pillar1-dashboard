@@ -140,11 +140,16 @@ test('a photo is made smaller, sent with a resumable upload, and attached as evi
   expect(uploads[0]!.file_path).toMatch(/^evidence\/\d{4}\/[0-9a-f]{64}\.jpg$/);
 
   await page.getByLabel('Type of evidence').selectOption('screenshot');
-  await page.getByLabel('Date of the document').fill('2026-11-02');
+  const evidenceDate = page.getByLabel('Date of the document');
+  await evidenceDate.fill('2025-12-31');
   await page.getByLabel('Source institution').fill('MINAGRI');
   await page.getByLabel('Status').selectOption('complete');
   await page.getByLabel('Date completed').fill('2026-11-02');
   await page.getByLabel('Confidence in the evidence').selectOption('high');
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(page.locator('#card-status')).toContainText('Not sent yet');
+  await expect(page.locator('[data-hint-for="_other"]')).toContainText('is not a valid date between 2026 and 2031');
+  await evidenceDate.fill('2026-11-02');
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
 });

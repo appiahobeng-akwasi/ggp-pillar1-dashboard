@@ -30,18 +30,16 @@ const LISTS: Record<RecordEntity, string[]> = {
 
 export async function loadRecordChoices(db: pg.PoolClient, entity: RecordEntity, admin: boolean): Promise<RecordChoices> {
   const names = LISTS[entity];
-  const [lists, people, reforms] = await Promise.all([
-    db.query<Choice & { list_name: string }>(
-      'select list_name, code, label_en, label_fr from lookup_values where is_active and list_name = any ($1) order by list_name, sort_order',
-      [names],
-    ),
-    db.query<{ person_id: string; full_name: string }>('select person_id, full_name from people where is_active order by full_name'),
-    db.query<{ reform_id: string; name_en: string; name_fr: string | null }>(
-      admin
-        ? 'select reform_id, name_en, name_fr from reforms order by reform_id'
-        : 'select reform_id, name_en, name_fr from reforms where reform_id = any (my_reform_ids()) order by reform_id',
-    ),
-  ]);
+  const lists = await db.query<Choice & { list_name: string }>(
+    'select list_name, code, label_en, label_fr from lookup_values where is_active and list_name = any ($1) order by list_name, sort_order',
+    [names],
+  );
+  const people = await db.query<{ person_id: string; full_name: string }>('select person_id, full_name from people where is_active order by full_name');
+  const reforms = await db.query<{ reform_id: string; name_en: string; name_fr: string | null }>(
+    admin
+      ? 'select reform_id, name_en, name_fr from reforms order by reform_id'
+      : 'select reform_id, name_en, name_fr from reforms where reform_id = any (my_reform_ids()) order by reform_id',
+  );
   const grouped: Record<string, Choice[]> = {};
   for (const row of lists.rows) (grouped[row.list_name] ??= []).push({ code: row.code, label_en: row.label_en, label_fr: row.label_fr });
   return { lists: grouped, people: people.rows, reforms: reforms.rows };

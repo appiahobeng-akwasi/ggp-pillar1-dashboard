@@ -58,16 +58,18 @@ test('assign an owner and request a new date from the Pathway row; approval keep
 });
 
 test('the exception queue: leads and admins see items with no named owner, beyond tolerance and overdue; contributors do not', async ({ page, browser }) => {
+  await prepareMilestone('MS-101', null, { status: 'not_started' });
   await signInAdmin(page, await createAccount('excadmin', { role: 'programme_admin' }));
   await page.goto('/my-items');
   await page.getByRole('link', { name: /Exceptions/ }).click();
   await expect(page).toHaveURL(/tab=exceptions/);
   const queue = page.getByTestId('exceptions');
-  await expect(queue.locator('[data-exception="no-owner"] tr[data-item]').first()).toBeVisible();
+  const unassigned = queue.locator('[data-exception="no-owner"] tr[data-item="MS-101"]');
+  await expect(unassigned).toBeVisible();
   // Seeded items are months late, so they sit beyond tolerance rather than in "overdue, within tolerance".
   await expect(queue.locator('[data-exception="overdue"]')).toBeVisible();
-  await expect(queue.locator('[data-exception="no-owner"]')).toContainText('Recorded as:');
-  await expect(queue.locator('[data-exception="no-owner"] [data-owner] a').first()).toHaveText('Assign owner');
+  await expect(unassigned).toContainText('Recorded as:');
+  await expect(unassigned.locator('[data-owner] a')).toHaveText('Assign owner');
   // Beyond tolerance: each row carries its band; the rule is stated above the table.
   const beyond = queue.locator('[data-exception="beyond"]');
   await expect(beyond).toContainText('Up to 30 days past the original plan, the owner manages it');
