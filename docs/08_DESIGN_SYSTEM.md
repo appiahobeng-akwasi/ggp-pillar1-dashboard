@@ -1,5 +1,47 @@
 # Design system: "Growth"
 
+## Update v0.6: Executive as the main management view (18 Nov 2026, decisions 145 and 146)
+
+The tiles and panels of v0.4 stay. What was added follows these rules.
+
+- **Order of the page.** Title, filters, tiles, Reform progress, Milestone delivery beside Requires
+  management attention, Milestones overdue and next due, Key management actions beside the update
+  quality score, the Programme Director's list. It answers, in that order: where are we, what is
+  off track, what needs a decision.
+- **Filters first.** The filter bar sits directly under the title, because it changes everything
+  below it. It is a plain form. On a phone the boxes go two to a row, the name over the box. A
+  box never grows with a long choice: it has a largest width, and the list still opens in full.
+  When a filter is on, one muted line under the bar says what is not filtered.
+- **A tile is a link.** The figure is the link and covers the whole tile (a stretched link), so
+  the tile is still read as one labelled figure: the link is named by the tile's label and its
+  figure. The tile's border turns to the soft accent line under the pointer; the focus ring goes
+  round the whole tile. Tiles link to places on the same page, so the filters are kept. Keep to
+  seven tiles or fewer. A tile may carry up to three short muted lines under its figure (the
+  reform counts); no more.
+- **Workstream rows.** Under a reform row, behind a hairline: 13 px muted text, the name in the
+  heading colour, a bar 8 px high on the track colour, the percentage in the text colour and the
+  count. They line up with the reform row's columns. No bar, and no 0%, where there is nothing to
+  count: say so in words.
+- **Short lists.** Every list on this page shows five rows and then one link to where the rest
+  are. Use the small table (`.xp-mini`). A table with groups (milestones overdue, then next due)
+  names each group with a tinted band across the table, in the group's own colour (red for
+  overdue, blue for due), as the attention lists do. A group with nothing in it says so in a
+  sentence.
+- **Figure columns keep their width.** In the delivery table the four figure columns are 5 rem
+  wide, their heads may wrap and carry the icon above the word, and the reform's name wraps in
+  what is left. A long name must never push a figure out of its panel. On a phone the wide tables
+  keep their shape and scroll sideways inside their own panel; the page itself never scrolls
+  sideways.
+- **Shown only while there is something to show.** The programme-wide panel and row appear only
+  while a programme-wide milestone exists (as the Programme Director's list appears only while an
+  item is open). Do not print a row of zeros for something that is not there.
+- **Reform icons** (decision 146). A coin for RA1 Agricultural Finance, an umbrella for RA2
+  Agricultural Insurance, a sprout for RA3 Agricultural Value Chain Professionalisation; the globe
+  for programme-wide. Each keeps its reform's hue (decision 115). Icons are drawn by hand as one
+  path on a 24 px grid with a 1.75 px rounded stroke (`src/components/Icon.astro`).
+- **Owner filters go by institution** (decision 146). A filter a reader sees offers institutions
+  and **Not set**, never a list of people.
+
 ## Update v0.5: reform instruments and institutional owners (18 Nov 2026, decisions 142 to 144)
 
 - **The owner is the institution.** Wherever an item's owner is shown to readers, the institution
@@ -247,6 +289,8 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | StatCard (dot) | A stat tile with a small level dot before its label (red, amber, green) | Risks (decision 90) |
 | EmptyState (title, icon) | An icon, a short title and one sentence instead of a bare "None" | Risks and the redesigned views (decision 90) |
 | StageTrack | The 8 pathway stages: done (emerald), current (leaf, ringed), to come | Executive, Portfolio, Pathway on a phone |
+| Link tile (Executive) | One headline figure that is a link to its records on the page; up to three short lines under it | Executive (decision 145) |
+| Workstream row (Executive) | A workstream's share of milestones completed: name, institution, thin bar, percentage, count | Executive, under a reform with more than one workstream |
 | PathwayBoard | Every reform against the 8 stages: one dot per stage on a thin line, green as far as reached; filled done, ringed in progress (red ring blocked), hollow to come, amber sign for escalation. A real table; each dot is a link to the stage panel named in words | Pathway (decision 89) |
 | PathwayStepper | One reform's stages as numbered circles on one line, a tick when complete; each step links to the stage panel. Stacks vertically on a phone | Pathway (decision 89) |
 | DeliveryTable | Activities and milestones: ID, item, owner (the institution, with the named person under it), due with days late in red text, rating pill. Overdue first, first five then "Show more" (details). Two-line rows on a phone. No due bars. `actions={false}` leaves the row menu out, for the short table under each reform when all reforms are shown | Pathway (decisions 89, 143 and 144) |
