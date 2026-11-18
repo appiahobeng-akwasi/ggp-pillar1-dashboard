@@ -22,9 +22,10 @@ export async function dataAsOf(db: pg.ClientBase, kind: AsOfKind = 'delivery'): 
   const stale = delivery.rows[0]?.stale ?? 0;
   const own = {
     delivery: null,
-    risks: "select max(updated_at)::text as as_of, null::text as period from risks where status <> 'closed'",
+    // The views of what the reader may read (migration 0038), so an institutional viewer gets a date too.
+    risks: "select max(updated_at)::text as as_of, null::text as period from v_risk_register where status <> 'closed'",
     merl: "select max(approved_at)::text as as_of, max(period_end)::text as period from indicator_values where approval_status = 'approved'",
-    governance: 'select greatest((select max(updated_at) from decisions), (select max(updated_at) from adaptations))::text as as_of, null::text as period',
+    governance: 'select greatest((select max(updated_at) from v_decision_log), (select max(updated_at) from adaptations))::text as as_of, null::text as period',
     portfolio: 'select max(assessment_date)::text as as_of, null::text as period from readiness_assessments',
   }[kind];
   if (!own) return { kind, asOf: delivery.rows[0]?.confirmed ?? null, stale };

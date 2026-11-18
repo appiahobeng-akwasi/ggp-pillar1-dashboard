@@ -54,7 +54,6 @@ type Reform = {
   name_fr: string | null;
   stage_en: string | null;
   stage_fr: string | null;
-  risks_high: number | null;
   rag: string;
   has_sample: boolean;
 };
@@ -63,7 +62,7 @@ const data = await asUser(user.claims, async (db) => {
   const reforms = await db.query<Reform>(
     `select s.reform_id, s.name_en, (select x.name_fr from reforms x where x.reform_id = s.reform_id) as name_fr, (select string_agg(ps.label_en, ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_en,
             (select string_agg(coalesce(ps.label_fr, ps.label_en), ' + ' order by ps.sort_order) from unnest(s.current_stages) c join pathway_stages ps on ps.code = c) as stage_fr,
-            s.risks_high::int, s.rag,
+            s.rag,
             exists (select 1 from v_delivery_items i where i.reform_id = s.reform_id and i.is_sample) as has_sample
        from v_reform_summary s
       order by s.reform_id`,
@@ -93,11 +92,13 @@ const data = await asUser(user.claims, async (db) => {
   const workstreams = await db.query<Workstream>(
     `select object_id, reform_id, name, institution, is_sample from v_delivery_flags where object_type = 'workstream' and reform_id is not null order by object_id`,
   );
-  // Open high risks and decisions pending. Row-level security returns none to counterparts.
+  // Open high risks and decisions pending, from the views that give each reader what they may
+  // read (migration 0038): programme staff every risk and decision, an institutional viewer those
+  // of their own reforms with no named person.
   const risks = await db.query<{ risk_id: string; description: string; mitigation: string | null; owner: string | null; reforms: string[] }>(
     `select k.risk_id, k.description, k.mitigation, coalesce(p.full_name, k.owner_text) as owner,
             coalesce((select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform'), '{}') as reforms
-       from risks k left join people p on p.person_id = k.owner_person_id
+       from v_risk_register k left join people p on p.person_id = k.owner_person_id
       where k.status <> 'closed' and k.inherent_score >= 15
       order by k.inherent_score desc, k.risk_id`,
   );
@@ -105,13 +106,13 @@ const data = await asUser(user.claims, async (db) => {
     `select x.decision_id, x.summary, coalesce(p.full_name, x.follow_up_owner_text) as owner,
             x.follow_up_due::text, coalesce(x.follow_up_due < current_date, false) as overdue,
             coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
-       from decisions x left join people p on p.person_id = x.follow_up_owner_person_id
+       from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id
       where x.status = 'open'
       order by x.follow_up_due nulls last, x.decision_id`,
   );
-  // Open actions (decision 145). Row-level security returns none to counterparts. An action's
-  // reforms are those of the record it came from: a decision's or a risk's links, or the reform
-  // of the delivery item its source names.
+  // Open actions (decision 145), from the view of what the reader may read (migration 0038). An
+  // action's reforms are those of the record it came from: a decision's or a risk's links, or the
+  // reform of the delivery item its source names.
   const actions = await db.query<Action>(
     `select a.action_id, a.source_type, a.source_id, a.description, nullif(btrim(a.owner_institution), '') as institution, a.due_date::text,
             (case when a.due_date < current_date then current_date - a.due_date else 0 end)::int as days_overdue,
@@ -120,7 +121,7 @@ const data = await asUser(user.claims, async (db) => {
               (select array_agg(l.object_id order by l.object_id) from risk_links l where a.source_type = 'risk' and l.risk_id = a.source_id and l.object_type = 'reform'),
               (select array_agg(distinct f.reform_id) from v_delivery_flags f where f.object_id = a.source_id and f.reform_id is not null),
               '{}') as reforms
-       from actions a
+       from v_action_list a
       where a.status = 'open'`,
   );
   // The Programme Director's list (spec 01 section 10): shown only while one is open (decision 115),
@@ -168,7 +169,9 @@ const ragLabel = (code: string) => {
 // Where an action came from, in the reader's language (the six kinds the database allows).
 const ACTION_SOURCES = ['decision', 'review', 'risk', 'escalation', 'adaptation', 'other'];
 const sourceLabel = (type: string) => (ACTION_SOURCES.includes(type) ? t(lang, `views.xp_src_${type}` as MessageKey) : type);
-const internal = data.reforms.some((r) => r.risks_high !== null);
+// An institutional viewer (government counterpart) reads their own reforms' records, and the
+// database gives them no person's name: the lists then have no owner column, and a line says so.
+const institutional = user.role === 'viewer_counterpart';
 const stageState = (status: string) => (status === 'complete' ? 'done' : status === 'in_progress' || status === 'blocked' ? 'current' : 'todo');
 const trackFor = (reformId: string) =>
   data.stages
@@ -236,10 +239,11 @@ const programmeTally = showProgramme ? tally(programmeCounted) : null;
 const programmeOpen = programmeCounted
   .filter((m) => m.status !== 'complete' && m.status !== 'cancelled')
   .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.object_id.localeCompare(b.object_id));
-const shownRisks = internal ? data.risks.filter((k) => linkedMatches(k, filter, reformsInStage)) : [];
-const shownDecisions = internal ? data.decisions.filter((d) => linkedMatches(d, filter, reformsInStage)) : [];
-const shownActions = internal ? orderActions(data.actions.filter((a) => ownedMatches(a, filter, reformsInStage))) : [];
-const shownEscalations = internal ? orderEscalations(data.escalations.filter((e) => escalationMatches(e, filter, reformsInStage))) : [];
+const shownRisks = data.risks.filter((k) => linkedMatches(k, filter, reformsInStage));
+const shownDecisions = data.decisions.filter((d) => linkedMatches(d, filter, reformsInStage));
+const shownActions = orderActions(data.actions.filter((a) => ownedMatches(a, filter, reformsInStage)));
+// The Programme Director's list is for programme staff: the database returns no escalation to anyone else.
+const shownEscalations = orderEscalations(data.escalations.filter((e) => escalationMatches(e, filter, reformsInStage)));
 const lists = milestoneLists(counted);
 const anySample = counted.some((m) => m.is_sample) || shownReforms.some((r) => r.has_sample);
 const periodLabel = (key: string) => {
@@ -255,10 +259,10 @@ const days = (kind: 'late' | 'togo', n: number) => (n === 0 ? t(lang, 'views.xp_
 // The tiles with one figure each (the ring is drawn apart). Each figure is a link to its records on this page.
 const tiles = [
   { key: 'reforms', tone: 'green', icon: 'reviews', label: t(lang, 'views.xp_tracked'), small: null, value: shownReforms.length, show: true },
-  { key: 'risks', tone: 'red', icon: 'warning', label: t(lang, 'views.risks_high'), small: null, value: shownRisks.length, show: internal },
+  { key: 'risks', tone: 'red', icon: 'warning', label: t(lang, 'views.risks_high'), small: null, value: shownRisks.length, show: true },
   { key: 'due', tone: 'blue', icon: 'calendar', label: t(lang, 'views.xp_due_tile'), small: t(lang, 'views.xp_due_window'), value: overall.due, show: true },
   { key: 'overdue', tone: 'red', icon: 'clock', label: t(lang, 'views.xp_overdue_tile'), small: null, value: overall.overdue, show: true },
-  { key: 'decisions', tone: 'amber', icon: 'checklist', label: t(lang, 'views.decisions_open'), small: null, value: shownDecisions.length, show: internal },
+  { key: 'decisions', tone: 'amber', icon: 'checklist', label: t(lang, 'views.decisions_open'), small: null, value: shownDecisions.length, show: true },
 ] as const;
 const milestoneGroups = [
   { key: 'overdue', tone: 's-red', rows: lists.overdue, title: t(lang, 'views.xp_ms_overdue', { n: lists.overdue.length }), none: t(lang, 'views.xp_ms_overdue_none') },
@@ -317,7 +321,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   {filtered && (
     <p class="xp-note" data-testid="exec-filter-note">
       {t(lang, 'views.xp_filtered_note')}
-      {internal && (filter.workstream || filter.institution || filter.status || filter.period) && <> {t(lang, 'views.xp_filtered_links')}</>}
+      {(filter.workstream || filter.institution || filter.status || filter.period) && <> {t(lang, 'views.xp_filtered_links')}</>}
     </p>
   )}
 
@@ -418,7 +422,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
     </Fold>
   </section>
 
-  <div class:list={['xp-two', { solo: !internal }]}>
+  <div class="xp-two">
     <section class="xp-panel">
       <Fold id={foldId('exec', 'delivery')} level={2}>
         <Fragment slot="title"><Icon name="flag" /> {t(lang, 'views.xp_delivery')}</Fragment>
@@ -468,8 +472,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
       </Fold>
     </section>
 
-    {
-      internal && (
+    {/* Shown to every reader: the lists hold what the database lets them read (migration 0038). */}
         <section class="xp-panel" data-testid="attention">
           <Fold id={foldId('exec', 'attention')} level={2}>
             <Fragment slot="title"><Icon name="errors" /> {t(lang, 'views.xp_attention')}</Fragment>
@@ -479,14 +482,14 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
             ) : (
               <div class="xp-scroll">
                 <table class="xp-mini" data-testid="attention-risks">
-                  <thead><tr><th scope="col">{t(lang, 'views.xp_col_id')}</th><th scope="col">{t(lang, 'views.xp_col_risk')}</th><th scope="col">{t(lang, 'views.filter_reform')}</th><th scope="col">{t(lang, 'views.filter_owner')}</th><th scope="col">{t(lang, 'views.xp_col_mitigation')}</th></tr></thead>
+                  <thead><tr><th scope="col">{t(lang, 'views.xp_col_id')}</th><th scope="col">{t(lang, 'views.xp_col_risk')}</th><th scope="col">{t(lang, 'views.filter_reform')}</th>{!institutional && <th scope="col">{t(lang, 'views.filter_owner')}</th>}<th scope="col">{t(lang, 'views.xp_col_mitigation')}</th></tr></thead>
                   <tbody>
                     {shownRisks.slice(0, ATTENTION_ROWS).map((k) => (
                       <tr>
                         <td><a href={`/risks?risk=${k.risk_id}`}>{k.risk_id}</a></td>
                         <td>{k.description}</td>
                         <td>{k.reforms.join(', ')}</td>
-                        <td>{k.owner ?? t(lang, 'views.no_owner')}</td>
+                        {!institutional && <td>{k.owner ?? t(lang, 'views.no_owner')}</td>}
                         <td>{k.mitigation ?? t(lang, 'views.xp_not_recorded')}</td>
                       </tr>
                     ))}
@@ -501,14 +504,14 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
             ) : (
               <div class="xp-scroll">
                 <table class="xp-mini" data-testid="attention-decisions">
-                  <thead><tr><th scope="col">{t(lang, 'views.xp_col_id')}</th><th scope="col">{t(lang, 'views.xp_col_decision')}</th><th scope="col">{t(lang, 'views.filter_reform')}</th><th scope="col">{t(lang, 'views.filter_owner')}</th><th scope="col">{t(lang, 'views.xp_col_due')}</th></tr></thead>
+                  <thead><tr><th scope="col">{t(lang, 'views.xp_col_id')}</th><th scope="col">{t(lang, 'views.xp_col_decision')}</th><th scope="col">{t(lang, 'views.filter_reform')}</th>{!institutional && <th scope="col">{t(lang, 'views.filter_owner')}</th>}<th scope="col">{t(lang, 'views.xp_col_due')}</th></tr></thead>
                   <tbody>
                     {shownDecisions.slice(0, ATTENTION_ROWS).map((d) => (
                       <tr>
                         <td><a href={`/governance?decision=${d.decision_id}`}>{d.decision_id}</a></td>
                         <td>{d.summary}</td>
                         <td>{d.reforms.join(', ')}</td>
-                        <td>{d.owner ?? t(lang, 'views.no_owner')}</td>
+                        {!institutional && <td>{d.owner ?? t(lang, 'views.no_owner')}</td>}
                         <td class:list={{ 'n-red': d.overdue }}>{d.follow_up_due ? formatDate(d.follow_up_due, lang) : t(lang, 'views.xp_not_recorded')}</td>
                       </tr>
                     ))}
@@ -519,8 +522,6 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
             {shownDecisions.length > ATTENTION_ROWS && <p class="xp-foot"><a href={viewLink('/governance', filter)}>{t(lang, 'views.xp_see_decisions', { n: shownDecisions.length })}</a></p>}
           </Fold>
         </section>
-      )
-    }
   </div>
 
   <section class="xp-panel" data-testid="milestone-lists">
@@ -560,9 +561,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
     </Fold>
   </section>
 
-  <div class:list={['xp-two', { solo: !internal && !showProgramme }]}>
-    {
-      internal && (
+  <div class="xp-two">
         <section class:list={['xp-panel', { wide: showProgramme }]} data-testid="actions">
           <Fold id={foldId('exec', 'actions')} level={2}>
             <Fragment slot="title"><Icon name="checklist" /> {t(lang, 'views.xp_actions')} <span class="xp-head-note">{t(lang, 'views.xp_actions_open', { n: shownActions.length })}</span></Fragment>
@@ -594,8 +593,6 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
             {shownActions.length > 0 && <p class="xp-foot"><a href="/governance?tab=actions">{t(lang, 'views.xp_see_actions', { n: shownActions.length })}</a></p>}
           </Fold>
         </section>
-      )
-    }
     {
       showProgramme && (
         <section class="xp-panel programme-panel">
@@ -657,7 +654,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   </div>
 
   {
-    internal && data.escalations.length > 0 && (
+    data.escalations.length > 0 && (
       <section class="xp-panel" data-testid="escalations">
         <Fold id={foldId('exec', 'escalations')} level={2}>
           <Fragment slot="title"><Icon name="flag" /> {t(lang, 'views.escalations')} <span class="xp-head-note" data-testid="escalation-count">{t(lang, 'views.esc_count', { n: shownEscalations.length })}</span></Fragment>
@@ -667,7 +664,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
       </section>
     )
   }
-  {!internal && <p class="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
+  {institutional && <p class="counterpart-note" data-testid="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
 </Base>
 
 <style is:global>
@@ -1045,10 +1042,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
     gap: 0 var(--space-4);
     align-items: start;
   }
-  .xp-two.solo { grid-template-columns: minmax(0, 1fr); }
   .xp-two > .wide { grid-column: 1 / -1; }
-  /* On its own row the chart keeps a readable size. */
-  .xp-two.solo .quality-chart { max-width: 42rem; }
   .xp-scroll {
     max-width: 100%;
     overflow-x: auto;

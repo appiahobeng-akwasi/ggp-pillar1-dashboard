@@ -218,7 +218,7 @@
     "sample": "Exemple",
     "sample_title": "Données fictives pour la démonstration, pas des données réelles du programme.",
     "sample_note": "Cette réforme affiche des axes de travail d'exemple (fictifs) car sa structure réelle n'a pas encore été fournie.",
-    "counterpart_note": "Les risques et les décisions ne sont pas montrés aux homologues gouvernementaux.",
+    "counterpart_note": "Cette vue se limite à vos réformes. Elle nomme les institutions, pas les personnes.",
     "rag_legend": "Évaluations : bleu terminé, vert dans les temps, orange à risque, rouge hors délai ou périmé, gris non démarré.",
     "stage_stalled": "Sans avancée depuis deux cycles de revue",
     "reason_overdue_1": "en retard d'au moins 1 jour",

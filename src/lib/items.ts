@@ -79,8 +79,10 @@ export type Evidence = { evidenceId: string; title: string; validationStatus: st
 
 export async function loadEvidence(db: pg.PoolClient, entity: DeliveryEntity, id: string): Promise<Evidence[]> {
   const { rows } = await db.query<{ evidence_id: string; title: string; validation_status: string; has_file: boolean }>(
-    `select e.evidence_id, e.title, e.validation_status, e.file_path is not null as has_file
-       from evidence_links l join evidence_items e on e.evidence_id = l.evidence_id
+    // The register as the reader may read it (migration 0038): an institutional viewer gets the
+    // entry of restricted evidence in their reforms, and a file only where they may open it.
+    `select e.evidence_id, e.title, e.validation_status, e.has_file
+       from evidence_links l join v_evidence_register e on e.evidence_id = l.evidence_id
       where l.object_type = $1 and l.object_id = $2 order by e.evidence_id`,
     [entity, id],
   );
