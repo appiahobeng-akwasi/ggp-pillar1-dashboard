@@ -32,12 +32,12 @@ Valid `object_type` values: reform, workstream, deliverable, activity, milestone
 | Entity | Pattern | Example | Assigned by |
 |---|---|---|---|
 | Reform | `RA[0-9]` | RA1 | Fixed |
-| Workstream | `WS-RA[n]-nn` | WS-RA1-02 | System (next_child_id) |
-| Deliverable | `DL-RA[n]-nnn` | DL-RA1-004 | System |
-| Activity | `AC-RA[n]-nnnn` | AC-RA1-0012 | System |
-| Milestone | `MS-nnn` | MS-009 | System (sequence from 200; 001-020 master, 101-112 PoC imports) |
+| Workstream | `WS-RA[n]-nn` | WS-RA1-02 | System (next_child_id): the next number in the reform, below 90 |
+| Deliverable | `DL-RA[n]-nnn` | DL-RA1-004 | System: the next number in the reform, below 900 |
+| Activity | `AC-RA[n]-nnnn` | AC-RA1-0012 | System: the next number in the reform, below 9000 |
+| Milestone | `MS-nnn` | MS-009 | System (sequence from 200, up to 899; 001-014 are the revised seed's) |
 | Pathway stage record | `PT-nnn` | PT-003 | Seed / system |
-| Risk | `RK-nnn` | RK-004 | System (from 200; 101-106 PoC imports) |
+| Risk | `RK-nnn` | RK-004 | System (from 200; 001-005 are the revised seed's) |
 | Decision | `DC-nnn` | DC-005 | System (from 100) |
 | Action | `AN-nnnn` | AN-0001 | System |
 | Adaptation | `AD-nnn` | AD-002 | System |
@@ -46,6 +46,8 @@ Valid `object_type` values: reform, workstream, deliverable, activity, milestone
 | Indicator | `[O or P][n].[n]` | O1.2 | Logframe |
 
 IDs are never reused and never edited. Archiving uses `archived_at`.
+
+A generated ID is never one already in use: the generators pass over numbers taken by records that came with their own IDs, such as the seed's (decision 139, migration 0035). The top of each delivery range is kept for sample data and never generated: workstreams 90 to 99, deliverables and milestones 900 to 999, activities 9000 to 9999.
 
 ## 3. Common fields on delivery objects
 

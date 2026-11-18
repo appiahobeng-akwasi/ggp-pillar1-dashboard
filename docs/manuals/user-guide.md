@@ -63,7 +63,7 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - **Learning log**: one row per lesson with its owner and next action date. Select one to read what it means.
 
 **Governance** opens with four tiles: open decisions, follow-ups overdue, adaptations approved and the next review. Below are five tabs:
-- **Decisions**: one row per decision with its type, date and reforms, who decided, and when the follow-up is due (overdue in red). Select a decision to read why it was taken, the tier, the follow-up and its owner. Choose a decision status and select **Apply** to see implemented, closed or cancelled ones.
+- **Decisions**: one row per decision with its type, date and reforms, who decided, and when the follow-up is due (overdue in red). Select a decision to read why it was taken, the tier, the follow-up and its owner. Choose a decision status and select **Apply** to see implemented, closed or cancelled ones. The list opens on open decisions; when none is open but others are recorded, it says how many and offers **Show all decisions**.
 - **Follow-up actions**: what was agreed, who owns it and when it is due.
 - **Adaptations**: what triggered each change and what was asked for, with its status. Select one to see the original plan, the decision and why.
 - **Who does what**: for one reform at a time (choose it with the buttons), who is responsible, accountable, consulted and informed for each activity, with its forum and gate.
@@ -83,11 +83,11 @@ On a phone, the bar at the bottom of the screen has My items, Approvals (if you 
 
 ## My items
 
-Select **My items** in the menu. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you.
+Select **My items** in the menu. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you. The list shows 20 items a page, so it opens quickly on a slow line; under the table, **Next page** shows the rest and "Page 1 of 2" says how many pages there are.
 
 The band at the top shows your items as a ring: overdue (coral), not confirmed for over 30 days (yellow), waiting for approval (blue) and up to date (green). Each item is counted once. The number in the middle is how many need you now (overdue or not confirmed), and the sentence beside it says where to start.
 
-Each row starts with the reform's icon: orange for RA1 land governance, blue for RA2 agricultural finance, green for RA3 value chains, grey for programme-wide items. Under the due date, a bar shows how late an item is (coral) or how much time is left (green). A full bar means 90 days or more; the text below gives the exact number.
+Each row starts with the reform's icon: orange for RA1 Agricultural Finance, blue for RA2 Agricultural Insurance, green for RA3 Agricultural Value Chain Professionalisation, grey for programme-wide items. Under the due date, a bar shows how late an item is (coral) or how much time is left (green). A full bar means 90 days or more; the text below gives the exact number.
 
 The four boxes at the top count your items that are overdue, due in the next 30 days, stale, and waiting for approval. Select a box to show only those items; select it again, or **Clear filter**, to show them all.
 

@@ -213,13 +213,13 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - Risks, MERL and Governance are for internal users only; counterparts see Portfolio's stages for their reforms (decision 59).
 - **Admin** in the menu opens a hub with Data quality, Users and access, People without accounts and Scheduled jobs (decision 60).
 - The quality trend (`quality_trend()`) is an average across everyone, never per person.
-- **Sample RA1 structure (decision 39).** If the real RA1 structure is not available for a demo:
+- **Sample RA1 structure (decisions 39 and 139).** To show a demo with placeholder records beside the real ones:
 
   ```bash
   npm run sample:load
   ```
 
-  loads two sample workstreams with deliverables, activities and milestones, owned by three sample people, all flagged `is_sample` and shown as "Sample" on every screen. It refuses to run if any of its IDs is already used. Remove it, and everything linked to it, before loading the real structure:
+  loads two sample workstreams with deliverables, activities and milestones in RA1, owned by three sample people, all flagged `is_sample` and shown as "Sample" on every screen. Their IDs are in the range kept for sample data (WS-RA1-91 and 92, DL-RA1-901 to 904, AC-RA1-9001 to 9008, MS-901 to 904), which the system never gives a real record, so the sample sits beside the real structure without touching it. It refuses to run if any of its IDs is already used: remove an earlier sample first; if a real record was given one of these IDs by hand in an upload, the message names it. Remove the sample, and everything linked to it, after the demo:
 
   ```bash
   npm run sample:remove
@@ -300,10 +300,12 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 | Command | What it checks |
 |---|---|
 | `npm test` | Unit tests, including every data quality rule's passing and failing example (no database needed) |
-| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role, the approval chain, the account guards and the data quality figures. Run `npm run db:reset` first. |
+| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role, the approval chain, ID numbers, the account guards and the data quality figures. Run `npm run db:reset` first. Each test adds the records it needs inside a transaction that is rolled back (decision 141). |
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
 | `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages, runs the daily job to send a reminder email, prepares, reads, prints and downloads a review pack, checks the security headers and content policy, the error page, the sign-in limit and the health check. CI also runs a backup and restore round trip, a 15-second load test and a dependency audit. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
+
+The browser tests add the records they need (milestones MS-700 to MS-899 and the like) and remove them after each test, so they do not depend on what the programme's data holds (decision 141). A run that is stopped half-way can leave such records behind: `npm run db:reset` clears them, and the next run removes them before adding them again.
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.
