@@ -32,7 +32,7 @@ const work: Link[] = [
 const views: Link[] = [
   { href: '/executive', key: 'nav.executive', icon: 'executive' },
   // Portfolio and MERL are for programme staff only (decision 103). Institutional viewers also get
-  // Risks and Governance, for their own reforms (proposed, decision 155).
+  // Risks and Governance, for their own reforms (proposed, decision 149).
   ...(access.internal ? [{ href: '/portfolio', key: 'nav.portfolio' as MessageKey, icon: 'portfolio' as const }] : []),
   { href: '/pathway', key: 'nav.pathway', icon: 'pathway' },
   { href: '/risks', key: 'nav.risks', icon: 'risks' },

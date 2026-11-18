@@ -1,4 +1,4 @@
-// Server side of the single-record forms (decisions 165 to 167): who is offered them, where a new
+// Server side of the single-record forms (decisions 152 to 154): who is offered them, where a new
 // record may go, the stored reform being changed, and whether the rule set in force checks a
 // reform at all. Reads run as the signed-in person (row-level security); sending goes through
 // sendUpdate, like the update card. The database decides what each person may send (rule B11)
@@ -42,7 +42,7 @@ export async function proposableReforms(db: pg.PoolClient, user: Pick<User, 'rol
 /**
  * Does the rule set in force check a reform's details? The database's current rule set is the
  * one the gate runs, so it is the one asked. Until it names `reform` in its blocking rules, the
- * form is not offered: a change the gate cannot check is not sent (decision 165).
+ * form is not offered: a change the gate cannot check is not sent (decision 152).
  *
  * Call it on the server's own connection (inServerTransaction), as the gate reads the rule set:
  * the answer is the same for everyone and must not depend on who is asking.

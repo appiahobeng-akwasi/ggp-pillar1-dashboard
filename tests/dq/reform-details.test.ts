@@ -1,4 +1,4 @@
-// A reform's own details through the gate (migration 0039, decision 165).
+// A reform's own details through the gate (migration 0039, decision 152).
 //
 // The gate checks a row only with the rules whose applies_to names its entity (CLAUDE.md rule 3:
 // the rule set is the one source of truth). Rule set 1.4.0 names `reform` in the eleven rules

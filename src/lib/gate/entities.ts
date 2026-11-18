@@ -274,7 +274,7 @@ export const ENTITY_SPECS: Record<string, EntitySpec> = {
     actualField: null,
     activeStatuses: null,
   },
-  // A reform's own details (migration 0039, decision 165): the names, the scope note and the lead
+  // A reform's own details (migration 0039, decision 152): the names, the scope note and the lead
   // institutions. A submission changes a reform, never adds one, and never its code, stage or
   // rating. Which rules check it is for the rule set to say (ruleSetCovers in the engine).
   reform: {

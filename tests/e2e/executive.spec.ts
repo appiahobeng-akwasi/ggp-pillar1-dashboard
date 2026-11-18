@@ -486,7 +486,7 @@ test('key management actions: the open ones, overdue first, five rows and a link
   await expect(page.getByTestId('actions').locator('[data-action="AN-8901"]')).toHaveCount(0);
 
   // A government counterpart reads the actions that arise in their own reform and no other
-  // (proposed, decision 155): here the one from the RA1 decision, not those with no source.
+  // (proposed, decision 149): here the one from the RA1 decision, not those with no source.
   const counterpart = await browser.newContext();
   const theirs = await counterpart.newPage();
   await signIn(theirs, await createAccount('execactcp', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));

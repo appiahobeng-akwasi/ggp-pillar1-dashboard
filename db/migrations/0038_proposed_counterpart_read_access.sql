@@ -1,4 +1,4 @@
--- 0038: PROPOSED, not yet decided (open question 51; decision 155 records the proposal).
+-- 0038: PROPOSED, not yet decided (open question 51; decision 149 records the proposal).
 --
 -- The Revised Scope of Work of 18 Nov 2026 makes institutional counterparts the main audience.
 -- Its "External / Institutional Viewer" reads approved content and must be able to answer: what
@@ -40,7 +40,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select exists (select 1 from unnest(object_reforms(p_type, p_id)) x where in_reform_scope(x))
 $$;
 comment on function object_in_my_reforms(text, text) is
-  'True when the record belongs to a reform in the signed-in person''s scope (proposed, decision 155).';
+  'True when the record belongs to a reform in the signed-in person''s scope (proposed, decision 149).';
 
 -- The reforms an action belongs to: those of the decision or risk it came from, or of the
 -- delivery item its source names (the rule the Executive view uses, decision 145).
@@ -54,7 +54,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   end
 $$;
 comment on function action_in_my_reforms(text, text) is
-  'True when an action''s source is in a reform in the signed-in person''s scope (proposed, decision 155).';
+  'True when an action''s source is in a reform in the signed-in person''s scope (proposed, decision 149).';
 
 -- 2. Links: a counterpart reads a link when what it points at is in their reforms -------------
 -- A risk linked to RA1 and RA2 shows an RA1 counterpart its RA1 link only.
@@ -72,7 +72,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
                     and (e.access_level in ('public', 'external') or (e.access_level = 'restricted' and e.validation_status <> 'rejected')))
 $$;
 comment on function evidence_entry_shared(text) is
-  'True when an evidence entry may be shown to a counterpart whose reform it is linked to (proposed, decision 155).';
+  'True when an evidence entry may be shown to a counterpart whose reform it is linked to (proposed, decision 149).';
 
 create policy evl_read_cp on evidence_links for select using (
   (select my_role()) = 'viewer_counterpart' and object_in_my_reforms(object_type, object_id) and evidence_entry_shared(evidence_id));
@@ -91,7 +91,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
    where (select my_role()) = 'viewer_counterpart' and object_in_my_reforms('risk', k.risk_id)
 $$;
 comment on function counterpart_risks() is
-  'Risks of the signed-in counterpart''s reforms, without owner, source or who changed them (proposed, decision 155).';
+  'Risks of the signed-in counterpart''s reforms, without owner, source or who changed them (proposed, decision 149).';
 
 -- Left out of decisions: decision_maker, follow_up_owner_person_id, follow_up_owner_text,
 -- review_id, updated_by.
@@ -106,7 +106,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
    where (select my_role()) = 'viewer_counterpart' and object_in_my_reforms('decision', d.decision_id)
 $$;
 comment on function counterpart_decisions() is
-  'Decisions of the signed-in counterpart''s reforms, without who decided or who follows up (proposed, decision 155).';
+  'Decisions of the signed-in counterpart''s reforms, without who decided or who follows up (proposed, decision 149).';
 
 -- Left out of actions: owner_person_id, comments, updated_by.
 create or replace function counterpart_actions()
@@ -119,7 +119,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
    where (select my_role()) = 'viewer_counterpart' and action_in_my_reforms(a.source_type, a.source_id)
 $$;
 comment on function counterpart_actions() is
-  'Actions arising in the signed-in counterpart''s reforms, without the named person or comments (proposed, decision 155).';
+  'Actions arising in the signed-in counterpart''s reforms, without the named person or comments (proposed, decision 149).';
 
 -- The register entry of restricted evidence: what it is, never the file. Left out: file_path,
 -- file_sha256, file_mime, file_bytes, external_url, reference_text, source_type, uploaded_by,
@@ -137,7 +137,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
      and object_in_my_reforms('evidence_item', e.evidence_id)
 $$;
 comment on function counterpart_evidence() is
-  'Register entries of restricted evidence in the signed-in counterpart''s reforms: no file, link or uploader (proposed, decision 155).';
+  'Register entries of restricted evidence in the signed-in counterpart''s reforms: no file, link or uploader (proposed, decision 149).';
 
 -- 4. What each reader may read, in one place ---------------------------------------------------
 -- First branch: the table, through its own policy (programme staff; nothing for a counterpart).
@@ -153,7 +153,7 @@ create view v_risk_register with (security_invoker = on) as
          null::uuid, null::text
     from counterpart_risks();
 comment on view v_risk_register is
-  'The risks the reader may read. Counterparts get their reforms'' risks with no owner (proposed, decision 155).';
+  'The risks the reader may read. Counterparts get their reforms'' risks with no owner (proposed, decision 149).';
 
 create view v_decision_log with (security_invoker = on) as
   select decision_id, decision_date, decision_type, decision_body, governance_tier, summary, reason, follow_up_action,
@@ -164,7 +164,7 @@ create view v_decision_log with (security_invoker = on) as
          follow_up_due, status, pathway_stage, updated_at, null::text, null::uuid, null::text
     from counterpart_decisions();
 comment on view v_decision_log is
-  'The decisions the reader may read. Counterparts get their reforms'' decisions with no named person (proposed, decision 155).';
+  'The decisions the reader may read. Counterparts get their reforms'' decisions with no named person (proposed, decision 149).';
 
 create view v_action_list with (security_invoker = on) as
   select action_id, source_type, source_id, description, owner_institution, due_date, status, completed_at, updated_at,
@@ -175,7 +175,7 @@ create view v_action_list with (security_invoker = on) as
          null::uuid
     from counterpart_actions();
 comment on view v_action_list is
-  'The actions the reader may read. Counterparts get those arising in their reforms, with the institution only (proposed, decision 155).';
+  'The actions the reader may read. Counterparts get those arising in their reforms, with the institution only (proposed, decision 149).';
 
 -- has_file is true only where the reader may open the file: the row came from the table itself.
 create view v_evidence_register with (security_invoker = on) as
@@ -187,7 +187,7 @@ create view v_evidence_register with (security_invoker = on) as
          pathway_stage, updated_at, false
     from counterpart_evidence();
 comment on view v_evidence_register is
-  'The evidence entries the reader may read. A counterpart gets the entry of restricted evidence in their reforms, never its file (proposed, decision 155).';
+  'The evidence entries the reader may read. A counterpart gets the entry of restricted evidence in their reforms, never its file (proposed, decision 149).';
 
 -- 5. The reform summary counts what the reader may read ----------------------------------------
 -- The three counts were empty for anyone but programme staff. They now count the risks and

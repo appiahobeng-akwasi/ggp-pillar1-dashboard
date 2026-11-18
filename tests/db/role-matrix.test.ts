@@ -4,7 +4,7 @@
 // role and sign-in claims the app uses, and never trusts a page.
 //
 // The second half proves the PROPOSED widening for institutional viewers (migration 0038, open
-// question 51, decision 155): the risks, decisions, actions and evidence entries of their own
+// question 51, decision 149): the risks, decisions, actions and evidence entries of their own
 // reforms, with no person's name, no internal note and no file they may not open.
 //
 // Every record is the test's own, added inside a transaction that is rolled back (decision 141).

@@ -1,4 +1,4 @@
-// The single-record forms (decisions 165 to 167): the pure code that says which fields each form
+// The single-record forms (decisions 152 to 154): the pure code that says which fields each form
 // has and turns answers into one submission row. Also the inventory behind the user guide's table
 // "what you can do without a workbook": every column of the four delivery sheets is either on a
 // form or on the short list of columns that stay with the workbook.

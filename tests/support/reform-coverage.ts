@@ -1,4 +1,4 @@
-// The rules that check a reform's own details (decision 165). Rule set 1.4.0 adds `reform` to the
+// The rules that check a reform's own details (decision 152). Rule set 1.4.0 adds `reform` to the
 // `applies_to` list of the eleven rules that already checked every other record a submission can
 // carry; nothing else about those rules changed. Earlier rule sets (1.0.0 to 1.3.0, all still
 // stored) do not name a reform in any blocking rule, so under them the gate refuses a reform row

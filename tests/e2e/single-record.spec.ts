@@ -1,4 +1,4 @@
-// One record at a time, on screen, in place of a workbook row (decisions 165 to 168): a reform's
+// One record at a time, on screen, in place of a workbook row (decisions 152 to 155): a reform's
 // details, a new instrument and a milestone under it, a workstream's type, Update in the row
 // menu on Pathway, the note on the upload page, and what people who only read are shown and
 // refused. Each change goes through the same checks and approval as any update. A reform's
@@ -199,7 +199,7 @@ test("under a rule set that does not check a reform's details the form closes by
 });
 
 test("a reform's scope note is edited, approved by someone else, and shows on Pathway", async ({ browser }) => {
-  // Rule set 1.4.0 checks a reform's details (decision 165), so the form is offered.
+  // Rule set 1.4.0 checks a reform's details (decision 152), so the form is offered.
   expect(await reformDetailsOpen()).toBe(true);
   await keepRows('reforms', 'reform_id', ['RA1']);
   const owner = await contributor('reformedit');

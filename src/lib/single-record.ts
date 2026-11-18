@@ -1,4 +1,4 @@
-// One record at a time, on screen, in place of a workbook row (decisions 165 to 167): the form
+// One record at a time, on screen, in place of a workbook row (decisions 152 to 154): the form
 // to change a reform's details, and the forms that add a workstream, a reform instrument, an
 // activity or a milestone. Pure code, shared by the server and the browser (live hints): it says
 // which fields each form has and turns the form's values into one submission row, which then goes
@@ -76,7 +76,7 @@ export const ADD_SECTIONS: Record<Addable, readonly SingleSection[]> = {
 };
 
 /**
- * What the update card gains (decision 167): the fields of each record's template sheet that the
+ * What the update card gains (decision 154): the fields of each record's template sheet that the
  * card could not set. Each is an ordinary field of the record, sent only when it changes.
  */
 export const DETAIL_FIELDS: Record<Addable, readonly SingleField[]> = {

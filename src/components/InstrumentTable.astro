@@ -25,7 +25,7 @@ interface Props {
   stages: PathwayStageName[];
   /** The kind of instrument in the reader's language. */
   typeLabel: (code: string) => string;
-  /** Offer "Add an instrument" under each workstream (decision 166); the database still decides. */
+  /** Offer "Add an instrument" under each workstream (decision 153); the database still decides. */
   canAdd?: boolean;
 }
 const { reformId, groups, stages, typeLabel, canAdd = false } = Astro.props;
@@ -165,7 +165,7 @@ const KEY = [
     margin-left: var(--space-2);
     font-weight: var(--weight-normal);
   }
-  /* Decision 166: add an instrument under this workstream, for people who may propose it. */
+  /* Decision 153: add an instrument under this workstream, for people who may propose it. */
   .ins-add {
     float: right;
     font-size: var(--text-sm);

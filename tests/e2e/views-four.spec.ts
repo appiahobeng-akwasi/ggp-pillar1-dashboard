@@ -174,7 +174,7 @@ test('Governance: tiles, one tab at a time, a decision and an adaptation in the 
   await expect(page.getByText('No review meeting is in the calendar yet.')).toBeVisible();
 });
 
-test('counterparts see Executive, Pathway, Risks and Governance for their reforms; Portfolio and MERL are closed to them (decisions 103 and 155)', async ({ page }) => {
+test('counterparts see Executive, Pathway, Risks and Governance for their reforms; Portfolio and MERL are closed to them (decisions 103 and 149)', async ({ page }) => {
   await signIn(page, await createAccount('cpviews', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
   const views = page.getByTestId('nav-views');
   for (const name of ['Executive', 'Pathway', 'Risks', 'Governance']) await expect(views.getByRole('link', { name })).toBeVisible();
@@ -184,7 +184,7 @@ test('counterparts see Executive, Pathway, Risks and Governance for their reform
   await expect(page.getByText('Readiness and dependencies are for programme staff only.')).toBeVisible();
   await page.goto('/merl');
   await expect(page.getByText('Indicators and learning are for programme staff only.')).toBeVisible();
-  // Proposed (decision 155): Risks and Governance open for their own reforms, and say so.
+  // Proposed (decision 149): Risks and Governance open for their own reforms, and say so.
   for (const [path, heading] of [
     ['/risks', 'Risks and bottlenecks'],
     ['/governance', 'Governance and adaptation'],

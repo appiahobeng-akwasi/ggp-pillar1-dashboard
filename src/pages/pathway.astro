@@ -124,7 +124,7 @@ const data = await asUser(user.claims, async (db) => {
     i.can_assign = admin || (user.role === 'reform_lead' && inScope(i.reform_id));
     i.can_change = admin || ((user.role === 'reform_lead' || user.role === 'contributor') && inScope(i.reform_id));
   }
-  // Changing a reform's details and adding records under it (decisions 165 and 166): offered on the
+  // Changing a reform's details and adding records under it (decisions 152 and 153): offered on the
   // reform's own view to people who may propose changes for it. The details form also waits for
   // the rule set in force to check a reform. The database checks again when a change is sent.
   const mayChange = (reformId: string) => admin || ((user.role === 'reform_lead' || user.role === 'contributor') && mine.has(reformId));
@@ -277,7 +277,7 @@ const gateDetail = (g: StageGate, check: string): string => {
   }
 };
 const reformLink = (reform: string | null) => pathwayLink(params, { reform, stage: null });
-// After one of the single-record forms (decisions 165 and 166): what was sent, waiting for approval.
+// After one of the single-record forms (decisions 152 and 153): what was sent, waiting for approval.
 const sentKind = params.get('sent');
 const sentMessage = sentKind === 'reform' ? t(lang, 'single.sent_reform') : isAddable(sentKind) ? t(lang, `single.sent_${sentKind}`) : null;
 // Add actions sit on a reform's own view, for people who may propose changes for it.
@@ -894,7 +894,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
   .reform :global(.fold.instruments) {
     margin-top: var(--space-6);
   }
-  /* Decisions 165 and 166: a reform's details on its own view, and where to add a record. */
+  /* Decisions 152 and 153: a reform's details on its own view, and where to add a record. */
   .reform-details {
     margin: 0 0 var(--space-4);
   }

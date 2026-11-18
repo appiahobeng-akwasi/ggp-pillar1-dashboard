@@ -31,7 +31,7 @@ Valid `object_type` values: reform, workstream, deliverable, activity, milestone
 
 Nobody writes these tables directly. A change is a submission: it names a record, says whether it is new or an update, and gives the fields that change. The table `submission_entities` lists the records a submission may carry and, for each, the columns it may write; `apply_submission()` refuses anything else (W07). The list: workstream, deliverable, activity, milestone, reform_stage, risk, decision, action, adaptation, evidence_item, indicator_value, readiness_assessment (migration 0005, with columns added since) and, from migration 0039, **reform**.
 
-A reform is the one record a submission can change but never add: the scope fixes the reforms, and a trigger on `reforms` refuses an insert made while a submission is applied. Only four of its columns are writable: `name_en`, `name_fr`, `scope_note` and `lead_institutions` (decision 165). Its code, its stage (worked out from `reform_stages`) and its rating are not. The gate's picture of the same list is `ENTITY_SPECS` in `src/lib/gate/entities.ts`; a database test checks the two agree.
+A reform is the one record a submission can change but never add: the scope fixes the reforms, and a trigger on `reforms` refuses an insert made while a submission is applied. Only four of its columns are writable: `name_en`, `name_fr`, `scope_note` and `lead_institutions` (decision 152). Its code, its stage (worked out from `reform_stages`) and its rating are not. The gate's picture of the same list is `ENTITY_SPECS` in `src/lib/gate/entities.ts`; a database test checks the two agree.
 
 ## 2. IDs
 
@@ -115,7 +115,7 @@ Labels in English and French live in `lookup_values`. Mapping applied to source 
 
 - One evidence record per document; link it to as many objects as it supports. The source had the same document entered up to three times; the seed merges them.
 - File stored in object storage under `evidence/{yyyy}/{sha256}.{ext}` (decision 25: named by fingerprint, because the evidence ID is assigned at approval, after the upload). The hash prevents duplicates.
-- Access level defaults to restricted. A government counterpart opens the file of public evidence, and of external evidence linked to their own reforms. Proposed (decision 155, migration 0038): for restricted evidence linked to their own reforms they read the register entry only (title, type, date, source institution, validation status) through `v_evidence_register`, never the file, its path or who uploaded it. Evidence marked internal, and restricted evidence that was rejected, stays with programme staff.
+- Access level defaults to restricted. A government counterpart opens the file of public evidence, and of external evidence linked to their own reforms. Proposed (decision 149, migration 0038): for restricted evidence linked to their own reforms they read the register entry only (title, type, date, source institution, validation status) through `v_evidence_register`, never the file, its path or who uploaded it. Evidence marked internal, and restricted evidence that was rejected, stays with programme staff.
 - No file → validation_status stays pending, whatever the source said.
 
 ## 8. Snapshots

@@ -1,5 +1,5 @@
 -- 0037: the shared lists are open to anyone with an account, whatever the account leaves blank
--- (decision 156).
+-- (decision 150).
 --
 -- lookup_values, pathway_stages, dq_rulesets and submission_entities let a reader in when
 -- `(select me()) is not null`. me() returns a whole app_users row, and for a row Postgres says

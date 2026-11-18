@@ -34,7 +34,7 @@ The TOR asks the consultant to "assess technology and hosting options (Microsoft
 | viewer_internal | Programme Director, FCDO, ASI management | Everything internal | Nothing | No |
 | viewer_counterpart | Government counterparts who only view | Their reforms only; evidence marked external or public; no risks, decisions, readiness or RACI | Nothing | No |
 
-The Revised Scope of Work of 18 Nov 2026 names five roles. Decision 157 maps them onto these seven, and the admin guide (section 5) holds the full role and access matrix. What a government counterpart reads is being widened to the risks, decisions, actions and evidence entries of their own reforms; this is a proposal until open question 51 is answered (decision 155).
+The Revised Scope of Work of 18 Nov 2026 names five roles. Decision 151 maps them onto these seven, and the admin guide (section 5) holds the full role and access matrix. What a government counterpart reads is being widened to the risks, decisions, actions and evidence entries of their own reforms; this is a proposal until open question 51 is answered (decision 149).
 
 Rules:
 - Sign-in by Google or email magic link. Only emails on the allowlist (app_users) can sign in. Personal Gmail is fine.

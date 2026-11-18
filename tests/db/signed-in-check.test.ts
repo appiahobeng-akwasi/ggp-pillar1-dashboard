@@ -1,4 +1,4 @@
-// Shared lists are open to anyone signed in (migration 0037, decision 156). The four policies
+// Shared lists are open to anyone signed in (migration 0037, decision 150). The four policies
 // asked `me() is not null`. For a row, Postgres says "is not null" only when every column has
 // a value, so a person whose account had no invited date or no last sign-in yet saw no lists,
 // no stage names, no rule sets and no item types. Now they ask whether there is an account.
@@ -26,7 +26,7 @@ async function visible(): Promise<Record<string, number>> {
   return seen;
 }
 
-describe('anyone signed in reads the shared lists (decision 156)', () => {
+describe('anyone signed in reads the shared lists (decision 150)', () => {
   it('a person whose account has no invited date and no sign-in date yet still reads all four', async () => {
     await withUsers(client, async (users) => {
       await actAsServer(client);

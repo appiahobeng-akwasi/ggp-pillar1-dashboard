@@ -256,7 +256,7 @@ test('the sample RA1 structure shows end to end, labelled Sample everywhere, and
   expect(left[0]!.n).toBe(0);
 });
 
-// Proposed (decision 155): the tiles and lists are there for a counterpart too, holding their own
+// Proposed (decision 149): the tiles and lists are there for a counterpart too, holding their own
 // reform's records; tests/e2e/counterpart.spec.ts checks what is in them.
 test('a government counterpart sees their reform only, with the tiles and lists for its risks and decisions', async ({ page }) => {
   const counterpart = await createAccount('excounterpart', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] });

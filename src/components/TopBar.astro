@@ -51,7 +51,7 @@ const starts: Start[] = [
         { href: '/records/risk/new', icon: 'risks', title: 'new.add_risk', text: 'new.add_risk_text' },
       ] as Start[])
     : []),
-  // One record without a workbook (decision 166): a workstream, instrument, activity or milestone.
+  // One record without a workbook (decision 153): a workstream, instrument, activity or milestone.
   ...(user && mayPropose(user) ? [{ href: '/items/deliverable/new', icon: 'pathway', title: 'new.add_record', text: 'new.add_record_text' } as Start] : []),
   ...(access.bulk
     ? ([

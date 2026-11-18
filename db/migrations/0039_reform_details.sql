@@ -1,4 +1,4 @@
--- 0039: a reform's own details can be changed through a submission (decision 165).
+-- 0039: a reform's own details can be changed through a submission (decision 152).
 --
 -- Until now a reform's name, scope note and lead institutions could only be changed by a seed.
 -- They now go the way every other change goes: a submission, the data quality gate, approval by

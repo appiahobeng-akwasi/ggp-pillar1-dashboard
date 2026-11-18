@@ -1,5 +1,5 @@
 // Browser enhancements for the risk and decision forms (decision 123) and the single-record forms
-// (a reform's details, a new workstream, instrument, activity or milestone; decisions 165 and
+// (a reform's details, a new workstream, instrument, activity or milestone; decisions 152 and
 // 166). The form works without this file; with it:
 //   - live hints from the same gate engine the server runs (the server still decides),
 //   - unsent changes kept on the device, per person and form (CLAUDE.md rule 9, decision 91),

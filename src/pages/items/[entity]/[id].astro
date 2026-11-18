@@ -217,7 +217,7 @@ const problemsFor = (field: string) => problems.filter((p) => p.field === field 
 const otherProblems = problems.filter((p) => p.field === null || !fields.includes(p.field) || (p.row !== null && p.row !== 1));
 // The card's fields in three folding sections (decision 84); every field is in exactly one.
 const SECTIONS = [
-  // The record's own details (decision 167): folded away until asked for, like the planned date.
+  // The record's own details (decision 154): folded away until asked for, like the planned date.
   { key: 'card.section_details', fields: ['name', 'description', 'workstream_type', 'milestone_type', 'pathway_stage', 'is_decision_gate', 'start_date'], evidence: false },
   { key: 'card.section_instrument', fields: ['instrument_type'], evidence: false },
   { key: 'card.section_owner', fields: ['owner_institution', 'owner_person_id'], evidence: false },

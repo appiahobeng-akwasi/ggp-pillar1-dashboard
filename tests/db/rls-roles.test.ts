@@ -55,7 +55,7 @@ describe('reading', () => {
   });
 
   // The tables themselves stay closed to a counterpart. What they read of risks, decisions and
-  // actions comes through the views of migration 0038 (proposed, decision 155), which
+  // actions comes through the views of migration 0038 (proposed, decision 149), which
   // tests/db/role-matrix.test.ts covers; the summary now counts what they can read.
   it('a counterpart sees only their reform, and nothing in the risk, decision, readiness or RACI tables', async () => {
     await withUsers(client, async (users) => {

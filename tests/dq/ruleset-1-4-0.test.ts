@@ -8,7 +8,7 @@
 //   B14  The institutional owner is 200 characters or fewer (other text: 2,000).
 //   A reform's own details (its names, lead institutions and scope note) are checked by the
 //        eleven rules that check every record a submission can carry: `reform` is added to their
-//        applies_to lists (decision 165). Those cases are in reform-details.test.ts.
+//        applies_to lists (decision 152). Those cases are in reform-details.test.ts.
 //
 // The lists are not part of the rule set: the six newer workstream types and the kinds of
 // instrument are values of lookup_values, which rule B04 reads. They are tested here because the

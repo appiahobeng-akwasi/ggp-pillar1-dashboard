@@ -22,7 +22,7 @@ export function plannedField(entity: DeliveryEntity): 'planned_date' | 'due_date
 }
 
 /** Fields on the update card, in order. The record's own details (its name, its type, its start
- * date: every field of its template sheet the card could not set before, decision 167); the kind
+ * date: every field of its template sheet the card could not set before, decision 154); the kind
  * of instrument (deliverables) and the institutional owner for anyone who may send an update
  * (decision 143); the named person only for reform leads and admins (decision 23); a new planned
  * date with its reason and impact for anyone who may send an update (decision 107). */
@@ -34,7 +34,7 @@ export function cardFields(entity: DeliveryEntity, canAssignOwner: boolean): str
   return [...(canAssignOwner ? ['owner_person_id'] : []), ...['owner_institution', 'instrument_type', ...fields].filter((f) => spec.writable.includes(f) && !details.includes(f)), ...details];
 }
 
-/** The detail fields of the card, by name (decision 167). */
+/** The detail fields of the card, by name (decision 154). */
 export function detailFields(entity: DeliveryEntity): string[] {
   return DETAIL_FIELDS[entity].map((f) => f.name);
 }

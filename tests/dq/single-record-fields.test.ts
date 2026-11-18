@@ -1,4 +1,4 @@
-// One record at a time on screen (decisions 166 and 167). No rule changed: a new workstream,
+// One record at a time on screen (decisions 153 and 154). No rule changed: a new workstream,
 // instrument, activity or milestone, and the fields the update card gained (name, type of
 // workstream, description, start date, type of milestone, pathway stage, decision gate), are
 // checked by the rules that already check those records in a workbook. One passing and one

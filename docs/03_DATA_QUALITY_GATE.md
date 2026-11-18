@@ -109,7 +109,7 @@ What does not change: nobody is asked for less than before. A row that passed 1.
 
 Tests: one passing and one failing fixture for each change, in `tests/dq/fixtures/B08.json` (an institution of the item's own) and `tests/dq/fixtures/1.4.0/` (an institution from the same upload, one from a stored parent, and the 200-character limit); `tests/dq/ruleset-1-4-0.test.ts` (every case above, and the same rows under 1.3.0), `tests/db/revised-upload.test.ts` (on the database, with approval) and `tests/e2e/bulk-upload.spec.ts` (in the browser). Still to do before approval: the check against last month's submissions, which needs the live database (open question 67).
 
-### Rule set 1.4.0 also covers a reform's own details (18 Nov 2026; decision 165)
+### Rule set 1.4.0 also covers a reform's own details (18 Nov 2026; decision 152)
 
 A reform's names, lead institutions and scope note became something a submission may change in migration 0039. The engine checks a row only with the rules whose `applies_to` names its record, and until now the only rule naming `reform` was Q06 (on stored records), so a reform's details would have passed the gate unchecked. Draft rule set 1.4.0 was therefore changed in one more way before anyone was given it: eleven rules apply to a reform as well.
 
@@ -137,7 +137,7 @@ What does not change for anyone else: an upload has no sheet for reforms, so no 
 
 Tests: one passing and one failing fixture for each of the seven rules that have something of a reform's to check, in `tests/dq/fixtures/reform/` (the four with nothing to check are shown to run and find nothing); `tests/dq/reform-details.test.ts` (each field, each rule, the comparison showing only the lists changed, and the safeguard); `tests/db/single-record.test.ts` (on the database with approval, and with rule set 1.3.0 as stored made current); `tests/e2e/single-record.spec.ts` (in the browser, both states).
 
-Adding a workstream, instrument, activity or milestone on screen, and the fields the update card gained (decisions 166 and 167), needed no rule change: they send the same rows a workbook does, checked by the same rules (`tests/dq/single-record-fields.test.ts`).
+Adding a workstream, instrument, activity or milestone on screen, and the fields the update card gained (decisions 153 and 154), needed no rule change: they send the same rows a workbook does, checked by the same rules (`tests/dq/single-record-fields.test.ts`).
 
 ## 10. What the gate cannot do
 
