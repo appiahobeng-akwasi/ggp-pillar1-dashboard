@@ -380,7 +380,8 @@
     "ins_track_part": "{stage}: {state}",
     "ins_track_rest": "Other stages: no milestone",
     "ins_track_empty": "No stage has a milestone yet",
-    "pw_see_all": "See all {n} items"
+    "pw_see_all": "See all {n} items",
+    "update_item": "Update"
   },
   "items": {
     "title": "My items",
@@ -497,7 +498,8 @@
     "stage_title": "Where it is in the reform process",
     "stage_note": "Worked out from its milestones. It changes when a milestone is updated and approved.",
     "next_milestone": "Next milestone",
-    "milestones_complete": "Milestones complete"
+    "milestones_complete": "Milestones complete",
+    "type_reform": "Reform"
   },
   "card": {
     "title": "Update this item",
@@ -554,7 +556,9 @@
     "instrument_type": "Type of instrument",
     "instrument_type_none": "Not set",
     "section_instrument": "Kind of instrument",
-    "section_owner": "Who is responsible"
+    "section_owner": "Who is responsible",
+    "section_details": "Name and details",
+    "details_note": "Change the name, the type or the start date here. Someone else approves the change, as for any update."
   },
   "evidence": {
     "title": "Evidence",
@@ -670,7 +674,11 @@
     "stat_score_context": "80 or more to pass",
     "fix_rows": "Rows to fix: {n}. Show them",
     "rows_to_fix": "rows to fix",
-    "sheet_ok": "No problems on this sheet"
+    "sheet_ok": "No problems on this sheet",
+    "single_note": "Only one record to change or add? You do not need a workbook. Open the record and use Update, or use New (+) at the top of the page. Uploads are for many records at once.",
+    "single_note_pathway": "Find it on Pathway",
+    "single_note_search": "Search for it",
+    "single_note_add": "Add a record"
   },
   "approvals": {
     "title": "Approvals",
@@ -904,7 +912,11 @@
     "acceptance_criteria": "Acceptance criteria",
     "baseline_date": "Original planned date",
     "owner_institution": "Institutional owner",
-    "instrument_type": "Type of instrument"
+    "instrument_type": "Type of instrument",
+    "name_en": "Name in English",
+    "name_fr": "Name in French",
+    "scope_note": "Scope note",
+    "lead_institutions": "Lead institutions"
   },
   "roles": {
     "super_admin": "Super administrator",
@@ -1729,7 +1741,9 @@
     "add_risk": "Add a risk",
     "add_risk_text": "A new risk for a reform or the programme",
     "record_decision": "Record a decision",
-    "record_decision_text": "A decision and who follows it up, by when"
+    "record_decision_text": "A decision and who follows it up, by when",
+    "add_record": "Add a record to a reform",
+    "add_record_text": "A workstream, reform instrument, activity or milestone, without a workbook"
   },
   "help": {
     "label": "Help",
@@ -1932,5 +1946,43 @@
     "sent_risk": "Risk sent. Waiting for approval.",
     "sent_risk_update": "Risk update sent. Waiting for approval.",
     "sent_decision": "Decision sent. Waiting for approval."
+  },
+  "single": {
+    "section_reform": "Reform details",
+    "section_where": "Where it belongs",
+    "section_what": "What it is",
+    "section_plan": "Status and dates",
+    "parent_workstream": "Reform",
+    "parent_deliverable": "Workstream",
+    "parent_activity": "Reform instrument",
+    "parent_milestone": "Reform instrument, or the reform itself",
+    "parent_reform_itself": "{reform} (the reform itself, no instrument)",
+    "parent_needed": "Choose where the record belongs. Nothing was sent.",
+    "kind_label": "Kind of record to add",
+    "approval_note": "Nothing changes until someone else approves it. You will get a notice when they do.",
+    "not_allowed": "You can read this, but you cannot propose changes here. Ask your reform lead or the Secretariat.",
+    "no_parent_workstream": "There is no reform you may add a workstream to.",
+    "no_parent_deliverable": "There is no workstream you may add an instrument to. Add the workstream first.",
+    "no_parent_activity": "There is no reform instrument you may add an activity to. Add the instrument first.",
+    "no_parent_milestone": "There is no reform you may add a milestone to.",
+    "edit_reform": "Edit reform details",
+    "edit_reform_title": "Edit the details of {reform}",
+    "edit_reform_lead": "Change the reform's names, lead institutions or scope note. The code, the stage and the rating cannot be changed here. Someone else approves the change.",
+    "reform_not_open": "Reform details cannot be changed on screen yet. The checks every change goes through do not cover a reform's details until the Project Lead approves the next rule set.",
+    "add_lead": "The same fields as the upload template. The system gives the ID when the record is approved.",
+    "add_workstream": "Add a workstream",
+    "add_deliverable": "Add an instrument",
+    "add_activity": "Add an activity",
+    "add_milestone": "Add a milestone",
+    "add_reform_milestone": "Add a milestone to the reform itself",
+    "add_workstream_title": "Add a workstream",
+    "add_deliverable_title": "Add a reform instrument",
+    "add_activity_title": "Add an activity",
+    "add_milestone_title": "Add a milestone",
+    "sent_reform": "Reform details sent. Waiting for approval.",
+    "sent_workstream": "Workstream sent. It appears here once approved.",
+    "sent_deliverable": "Reform instrument sent. It appears here once approved.",
+    "sent_activity": "Activity sent. It appears here once approved.",
+    "sent_milestone": "Milestone sent. It appears here once approved."
   }
 }

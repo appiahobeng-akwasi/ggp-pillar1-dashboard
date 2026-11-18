@@ -380,7 +380,8 @@
     "ins_track_part": "{stage} : {state}",
     "ins_track_rest": "Autres étapes : aucun jalon",
     "ins_track_empty": "Aucune étape n'a encore de jalon",
-    "pw_see_all": "Voir les {n} éléments"
+    "pw_see_all": "Voir les {n} éléments",
+    "update_item": "Mettre à jour"
   },
   "items": {
     "title": "Mes éléments",
@@ -497,7 +498,8 @@
     "stage_title": "Où il en est dans le processus de réforme",
     "stage_note": "Calculé à partir de ses jalons. Il change quand la mise à jour d'un jalon est approuvée.",
     "next_milestone": "Prochain jalon",
-    "milestones_complete": "Jalons terminés"
+    "milestones_complete": "Jalons terminés",
+    "type_reform": "Réforme"
   },
   "card": {
     "title": "Mettre à jour cet élément",
@@ -554,7 +556,9 @@
     "instrument_type": "Type d'instrument",
     "instrument_type_none": "Non renseigné",
     "section_instrument": "Nature de l'instrument",
-    "section_owner": "Qui est responsable"
+    "section_owner": "Qui est responsable",
+    "section_details": "Nom et détails",
+    "details_note": "Changez ici le nom, le type ou la date de début. Une autre personne approuve le changement, comme pour toute mise à jour."
   },
   "evidence": {
     "title": "Preuves",
@@ -670,7 +674,11 @@
     "stat_score_context": "80 ou plus pour passer",
     "fix_rows": "Lignes à corriger : {n}. Les afficher",
     "rows_to_fix": "lignes à corriger",
-    "sheet_ok": "Aucun problème sur cette feuille"
+    "sheet_ok": "Aucun problème sur cette feuille",
+    "single_note": "Un seul élément à modifier ou à ajouter ? Vous n'avez pas besoin d'un classeur. Ouvrez l'élément et utilisez Mettre à jour, ou utilisez Nouveau (+) en haut de la page. Les téléversements servent à traiter beaucoup d'éléments à la fois.",
+    "single_note_pathway": "Le trouver dans le Parcours",
+    "single_note_search": "Le rechercher",
+    "single_note_add": "Ajouter un élément"
   },
   "approvals": {
     "title": "Approbations",
@@ -904,7 +912,11 @@
     "acceptance_criteria": "Critères d'acceptation",
     "baseline_date": "Date prévue d'origine",
     "owner_institution": "Institution responsable",
-    "instrument_type": "Type d'instrument"
+    "instrument_type": "Type d'instrument",
+    "name_en": "Nom en anglais",
+    "name_fr": "Nom en français",
+    "scope_note": "Note sur le périmètre",
+    "lead_institutions": "Institutions chefs de file"
   },
   "roles": {
     "super_admin": "Super-administrateur",
@@ -1729,7 +1741,9 @@
     "add_risk": "Ajouter un risque",
     "add_risk_text": "Un nouveau risque pour une réforme ou le programme",
     "record_decision": "Enregistrer une décision",
-    "record_decision_text": "Une décision, qui en assure le suivi et pour quand"
+    "record_decision_text": "Une décision, qui en assure le suivi et pour quand",
+    "add_record": "Ajouter un élément à une réforme",
+    "add_record_text": "Un axe de travail, un instrument de réforme, une activité ou un jalon, sans classeur"
   },
   "help": {
     "label": "Aide",
@@ -1932,5 +1946,43 @@
     "sent_risk": "Risque envoyé. En attente d’approbation.",
     "sent_risk_update": "Mise à jour du risque envoyée. En attente d’approbation.",
     "sent_decision": "Décision envoyée. En attente d’approbation."
+  },
+  "single": {
+    "section_reform": "Détails de la réforme",
+    "section_where": "Où il se place",
+    "section_what": "De quoi il s'agit",
+    "section_plan": "Statut et dates",
+    "parent_workstream": "Réforme",
+    "parent_deliverable": "Axe de travail",
+    "parent_activity": "Instrument de réforme",
+    "parent_milestone": "Instrument de réforme, ou la réforme elle-même",
+    "parent_reform_itself": "{reform} (la réforme elle-même, sans instrument)",
+    "parent_needed": "Choisissez où l'élément se place. Rien n'a été envoyé.",
+    "kind_label": "Type d'élément à ajouter",
+    "approval_note": "Rien ne change tant qu'une autre personne n'a pas approuvé. Vous recevrez un avis à ce moment-là.",
+    "not_allowed": "Vous pouvez lire ceci, mais vous ne pouvez pas proposer de changements ici. Adressez-vous à votre responsable de réforme ou au Secrétariat.",
+    "no_parent_workstream": "Il n'y a aucune réforme à laquelle vous pouvez ajouter un axe de travail.",
+    "no_parent_deliverable": "Il n'y a aucun axe de travail auquel vous pouvez ajouter un instrument. Ajoutez d'abord l'axe de travail.",
+    "no_parent_activity": "Il n'y a aucun instrument de réforme auquel vous pouvez ajouter une activité. Ajoutez d'abord l'instrument.",
+    "no_parent_milestone": "Il n'y a aucune réforme à laquelle vous pouvez ajouter un jalon.",
+    "edit_reform": "Modifier les détails de la réforme",
+    "edit_reform_title": "Modifier les détails de {reform}",
+    "edit_reform_lead": "Modifiez les noms de la réforme, ses institutions chefs de file ou sa note sur le périmètre. Le code, l'étape et l'évaluation ne se modifient pas ici. Une autre personne approuve le changement.",
+    "reform_not_open": "Les détails d'une réforme ne peuvent pas encore être modifiés à l'écran. Les contrôles par lesquels passe chaque changement ne couvrent pas les détails d'une réforme tant que le chef de projet n'a pas approuvé le prochain jeu de règles.",
+    "add_lead": "Les mêmes champs que le modèle de téléversement. Le système attribue l'identifiant quand l'élément est approuvé.",
+    "add_workstream": "Ajouter un axe de travail",
+    "add_deliverable": "Ajouter un instrument",
+    "add_activity": "Ajouter une activité",
+    "add_milestone": "Ajouter un jalon",
+    "add_reform_milestone": "Ajouter un jalon à la réforme elle-même",
+    "add_workstream_title": "Ajouter un axe de travail",
+    "add_deliverable_title": "Ajouter un instrument de réforme",
+    "add_activity_title": "Ajouter une activité",
+    "add_milestone_title": "Ajouter un jalon",
+    "sent_reform": "Détails de la réforme envoyés. En attente d'approbation.",
+    "sent_workstream": "Axe de travail envoyé. Il apparaîtra ici une fois approuvé.",
+    "sent_deliverable": "Instrument de réforme envoyé. Il apparaîtra ici une fois approuvé.",
+    "sent_activity": "Activité envoyée. Elle apparaîtra ici une fois approuvée.",
+    "sent_milestone": "Jalon envoyé. Il apparaîtra ici une fois approuvé."
   }
 }
