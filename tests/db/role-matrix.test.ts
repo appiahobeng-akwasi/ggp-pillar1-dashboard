@@ -664,12 +664,21 @@ describe('sign-in rules are unchanged', () => {
     });
   });
 
-  it('only a listed, active email may sign in, and only a session started by an emailed link counts', async () => {
-    await withUsers(client, async (users) => {
+  it('only a listed, active email may sign in', async () => {
+    await withUsers(client, async () => {
       await actAsServer(client);
       const listed = await client.query<{ yes: boolean; no: boolean }>("select is_allowed_email('counterpart_ra1@test.invalid') as yes, is_allowed_email('nobody@test.invalid') as no");
       expect(listed.rows).toEqual([{ yes: true, no: false }]);
-      // A password session (no "otp" step) is nobody, for a counterpart as for anyone (decision 127).
+    });
+  });
+
+  // The emailed-link rule belongs to the Supabase platform file (decision 127): on plain Postgres
+  // any sign-in method counts, so this case is for Supabase only, as in security-hardening.test.ts.
+  it('only a session started by an emailed link counts, for a counterpart as for anyone (Supabase)', async (ctx) => {
+    const supabase = ((await client.query("select 1 from pg_roles where rolname = 'supabase_auth_admin'")).rowCount ?? 0) > 0;
+    if (!supabase) ctx.skip();
+    await withUsers(client, async (users) => {
+      // A password session (no "otp" step) is nobody.
       await actAs(client, users.counterpart_ra1, { amr: [{ method: 'password', timestamp: 1 }] });
       expect(await count(client, 'select 1 from reforms')).toBe(0);
       expect(await count(client, 'select 1 from v_risk_register')).toBe(0);
