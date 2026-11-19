@@ -54,6 +54,7 @@
     "close_menu": "Fermer le menu",
     "hide_sidebar": "Masquer la navigation",
     "show_sidebar": "Afficher la navigation",
+    "menu_invalid": "Le menu n'a pas pu être modifié. Utilisez le bouton en haut à gauche de la page.",
     "quick_label": "Accès rapide",
     "waiting": "en attente"
   },

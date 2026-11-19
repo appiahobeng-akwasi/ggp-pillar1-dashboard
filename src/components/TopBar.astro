@@ -78,19 +78,25 @@ const shortcuts: [string, MessageKey][] = [
 ---
 
 <header class="topbar">
-  <button
-    class="icon-button sidebar-toggle"
-    type="button"
-    data-sidebar-toggle
-    data-hide-label={t(lang, 'nav.hide_sidebar')}
-    data-show-label={t(lang, 'nav.show_sidebar')}
-    aria-controls="menu"
-    aria-expanded={!sidebarHidden}
-    aria-label={t(lang, sidebarHidden ? 'nav.show_sidebar' : 'nav.hide_sidebar')}
-    title={t(lang, sidebarHidden ? 'nav.show_sidebar' : 'nav.hide_sidebar')}
-  >
-    <Icon name="sidebar" />
-  </button>
+  {/* A form, so the button works without JavaScript too (decision 161); with it, the shared script toggles in place. */}
+  <form method="post" action="/api/sidebar" class="sidebar-form">
+    <input type="hidden" name="return_to" value={Astro.url.pathname + Astro.url.search} />
+    <button
+      class="icon-button sidebar-toggle"
+      type="submit"
+      name="menu"
+      value={sidebarHidden ? 'show' : 'hide'}
+      data-sidebar-toggle
+      data-hide-label={t(lang, 'nav.hide_sidebar')}
+      data-show-label={t(lang, 'nav.show_sidebar')}
+      aria-controls="menu"
+      aria-expanded={!sidebarHidden}
+      aria-label={t(lang, sidebarHidden ? 'nav.show_sidebar' : 'nav.hide_sidebar')}
+      title={t(lang, sidebarHidden ? 'nav.show_sidebar' : 'nav.hide_sidebar')}
+    >
+      <Icon name="sidebar" />
+    </button>
+  </form>
   <form class="search" method="get" action="/search" role="search">
     <label for="site-search" class="visually-hidden">{t(lang, 'search.label')}</label>
     <Icon name="search" />
@@ -231,6 +237,9 @@ const shortcuts: [string, MessageKey][] = [
 </nav>
 
 <style>
+  .sidebar-form {
+    display: contents;
+  }
   .sidebar-toggle {
     display: inline-grid;
     flex: 0 0 auto;

@@ -161,3 +161,19 @@ test.describe('with motion on', () => {
     await expect(toggle).toHaveCSS('animation-name', /menu-glow/);
   });
 });
+
+// Without JavaScript the button is a form: the server shows or hides the menu (decision 161).
+test('without JavaScript the menu button still shows and hides the menu', async ({ browser, page }) => {
+  await signInFullScreen(page, await createAccount('noscriptmenu', { role: 'viewer_internal' }));
+  const plain = await browser.newContext({ javaScriptEnabled: false });
+  await plain.addCookies(await page.context().cookies());
+  const noScript = await plain.newPage();
+  await noScript.goto('/risks');
+  await expect(noScript.getByTestId('nav-views')).toBeHidden();
+  await noScript.getByRole('button', { name: 'Show navigation' }).click();
+  await expect(noScript).toHaveURL(/\/risks$/);
+  await expect(noScript.getByTestId('nav-views')).toBeVisible();
+  await noScript.getByRole('button', { name: 'Hide navigation' }).click();
+  await expect(noScript.getByTestId('nav-views')).toBeHidden();
+  await plain.close();
+});

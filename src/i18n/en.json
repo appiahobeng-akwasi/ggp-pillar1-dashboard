@@ -54,6 +54,7 @@
     "close_menu": "Close the menu",
     "hide_sidebar": "Hide navigation",
     "show_sidebar": "Show navigation",
+    "menu_invalid": "The menu could not be changed. Use the button at the top left of the page.",
     "quick_label": "Quick links",
     "waiting": "waiting"
   },
