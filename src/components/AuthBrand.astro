@@ -61,6 +61,10 @@ const areas = [
   <p class="auth-brand-foot">{t(lang, 'app.name')} · <span>{t(lang, 'app.prototype_badge')}</span></p>
 </section>
 
+<script>
+  import '../scripts/jostle';
+</script>
+
 <style>
   .auth-brand {
     position: relative;
@@ -153,7 +157,9 @@ const areas = [
     gap: var(--space-2);
     padding: 0.35rem 0.8rem;
     border-radius: var(--radius-round);
-    background: rgb(255 255 255 / 7%);
+    /* Solid (7% white over the forest green, which is flat), so a chip passing over another while
+       they jostle (decision 167) hides the one beneath instead of mixing their words. */
+    background: color-mix(in srgb, #ffffff 7%, var(--color-forest));
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
     font-size: var(--text-sm);
     color: #e6f7ef;
