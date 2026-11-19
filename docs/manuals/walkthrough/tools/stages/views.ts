@@ -1,28 +1,28 @@
 // The six views, search and the pages everyone reads, as the reform lead.
-import { go, open, scrollTo, shot } from '../lib';
+import { go, open, scrollTo, shot, L, K } from '../lib';
 
 export default async function views(): Promise<void> {
   const { page, ctx } = await open('lead', { height: 1000 });
-  const panelOf = (heading: RegExp) => page.getByRole('heading', { name: heading }).first().locator('xpath=ancestor::*[self::details or self::section][1]');
+  const panelOf = (key: string) => page.getByRole('heading', { name: K(key) }).first().locator('xpath=ancestor::*[self::details or self::section][1]');
 
   await go(page, '/executive');
   await shot(page, '30-executive', [
     { n: 1, on: '[data-testid="as-of"]', at: 'bl' },
     { n: 2, on: '[data-testid="exec-filters"]', at: 'tl' },
     { n: 3, on: '[data-testid="exec-tiles"]', at: 'tl' },
-    { n: 4, on: panelOf(/Reform progress/), at: 'tl' },
+    { n: 4, on: panelOf('views.xp_progress'), at: 'tl' },
   ]);
-  await scrollTo(page, panelOf(/Milestone delivery/), 96);
+  await scrollTo(page, panelOf('views.xp_delivery'), 96);
   await shot(page, '31-executive-lower', [
-    { n: 1, on: panelOf(/Milestone delivery/), at: 'tl' },
-    { n: 2, on: panelOf(/Requires management attention/), at: 'tr' },
-    { n: 3, on: panelOf(/Milestones overdue and next due/), at: 'tl' },
+    { n: 1, on: panelOf('views.xp_delivery'), at: 'tl' },
+    { n: 2, on: panelOf('views.xp_attention'), at: 'tr' },
+    { n: 3, on: panelOf('views.xp_ms_title'), at: 'tl' },
   ]);
 
   await page.setViewportSize({ width: 1280, height: 1160 });
   await go(page, '/pathway?reform=RA1');
   await shot(page, '32-pathway', [
-    { n: 1, on: page.getByRole('link', { name: 'All', exact: true }), to: page.getByRole('link', { name: 'RA3', exact: true }), at: 'tl' },
+    { n: 1, on: page.getByRole('link', { name: K('views.all'), exact: true }), to: page.getByRole('link', { name: 'RA3', exact: true }), at: 'tl' },
     { n: 2, on: '[data-testid="reform-details"]', at: 'tl' },
     { n: 3, on: page.locator('a[href*="stage=PT-001"]'), to: page.locator('a[href*="stage=PT-008"]'), at: 'tl' },
     { n: 4, on: '[data-testid="instruments"]', at: 'tl' },
@@ -30,18 +30,18 @@ export default async function views(): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await go(page, '/pathway?reform=RA1&stage=PT-003');
   await shot(page, '33-pathway-stage', [
-    { n: 1, on: page.getByTestId('side-panel').getByText('Stage gate').first(), at: 'l' },
-    { n: 2, on: page.getByTestId('side-panel').locator('summary', { hasText: 'Record the gate decision' }), at: 'r' },
+    { n: 1, on: page.getByTestId('side-panel').getByText(L('Stage gate')).first(), at: 'l' },
+    { n: 2, on: page.getByTestId('side-panel').locator('summary', { hasText: L('Record the gate decision') }), at: 'r' },
   ]);
   await go(page, '/pathway?reform=RA1');
-  await scrollTo(page, page.locator('summary', { hasText: 'Workstreams, deliverables, activities and milestones' }), 90);
+  await scrollTo(page, page.locator('summary', { hasText: L('Workstreams, deliverables, activities and milestones') }), 90);
   await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => {
     if (/^(WS-RA1-01|DL-RA1-001)/.test(d.querySelector('summary')?.textContent?.trim() ?? '')) (d as HTMLDetailsElement).open = true;
   }));
-  await page.locator('summary[aria-label="Actions for MS-002"]').click();
+  await page.locator(`summary[aria-label="${K('views.row_actions', { item: 'MS-002' })}"]`).click();
   await shot(page, '34-pathway-items', [
     { n: 1, on: page.locator('summary', { hasText: 'DL-RA1-001' }), at: 'tl' },
-    { n: 2, on: page.locator('summary[aria-label="Actions for MS-002"]'), at: 'l' },
+    { n: 2, on: page.locator(`summary[aria-label="${K('views.row_actions', { item: 'MS-002' })}"]`), at: 'l' },
     { n: 3, on: page.locator('a[href^="/items/milestone/new"]').first(), at: 'r' },
   ]).catch(async (error) => {
     console.log('  pathway items marks failed:', String(error).slice(0, 140));
@@ -56,7 +56,7 @@ export default async function views(): Promise<void> {
     { n: 4, on: page.locator('[data-testid="risk-list"] tbody tr').first(), at: 'tl', pad: 0 },
   ]);
   await go(page, '/risks?risk=RK-001');
-  await shot(page, '36-risk-panel', [{ n: 1, on: page.getByTestId('side-panel').getByRole('link', { name: 'Update' }), at: 'r' }]);
+  await shot(page, '36-risk-panel', [{ n: 1, on: page.getByTestId('side-panel').getByRole('link', { name: L('Update') }), at: 'r' }]);
   await go(page, '/risks?tab=heatmap');
   await scrollTo(page, page.locator('a[href="/risks?tab=register"]'), 90);
   await shot(page, '37-risk-heatmap');
@@ -76,7 +76,7 @@ export default async function views(): Promise<void> {
   await shot(page, '41-governance', [
     { n: 1, on: '[data-testid="record-decision"]', at: 'l' },
     { n: 2, on: '[data-testid="open-decisions"]', to: '[data-testid="next-review"]', at: 'tl' },
-    { n: 3, on: page.locator('main a', { hasText: /^Decisions\s*\d+$/ }), to: page.locator('main a', { hasText: /^Reviews\s*\d+$/ }), at: 'tl' },
+    { n: 3, on: page.locator('main a', { hasText: new RegExp(`^${K('governance.tab_decisions')}\\s*\\d+$`) }), to: page.locator('main a', { hasText: new RegExp(`^${K('governance.tab_reviews')}\\s*\\d+$`) }), at: 'tl' },
   ]);
   await go(page, '/governance?tab=actions');
   await shot(page, '42-governance-actions');

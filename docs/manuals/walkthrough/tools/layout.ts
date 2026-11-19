@@ -2,10 +2,52 @@
 // the programme's other handbooks (deliverables/user, deliverables/technical), plus the pieces a
 // walkthrough needs: framed screenshots, numbered legends, steps and notes.
 
+import { LANG } from './lib';
+
 export const VERSION = '1.0';
-export const DATE = '19 November 2026';
 export const AUTHOR = 'Akwasi Appiah Obeng';
-export const RUNNING_TITLE = 'Policy Reform Dashboard: User Guide';
+
+/** The words of the guide's own pages (cover, captions, footer), in its language. */
+export const WORDS = {
+  en: {
+    date: '19 November 2026',
+    runningTitle: 'Policy Reform Dashboard: User Guide',
+    figure: 'Figure',
+    who: 'Who can do this:',
+    step: 'STEP',
+    footer: 'User guide',
+    contentsKicker: 'Contents',
+    contentsTitle: 'What is in this guide',
+    coverKicker: 'User guide · Step-by-step walkthrough',
+    coverTitle: 'GGP Pillar 1 Policy Reform Dashboard',
+    coverSub: 'Every screen, every task, with the real pages annotated',
+    coverMeta: 'Democratic Republic of the Congo · Green Growth Programme · Pillar 1 · Version {version} · {date}<br>Audience: contributors, reform leads, the Secretariat, MERL officers, programme leadership and government counterparts. Language: English.',
+    coverCard: 'The dashboard supports programme implementation and review. It is not a policy authority, an official source of legal advice, or a substitute for agreed governance decisions.',
+    coverAlt: 'The Executive view of the dashboard',
+    title: 'GGP Pillar 1 Policy Reform Dashboard: user guide',
+  },
+  fr: {
+    date: '19 novembre 2026',
+    runningTitle: 'Tableau de bord des réformes : Guide de l’utilisateur',
+    figure: 'Figure',
+    who: 'Qui peut le faire :',
+    step: 'ÉTAPE',
+    footer: 'Guide de l’utilisateur',
+    contentsKicker: 'Sommaire',
+    contentsTitle: 'Ce que contient ce guide',
+    coverKicker: 'Guide de l’utilisateur · Parcours pas à pas',
+    coverTitle: 'Tableau de bord des réformes du Pilier 1 (GGP)',
+    coverSub: 'Chaque écran, chaque tâche, avec les vraies pages annotées',
+    coverMeta: 'République démocratique du Congo · Programme de croissance verte · Pilier 1 · Version {version} · {date}<br>Public : points focaux, responsables de réforme, Secrétariat, chargés de suivi-évaluation, direction du programme et partie gouvernementale. Langue : français (usage de la RDC).',
+    coverCard: "Le tableau de bord appuie la mise en œuvre et la revue du programme. Ce n'est ni une autorité en matière de politiques, ni une source officielle de conseil juridique, ni un substitut aux décisions de gouvernance convenues.",
+    coverAlt: 'La vue Synthèse du tableau de bord',
+    title: 'Tableau de bord des réformes du Pilier 1 : guide de l’utilisateur',
+  },
+}[LANG];
+export const DATE = WORDS.date;
+export const RUNNING_TITLE = WORDS.runningTitle;
+/** Where the screenshots of this edition are, beside the page. */
+export const SHOTS_DIR = LANG === 'fr' ? 'shots-fr' : 'shots';
 
 export const CSS = `
 @page { size: 210mm 297mm; margin: 0; }
@@ -60,7 +102,7 @@ td b { color: #1f3d32; }
 .flow b { display: block; margin-bottom: .6mm; }
 .flow .n { font-size: 7.4pt; letter-spacing: .12em; color: #b3beba; display: block; margin-bottom: .6mm; }
 .toc { list-style: none; margin: 0; padding: 0; }
-.toc li { display: flex; gap: 2mm; align-items: baseline; padding: .9mm 0; font-size: 9pt; }
+.toc li { display: flex; gap: 2mm; align-items: baseline; padding: .7mm 0; font-size: 9pt; }
 .toc li.part { margin-top: 2.6mm; color: #fff; font-weight: 700; border-bottom: .25mm solid #9eb5a6; padding-bottom: 1.2mm; margin-bottom: .6mm; }
 .toc li.part:first-child { margin-top: 0; }
 .toc .fill { flex: 1; border-bottom: .2mm dotted #7a9086; transform: translateY(-1mm); }
@@ -90,7 +132,7 @@ export function resetFigures(): void {
 export function fig(name: string, caption: string, options: FigOptions = {}): string {
   figures += 1;
   const width = options.w ? ` style="width:${options.w}%"` : '';
-  const figure = `<figure${width}><div class="frame"><img src="shots/${name}.jpg" alt="${options.alt ?? caption}"></div><figcaption>Figure ${figures}. ${caption}</figcaption></figure>`;
+  const figure = `<figure${width}><div class="frame"><img src="${SHOTS_DIR}/${name}.jpg" alt="${options.alt ?? caption}"></div><figcaption>${WORDS.figure} ${figures}. ${caption}</figcaption></figure>`;
   return figure + (options.legend ? legend(options.legend, options.one) : '');
 }
 
@@ -104,13 +146,13 @@ export const h2 = (text: string): string => `<h2>${text}</h2>`;
 export const steps = (items: string[]): string => `<ol class="steps">${items.map((item) => `<li><span>${item}</span></li>`).join('')}</ol>`;
 export const list = (items: string[]): string => `<ul class="plain">${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
 export const note = (title: string, text: string): string => `<div class="note"><span class="t">${title}</span>${text.startsWith('<') ? text : `<p>${text}</p>`}</div>`;
-export const who = (...roles: string[]): string => `<div class="who">Who can do this:${roles.map((role) => `<span class="tag">${role}</span>`).join('')}</div>`;
+export const who = (...roles: string[]): string => `<div class="who">${WORDS.who}${roles.map((role) => `<span class="tag">${role}</span>`).join('')}</div>`;
 export const row = (...blocks: string[]): string => `<div class="row">${blocks.map((block) => `<div>${block}</div>`).join('')}</div>`;
 export const cols = (left: string, right: string): string => `<div class="cols"><div>${left}</div><div>${right}</div></div>`;
 export const table = (head: string[], rows: string[][], widths?: number[]): string =>
   `<table>${widths ? `<colgroup>${widths.map((w) => `<col style="width:${w}%">`).join('')}</colgroup>` : ''}<thead><tr>${head.map((cell) => `<th>${cell}</th>`).join('')}</tr></thead><tbody>${rows
     .map((cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`)
     .join('')}</tbody></table>`;
-export const flow = (boxes: [string, string][]): string => `<div class="flow">${boxes.map(([title, text], i) => `<div><span class="n">STEP ${i + 1}</span><b>${title}</b>${text}</div>`).join('')}</div>`;
+export const flow = (boxes: [string, string][]): string => `<div class="flow">${boxes.map(([title, text], i) => `<div><span class="n">${WORDS.step} ${i + 1}</span><b>${title}</b>${text}</div>`).join('')}</div>`;
 
 export type Page = { part: string; title: string; blocks: string[] };

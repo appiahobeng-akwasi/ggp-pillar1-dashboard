@@ -1,5 +1,5 @@
 // My items and sending an update, as a contributor.
-import { go, open, scrollTo, shot } from '../lib';
+import { go, open, scrollTo, shot, L, X, K, R } from '../lib';
 
 export default async function update(): Promise<void> {
   const { page, ctx } = await open('contributor', { height: 1000 });
@@ -14,9 +14,9 @@ export default async function update(): Promise<void> {
   await go(page, '/my-items?open=milestone/MS-002');
   const panel = page.getByTestId('side-panel');
   await shot(page, '11-side-panel', [
-    { n: 1, on: panel.getByText('Due', { exact: true }).locator('..'), at: 'tl' },
+    { n: 1, on: panel.getByText(K('card.due'), { exact: true }).locator('..'), at: 'tl' },
     { n: 2, on: page.getByTestId('panel-update'), at: 'r' },
-    { n: 3, on: panel.getByRole('button', { name: /Nothing changed/ }), at: 'r' },
+    { n: 3, on: panel.getByRole('button', { name: L('Nothing changed: confirm it is still accurate') }), at: 'r' },
     { n: 4, on: page.getByTestId('panel-actions'), at: 'bl' },
     { n: 5, on: page.getByTestId('tab-activity'), at: 'r' },
   ]);
@@ -31,19 +31,19 @@ export default async function update(): Promise<void> {
   ]);
 
   // The update itself: the example text the guide quotes.
-  await page.locator('#f-status').selectOption({ label: 'At risk' });
+  await page.locator('#f-status').selectOption('at_risk');
   await page.locator('#f-forecast_date').fill('2026-12-11');
-  await page.locator('#f-next_action').fill('Send the draft parameters to BCC for review by 4 December.');
-  await page.locator('#f-blocker').fill('The review meeting with the BCC technical team is not yet confirmed.');
-  await page.locator('#f-comments').fill('Drafting is complete. The review is the remaining step.');
+  await page.locator('#f-next_action').fill(X({ en: 'Send the draft parameters to BCC for review by 4 December.', fr: 'Transmettre les paramètres provisoires à la BCC pour examen au plus tard le 4 décembre.' }));
+  await page.locator('#f-blocker').fill(X({ en: 'The review meeting with the BCC technical team is not yet confirmed.', fr: "La réunion d'examen avec l'équipe technique de la BCC n'est pas encore confirmée." }));
+  await page.locator('#f-comments').fill(X({ en: 'Drafting is complete. The review is the remaining step.', fr: "La rédaction est terminée. Il reste l'examen." }));
   await page.locator('#f-comments').blur();
   await page.waitForTimeout(400);
   await scrollTo(page, '#update-card', 16);
   await shot(page, '13-update-card-form', [
-    { n: 1, on: 'ul[aria-label="What the checks say about each field"]', at: 'tl' },
+    { n: 1, on: `ul[aria-label="${L('What the checks say about each field')}"]`, at: 'tl' },
     { n: 2, on: page.locator('#update-card details').filter({ has: page.locator('#f-status') }), at: 'tl' },
-    { n: 3, on: page.getByRole('button', { name: 'Send for approval' }), at: 'bl' },
-    { n: 4, on: page.getByRole('button', { name: /Nothing changed/ }), at: 'br' },
+    { n: 3, on: page.getByRole('button', { name: L('Send for approval') }), at: 'bl' },
+    { n: 4, on: page.getByRole('button', { name: L('Nothing changed: confirm it is still accurate') }), at: 'br' },
   ]);
   await scrollTo(page, page.locator('#update-card details').filter({ has: page.locator('#f-next_action') }), 16);
   await shot(page, '14-update-card-evidence', [
@@ -52,28 +52,28 @@ export default async function update(): Promise<void> {
     { n: 3, on: page.locator('#f-acceptance_criteria'), at: 'tl' },
     { n: 4, on: page.locator('#evidence-file'), at: 'l', pad: 8 },
   ]);
-  await page.getByRole('button', { name: 'Send for approval' }).click();
-  const sent = page.getByText('Sent for approval. You will get a notice');
+  await page.getByRole('button', { name: L('Send for approval') }).click();
+  const sent = page.getByText(L('Sent for approval. You will get a notice'));
   await sent.waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, '15-update-sent', [{ n: 1, on: sent, at: 'l', pad: 12 }]);
 
   // An update the checks stop: complete, with no completion date and no evidence.
   await go(page, '/items/milestone/MS-003');
-  await page.locator('#f-status').selectOption({ label: 'Complete' });
-  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await page.locator('#f-status').selectOption('complete');
+  await page.getByRole('button', { name: L('Send for approval') }).click();
   await page.waitForTimeout(1500);
   await scrollTo(page, '#update-card', 16);
   await shot(page, '16-update-stopped', [
-    { n: 1, on: page.getByText('Not sent yet. Fix the points marked below'), at: 'l', pad: 10 },
-    { n: 2, on: page.getByText('Marked complete with no evidence or completion date').first(), at: 'r' },
-    { n: 3, on: page.locator('ul[aria-label="What the checks say about each field"] li', { hasText: 'Acceptance criteria' }), at: 'bl' },
+    { n: 1, on: page.getByText(L('Not sent yet. Fix the points marked below')), at: 'l', pad: 10 },
+    { n: 2, on: page.getByText(R('B09')).first(), at: 'r' },
+    { n: 3, on: page.locator(`ul[aria-label="${L('What the checks say about each field')}"] li`, { hasText: L('Acceptance criteria') }), at: 'bl' },
   ]);
 
   // Nothing changed, from the panel on My items.
   await page.setViewportSize({ width: 1280, height: 800 });
   await go(page, '/my-items?open=activity/AC-RA1-0002');
-  await page.getByTestId('side-panel').getByRole('button', { name: /Nothing changed/ }).click();
+  await page.getByTestId('side-panel').getByRole('button', { name: L('Nothing changed: confirm it is still accurate') }).click();
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(500);
   await shot(page, '17-nothing-changed', [{ n: 1, on: '[data-testid="sent"]', at: 'l', pad: 12 }]);
@@ -81,7 +81,7 @@ export default async function update(): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 1130 });
   await go(page, '/my-items');
   await shot(page, '18-my-items-waiting', [
-    { n: 1, on: page.getByRole('heading', { name: 'Needs your action' }).locator('xpath=ancestor::section[1]'), at: 'tl' },
+    { n: 1, on: page.getByRole('heading', { name: L('Needs your action') }).locator('xpath=ancestor::section[1]'), at: 'tl' },
     { n: 2, on: '[data-testid="stat-waiting"]', at: 'tl' },
     { n: 3, on: page.locator('[data-testid="items"] tbody tr').filter({ hasText: 'MS-002' }), at: 'tl', pad: 0 },
   ]);

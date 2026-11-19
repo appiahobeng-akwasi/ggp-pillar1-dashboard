@@ -1,5 +1,5 @@
 // What a government counterpart sees, the phone layout, French and the dark theme.
-import { go, open, shot } from '../lib';
+import { go, open, shot, L, LANG } from '../lib';
 
 export default async function others(): Promise<void> {
   // The picture on the cover: Executive, with no callouts.
@@ -22,7 +22,7 @@ export default async function others(): Promise<void> {
   await shot(phone.page, '92-phone');
   await go(phone.page, '/executive');
   await shot(phone.page, '93-phone-executive');
-  await phone.page.getByRole('link', { name: 'Open the menu' }).first().click();
+  await phone.page.getByRole('link', { name: L('Open the menu') }).first().click();
   await phone.page.waitForTimeout(300);
   await shot(phone.page, '94-phone-menu');
   await phone.ctx.close();
@@ -30,7 +30,8 @@ export default async function others(): Promise<void> {
   // French: the switch saves the choice to the profile, so it is put back to English afterwards.
   const french = await open('contributor', { height: 800 });
   await go(french.page, '/my-items');
-  await french.page.locator('header form[aria-label="Language"] button', { hasText: 'FR' }).first().click();
+  const other = LANG === 'fr' ? 'EN' : 'FR';
+  await french.page.locator(`header form[aria-label="${L('Language')}"] button`, { hasText: other }).first().click();
   await french.page.waitForLoadState('networkidle');
   await shot(french.page, '95-french', [{ n: 1, on: french.page.locator('header form').filter({ hasText: 'FR' }).first(), at: 'bl' }]);
   await french.page.locator('header form button', { hasText: 'EN' }).first().click();

@@ -1,30 +1,33 @@
 // Builds the walkthrough guide: guide.html beside the screenshots, and the PDF from it.
+// GUIDE_LANG=fr builds the French edition: guide-fr.html and its PDF, from content-fr.ts and shots-fr.
 //   npx tsx docs/manuals/walkthrough/tools/build.ts
 // It stops if any page's content does not fit its page.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { pages } from './content';
-import { AUTHOR, CSS, DATE, RUNNING_TITLE, VERSION } from './layout';
-import { HERE } from './lib';
+import { pages as pagesEn } from './content';
+import { pages as pagesFr } from './content-fr';
+import { AUTHOR, CSS, DATE, RUNNING_TITLE, SHOTS_DIR, VERSION, WORDS } from './layout';
+import { HERE, LANG } from './lib';
 
 const OUT = join(HERE, '..');
-const PDF = 'GGP_Dashboard_User_Guide.pdf';
-const content = pages();
+const PDF = LANG === 'fr' ? 'GGP_Tableau_de_bord_Guide_utilisateur_FR.pdf' : 'GGP_Dashboard_User_Guide.pdf';
+const HTML = LANG === 'fr' ? 'guide-fr.html' : 'guide.html';
+const content = LANG === 'fr' ? pagesFr() : pagesEn();
 const FIRST = 3; // the cover is page 1 and the contents page 2
 
 const run = (where: string) => `<div class="run"><span class="dot"></span><span class="title">${RUNNING_TITLE}</span><span class="where">${where}</span><span class="pill">GGP Pillar 1</span></div>`;
-const foot = (n: number) => `<div class="foot"><span>User guide · Version ${VERSION} · ${DATE}</span><span>${n}</span></div>`;
+const foot = (n: number) => `<div class="foot"><span>${WORDS.footer} · Version ${VERSION} · ${DATE}</span><span>${n}</span></div>`;
 
 const cover = `<section class="page cover">
   <div class="top"><span>${RUNNING_TITLE}</span><span class="pill">GGP Pillar 1</span></div>
-  <p class="kicker">User guide · Step-by-step walkthrough</p>
-  <h1>GGP Pillar 1 Policy Reform Dashboard</h1>
-  <p class="sub">Every screen, every task, with the real pages annotated</p>
-  <p class="meta">Democratic Republic of the Congo · Green Growth Programme · Pillar 1 · Version ${VERSION} · ${DATE}<br>Audience: contributors, reform leads, the Secretariat, MERL officers, programme leadership and government counterparts. Language: English.</p>
-  <div class="card">The dashboard supports programme implementation and review. It is not a policy authority, an official source of legal advice, or a substitute for agreed governance decisions.</div>
-  <figure><div class="frame"><img src="shots/00-cover.jpg" alt="The Executive view of the dashboard"></div></figure>
+  <p class="kicker">${WORDS.coverKicker}</p>
+  <h1>${WORDS.coverTitle}</h1>
+  <p class="sub">${WORDS.coverSub}</p>
+  <p class="meta">${WORDS.coverMeta.replace('{version}', VERSION).replace('{date}', DATE)}</p>
+  <div class="card">${WORDS.coverCard}</div>
+  <figure><div class="frame"><img src="${SHOTS_DIR}/00-cover.jpg" alt="${WORDS.coverAlt}"></div></figure>
   <p class="by">${AUTHOR} &nbsp;|&nbsp; ${DATE}</p>
 </section>`;
 
@@ -43,7 +46,7 @@ for (const part of parts) {
   count += part.items.length + 1.6;
   columns[column]!.push(`<li class="part">${part.part}</li>${part.items.map((item) => `<li><span>${item.title}</span><span class="fill"></span><span class="n">${item.n}</span></li>`).join('')}`);
 }
-const contents = `<section class="page">${run('Contents')}<div class="body"><p class="kicker">Contents</p><h1>What is in this guide</h1>
+const contents = `<section class="page">${run(WORDS.contentsKicker)}<div class="body"><p class="kicker">${WORDS.contentsKicker}</p><h1>${WORDS.contentsTitle}</h1>
   <div class="cols"><ul class="toc">${columns[0]!.join('')}</ul><ul class="toc">${columns[1]!.join('')}</ul></div></div>${foot(2)}</section>`;
 
 const body = content
@@ -51,10 +54,10 @@ const body = content
   .join('\n');
 
 const html = `<!doctype html>
-<html lang="en">
+<html lang="${LANG}">
 <head>
 <meta charset="utf-8">
-<title>GGP Pillar 1 Policy Reform Dashboard: user guide</title>
+<title>${WORDS.title}</title>
 <style>${CSS}</style>
 </head>
 <body>
@@ -64,11 +67,11 @@ ${body}
 </body>
 </html>
 `;
-writeFileSync(join(OUT, 'guide.html'), html);
+writeFileSync(join(OUT, HTML), html);
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
-await page.goto(pathToFileURL(join(OUT, 'guide.html')).href, { waitUntil: 'load' });
+await page.goto(pathToFileURL(join(OUT, HTML)).href, { waitUntil: 'load' });
 const report = await page.evaluate(() =>
   [...document.querySelectorAll('.page')].map((section, i) => {
     const box = section.querySelector('.body');

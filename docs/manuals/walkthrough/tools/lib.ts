@@ -7,7 +7,62 @@ import { fileURLToPath } from 'node:url';
 
 export const BASE = process.env.GUIDE_BASE_URL ?? 'http://localhost:4391';
 export const HERE = dirname(fileURLToPath(import.meta.url));
-export const SHOTS = join(HERE, '..', 'shots');
+/** The language of the guide being made: GUIDE_LANG=fr makes the French edition, in shots-fr. */
+export const LANG: 'en' | 'fr' = process.env.GUIDE_LANG === 'fr' ? 'fr' : 'en';
+export const SHOTS = join(HERE, '..', LANG === 'fr' ? 'shots-fr' : 'shots');
+
+// The dashboard's own words, to find a button or field by its name in the guide's language.
+type Catalogue = { [key: string]: string | Catalogue };
+const flatten = (o: Catalogue, prefix = ''): [string, string][] =>
+  Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [[`${prefix}${k}`, v] as [string, string]] : flatten(v, `${prefix}${k}.`)));
+const I18N = join(HERE, '..', '..', '..', '..', 'src', 'i18n');
+const EN = flatten(JSON.parse(readFileSync(join(I18N, 'en.json'), 'utf8')) as Catalogue);
+const FR = new Map(flatten(JSON.parse(readFileSync(join(I18N, 'fr.json'), 'utf8')) as Catalogue));
+
+/**
+ * A label on the screen, in the guide's language. Give the English words the dashboard shows;
+ * in the French edition this finds them in the English catalogue and returns the French text of
+ * the same key. Words that are only the start of a longer message return the whole French message.
+ * It stops when the words are not in the catalogue, or mean different things in French.
+ */
+export function L(english: string, vars: Record<string, string> = {}): string {
+  if (LANG === 'en') return english;
+  const fill = (text: string) => text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
+  const exact = EN.filter(([, v]) => fill(v) === english);
+  const found = exact.length > 0 ? exact : EN.filter(([, v]) => fill(v).startsWith(english));
+  const french = [...new Set(found.map(([k]) => fill(FR.get(k) ?? '')))].filter(Boolean);
+  if (french.length === 1) return french[0]!;
+  throw new Error(`L("${english}"): ${french.length === 0 ? 'not in the catalogue' : `means ${french.map((f) => `"${f}"`).join(' or ')} in French; use K()`}`);
+}
+
+/** A label by its catalogue key, in the guide's language. */
+export function K(key: string, vars: Record<string, string> = {}): string {
+  const text = (LANG === 'fr' ? FR.get(key) : EN.find(([k]) => k === key)?.[1]) ?? '';
+  if (!text) throw new Error(`K("${key}"): no such key`);
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
+}
+
+/** The first sentence of a check's message, in the guide's language (rules/dq_rules.v1.json). */
+export function R(ruleId: string): string {
+  const rules = JSON.parse(readFileSync(join(HERE, '..', '..', '..', '..', 'rules', 'dq_rules.v1.json'), 'utf8')) as { rules: { id: string; message_en: string; message_fr: string }[] };
+  const rule = rules.rules.find((r) => r.id === ruleId);
+  if (!rule) throw new Error(`R("${ruleId}"): no such check`);
+  const message = LANG === 'fr' ? rule.message_fr : rule.message_en;
+  // The longest stretch between placeholders, up to its first full stop: the words always shown.
+  const parts = message.split(/\{\w+\}/).map((part) => part.split('.')[0]!.replace(/^[\s:]+/, '').trim());
+  return parts.sort((a, b) => b.length - a.length)[0]!;
+}
+
+/** Words the guide types into the dashboard (an update, a note): English or French. */
+export const X = (text: { en: string; fr: string }): string => text[LANG];
+
+/** The example people the guide's screens show, named in the guide's language (tools/setup.sh). */
+export const PEOPLE = {
+  focal: X({ en: 'Demo Focal Point', fr: 'Point focal BCC (démo)' }),
+};
+
+/** A whole-text match for a label, for locators that need one. */
+export const exactly = (label: string): RegExp => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 mkdirSync(SHOTS, { recursive: true });
 
 export type Who = 'admin' | 'secretariat' | 'lead' | 'contributor' | 'merl' | 'viewer' | 'counterpart' | 'anon';
@@ -17,22 +72,24 @@ export type Corner = 'tl' | 'tr' | 'bl' | 'br' | 'l' | 'r' | 't' | 'b';
 export type Mark = { n: number; on: Locator | string; to?: Locator | string; at?: Corner; pad?: number; box?: boolean };
 
 let browser: Browser | undefined;
-export async function open(who: Who, options: { width?: number; height?: number; lang?: 'en' | 'fr'; aal?: string; phone?: boolean; script?: boolean } = {}): Promise<{ page: Page; ctx: BrowserContext }> {
+export async function open(who: Who, options: { width?: number; height?: number; lang?: 'en' | 'fr'; aal?: string; phone?: boolean; script?: boolean; fullScreen?: boolean } = {}): Promise<{ page: Page; ctx: BrowserContext }> {
   browser ??= await chromium.launch();
   const ctx = await browser.newContext({
     viewport: { width: options.width ?? 1280, height: options.height ?? 800 },
     deviceScaleFactor: 2,
     bypassCSP: true,
-    locale: options.lang === 'fr' ? 'fr-FR' : 'en-GB',
+    locale: (options.lang ?? LANG) === 'fr' ? 'fr-CD' : 'en-GB',
     colorScheme: 'light',
     timezoneId: 'Africa/Kinshasa',
     reducedMotion: 'reduce',
     ...(options.phone ? { isMobile: true, hasTouch: true } : {}),
     javaScriptEnabled: options.script ?? true,
   });
-  const cookies: { name: string; value: string; url: string }[] = [{ name: 'lang', value: options.lang ?? 'en', url: BASE }];
+  const cookies: { name: string; value: string; url: string }[] = [{ name: 'lang', value: options.lang ?? LANG, url: BASE }];
   if (who !== 'anon') cookies.push({ name: 'guide_as', value: `${who}@example.org`, url: BASE });
   if (options.aal) cookies.push({ name: 'guide_aal', value: options.aal, url: BASE });
+  // The screens show the left menu, as after someone has opened it; sign-in itself opens full screen (decision 161).
+  if (!options.fullScreen) cookies.push({ name: 'sidebar_hidden', value: '0', url: BASE });
   await ctx.addCookies(cookies);
   // tsx names the functions it compiles; the page needs the helper those names call.
   await ctx.addInitScript('window.__name = (f) => f');
