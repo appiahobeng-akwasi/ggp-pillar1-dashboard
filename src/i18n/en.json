@@ -1103,7 +1103,7 @@
     "never": "Never",
     "institution": "Institution",
     "institution_none": "None",
-    "institution_hint": "The organisation they belong to. It is shown beside their name. It does not change what they can see: the role and the reforms ticked below decide that.",
+    "institution_hint": "The organisation they belong to. It is shown beside their name. It does not change what they can see: the kind of user and what you choose for each reform decide that.",
     "institution_not_set": "Not set",
     "kind": "Kind of user",
     "kind_staff": "Programme staff",

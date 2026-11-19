@@ -1103,7 +1103,7 @@
     "never": "Jamais",
     "institution": "Institution",
     "institution_none": "Aucune",
-    "institution_hint": "L'organisation à laquelle la personne appartient. Elle s'affiche à côté de son nom. Elle ne change pas ce que la personne peut voir : le rôle et les réformes cochées ci-dessous en décident.",
+    "institution_hint": "L'organisation à laquelle la personne appartient. Elle s'affiche à côté de son nom. Elle ne change pas ce que la personne peut voir : le type d'utilisateur et vos choix par réforme en décident.",
     "institution_not_set": "Non renseignée",
     "kind": "Type d'utilisateur",
     "kind_staff": "Personnel du programme",
