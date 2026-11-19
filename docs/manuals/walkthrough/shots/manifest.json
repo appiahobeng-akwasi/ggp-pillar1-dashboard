@@ -1,0 +1,585 @@
+{
+ "00-cover": {
+  "width": 1280,
+  "height": 800,
+  "marks": []
+ },
+ "01-sign-in": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "02-sign-in-email": {
+  "width": 604,
+  "height": 231,
+  "marks": [
+   1
+  ]
+ },
+ "03-sign-in-confirm": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1
+  ]
+ },
+ "04-sign-in-mfa": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1
+  ]
+ },
+ "05-shell": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ]
+ },
+ "06-new-menu": {
+  "width": 580,
+  "height": 330,
+  "marks": []
+ },
+ "07-help-menu": {
+  "width": 580,
+  "height": 330,
+  "marks": []
+ },
+ "08-account-menu": {
+  "width": 580,
+  "height": 330,
+  "marks": []
+ },
+ "10-my-items": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "11-side-panel": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ]
+ },
+ "12-update-card-head": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "13-update-card-form": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "14-update-card-evidence": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "15-update-sent": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1
+  ]
+ },
+ "16-update-stopped": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "17-nothing-changed": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1
+  ]
+ },
+ "18-my-items-waiting": {
+  "width": 1280,
+  "height": 1130,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "20-approvals": {
+  "width": 1440,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "21-approval-detail": {
+  "width": 1440,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "22-approval-return": {
+  "width": 760,
+  "height": 430,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "23-approval-confirmations": {
+  "width": 1440,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "24-my-items-returned": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "25-update-returned": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "26-notices": {
+  "width": 1280,
+  "height": 420,
+  "marks": []
+ },
+ "27-activity": {
+  "width": 720,
+  "height": 420,
+  "marks": [
+   1
+  ]
+ },
+ "30-executive": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "31-executive-lower": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "32-pathway": {
+  "width": 1280,
+  "height": 1160,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "33-pathway-stage": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "34-pathway-items": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "35-risks": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "36-risk-panel": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1
+  ]
+ },
+ "37-risk-heatmap": {
+  "width": 1280,
+  "height": 900,
+  "marks": []
+ },
+ "38-merl": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "39-merl-indicator": {
+  "width": 1280,
+  "height": 900,
+  "marks": []
+ },
+ "40-merl-breakdowns": {
+  "width": 1280,
+  "height": 900,
+  "marks": []
+ },
+ "41-governance": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "42-governance-actions": {
+  "width": 1280,
+  "height": 900,
+  "marks": []
+ },
+ "44-portfolio": {
+  "width": 1280,
+  "height": 900,
+  "marks": []
+ },
+ "45-search": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "50-add-record": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "51-add-record-send": {
+  "width": 1280,
+  "height": 440,
+  "marks": [
+   1
+  ]
+ },
+ "52-add-risk": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "53-add-risk-lower": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "54-record-decision": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "55-record-decision-lower": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "56-reform-details": {
+  "width": 1280,
+  "height": 860,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "60-bulk-upload": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "61-bulk-preview": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ]
+ },
+ "63-on-behalf": {
+  "width": 1280,
+  "height": 520,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "64-on-behalf-card": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "65-reviews": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "66-review-pack": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "70-account": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "71-my-data-quality": {
+  "width": 1280,
+  "height": 880,
+  "marks": []
+ },
+ "72-rules": {
+  "width": 1280,
+  "height": 760,
+  "marks": [
+   1
+  ]
+ },
+ "73-help": {
+  "width": 1280,
+  "height": 760,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "80-admin": {
+  "width": 1280,
+  "height": 520,
+  "marks": [
+   1
+  ]
+ },
+ "81-users": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "82-add-user": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "83-add-user-access": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "84-user": {
+  "width": 1280,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "85-people": {
+  "width": 1280,
+  "height": 520,
+  "marks": [
+   1
+  ]
+ },
+ "86-data-quality": {
+  "width": 1280,
+  "height": 900,
+  "marks": []
+ },
+ "87-jobs": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "88-errors": {
+  "width": 1280,
+  "height": 520,
+  "marks": []
+ },
+ "90-counterpart": {
+  "width": 1280,
+  "height": 900,
+  "marks": [
+   1
+  ]
+ },
+ "91-counterpart-note": {
+  "width": 1050,
+  "height": 88,
+  "marks": [
+   1
+  ]
+ },
+ "92-phone": {
+  "width": 390,
+  "height": 780,
+  "marks": []
+ },
+ "93-phone-executive": {
+  "width": 390,
+  "height": 780,
+  "marks": []
+ },
+ "94-phone-menu": {
+  "width": 390,
+  "height": 780,
+  "marks": []
+ },
+ "95-french": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1
+  ]
+ },
+ "96-dark": {
+  "width": 1280,
+  "height": 800,
+  "marks": [
+   1
+  ]
+ }
+}
