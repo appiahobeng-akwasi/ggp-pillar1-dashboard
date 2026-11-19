@@ -5,34 +5,42 @@ Who does it: a programme administrator or the super_admin. Takes 5 minutes.
 ## Before you start
 
 - Get the person's name and the email address they want to sign in with. Personal Gmail, Yahoo or Outlook addresses are fine.
-- Agree their role with the Project Lead (see the role table in the admin guide or docs/01_SPEC.md section 3). Give the lowest role that lets them do their job. The form lists what each role may do under **What each role may do**.
+- Agree with the Project Lead what the person should be able to do, and on which reforms. Give the least that lets them do their job.
 - Know which institution they belong to (for example BCC, ARCA or MINAGRI). It is shown beside their name in the list of users. It is a label: it does not change what they can see.
-- For reform leads and contributors, agree which reforms they work on, and whether a reform lead may approve for each one.
-- For a government counterpart, agree which reforms their institution may see. They see nothing until a reform is ticked for them (*Works on*). The role and access matrix in the admin guide (section 5) says what each role reads.
 
 ## Steps
 
-1. Sign in and open **Users**, then **Add a user**.
-2. Enter their full name and email, and choose their institution, role and language. If the institution is not in the list, leave it at *None* and ask a super administrator to add it.
-3. Tick their reforms: *Works on*, and *Approves for* if they approve updates for that reform. The three things together decide access:
+1. Sign in and open **Admin**, then **Users and access**, then **Add a user**. A panel opens on the right, over the list.
+2. Enter their email and full name, and choose their institution and language. If the institution is not in the list, leave it at *None* and ask a super administrator to add it.
+3. Choose the **Kind of user**:
 
-   | You want them to | Role | Reforms |
+   | Kind | Who it is for |
+   |---|---|
+   | Programme staff | The delivery team. They read every reform; you choose where they edit or approve |
+   | Institution (government counterpart) | Someone from BCC, ARCA, a ministry. They see only the reforms you choose, and change nothing |
+   | MERL officer | Enters indicator values and evidence, and approves indicator values |
+   | Programme administrator | Sends and approves for every reform, and manages users |
+
+4. Under **What they can do, by reform**, choose one option for each reform:
+
+   | Option | Programme staff | Institution |
    |---|---|---|
-   | Read everything, change nothing | Viewer (internal) | None needed |
-   | Read their own reform only, as an institution | Viewer (government counterpart) | Tick *Works on* for each reform they may see |
-   | Send changes for approval | Contributor | Tick *Works on* for each reform they update |
-   | Send changes and approve other people's | Reform lead | Tick *Works on*, and *Approves for* where they approve |
-   | Enter and approve indicator values | MERL officer | None needed |
-   | Manage users and approve for any reform | Programme administrator | None needed |
+   | No access | Not offered: staff read every reform | Cannot see the reform |
+   | View only | Reads it | Sees it, without people's names |
+   | Edit | Sends changes for approval | Not offered |
+   | Edit and approve | Sends changes, and approves other people's | Not offered |
 
-4. Select **Add a user**. Check the page says "Account added".
-5. Open **Users** and check the row: institution, role and reforms should read as agreed.
-6. Tell the person, in their language:
+   For one reform only, choose **Edit** on that reform and leave the others. The line under the grid says what the choices are saved as, for example "Saved as Contributor: edits RA1. Reads every reform."
+5. Select **Add a user**. Check the page says "Account added".
+6. Open **Users and access** and check the row: institution, role and reforms should read as agreed.
+7. Tell the person, in their language:
    - go to the dashboard address and select "Sign in";
    - enter their email address and press the button;
    - open the email, select "Sign in", then "Sign in" again on the page that opens;
    - the link works once and expires after one hour;
    - administrators: have an authenticator app on their phone ready (Google Authenticator or Microsoft Authenticator).
+
+**How the choices are saved.** The database stores a role and a list of reforms. Programme staff who edit nowhere are saved as Viewer (internal); who edit somewhere, as Contributor; who approve somewhere, as Reform lead. An institution is saved as Viewer (government counterpart).
 
 No access to the app yet (a new database)? Use the command line instead:
 

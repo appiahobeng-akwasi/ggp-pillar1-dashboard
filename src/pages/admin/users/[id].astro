@@ -6,7 +6,19 @@ import AccessFields from '../../../components/AccessFields.astro';
 import Base from '../../../layouts/Base.astro';
 import { formatDate, formatDateTime, t, type MessageKey } from '../../../i18n';
 import { createAuthAdmin } from '../../../lib/auth';
-import { ADMIN_ROLES, getUser, listInstitutions, readAccessForm, resetAuthenticator, setUserActive, updateUser, type AccessInput, type Problem } from '../../../lib/admin/users';
+import { accessToChoice, leadWithoutApproval, type AccessChoice } from '../../../lib/admin/access-choice';
+import {
+  ADMIN_ROLES,
+  getUser,
+  listInstitutions,
+  listReforms,
+  readAccessForm,
+  resetAuthenticator,
+  setUserActive,
+  updateUser,
+  type AccessInput,
+  type Problem,
+} from '../../../lib/admin/users';
 import { asUser } from '../../../lib/server-db';
 
 const { lang, user } = Astro.locals;
@@ -14,12 +26,14 @@ const id = Astro.params['id'] ?? '';
 if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/admin/users/${id}`)}`, 303);
 if (!isUuid(id)) return new Response(null, { status: 404 });
 const allowed = ADMIN_ROLES.includes(user.role);
-const reforms = allowed ? await asUser(user.claims, async (db) => (await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id')).rows.map((r) => r.reform_id)) : [];
+const reforms = allowed ? await listReforms(user.claims, lang) : [];
+const reformIds = reforms.map((r) => r.id);
 const institutions = allowed ? await listInstitutions(user.claims) : [];
 
 let problems: Problem[] = [];
 let error: string | null = null;
 let edited: AccessInput | null = null;
+let editedChoice: AccessChoice | null = null;
 let done: 'saved' | 'off' | 'on' | 'reset' | null = null;
 if (allowed && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
@@ -27,10 +41,11 @@ if (allowed && Astro.request.method === 'POST') {
   if (action === 'save') {
     const read = readAccessForm(
       form,
-      reforms,
+      reformIds,
       institutions.map((i) => i.id),
     );
     edited = read.input;
+    editedChoice = read.choice;
     problems = read.problems;
     if (problems.length === 0) {
       const result = await updateUser(user.claims, id, read.input);
@@ -65,6 +80,9 @@ const history = account
     })
   : [];
 const value: AccessInput | null = edited ?? (account ? { name: account.name, email: account.email, role: account.role, language: account.language, institutionId: account.institutionId, scope: account.scope } : null);
+const choice: AccessChoice | null = editedChoice ?? (account ? accessToChoice(account.role, account.scope, reformIds) : null);
+// Saving this form turns a reform lead who approves for no reform into a contributor. Say so first.
+const losesLead = account ? leadWithoutApproval(account.role, account.scope) : false;
 const doneParam = Astro.url.searchParams.get('done');
 const added = Astro.url.searchParams.get('added') === '1';
 const self = account?.userId === user.userId;
@@ -103,7 +121,12 @@ const mayChange = user.role === 'super_admin' || account?.role !== 'super_admin'
 
         <form method="post" class="stack narrow">
           <input type="hidden" name="action" value="save" />
-          <AccessFields value={value} reforms={reforms} institutions={institutions} canGrantSuper={user.role === 'super_admin'} problems={problems} />
+          {losesLead && (
+            <p class="notice" data-testid="lead-notice">
+              {t(lang, 'admin.lead_without_approval')}
+            </p>
+          )}
+          <AccessFields value={value} choice={choice!} reforms={reforms} institutions={institutions} canGrantSuper={user.role === 'super_admin'} problems={problems} />
           <button class="button" type="submit" disabled={!mayChange}>{t(lang, 'admin.save')}</button>
         </form>
 

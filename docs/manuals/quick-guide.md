@@ -55,7 +55,7 @@ If the page says **Not sent yet**, it also says what to fix, beside each field. 
 |---|---|---|
 | Super administrator | Everything | Everything, including users, rule sets and list values |
 | Programme administrator | Everything | Sends and approves changes for any reform. Manages users |
-| Reform lead | Everything | Sends changes for their reforms. Approves where *Approves for* is ticked |
+| Reform lead | Everything | Sends changes for their reforms. Approves where *Edit and approve* was chosen |
 | Contributor | Everything | Sends changes for their reforms. Cannot approve |
 | MERL officer | Everything | Sends indicator values and evidence. Approves indicator values |
 | Viewer (internal) | Everything | Nothing |
@@ -63,24 +63,26 @@ If the page says **Not sent yet**, it also says what to fix, beside each field. 
 
 What a counterpart reads is a proposal and waits for the Project Lead's confirmation.
 
-## 6. Adding a user: three choices decide access
+## 6. Adding a user
 
-Go to **Admin**, **Users and access**, **Add a user**. Enter the name and email, then choose:
+Go to **Admin**, **Users and access**, **Add a user**. A panel opens on the right. Enter the email and name, then choose:
 
 1. **Institution.** The organisation they belong to, for example BCC or ARCA. It is a label shown beside their name. It does not change what they can see.
-2. **Role.** This decides whether they read only, send changes, or approve. The form lists what each role may do.
-3. **Reforms.** Tick *Works on* for each reform they belong to. Tick *Approves for* where a reform lead approves.
+2. **Kind of user.** Programme staff, institution, MERL officer or administrator.
+3. **What they can do, by reform.** One option for each reform: *No access*, *View only*, *Edit* or *Edit and approve*.
 
-| You want them to | Role | Reforms |
+| You want them to | Kind of user | By reform |
 |---|---|---|
-| Read everything, change nothing | Viewer (internal) | None needed |
-| Read their own reform only, as an institution | Viewer (government counterpart) | *Works on* for each reform they may see |
-| Send changes for approval | Contributor | *Works on* for each reform they update |
-| Send changes and approve other people's | Reform lead | *Works on*, and *Approves for* where they approve |
-| Enter and approve indicator values | MERL officer | None needed |
-| Manage users and approve for any reform | Programme administrator | None needed |
+| Work on one reform only | Programme staff | *Edit* on that reform. Leave the others at *View only* |
+| Approve changes for a reform | Programme staff | *Edit and approve* on that reform |
+| Read everything, change nothing | Programme staff | *View only* everywhere |
+| See their own reform only, as an institution | Institution | *View only* on that reform. *No access* on the others |
+| Enter and approve indicator values | MERL officer | Nothing to choose |
+| Manage users and approve for any reform | Programme administrator | Nothing to choose |
 
-Give the lowest role that lets the person do their job. A counterpart with no reform ticked sees no reform at all. To check, open **Users and access** and read the row: institution, role and reforms.
+Programme staff read every reform, so *No access* is for institutions only. The line under the grid says which role your choices are saved as.
+
+Give the lowest role that lets the person do their job. An institution with no reform chosen sees no reform at all. To check, open **Users and access** and read the row: institution, role and reforms.
 
 When someone leaves, open them and select **Turn off account**. Nothing they did is deleted.
 

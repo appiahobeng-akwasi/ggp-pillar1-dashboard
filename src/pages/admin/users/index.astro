@@ -2,10 +2,26 @@
 // Users and access (spec 01 section 3, build step 11): everyone who may sign in, with their role,
 // reforms and whether they have set up an authenticator app. Admins only.
 import { pageNumber } from '../../../lib/http';
+import AccessFields from '../../../components/AccessFields.astro';
+import SidePanel from '../../../components/SidePanel.astro';
 import Base from '../../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../../i18n';
 import { createAuthAdmin } from '../../../lib/auth';
-import { ADMIN_ROLES, listUsers, PAGE_SIZE, ROLES, type UserFilter } from '../../../lib/admin/users';
+import type { AccessChoice } from '../../../lib/admin/access-choice';
+import {
+  ADMIN_ROLES,
+  createUser,
+  listInstitutions,
+  listReforms,
+  listUsers,
+  PAGE_SIZE,
+  readAccessForm,
+  ROLES,
+  type AccessInput,
+  type Problem,
+  type UserFilter,
+  type UserRow,
+} from '../../../lib/admin/users';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fusers', 303);
@@ -20,6 +36,50 @@ const filter: UserFilter = {
   status: status === 'inactive' || status === 'all' ? status : 'active',
   page: pageNumber(params.get('page')),
 };
+
+// "Add a user" opens as a panel from the right, over the list (?add=1). It is a plain form
+// rendered by the server, so it works without JavaScript and the address can be shared.
+const adding = allowed && (params.get('add') === '1' || Astro.request.method === 'POST');
+const reforms = adding ? await listReforms(user.claims, lang) : [];
+const institutions = adding ? await listInstitutions(user.claims) : [];
+let value: AccessInput = { name: '', email: '', role: 'viewer_internal', language: lang, institutionId: null, scope: [] };
+// A new person starts with no right on any reform: what they may do is chosen on purpose.
+let choice: AccessChoice = { kind: 'staff', levels: {} };
+let problems: Problem[] = [];
+let addError: string | null = null;
+if (allowed && Astro.request.method === 'POST') {
+  const read = readAccessForm(
+    await Astro.request.formData(),
+    reforms.map((r) => r.id),
+    institutions.map((i) => i.id),
+  );
+  value = read.input;
+  choice = read.choice;
+  problems = read.problems;
+  if (problems.length === 0) {
+    const added = await createUser(user.claims, value);
+    if (added.ok) return Astro.redirect(`/admin/users/${added.value}?added=1`, 303);
+    addError = added.code;
+  }
+}
+const listLink = (add: boolean) => {
+  const p = new URLSearchParams(params);
+  if (add) p.set('add', '1');
+  else p.delete('add');
+  const query = p.toString();
+  return query ? `/admin/users?${query}` : '/admin/users';
+};
+/** What someone may do, in a few words: the reforms they edit, approve for or may see. */
+const rights = (u: UserRow): string => {
+  if (ADMIN_ROLES.includes(u.role)) return t(lang, 'admin.all_reforms');
+  if (u.role === 'viewer_counterpart') {
+    return u.scope.length === 0 ? t(lang, 'admin.rights_no_reform') : u.scope.map((s) => t(lang, 'admin.scope_views', { reform: s.reformId })).join(', ');
+  }
+  const own = u.role === 'merl_officer' || u.role === 'viewer_internal' ? [] : u.scope;
+  if (own.length === 0) return t(lang, 'admin.rights_reads_all');
+  return own.map((s) => t(lang, s.canApprove ? 'admin.scope_approves' : 'admin.scope_edits', { reform: s.reformId })).join(', ');
+};
+
 const result = allowed ? await listUsers(user.claims, filter) : null;
 const pages = result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1;
 // Who has an authenticator app comes from the sign-in provider; unknown if it is not configured.
@@ -42,7 +102,7 @@ const pageLink = (n: number) => {
     ) : (
       <>
         <p>
-          <a class="button" href="/admin/users/new">{t(lang, 'admin.add_user')}</a> <a href="/admin/people">{t(lang, 'admin.people_link')}</a>
+          <a class="button" href={listLink(true)}>{t(lang, 'admin.add_user')}</a> <a href="/admin/people">{t(lang, 'admin.people_link')}</a>
         </p>
         <form method="get" class="filters">
           <div>
@@ -98,11 +158,7 @@ const pageLink = (n: number) => {
                     </th>
                     <td>{u.institution ?? <span class="muted">{t(lang, 'admin.institution_not_set')}</span>}</td>
                     <td>{t(lang, `roles.${u.role}` as MessageKey)}</td>
-                    <td>
-                      {u.scope.length === 0
-                        ? t(lang, ADMIN_ROLES.includes(u.role) ? 'admin.all_reforms' : 'dq.none')
-                        : u.scope.map((s) => (s.canApprove ? t(lang, 'admin.scope_approves', { reform: s.reformId }) : s.reformId)).join(', ')}
-                    </td>
+                    <td>{rights(u)}</td>
                     <td>
                       {!ADMIN_ROLES.includes(u.role)
                         ? t(lang, 'admin.authenticator_not_needed')
@@ -125,6 +181,20 @@ const pageLink = (n: number) => {
             <span>{t(lang, 'items.page', { n: filter.page })}</span>
             {filter.page < pages && <a href={pageLink(filter.page + 1)}>{t(lang, 'items.next')}</a>}
           </nav>
+        )}
+        {adding && (
+          <SidePanel title={t(lang, 'admin.add_user')} closeHref={listLink(false)}>
+            <p>{t(lang, 'admin.add_user_intro')}</p>
+            {addError && (
+              <p class="error" role="alert" data-testid="admin-error">
+                {t(lang, `admin.error_${addError}` as MessageKey)}
+              </p>
+            )}
+            <form method="post" action={listLink(true)} class="stack" data-testid="add-user-form">
+              <AccessFields value={value} choice={choice} reforms={reforms} institutions={institutions} canGrantSuper={user.role === 'super_admin'} problems={problems} />
+              <button class="button" type="submit">{t(lang, 'admin.add_user')}</button>
+            </form>
+          </SidePanel>
         )}
       </>
     )

@@ -78,30 +78,49 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   await adminPage.getByRole('link', { name: 'Admin', exact: true }).click();
   await adminPage.getByRole('link', { name: 'Users and access', exact: true }).click();
   await adminPage.getByRole('link', { name: 'Add a user' }).click();
-  // Programme admins are not offered the super administrator role.
-  await expect(adminPage.getByLabel('Role').locator('option[value="super_admin"]')).toHaveCount(0);
+  // The form opens as a panel from the right, over the list of users.
+  await expect(adminPage).toHaveURL(/\/admin\/users\?add=1/);
+  const panel = adminPage.getByTestId('side-panel');
+  await expect(panel.getByRole('heading', { name: 'Add a user' })).toBeVisible();
+  // Programme admins are not offered the super administrator kind.
+  await expect(panel.getByRole('radio', { name: /^Programme administrator/ })).toHaveCount(1);
+  await expect(panel.getByRole('radio', { name: /^Super administrator/ })).toHaveCount(0);
 
   const email = unlistedEmail('added');
-  await adminPage.getByLabel('Full name').fill('Added By Page');
-  await adminPage.getByLabel('Email').fill(email.toUpperCase());
-  await adminPage.getByLabel('Role').selectOption('contributor');
-  await adminPage.getByLabel('Works on RA3').check();
+  await panel.getByLabel('Full name').fill('Added By Page');
+  await panel.getByLabel('Email').fill(email.toUpperCase());
+  // One reform only: programme staff who edit RA3 and nothing else.
+  await adminPage.getByRole('radio', { name: /^Programme staff/ }).check();
+  await adminPage.getByLabel('RA3: Edit', { exact: true }).check();
+  await expect(adminPage.getByTestId('saved-as')).toHaveText('Saved as Contributor: edits RA3. Reads every reform.');
+  // An institution starts from no access, and cannot be given edit.
+  await adminPage.getByRole('radio', { name: /^Institution/ }).check();
+  await expect(adminPage.getByLabel('RA3: No access', { exact: true })).toBeChecked();
+  await expect(adminPage.getByLabel('RA3: Edit', { exact: true })).toBeDisabled();
+  await expect(adminPage.getByTestId('saved-as')).toContainText('sees no reform until you choose one');
+  await adminPage.getByRole('radio', { name: /^Programme staff/ }).check();
+  await adminPage.getByLabel('RA3: Edit', { exact: true }).check();
   // The form says what each role may do, and takes the organisation the person belongs to.
   await adminPage.getByText('What each role may do').click();
-  await expect(adminPage.getByTestId('role-guide')).toContainText('Sends updates for the reforms ticked below. Cannot approve.');
-  await adminPage.getByLabel('Institution').selectOption({ label: 'BCC' });
-  await adminPage.getByRole('button', { name: 'Add a user' }).click();
+  await expect(adminPage.getByTestId('role-guide')).toContainText('Sends updates for the reforms set to Edit. Cannot approve.');
+  await panel.getByLabel('Institution', { exact: true }).selectOption({ label: 'BCC' });
+  await panel.getByRole('button', { name: 'Add a user' }).click();
   await expect(adminPage.getByText('Account added. They can now sign in with their email.')).toBeVisible();
   const userUrl = adminPage.url();
-  await expect(adminPage.getByLabel('Institution').locator('option:checked')).toHaveText('BCC');
+  await expect(adminPage.getByLabel('Institution', { exact: true }).locator('option:checked')).toHaveText('BCC');
+  await expect(adminPage.getByLabel('RA3: Edit', { exact: true })).toBeChecked();
+  await expect(adminPage.getByLabel('RA1: View only', { exact: true })).toBeChecked();
   await adminPage.goto(`/admin/users?q=${encodeURIComponent(email)}`);
-  await expect(adminPage.locator(`tr[data-email="${email}"]`)).toContainText('BCC');
+  const row = adminPage.locator(`tr[data-email="${email}"]`);
+  await expect(row).toContainText('BCC');
+  await expect(row).toContainText('Contributor');
+  await expect(row).toContainText('RA3 (edits)');
 
   // The same email again is refused with a clear message.
   await adminPage.goto('/admin/users/new');
-  await adminPage.getByLabel('Full name').fill('Someone Else');
-  await adminPage.getByLabel('Email').fill(email);
-  await adminPage.getByRole('button', { name: 'Add a user' }).click();
+  await panel.getByLabel('Full name').fill('Someone Else');
+  await panel.getByLabel('Email').fill(email);
+  await panel.getByRole('button', { name: 'Add a user' }).click();
   await expect(adminPage.getByTestId('admin-error')).toContainText('already in use');
 
   const userPage = await newPage(browser);
@@ -138,7 +157,7 @@ test('people without accounts: add one, then give them access', async ({ browser
   await page.getByLabel('Email (optional)').fill(email);
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByTestId('admin-done')).toContainText('Changes saved');
-  await page.getByLabel('Role').selectOption('viewer_internal');
+  await page.getByRole('radio', { name: /^Programme staff/ }).check();
   await page.getByRole('button', { name: 'Give access' }).click();
   await expect(page.getByText('Account added.')).toBeVisible();
   const rows = await query<{ app_role: string }>('select app_role from app_users where email = $1', [email]);

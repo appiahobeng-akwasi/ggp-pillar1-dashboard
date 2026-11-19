@@ -4,13 +4,12 @@
 import type pg from 'pg';
 import type { AuthAdmin, AuthClaims } from '../auth';
 import { asUser } from '../server-db';
+import { choiceToAccess, isKind, isLevel, ROLES, type AccessChoice, type Role, type Scope } from './access-choice';
 
-export const ROLES = ['super_admin', 'programme_admin', 'reform_lead', 'contributor', 'merl_officer', 'viewer_internal', 'viewer_counterpart'] as const;
-export type Role = (typeof ROLES)[number];
+export { ROLES, type Role, type Scope };
 export const ADMIN_ROLES: readonly string[] = ['super_admin', 'programme_admin'];
 export const PAGE_SIZE = 50;
 
-export type Scope = { reformId: string; canApprove: boolean };
 export type AccessInput = {
   name: string;
   email: string;
@@ -28,7 +27,7 @@ export type PersonInput = {
   language: 'en' | 'fr';
 };
 /** Problems with what was typed; each has a message in the catalogues under admin.problem_*. */
-export type Problem = 'name' | 'email' | 'role' | 'institution';
+export type Problem = 'name' | 'email' | 'role' | 'institution' | 'access';
 /** Refusals from the database (U01 to U08) or row-level security. Messages under admin.error_*. */
 export type ErrorCode = 'U01' | 'U02' | 'U03' | 'U04' | 'U05' | 'U06' | 'U07' | 'U08' | 'U09' | 'forbidden' | 'other';
 export type Result<T = undefined> = { ok: true; value: T } | { ok: false; code: ErrorCode };
@@ -40,32 +39,44 @@ export function normaliseEmail(value: string): string {
 }
 
 /**
- * Reads the add or edit form. Reforms come as scope_RA1 (works on) and approve_RA1 (approves).
+ * Reads the add or edit form. The kind of user comes as `kind`, and what they may do on each
+ * reform as access_RA1 (none, view, edit or approve); access-choice.ts turns the two into the
+ * role and reforms that are saved. `choice` is what was picked, to show the form again.
  * The institution is checked against the list given; giving access to someone already on the
  * people list passes no list, because their institution is on their own form.
  */
-export function readAccessForm(form: FormData, reforms: readonly string[], institutions: readonly string[] = []): { input: AccessInput; problems: Problem[] } {
-  const role = String(form.get('role') ?? '');
+export function readAccessForm(
+  form: FormData,
+  reforms: readonly string[],
+  institutions: readonly string[] = [],
+): { input: AccessInput; choice: AccessChoice; problems: Problem[] } {
+  const kind = String(form.get('kind') ?? '');
   const institution = String(form.get('institution') ?? '');
+  const choice: AccessChoice = {
+    kind: isKind(kind) ? kind : 'staff',
+    levels: Object.fromEntries(
+      reforms.map((r) => {
+        const level = String(form.get(`access_${r}`) ?? '');
+        return [r, isLevel(level) ? level : 'none'];
+      }),
+    ),
+  };
+  const access = choiceToAccess(choice, reforms);
   const input: AccessInput = {
     name: String(form.get('name') ?? '').trim(),
     email: normaliseEmail(String(form.get('email') ?? '')),
-    role: role as Role,
+    role: access.role,
     language: form.get('language') === 'fr' ? 'fr' : 'en',
     institutionId: institution || null,
-    scope: reforms
-      .filter((r) => form.get(`scope_${r}`) === 'on' || form.get(`approve_${r}`) === 'on')
-      .map((r) => ({
-        reformId: r,
-        canApprove: form.get(`approve_${r}`) === 'on',
-      })),
+    scope: access.scope,
   };
   const problems: Problem[] = [];
   if (!input.name) problems.push('name');
   if (!EMAIL.test(input.email)) problems.push('email');
-  if (!(ROLES as readonly string[]).includes(role)) problems.push('role');
+  if (!isKind(kind)) problems.push('role');
   if (input.institutionId !== null && !institutions.includes(input.institutionId)) problems.push('institution');
-  return { input, problems };
+  if (access.problem) problems.push('access');
+  return { input, choice, problems };
 }
 
 export function readPersonForm(form: FormData, institutions: readonly string[]): { input: PersonInput; problems: Problem[] } {
@@ -334,6 +345,14 @@ export async function getPerson(claims: AuthClaims, personId: string): Promise<(
       [personId],
     );
     return rows[0] ? { ...toPerson(rows[0]), hasAccount: rows[0].has_account } : null;
+  });
+}
+
+/** The reforms someone can be given rights on, named in the reader's language where there is one. */
+export async function listReforms(claims: AuthClaims, lang: 'en' | 'fr'): Promise<{ id: string; name: string }[]> {
+  return asUser(claims, async (db) => {
+    const { rows } = await db.query<{ reform_id: string; name_en: string; name_fr: string | null }>('select reform_id, name_en, name_fr from reforms order by reform_id');
+    return rows.map((r) => ({ id: r.reform_id, name: (lang === 'fr' ? r.name_fr : null) ?? r.name_en }));
   });
 }
 
