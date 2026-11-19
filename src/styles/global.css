@@ -339,8 +339,19 @@ fieldset {
 /* ---------------------------------------------------------------------------
    Page pattern (docs/08 section 3): title row, stat row, filter bar, table.
    --------------------------------------------------------------------------- */
+/* Decision 164: every page heading sits on a soft green band, so it stands apart from the page. */
 .page-head {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--color-accent-line);
+  border-radius: var(--radius-md);
+  background: var(--color-tint-green);
+}
+
+@media (max-width: 767px) {
+  .page-head {
+    padding: var(--space-4);
+  }
 }
 
 .page-head h1 {

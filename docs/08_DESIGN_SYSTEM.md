@@ -1,6 +1,10 @@
 # Design system: "Growth"
 
-## Update v0.7: tinted tiles, full screen, a clear pathway, a to-do list (19 Nov 2026, decisions 160 to 163)
+## Update v0.7: tinted tiles, full screen, a clear pathway, a to-do list (19 Nov 2026, decisions 160 to 164)
+
+- **Heading band (decision 164).** A page's heading (`.page-head`, and the Executive masthead)
+  sits on `--color-tint-green` with a `--color-accent-line` border and `--radius-md` corners. A
+  date beside a heading always shows its label: a bare date reads as today's.
 
 - **Tinted tiles (decision 160).** Executive tiles sit on a soft tint of their colour
   (`--color-tint-green`, `-red`, `-blue`, `-amber`), with a border of the same colour and the icon in

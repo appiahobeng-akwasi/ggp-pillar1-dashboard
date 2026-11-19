@@ -30,7 +30,7 @@ Until you finish this step you cannot see any data. If a code is refused, wait f
 
 ## The six views
 
-When you sign in you land on the **Executive** view. At the top, beside the title, is the date of the latest confirmed update. Then, from top to bottom:
+When you sign in you land on the **Executive** view. At the top, beside the title, is **Latest confirmed update** and its date: the last day anyone confirmed a milestone or had an update approved. It is not today's date, so it stays the same until something is confirmed. Then, from top to bottom:
 
 - **Filters.** They come first because they change everything under them. Choose a reform, a workstream, a reform stage, a milestone status, an institutional owner or a reporting period (a calendar quarter), then select **Apply**. **Clear filters** puts everything back. Each workstream is listed with its reform's code; once a reform is chosen, only its workstreams are offered, and choosing a workstream also chooses its reform. **Institutional owner** lists the institutions the milestones name, and **Not set** for milestones that name none. Only the update quality score is not filtered; a line under the filters says so.
 - **Tiles.** Reforms tracked, open high risks, milestones due in the next 30 days, milestones overdue, decisions pending, and overall progress as a ring (the share of milestones completed). Under **Reforms tracked**, three lines say how many reforms have not started, are ongoing and are completed. Select a tile to go to its records further down the page: the reforms, the high risks, the pending decisions, or the milestones overdue or next due. From there, select an ID to open the record itself.
