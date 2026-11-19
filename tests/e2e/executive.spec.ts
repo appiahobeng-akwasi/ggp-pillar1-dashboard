@@ -627,7 +627,7 @@ test('the Executive view in French, and on a phone without sideways scrolling', 
   await expect(page.getByTestId('actions').locator('.xp-head-note')).toHaveText(/^\d+ ouvertes$/);
   await expect(page.locator('[data-action="AN-8900"] .xp-src')).toHaveText(/^Origine : Autre\s*$/);
   await page.goto('/executive?institution=none');
-  await expect(page.getByTestId('exec-filter-note')).toContainText("Le score de qualité des mises à jour n'est pas filtré.");
+  await expect(page.getByTestId('exec-filter-note')).toContainText("La note de qualité des mises à jour n'est pas filtrée.");
   await expect(page.getByTestId('exec-filter-note')).toContainText('Un axe de travail compte comme sa réforme.');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/executive');

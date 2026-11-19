@@ -6,7 +6,7 @@
 // administrators. The scheduler calls the app every hour (`npm run jobs -- tick` or
 // POST /api/jobs/tick) and the app starts what is due. Every change is in the audit log.
 import Base from '../../layouts/Base.astro';
-import { formatDate, formatDateTime, t, type MessageKey } from '../../i18n';
+import { formatDate, formatDateTime, t, type MessageKey, intlLocale } from '../../i18n';
 import { ADMIN_ROLES } from '../../lib/admin/users';
 import { env } from '../../lib/env';
 import { isJob, runJob, type JobName } from '../../lib/jobs/run';
@@ -84,7 +84,7 @@ const focusJob = Astro.url.searchParams.get('job');
 const two = (n: number) => String(n).padStart(2, '0');
 const timeText = (hour: number) => t(lang, 'jobs.at_time', { time: `${two(hour)}:00` });
 // ISO weekday 1 to 7 as a name in the reader's language (5 Jan 2026 was a Monday).
-const dayName = (weekday: number) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 4 + weekday)));
+const dayName = (weekday: number) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 4 + weekday)));
 const scheduleText = (s: ScheduleRow) => t(lang, `jobs.freq_${s.frequency}` as MessageKey, { time: timeText(s.hour), day: s.weekday ? dayName(s.weekday) : '' });
 const paused = schedules.filter((s) => effectiveState(s, now) !== 'active');
 const ran = Astro.url.searchParams.get('ran');

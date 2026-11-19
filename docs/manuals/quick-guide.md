@@ -4,7 +4,7 @@ Status: draft. This is the short version. The [user guide](user-guide.md) has ev
 
 **This guide is in the dashboard.** Select **?** at the top, then **How to use the dashboard** (on a phone: your initials, then **How to use the dashboard**). The page is in English and French, and it shows each person only what their role can do. This file is English only. It lists everything, for every role.
 
-When you change this guide, change the page too. Its words are under `help_page` in `src/i18n/en.json` and `src/i18n/fr.json`, and what each role is shown is in `src/lib/help.ts`. A French speaker has not yet reviewed the French wording.
+When you change this guide, change the page too. Its words are under `help_page` in `src/i18n/en.json` and `src/i18n/fr.json`, and what each role is shown is in `src/lib/help.ts`. The French follows the usage of the DRC (decision 165; glossary in docs/08 v0.8). A Congolese reader has not yet reviewed it.
 
 ## 1. Sign in
 

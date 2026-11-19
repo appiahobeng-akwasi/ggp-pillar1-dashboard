@@ -3,7 +3,7 @@
 // library): a gradient line over a fading fill, the pass mark, and the latest value named. The
 // same numbers are in a table for screen readers. With showPassRate, a dashed second line shows
 // the first-time pass rate (data quality pages).
-import { t } from '../i18n';
+import { t, intlLocale } from '../i18n';
 import { area } from '../lib/charts';
 
 interface Props {
@@ -26,7 +26,7 @@ const rate = area(
 );
 const last = score.points.at(-1);
 const monthLabel = (iso: string) =>
-  new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  new Intl.DateTimeFormat(intlLocale(lang), { month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 ---
 
 <figure class="trend">

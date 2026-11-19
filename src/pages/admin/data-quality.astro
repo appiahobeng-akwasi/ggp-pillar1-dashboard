@@ -14,7 +14,7 @@ import StatCard from '../../components/StatCard.astro';
 import QualityTrend from '../../components/QualityTrend.astro';
 import ShowNumbers from '../../components/ShowNumbers.astro';
 import Base from '../../layouts/Base.astro';
-import { formatDate, formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
+import { formatDate, formatDateTime, formatNumber, t, type MessageKey, intlLocale } from '../../i18n';
 import { adminReport, PAGE_SIZE, readFilter, recentMonths, ROUTES, RULE_REVIEW_PCT, sendTrainingNotice, TRAINING_WINDOW } from '../../lib/admin/data-quality';
 import { attentionItems, FIX_PLACES, ruleTotals as totalsOf, type AttentionItem } from '../../lib/admin/attention';
 import { ADMIN_ROLES } from '../../lib/admin/users';
@@ -76,7 +76,7 @@ const ruleName = (id: string) => {
   }
 };
 const monthLabel = (month: string) =>
-  new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+  new Intl.DateTimeFormat(intlLocale(lang), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
 const TABS = ['people', 'checks', 'fix', 'stale', 'attempts'] as const;
 type Tab = (typeof TABS)[number];
 const tabParam = Astro.url.searchParams.get('tab') ?? '';

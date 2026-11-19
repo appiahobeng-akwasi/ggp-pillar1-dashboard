@@ -35,7 +35,7 @@ test('the guide opens from the Help menu, reads in French, and shows a contribut
   await page.getByRole('banner').getByRole('button', { name: 'FR', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(guide.getByRole('heading', { level: 1, name: 'Utiliser le tableau de bord' })).toBeVisible();
-  await expect(page.getByTestId('help-role')).toContainText('Contributeur');
+  await expect(page.getByTestId('help-role')).toContainText('Point focal');
   await expect(tasks.locator('[data-task="change"]')).toContainText('Envoyer pour approbation');
   await expect(guide.getByRole('heading', { level: 2, name: 'Que voulez-vous faire ?' })).toBeVisible();
   await expect(page.getByTestId('help-users')).toHaveCount(0);
@@ -74,7 +74,7 @@ test('a government counterpart is shown their own views and role, and no staff p
   for (const name of ['Portfolio', 'MERL', 'Review', 'Bulk upload', 'Approvals', 'Add a user']) await expect(guide).not.toContainText(name);
   await page.getByRole('banner').getByRole('button', { name: 'FR', exact: true }).click();
   await expect(guide.getByRole('heading', { level: 1, name: 'Utiliser le tableau de bord' })).toBeVisible();
-  for (const name of ['Portefeuille', 'SEAL', 'MERL', 'Revue', 'Téléversement', 'Approbations']) await expect(guide).not.toContainText(name);
+  for (const name of ['Portefeuille', 'Suivi-évaluation', 'MERL', 'Revue', 'Importation groupée', 'Approbations']) await expect(guide).not.toContainText(name);
 });
 
 test('on a phone the guide is under the account menu, and its tables read as blocks', async ({ browser }) => {

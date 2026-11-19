@@ -10,7 +10,7 @@ The user guide people can follow screen by screen: 46 A4 pages, every task with 
 | The look | `tools/layout.ts` |
 | The screenshots | `shots/`, taken by `tools/capture.ts` and its stages |
 
-The words follow `docs/manuals/user-guide.md`, `quick-guide.md` and `admin-guide.md`. When those change, change `tools/content.ts` too. The guide is in English only. A French speaker has not yet reviewed the dashboard's French wording.
+The words follow `docs/manuals/user-guide.md`, `quick-guide.md` and `admin-guide.md`. When those change, change `tools/content.ts` too. The guide is in English only. The dashboard's French follows the usage of the DRC (decision 165); a Congolese reader has not yet reviewed it.
 
 ## Change the words only
 

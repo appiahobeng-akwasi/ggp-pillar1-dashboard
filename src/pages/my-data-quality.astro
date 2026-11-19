@@ -8,7 +8,7 @@ import DqSummary from '../components/DqSummary.astro';
 import EmptyState from '../components/EmptyState.astro';
 import QualityTrend from '../components/QualityTrend.astro';
 import Base from '../layouts/Base.astro';
-import { formatDateTime, formatNumber, t, type MessageKey } from '../i18n';
+import { formatDateTime, formatNumber, t, type MessageKey, intlLocale } from '../i18n';
 import { ownReport, PAGE_SIZE, readFilter, recentMonths, ROUTES, TRAINING_WINDOW } from '../lib/admin/data-quality';
 import { withoutRowPrefix } from '../lib/gate/messages';
 
@@ -29,7 +29,7 @@ const ruleName = (id: string) => {
   }
 };
 const monthLabel = (month: string) =>
-  new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+  new Intl.DateTimeFormat(intlLocale(lang), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
 // The same rule can appear in several months; here each rule once, with its total.
 const rules = [...report.rules.reduce((all, r) => {
   const seen = all.get(r.ruleId);
