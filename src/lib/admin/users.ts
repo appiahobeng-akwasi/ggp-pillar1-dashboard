@@ -5,6 +5,7 @@ import type pg from 'pg';
 import type { AuthAdmin, AuthClaims } from '../auth';
 import { asUser } from '../server-db';
 import { choiceToAccess, isKind, isLevel, ROLES, type AccessChoice, type Role, type Scope } from './access-choice';
+import { INVITE_HOURS } from './invitation';
 
 export { ROLES, type Role, type Scope };
 export const ADMIN_ROLES: readonly string[] = ['super_admin', 'programme_admin'];
@@ -128,10 +129,14 @@ export type UserRow = {
   institution: string | null;
   isActive: boolean;
   lastSignInAt: string | null;
+  /** Until when a new account may sign in for the first time. Null: no limit. */
+  inviteExpiresAt: string | null;
   scope: Scope[];
 };
 
+// Dates leave the database as ISO text with the time zone, so the page reads them the same everywhere.
 const USER_SELECT = `select u.user_id, u.person_id, u.auth_user_id, p.full_name, u.email, u.app_role, p.preferred_language, u.is_active, u.last_sign_in_at::text,
+       to_char(u.invite_expires_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as invite_expires_at,
        p.institution_id, (select coalesce(i.acronym, i.name) from institutions i where i.institution_id = p.institution_id) as institution,
        coalesce((select json_agg(json_build_object('reformId', s.reform_id, 'canApprove', s.can_approve) order by s.reform_id)
                    from user_reform_scope s where s.user_id = u.user_id), '[]') as scope
@@ -149,6 +154,7 @@ type UserDbRow = {
   institution: string | null;
   is_active: boolean;
   last_sign_in_at: string | null;
+  invite_expires_at: string | null;
   scope: Scope[];
 };
 const toUser = (r: UserDbRow): UserRow => ({
@@ -163,6 +169,7 @@ const toUser = (r: UserDbRow): UserRow => ({
   institution: r.institution,
   isActive: r.is_active,
   lastSignInAt: r.last_sign_in_at,
+  inviteExpiresAt: r.invite_expires_at,
   scope: r.scope,
 });
 
@@ -230,12 +237,27 @@ export async function createUser(claims: AuthClaims, input: AccessInput): Promis
       personId = person.rows[0]!.person_id;
     }
     const account = await db.query<{ user_id: string }>(
-      'insert into app_users (person_id, email, app_role, invited_at) values ($1, $2, $3, now()) returning user_id',
-      [personId, input.email, input.role],
+      'insert into app_users (person_id, email, app_role, invited_at, invite_expires_at) values ($1, $2, $3, now(), now() + make_interval(hours => $4)) returning user_id',
+      [personId, input.email, input.role, INVITE_HOURS],
     );
     const userId = account.rows[0]!.user_id;
     await saveScope(db, userId, input.scope);
     return userId;
+  });
+}
+
+/**
+ * Starts the invitation again for someone who has not signed in yet: they get INVITE_HOURS from
+ * now (decision 157). Refused (U06) for an account that has signed in, is turned off or is not there.
+ */
+export async function renewInvitation(claims: AuthClaims, userId: string): Promise<Result> {
+  return attempt(claims, async (db) => {
+    const done = await db.query(
+      'update app_users set invited_at = now(), invite_expires_at = now() + make_interval(hours => $2), updated_at = now() where user_id = $1 and is_active and last_sign_in_at is null',
+      [userId, INVITE_HOURS],
+    );
+    if (!done.rowCount) throw new Error('U06: there is no such account waiting for its first sign-in');
+    return undefined;
   });
 }
 
@@ -404,8 +426,8 @@ export async function giveAccess(claims: AuthClaims, personId: string, role: Rol
     const email = rows[0]?.email;
     if (!email) throw new Error('U06: add an email for this person first');
     const account = await db.query<{ user_id: string }>(
-      'insert into app_users (person_id, email, app_role, invited_at) values ($1, $2, $3, now()) returning user_id',
-      [personId, normaliseEmail(email), role],
+      'insert into app_users (person_id, email, app_role, invited_at, invite_expires_at) values ($1, $2, $3, now(), now() + make_interval(hours => $4)) returning user_id',
+      [personId, normaliseEmail(email), role, INVITE_HOURS],
     );
     const userId = account.rows[0]!.user_id;
     await db.query('update people set is_active = true where person_id = $1', [personId]);

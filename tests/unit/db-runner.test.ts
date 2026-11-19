@@ -67,6 +67,7 @@ describe('sqlFiles()', () => {
       'migration:0037_signed_in_check_by_account.sql',
       'migration:0038_proposed_counterpart_read_access.sql',
       'migration:0039_reform_details.sql',
+      'migration:0040_invitation_lapse.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',

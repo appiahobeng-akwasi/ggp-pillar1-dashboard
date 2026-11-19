@@ -25,7 +25,10 @@ export function unlistedEmail(label: string): string {
   return `e2e-${RUN}-${label}-unlisted@example.com`;
 }
 
-type MailSummary = { ID: string; Created: string };
+type MailSummary = { ID: string; Created: string; Subject: string };
+
+/** Sign-in emails only: a new user's inbox also holds their invitation, which has no link. */
+const isSignInEmail = (m: MailSummary) => m.Subject.includes('sign-in link');
 
 async function messagesTo(email: string): Promise<MailSummary[]> {
   const response = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`);
@@ -38,10 +41,19 @@ export async function countEmailsTo(email: string): Promise<number> {
   return (await messagesTo(email)).length;
 }
 
-/** Waits for a new sign-in email (beyond `alreadySeen`) and returns its link. */
+export async function countSignInEmailsTo(email: string): Promise<number> {
+  return (await messagesTo(email)).filter(isSignInEmail).length;
+}
+
+/** The subjects of every email sent to this address, newest first. */
+export async function emailSubjectsTo(email: string): Promise<string[]> {
+  return (await messagesTo(email)).sort((a, b) => b.Created.localeCompare(a.Created)).map((m) => m.Subject);
+}
+
+/** Waits for a new sign-in email (beyond `alreadySeen` sign-in emails) and returns its link. */
 export async function signInLinkFor(email: string, alreadySeen = 0): Promise<string> {
   let messages: MailSummary[] = [];
-  await expect.poll(async () => (messages = await messagesTo(email)).length, { timeout: 15_000 }).toBeGreaterThan(alreadySeen);
+  await expect.poll(async () => (messages = (await messagesTo(email)).filter(isSignInEmail)).length, { timeout: 15_000 }).toBeGreaterThan(alreadySeen);
   const newest = messages.sort((a, b) => b.Created.localeCompare(a.Created))[0]!;
   const response = await fetch(`${MAILPIT}/api/v1/message/${newest.ID}`);
   const message = (await response.json()) as { HTML: string };
@@ -54,7 +66,7 @@ export async function signInLinkFor(email: string, alreadySeen = 0): Promise<str
 
 /** Requests a link on the sign-in page, opens it from the email and confirms. */
 export async function signIn(page: Page, email: string): Promise<void> {
-  const before = await countEmailsTo(email);
+  const before = await countSignInEmailsTo(email);
   // Supabase refuses a second link to the same address within max_frequency (1 s locally).
   if (before > 0) await page.waitForTimeout(1500);
   await page.goto('/sign-in');

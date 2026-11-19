@@ -4,7 +4,7 @@
 // Milestone of this file's own: MS-802 (RA2).
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { workbook } from '../support/workbooks';
-import { addMilestone, createAccount, query, removeTestRecords, RUN, signIn, signInAdmin, unlistedEmail } from './helpers';
+import { addMilestone, countSignInEmailsTo, createAccount, emailSubjectsTo, query, removeTestRecords, RUN, signIn, signInAdmin, unlistedEmail } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -104,8 +104,11 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   await adminPage.getByText('What each role may do').click();
   await expect(adminPage.getByTestId('role-guide')).toContainText('Sends updates for the reforms set to Edit. Cannot approve.');
   await panel.getByLabel('Institution', { exact: true }).selectOption({ label: 'BCC' });
-  await panel.getByRole('button', { name: 'Add a user' }).click();
-  await expect(adminPage.getByText('Account added. They can now sign in with their email.')).toBeVisible();
+  await panel.getByRole('button', { name: 'Send invitation' }).click();
+  // The person is emailed an invitation and has 48 hours to sign in for the first time.
+  await expect(adminPage.getByTestId('admin-added')).toContainText(`An invitation was emailed to ${email}. They have 48 hours`);
+  await expect(adminPage.getByTestId('account-state')).toContainText('Invited, until');
+  await expect.poll(() => emailSubjectsTo(email), { timeout: 15_000 }).toEqual(['You have been added to the Pillar 1 Policy Reform Dashboard']);
   const userUrl = adminPage.url();
   await expect(adminPage.getByLabel('Institution', { exact: true }).locator('option:checked')).toHaveText('BCC');
   await expect(adminPage.getByLabel('RA3: Edit', { exact: true })).toBeChecked();
@@ -120,7 +123,7 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   await adminPage.goto('/admin/users/new');
   await panel.getByLabel('Full name').fill('Someone Else');
   await panel.getByLabel('Email').fill(email);
-  await panel.getByRole('button', { name: 'Add a user' }).click();
+  await panel.getByRole('button', { name: 'Send invitation' }).click();
   await expect(adminPage.getByTestId('admin-error')).toContainText('already in use');
 
   const userPage = await newPage(browser);
@@ -128,7 +131,11 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   await expect(userPage.getByTestId('account-menu')).toBeVisible();
   await expect(userPage.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
 
+  // Once they have signed in the account is active, and there is no invitation left to send.
   await adminPage.goto(userUrl);
+  await expect(adminPage.getByTestId('account-state')).toHaveText('Active');
+  await expect(adminPage.getByTestId('invite-again')).toHaveCount(0);
+
   await adminPage.getByRole('button', { name: 'Turn off account' }).click();
   await expect(adminPage.getByTestId('admin-done')).toContainText('Account turned off');
   await expect(adminPage.getByTestId('history')).toContainText('Account (changed)');
@@ -141,6 +148,51 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   const own = await query<{ user_id: string }>('select user_id from app_users where email = $1', [admin]);
   await adminPage.goto(`/admin/users/${own[0]!.user_id}`);
   await expect(adminPage.getByText('You cannot turn off your own account.')).toBeVisible();
+});
+
+test('an invitation that is not used lapses, until an administrator sends it again', async ({ browser }) => {
+  const admin = await createAccount('inviteadmin', { role: 'programme_admin' });
+  const adminPage = await newPage(browser);
+  await signInAdmin(adminPage, admin);
+  await adminPage.goto('/admin/users?add=1');
+  const panel = adminPage.getByTestId('side-panel');
+  const email = unlistedEmail('lapsed');
+  await panel.getByLabel('Email').fill(email);
+  await panel.getByLabel('Full name').fill('Slow To Sign In');
+  await panel.getByRole('radio', { name: /^Institution/ }).check();
+  await panel.getByLabel('RA1: View only', { exact: true }).check();
+  await panel.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(adminPage.getByTestId('admin-added')).toContainText('An invitation was emailed');
+  const userUrl = adminPage.url();
+
+  // Two days pass without a sign-in (the date is moved back; nothing else changes).
+  await query("update app_users set invite_expires_at = now() - interval '1 hour' where email = $1", [email]);
+  await adminPage.goto(userUrl);
+  await expect(adminPage.getByTestId('account-state')).toHaveText('Invitation lapsed');
+  await adminPage.goto(`/admin/users?q=${encodeURIComponent(email)}`);
+  await expect(adminPage.locator(`tr[data-email="${email}"]`)).toContainText('Invitation lapsed');
+
+  // The person asks for a sign-in link: the page answers as for any address, and nothing is sent.
+  const userPage = await newPage(browser);
+  await userPage.goto('/sign-in');
+  await userPage.getByLabel('Email address').fill(email);
+  await userPage.getByRole('button', { name: 'Send me a sign-in link' }).click();
+  await expect(userPage.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await userPage.waitForTimeout(2000);
+  expect(await countSignInEmailsTo(email)).toBe(0);
+
+  // The administrator sends it again: a second invitation, 48 hours from now, and they can sign in.
+  await adminPage.goto(userUrl);
+  await adminPage.getByRole('button', { name: 'Send the invitation again' }).click();
+  await expect(adminPage.getByTestId('admin-done')).toContainText(`Invitation emailed to ${email}`);
+  await expect(adminPage.getByTestId('account-state')).toContainText('Invited, until');
+  await expect.poll(async () => (await emailSubjectsTo(email)).length, { timeout: 15_000 }).toBe(2);
+  await signIn(userPage, email);
+  await expect(userPage.getByTestId('account-menu')).toBeVisible();
+  // An institution with one reform sees that reform only.
+  await userPage.goto('/pathway');
+  await expect(userPage.getByRole('main')).toContainText('RA1');
+  await expect(userPage.getByRole('main')).not.toContainText('RA2');
 });
 
 test('people without accounts: add one, then give them access', async ({ browser }) => {

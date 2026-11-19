@@ -127,6 +127,76 @@ describe('link_auth_user()', () => {
   });
 });
 
+describe('an invitation lapses if it is not used (decision 157, migration 0040)', () => {
+  const allowed = async (email: string) => (await client.query<{ ok: boolean }>('select is_allowed_email($1) as ok', [email])).rows[0]!.ok;
+  const link = async (email: string) =>
+    (await client.query<{ user_id: string | null }>('select link_auth_user($1, $2) as user_id', [email, randomUUID()])).rows[0]!.user_id;
+  /** A new account whose invitation ends `hours` from now (in the past when negative; no limit when null). */
+  async function invite(email: string, hours: number | null): Promise<string> {
+    const person = await client.query<{ person_id: string }>('insert into people (full_name, email) values ($1, $2) returning person_id', ['Invited (test)', email]);
+    const account = await client.query<{ user_id: string }>(
+      "insert into app_users (person_id, email, app_role, invited_at, invite_expires_at) values ($1, $2, 'contributor', now(), now() + make_interval(hours => $3::int)) returning user_id",
+      [person.rows[0]!.person_id, email, hours],
+    );
+    return account.rows[0]!.user_id;
+  }
+
+  it('within the time the person may ask for a link and sign in; afterwards the address counts as not registered', async () => {
+    await withUsers(client, async () => {
+      await invite('fresh@test.invalid', 48);
+      await invite('late@test.invalid', -1);
+      expect(await allowed('fresh@test.invalid')).toBe(true);
+      expect(await allowed('LATE@test.invalid')).toBe(false);
+      expect(await link('late@test.invalid')).toBeNull();
+      expect(await link('fresh@test.invalid')).not.toBeNull();
+    });
+  });
+
+  it('never lapses once the person has signed in, nor for an account with no date', async () => {
+    await withUsers(client, async () => {
+      const userId = await invite('signed@test.invalid', 48);
+      expect(await link('signed@test.invalid')).toBe(userId);
+      await client.query("update app_users set invite_expires_at = now() - interval '30 days' where user_id = $1", [userId]);
+      expect(await allowed('signed@test.invalid')).toBe(true);
+      await invite('no.date@test.invalid', null);
+      expect(await allowed('no.date@test.invalid')).toBe(true);
+      expect(await link('no.date@test.invalid')).not.toBeNull();
+    });
+  });
+
+  it('an administrator sends it again and the person may sign in; nobody else can', async () => {
+    await withUsers(client, async (users) => {
+      const userId = await invite('again@test.invalid', -1);
+      for (const key of ['lead_ra1', 'contributor_ra1', 'merl', 'viewer', 'counterpart_ra1'] as const) {
+        await actAs(client, users[key]);
+        const tried = await client.query("update app_users set invite_expires_at = now() + interval '48 hours' where user_id = $1", [userId]);
+        expect(tried.rowCount, key).toBe(0);
+      }
+      await actAsServer(client);
+      expect(await allowed('again@test.invalid')).toBe(false);
+      await actAs(client, users.programme_admin);
+      const renewed = await client.query("update app_users set invited_at = now(), invite_expires_at = now() + interval '48 hours' where user_id = $1", [userId]);
+      expect(renewed.rowCount).toBe(1);
+      await actAsServer(client);
+      expect(await allowed('again@test.invalid')).toBe(true);
+      const audit = await client.query<{ actor_user_id: string }>(
+        "select actor_user_id from audit_log where table_name = 'app_users' and record_id = $1 and action = 'update' order by at desc limit 1",
+        [userId],
+      );
+      expect(audit.rows[0]!.actor_user_id).toBe(users.programme_admin.userId);
+    });
+  });
+
+  it('a turned-off account stays refused whatever its invitation says', async () => {
+    await withUsers(client, async () => {
+      const userId = await invite('off@test.invalid', 48);
+      await client.query('update app_users set is_active = false where user_id = $1', [userId]);
+      expect(await allowed('off@test.invalid')).toBe(false);
+      expect(await link('off@test.invalid')).toBeNull();
+    });
+  });
+});
+
 const { rows: hookRows } = await (async () => {
   const probe = await connect(databaseUrl());
   try {
@@ -145,6 +215,20 @@ describe.runIf(hookRows.length > 0)('Supabase sign-in hook (local Supabase only)
         ])).rows[0]!.result;
       expect(await hook(`${users.viewer.key}@test.invalid`)).toEqual({});
       expect(await hook('stranger@test.invalid')).toMatchObject({ error: { http_code: 403 } });
+    });
+  });
+
+  it('refuses an email whose invitation has lapsed (decision 157)', async () => {
+    await withUsers(client, async () => {
+      const person = await client.query<{ person_id: string }>("insert into people (full_name, email) values ('Lapsed (test)', 'lapsed.hook@test.invalid') returning person_id");
+      await client.query(
+        "insert into app_users (person_id, email, app_role, invited_at, invite_expires_at) values ($1, 'lapsed.hook@test.invalid', 'contributor', now() - interval '3 days', now() - interval '1 day')",
+        [person.rows[0]!.person_id],
+      );
+      const { rows } = await client.query<{ result: Record<string, unknown> }>('select hook_before_user_created($1) as result', [
+        JSON.stringify({ user: { email: 'lapsed.hook@test.invalid' } }),
+      ]);
+      expect(rows[0]!.result).toMatchObject({ error: { http_code: 403 } });
     });
   });
 });

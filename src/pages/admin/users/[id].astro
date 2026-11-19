@@ -5,6 +5,8 @@ import { isUuid } from '../../../lib/http';
 import AccessFields from '../../../components/AccessFields.astro';
 import Base from '../../../layouts/Base.astro';
 import { formatDate, formatDateTime, t, type MessageKey } from '../../../i18n';
+import { accountStatus, INVITE_HOURS } from '../../../lib/admin/invitation';
+import { deliverInvitation } from '../../../lib/admin/invite-send';
 import { createAuthAdmin } from '../../../lib/auth';
 import { accessToChoice, leadWithoutApproval, type AccessChoice } from '../../../lib/admin/access-choice';
 import {
@@ -13,6 +15,7 @@ import {
   listInstitutions,
   listReforms,
   readAccessForm,
+  renewInvitation,
   resetAuthenticator,
   setUserActive,
   updateUser,
@@ -34,7 +37,7 @@ let problems: Problem[] = [];
 let error: string | null = null;
 let edited: AccessInput | null = null;
 let editedChoice: AccessChoice | null = null;
-let done: 'saved' | 'off' | 'on' | 'reset' | null = null;
+let done: 'saved' | 'off' | 'on' | 'reset' | 'invited_sent' | 'invited_none' | 'invited_failed' | null = null;
 if (allowed && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = form.get('action');
@@ -55,6 +58,11 @@ if (allowed && Astro.request.method === 'POST') {
   } else if (action === 'off' || action === 'on') {
     const result = await setUserActive(user.claims, id, action === 'on');
     if (result.ok) done = action;
+    else error = result.code;
+  } else if (action === 'invite') {
+    // Gives someone who has not signed in yet a fresh 48 hours, and emails them again.
+    const result = await renewInvitation(user.claims, id);
+    if (result.ok) done = `invited_${await deliverInvitation(user.claims, id, user.name)}`;
     else error = result.code;
   } else if (action === 'reset_mfa') {
     const result = await resetAuthenticator(user.claims, id, createAuthAdmin());
@@ -84,7 +92,10 @@ const choice: AccessChoice | null = editedChoice ?? (account ? accessToChoice(ac
 // Saving this form turns a reform lead who approves for no reform into a contributor. Say so first.
 const losesLead = account ? leadWithoutApproval(account.role, account.scope) : false;
 const doneParam = Astro.url.searchParams.get('done');
-const added = Astro.url.searchParams.get('added') === '1';
+const addedParam = Astro.url.searchParams.get('added');
+// How the invitation went when the account was added: sent, none (no mail server) or failed.
+const added = addedParam === 'sent' || addedParam === 'none' || addedParam === 'failed' ? addedParam : null;
+const status = account ? accountStatus(account, new Date()) : null;
 const self = account?.userId === user.userId;
 const mayChange = user.role === 'super_admin' || account?.role !== 'super_admin';
 ---
@@ -99,17 +110,19 @@ const mayChange = user.role === 'super_admin' || account?.role !== 'super_admin'
         <h1>{account.name}</h1>
         <p>
           {account.email} · {t(lang, `roles.${account.role}` as MessageKey)}
-          {!account.isActive && (
-            <>
-              {' '}
-              <span class="badge">{t(lang, 'admin.status_inactive')}</span>
-            </>
-          )}
+          {' '}
+          <span class="badge" data-testid="account-state" data-state={status}>
+            {status === 'invited' ? t(lang, 'admin.state_invited', { until: formatDateTime(account.inviteExpiresAt!, lang) }) : t(lang, `admin.state_${status}` as MessageKey)}
+          </span>
         </p>
-        {added && <p class="notice" role="status">{t(lang, 'admin.added_sign_in')}</p>}
-        {doneParam && ['saved', 'off', 'on', 'reset'].includes(doneParam) && (
+        {added && (
+          <p class="notice" role="status" data-testid="admin-added">
+            {t(lang, `admin.added_mail_${added}` as MessageKey, { email: account.email, hours: INVITE_HOURS })}
+          </p>
+        )}
+        {doneParam && ['saved', 'off', 'on', 'reset', 'invited_sent', 'invited_none', 'invited_failed'].includes(doneParam) && (
           <p class="notice" role="status" data-testid="admin-done">
-            {t(lang, `admin.done_${doneParam}` as MessageKey)}
+            {t(lang, `admin.done_${doneParam}` as MessageKey, { email: account.email, hours: INVITE_HOURS })}
           </p>
         )}
         {error && (
@@ -140,6 +153,15 @@ const mayChange = user.role === 'super_admin' || account?.role !== 'super_admin'
               <p>{account.isActive ? t(lang, 'admin.turn_off_hint') : t(lang, 'admin.turn_on_hint')}</p>
               <button class="button button-quiet" type="submit" disabled={!mayChange}>
                 {account.isActive ? t(lang, 'admin.turn_off') : t(lang, 'admin.turn_on')}
+              </button>
+            </form>
+          )}
+          {(status === 'invited' || status === 'lapsed' || status === 'not_signed_in') && (
+            <form method="post" data-testid="invite-again">
+              <input type="hidden" name="action" value="invite" />
+              <p>{t(lang, status === 'lapsed' ? 'admin.invite_again_lapsed' : 'admin.invite_again_hint', { hours: INVITE_HOURS })}</p>
+              <button class="button button-quiet" type="submit" disabled={!mayChange}>
+                {t(lang, 'admin.invite_again')}
               </button>
             </form>
           )}

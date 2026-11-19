@@ -82,6 +82,8 @@ Go to **Admin**, **Users and access**, **Add a user**. A panel opens on the righ
 
 Programme staff read every reform, so *No access* is for institutions only. The line under the grid says which role your choices are saved as.
 
+Select **Send invitation**. The person gets an email telling them how to sign in, and has 48 hours to do it for the first time. The list shows **Invited, until** a date. If it reads **Invitation lapsed**, open the person and select **Send the invitation again**.
+
 Give the lowest role that lets the person do their job. An institution with no reform chosen sees no reform at all. To check, open **Users and access** and read the row: institution, role and reforms.
 
 When someone leaves, open them and select **Turn off account**. Nothing they did is deleted.

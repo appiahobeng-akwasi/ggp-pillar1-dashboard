@@ -5,9 +5,11 @@ import { pageNumber } from '../../../lib/http';
 import AccessFields from '../../../components/AccessFields.astro';
 import SidePanel from '../../../components/SidePanel.astro';
 import Base from '../../../layouts/Base.astro';
-import { formatDate, t, type MessageKey } from '../../../i18n';
+import { formatDate, formatDateTime, t, type MessageKey } from '../../../i18n';
 import { createAuthAdmin } from '../../../lib/auth';
 import type { AccessChoice } from '../../../lib/admin/access-choice';
+import { accountStatus, INVITE_HOURS } from '../../../lib/admin/invitation';
+import { deliverInvitation } from '../../../lib/admin/invite-send';
 import {
   ADMIN_ROLES,
   createUser,
@@ -58,7 +60,11 @@ if (allowed && Astro.request.method === 'POST') {
   problems = read.problems;
   if (problems.length === 0) {
     const added = await createUser(user.claims, value);
-    if (added.ok) return Astro.redirect(`/admin/users/${added.value}?added=1`, 303);
+    if (added.ok) {
+      // The account is saved first: a mail server that is down must not lose it.
+      const mail = await deliverInvitation(user.claims, added.value, user.name);
+      return Astro.redirect(`/admin/users/${added.value}?added=${mail}`, 303);
+    }
     addError = added.code;
   }
 }
@@ -68,6 +74,12 @@ const listLink = (add: boolean) => {
   else p.delete('add');
   const query = p.toString();
   return query ? `/admin/users?${query}` : '/admin/users';
+};
+const now = new Date();
+/** Where the account stands: invited (and until when), active, lapsed or turned off. */
+const state = (u: UserRow): string => {
+  const status = accountStatus(u, now);
+  return status === 'invited' ? t(lang, 'admin.state_invited', { until: formatDateTime(u.inviteExpiresAt!, lang) }) : t(lang, `admin.state_${status}` as MessageKey);
 };
 /** What someone may do, in a few words: the reforms they edit, approve for or may see. */
 const rights = (u: UserRow): string => {
@@ -138,6 +150,7 @@ const pageLink = (n: number) => {
                   <th scope="col">{t(lang, 'admin.institution')}</th>
                   <th scope="col">{t(lang, 'admin.role')}</th>
                   <th scope="col">{t(lang, 'admin.reforms')}</th>
+                  <th scope="col">{t(lang, 'admin.status')}</th>
                   <th scope="col">{t(lang, 'admin.authenticator')}</th>
                   <th scope="col">{t(lang, 'admin.last_sign_in')}</th>
                 </tr>
@@ -149,16 +162,11 @@ const pageLink = (n: number) => {
                       <a href={`/admin/users/${u.userId}`}>{u.name}</a>
                       <br />
                       <span class="muted">{u.email}</span>
-                      {!u.isActive && (
-                        <>
-                          {' '}
-                          <span class="badge">{t(lang, 'admin.status_inactive')}</span>
-                        </>
-                      )}
                     </th>
                     <td>{u.institution ?? <span class="muted">{t(lang, 'admin.institution_not_set')}</span>}</td>
                     <td>{t(lang, `roles.${u.role}` as MessageKey)}</td>
                     <td>{rights(u)}</td>
+                    <td data-state={accountStatus(u, now)}>{state(u)}</td>
                     <td>
                       {!ADMIN_ROLES.includes(u.role)
                         ? t(lang, 'admin.authenticator_not_needed')
@@ -184,7 +192,7 @@ const pageLink = (n: number) => {
         )}
         {adding && (
           <SidePanel title={t(lang, 'admin.add_user')} closeHref={listLink(false)}>
-            <p>{t(lang, 'admin.add_user_intro')}</p>
+            <p>{t(lang, 'admin.add_user_intro', { hours: INVITE_HOURS })}</p>
             {addError && (
               <p class="error" role="alert" data-testid="admin-error">
                 {t(lang, `admin.error_${addError}` as MessageKey)}
@@ -192,7 +200,7 @@ const pageLink = (n: number) => {
             )}
             <form method="post" action={listLink(true)} class="stack" data-testid="add-user-form">
               <AccessFields value={value} choice={choice} reforms={reforms} institutions={institutions} canGrantSuper={user.role === 'super_admin'} problems={problems} />
-              <button class="button" type="submit">{t(lang, 'admin.add_user')}</button>
+              <button class="button" type="submit">{t(lang, 'admin.send_invitation')}</button>
             </form>
           </SidePanel>
         )}
