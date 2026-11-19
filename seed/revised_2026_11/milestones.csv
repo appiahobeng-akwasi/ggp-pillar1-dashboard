@@ -1,0 +1,15 @@
+milestone_id,reform_id,deliverable_id,name,milestone_type,pathway_stage,is_decision_gate,owner_institution,planned_date,forecast_date,actual_date,status,evidence_confidence,next_action,blocker,comments,acceptance_criteria
+MS-001,RA1,DL-RA1-001,Agricultural finance priority pathway confirmed with BCC,technical,reform_agreed,yes,,2026-08-31,,2026-08-31,complete,medium,,,,BCC priorities and reform entry points documented.
+MS-002,RA1,DL-RA1-001,Draft guarantee/risk-sharing parameters completed,technical,technical_design,no,,2026-11-30,,,on_track,medium,Complete draft for BCC review.,,,
+MS-003,RA1,DL-RA1-002,Warehouse receipt financing pathway validated,approval,validation,yes,,2027-01-31,,,not_started,medium,Complete scoping and confirm validation route.,,,
+MS-004,RA1,DL-RA1-003,Green/CSA finance taxonomy pathway agreed,approval,validation,yes,,2027-02-28,,,not_started,medium,,,,
+MS-005,RA2,DL-RA2-001,ARCA collaboration areas confirmed,technical,reform_agreed,yes,,2026-06-30,,2026-06-30,complete,high,,,,Priority insurance reform areas documented with ARCA.
+MS-006,RA2,DL-RA2-001,Microinsurance text review completed,legal,technical_design,no,,2026-12-15,,,on_track,high,,,,
+MS-007,RA2,DL-RA2-002,Parametric insurance regulatory pathway validated,approval,validation,yes,,2027-01-31,,,not_started,medium,,,,
+MS-008,RA2,DL-RA2-003,Draft agricultural insurance framework validated,approval,validation,yes,,2027-02-28,,,not_started,medium,,,,
+MS-009,RA3,DL-RA3-001,Fisheries norms and standards scope agreed,technical,reform_agreed,yes,,2026-08-31,,2026-08-31,complete,medium,,,,
+MS-010,RA3,DL-RA3-001,Draft fisheries and aquaculture standards package completed,technical,technical_design,no,,2026-12-31,,,on_track,medium,,,,
+MS-011,RA3,DL-RA3-001,Fisheries standards package institutionally validated,approval,validation,yes,,2027-01-31,,,not_started,medium,,,,
+MS-012,RA3,DL-RA3-003,Cassava reform instrument scope agreed,technical,technical_design,yes,,2027-01-31,,,not_started,low,,,Instrument type to be confirmed.,
+MS-013,RA3,DL-RA3-004,Rice reform instrument scope agreed,technical,technical_design,yes,,2027-01-31,,,not_started,low,,,Instrument type to be confirmed.,
+MS-014,RA3,DL-RA3-005,Coffee reform instrument scope agreed,technical,technical_design,yes,,2027-01-31,,,not_started,low,,,Instrument type to be confirmed.,

@@ -5,7 +5,7 @@ import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
 import { GateRefused, runGateForSubmission } from '../../src/lib/gate-server/run';
-import { actAs, actAsServer, APPROVE, count, submitDraft, type PayloadRow, type TestUser, withUsers } from './harness';
+import { actAs, actAsServer, addDeliverable, addMilestone, addWorkstream, APPROVE, count, submitDraft, type PayloadRow, type TestUser, withUsers } from './harness';
 
 let client: pg.Client;
 let milestone: string;
@@ -25,7 +25,7 @@ const update = (fields: Record<string, unknown>): PayloadRow => ({ entity: 'mile
 // realistic update catches it up: delayed, with a new date and the reason.
 const catchUp = { status: 'delayed', forecast_date: '2026-12-15', blocker: 'Waiting for the minister to sign', next_action: 'Send the decree to the minister' };
 
-/** B08: open items need a named owner. Seeded milestones only have owner text, so give this one a person. */
+/** B08: an open item needs an owner. A named person here, so these tests do not lean on the institution the programme's records happen to name. */
 async function giveOwner(owner: TestUser): Promise<void> {
   await actAsServer(client);
   await client.query('update milestones set owner_person_id = $1 where milestone_id = $2', [owner.personId, milestone]);
@@ -46,7 +46,7 @@ describe('the gate on the database', () => {
       expect(first.result).toMatchObject({ outcome: 'reject', rejectReason: 'blocking_rules' });
       expect(first.attemptNo).toBe(1);
       const run1 = await client.query('select attempt_no, previous_run_id, ruleset_version, threshold, outcome, blocking_failures, run_by from dq_runs where dq_run_id = $1', [first.dqRunId]);
-      expect(run1.rows[0]).toMatchObject({ attempt_no: 1, previous_run_id: null, ruleset_version: '1.3.0', threshold: '80.0', outcome: 'reject', blocking_failures: 1, run_by: users.contributor_ra1.userId });
+      expect(run1.rows[0]).toMatchObject({ attempt_no: 1, previous_run_id: null, ruleset_version: '1.4.0', threshold: '80.0', outcome: 'reject', blocking_failures: 1, run_by: users.contributor_ra1.userId });
       const findings = await client.query<{ rule_id: string; severity: string; field: string; message_en: string; message_fr: string }>(
         'select rule_id, severity, field, message_en, message_fr from dq_findings where dq_run_id = $1',
         [first.dqRunId],
@@ -126,12 +126,38 @@ describe('the gate on the database', () => {
     });
   });
 
-  it('B08 blocks an open seeded milestone until it has a named owner', async () => {
+  it('B08 blocks an open milestone until it has an owner: an institution, its own or the one above it, or a named person (rule set 1.4.0)', async () => {
     await withUsers(client, async (users) => {
-      const id = await submitDraft(client, users.contributor_ra1, [update({})]);
-      const { result } = await gate(id, users.contributor_ra1);
-      expect(result.findings.map((f) => f.ruleId)).toContain('B08');
-      expect(result.outcome).toBe('reject');
+      // Records of the test's own: a workstream and an instrument that name no institution, and a milestone under them.
+      await addWorkstream(client, 'WS-RA1-80', 'RA1');
+      await addDeliverable(client, 'DL-RA1-800', 'WS-RA1-80');
+      await addMilestone(client, 'MS-800', 'RA1', { deliverable_id: 'DL-RA1-800', planned_date: '2027-02-15', next_action: 'Send the draft for comment' });
+      const confirm = async () => {
+        const id = await submitDraft(client, users.contributor_ra1, [{ entity: 'milestone', op: 'update', id: 'MS-800', fields: { next_action: `Send the draft for comment (${Math.random()})` } }]);
+        return (await gate(id, users.contributor_ra1)).result;
+      };
+      const none = await confirm();
+      expect(none.findings.filter((f) => f.severity === 'error').map((f) => [f.ruleId, f.field])).toEqual([['B08', 'owner_institution']]);
+      expect(none.outcome).toBe('reject');
+
+      // The workstream above names an institution: the milestone answers to it.
+      await actAsServer(client);
+      await client.query("update workstreams set owner_institution = 'Test ministry' where workstream_id = 'WS-RA1-80'");
+      expect((await confirm()).outcome).toBe('pass');
+
+      // Nothing above, but a named person.
+      await actAsServer(client);
+      await client.query("update workstreams set owner_institution = null where workstream_id = 'WS-RA1-80'");
+      expect((await confirm()).outcome).toBe('reject');
+      await actAsServer(client);
+      await client.query("update milestones set owner_person_id = $1 where milestone_id = 'MS-800'", [users.contributor_ra1.personId]);
+      expect((await confirm()).outcome).toBe('pass');
+
+      // Nothing above and no person, but the milestone names its own institution in the update.
+      await actAsServer(client);
+      await client.query("update milestones set owner_person_id = null where milestone_id = 'MS-800'");
+      const id = await submitDraft(client, users.contributor_ra1, [{ entity: 'milestone', op: 'update', id: 'MS-800', fields: { owner_institution: 'Test regulator' } }]);
+      expect((await gate(id, users.contributor_ra1)).result.outcome).toBe('pass');
     });
   });
 

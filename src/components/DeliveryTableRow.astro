@@ -10,8 +10,9 @@ interface Props {
   row: DeliveryRow;
   ragLabel: (rag: string) => string;
   showType: boolean;
+  actions: boolean;
 }
-const { row: x, ragLabel, showType } = Astro.props;
+const { row: x, ragLabel, showType, actions } = Astro.props;
 const { lang } = Astro.locals;
 const item = `/items/${x.object_type}/${x.object_id}`;
 ---
@@ -23,9 +24,15 @@ const item = `/items/${x.object_type}/${x.object_id}`;
     <a href={`/items/${x.object_type}/${x.object_id}`}>{x.name}</a>
     {x.is_sample && <SampleBadge />}
   </td>
-  <td class:list={['dt-owner', { 'dt-none': !x.owner_name }]} data-owner>
+  <td class:list={['dt-owner', { 'dt-none': !x.institution && !x.owner_name }]} data-owner>
     {
-      x.owner_name ? (
+      x.institution ? (
+        // The institution is the owner a reader sees (decision 143); the named person sits under it.
+        <>
+          {x.institution}
+          {x.owner_name && <span class="dt-person">{x.owner_name}</span>}
+        </>
+      ) : x.owner_name ? (
         x.owner_name
       ) : x.can_assign ? (
         <a class="dt-assign" href={`${item}?focus=owner`}>{t(lang, 'views.assign_owner')}</a>
@@ -34,7 +41,7 @@ const item = `/items/${x.object_type}/${x.object_id}`;
         t(lang, x.owner_person_id ? 'views.owner_not_shown' : 'views.no_owner')
       )
     }
-    {!x.owner_name && x.owner_text && <span class="dt-recorded">{t(lang, 'views.recorded_as', { owner: x.owner_text })}</span>}
+    {!x.institution && !x.owner_name && x.owner_text && <span class="dt-recorded">{t(lang, 'views.recorded_as', { owner: x.owner_text })}</span>}
   </td>
   <td class="dt-due">
     {x.due_date ? <a href={item}>{formatDate(x.due_date, lang)}</a> : <span class="dt-none">{t(lang, 'views.pw_not_set')}</span>}
@@ -50,14 +57,19 @@ const item = `/items/${x.object_type}/${x.object_id}`;
   <td class="dt-rating">
     <RagPill rag={x.rag} label={ragLabel(x.rag)} />
   </td>
-  <td class="dt-actions">
-    <details class="row-menu" data-menu>
-      <summary aria-label={t(lang, 'views.row_actions', { item: x.object_id })} title={t(lang, 'views.pw_col_actions')}>⋯</summary>
-      <ul>
-        <li><a href={item}>{t(lang, 'views.review_item')}</a></li>
-        {x.can_assign && <li><a href={`${item}?focus=owner`}>{x.owner_name ? t(lang, 'views.change_owner') : t(lang, 'views.assign_owner')}</a></li>}
-        {x.can_change && <li><a href={`${item}?focus=plan`}>{t(lang, 'views.request_date_change')}</a></li>}
-      </ul>
-    </details>
-  </td>
+  {
+    actions && (
+      <td class="dt-actions">
+        <details class="row-menu" data-menu>
+          <summary aria-label={t(lang, 'views.row_actions', { item: x.object_id })} title={t(lang, 'views.pw_col_actions')}>⋯</summary>
+          <ul>
+            {x.can_change && <li><a href={`${item}#update-card`} data-testid="row-update">{t(lang, 'views.update_item')}</a></li>}
+            <li><a href={item}>{t(lang, 'views.review_item')}</a></li>
+            {x.can_assign && <li><a href={`${item}?focus=owner`}>{x.owner_name ? t(lang, 'views.change_owner') : t(lang, 'views.assign_owner')}</a></li>}
+            {x.can_change && <li><a href={`${item}?focus=plan`}>{t(lang, 'views.request_date_change')}</a></li>}
+          </ul>
+        </details>
+      </td>
+    )
+  }
 </tr>

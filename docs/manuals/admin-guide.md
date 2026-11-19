@@ -39,6 +39,7 @@ The app runs at http://localhost:4321. Sign-in emails do not leave your Mac: ope
 |---|---|---|
 | `npm run db:reset` | Deletes everything, applies `db/migrations` in order, then loads `db/seed` | Only a database on this machine. It refuses any other host. |
 | `npm run db:migrate` | Applies only the migration and seed files not applied yet. Safe to run again. | Any database, including a hosted one |
+| `npm run seed:revised` | Rebuilds the revised seed (`db/seed/0120…`) from `seed/revised_2026_11`. With `-- --import <workbook.xlsx>` it first re-reads the revised workbook and rewrites those files and their transformation log | Files only; no database |
 
 Both read `DATABASE_URL` from `.env` (or the environment).
 
@@ -58,6 +59,10 @@ The schema is plain Postgres 15+. To point the app at a hosted or self-hosted da
 1. Create an empty Postgres 15+ database on the new host.
 2. Set `DATABASE_URL` to its connection string (in `.env` locally, or in the host's environment settings).
 3. Run `npm run db:migrate`. It applies all migrations and the seed.
+
+**Replacing the reform records (decision 138).** Seed `0120` removes the earlier reform records and loads the revised structure. On a database where people have already submitted updates it stops with a message and changes nothing. To let it run: back the database up (`npm run backup`), agree the change with the Project Lead, tell the users, then run the migration once with `PGOPTIONS="-c app.allow_reform_reset=yes"`. Updates still waiting for approval are withdrawn, open escalations and reminders are cleared, and every user's reform scope is removed, because RA1 and RA2 now mean different reforms: set the scopes again afterwards.
+
+Two more things before that run. First, merge the revised seed to the main branch only when the reset of the hosted database has been agreed: until the reset has run, every `npm run db:migrate` against that database applies the newer migrations and then stops on seed `0120` with an error, which blocks the usual release routine. Second, the reset removes the evidence records but not their files. List the files in evidence storage with the backup, and decide for each whether it is removed or kept for the record; a file left behind has nothing pointing at it, and some are Restricted.
 4. To move existing data, run `npm run backup` against the old host and `npm run restore -- <folder> --to <new database>` instead of step 3 (section 14, and the SOP [Backup and restore](sops/backup-and-restore.md)).
 
 No code changes are needed. Supabase-specific code (sign-in, and file storage later) stays in `src/lib/platform/`.
@@ -86,7 +91,12 @@ For a hosted Supabase project, set its Site URL to the app's address, add `<app 
 
 **Users** in the menu (programme and super administrators). Use the SOP [Onboarding a new user](sops/onboarding-a-new-user.md).
 
-- **Add a user:** name, email, role, language and reforms. For each reform, tick *Works on*, and *Approves for* if a reform lead approves for it. Administrators cover every reform without ticking. The person can sign in as soon as you save.
+- **Add a user** opens a panel on the right, over the list. Enter the email, name, institution and language, choose the **Kind of user** (programme staff, institution, MERL officer or administrator), then choose what they can do on each reform: *No access*, *View only*, *Edit* or *Edit and approve*. For one reform only, choose *Edit* on that reform and leave the rest. The line under the grid says which role the choices are saved as. **Send invitation** saves the account and emails the person.
+- **The invitation** (decision 157). The email says who added them, their role, where to sign in and by when. It holds no link that signs anyone in. The person has 48 hours to sign in for the first time; after that the invitation lapses and the address counts as not registered until you select **Send the invitation again** on their page. The **Status** column reads *Invited, until* a date, *Invitation lapsed*, *Active*, *Turned off*, or *Not signed in yet* (an account with no time limit: added before invitations or from the command line). An account that has signed in once never lapses. The email goes through the mail server in `SMTP_HOST`; with none set, the page says so and you tell the person yourself. To change the 48 hours, change `INVITE_HOURS` in `src/lib/admin/invitation.ts`.
+- **How the choices are saved.** The access rules have not changed: the form picks one of the seven roles below and the reforms that go with it (`src/lib/admin/access-choice.ts`). Programme staff who edit nowhere are saved as Viewer (internal); who edit somewhere, as Contributor for those reforms; who approve somewhere, as Reform lead, approving only where *Edit and approve* was chosen. An institution is saved as Viewer (government counterpart) for the reforms set to *View only*. Programme staff read every reform, so *No access* is offered to institutions only; an institution given *Edit* is refused with a message.
+- **A reform lead who approves for no reform** has no matching choice. Their page warns that saving the form makes them a contributor.
+- **Institution:** the organisation the person belongs to, chosen from the list of institutions. The list of users shows it. It is a label only: the role and the reforms ticked decide what someone reads and changes, never the institution. Only a super administrator can add an institution to the list, and there is no page for that yet.
+- **What each role may do:** the form lists it under the role, in the words of the matrix below.
 - **Edit:** open the person from the list. Changing the email unlinks the old address, so only the new one can sign in.
 - **Turn off an account** when someone leaves. They are signed out at their next click. Nothing they did is deleted, and you can turn the account on again.
 - **Reset an authenticator app** (super administrators only): when an administrator loses their phone. They set up a new app at their next sign-in.
@@ -103,6 +113,57 @@ The database refuses, whatever page or tool is used (decision 42):
 | U05 | Leaving no active super administrator. Add another one first. |
 
 The authenticator column and resets need `SUPABASE_SECRET_KEY` on the server (see `.env.example`). Without it, they show as unknown and resets are refused with a clear message.
+
+### Roles and what each may do (the role and access matrix)
+
+This is the user-role matrix of the Revised Scope of Work (deliverable D6). It was worked out from the access rules in the database (the policies and functions in `db/migrations`), which decide who reads and changes what. The pages only hide what the database would refuse. `tests/db/role-matrix.test.ts` proves each row for each role; if a rule changes, change the test and this table together (decision 151).
+
+The scope names five roles. The system has seven role codes:
+
+| Role in the Revised Scope | Role on screen | Code |
+|---|---|---|
+| System Administrator | Super administrator | `super_admin` |
+| Reform Validator / Approver | Programme administrator (any reform); Reform lead (their reforms, where *Approves for* is ticked) | `programme_admin`, `reform_lead` |
+| Reform Data Contributor | Contributor | `contributor` |
+| Management User | Viewer (internal) | `viewer_internal` |
+| External / Institutional Viewer | Viewer (government counterpart) | `viewer_counterpart` |
+| (not in the scope) | MERL officer: indicator values and evidence | `merl_officer` |
+
+A programme administrator also manages users, which the scope gives to the System Administrator. Only a super administrator changes rule sets and list values.
+
+**What each role reads.** "All" means every reform. "Own" means the reforms ticked for that person.
+
+| Reads | Super administrator | Programme administrator | Reform lead | Contributor | MERL officer | Viewer (internal) | Viewer (government counterpart) |
+|---|---|---|---|---|---|---|---|
+| Reforms, workstreams, instruments, activities, milestones, stages, date changes | All | All | All | All | All | All | Own reforms, and programme-wide milestones |
+| Risks, decisions and actions | All | All | All | All | All | All | Own reforms, without any person's name or internal note (proposed, decision 149) |
+| Evidence register | All | All | All | All | All | All | Public: all. External, on own reforms: entry and file. Restricted, on own reforms: the entry only (proposed). Internal or rejected: none |
+| Adaptations, readiness, who does what, review calendar and packs, Programme Director's list, dependencies, indicators and their values, learning log, monthly snapshots | All | All | All | All | All | All | None |
+| People and institutions | All | All | All | All | All | All | None |
+| List labels, stage names, rule sets | All | All | All | All | All | All | All |
+| Updates sent (submissions) | All | All | Own; and those sent for approval in own reforms | Own | Own; and indicator values sent for approval | None | None |
+| Data quality runs and findings | All | All | Own | Own | Own | None | None |
+| Notices | All | All | Own | Own | Own | Own | Own |
+| Accounts and the reforms ticked for each | All | All | Own | Own | Own | Own | Own |
+| Audit log, error log, scheduled jobs | Yes | Yes | No | No | No | No | No |
+
+**What each role changes.** Nobody but a super administrator changes a record directly. Everyone else sends an update, which passes the data quality gate and is approved by someone else.
+
+| Changes | Super administrator | Programme administrator | Reform lead | Contributor | MERL officer | Viewer (internal) | Viewer (government counterpart) |
+|---|---|---|---|---|---|---|---|
+| Send an update | Any | Any | Own reforms | Own reforms | Indicator values and evidence | No | No |
+| Enter an update for someone else | Yes | Yes | No | No | No | No | No |
+| Bulk upload (the server checks the role, then the gate checks each row) | Yes | Yes | Own reforms | No | Indicator values and evidence | No | No |
+| Approve an update (never their own) | Break-glass only, with a reason, logged | Any reform | Own reforms where *Approves for* is ticked; not indicator values | No | Indicator values only | No | No |
+| Change a record directly, without an update | Yes, logged | No | No | No | No | No | No |
+| Add or change users, the reforms ticked for them, and people without accounts | Yes | Yes, but not a super administrator | No | No | No | No | No |
+| Prepare a review pack | Yes | Yes | No | No | No | No | No |
+| Rule sets and list values | Yes | No | No | No | No | No | No |
+| Second sign-in step (authenticator app) | Required | Required | No | No | No | No | No |
+
+**Giving a counterpart their reforms.** A counterpart sees only the reforms chosen for them. On **Users and access**, open the person (or **Add a user**), choose the kind **Institution (government counterpart)**, set *View only* on each of their reforms and save. From the command line: `npm run users:add -- --email name@example.org --name "Full Name" --role viewer_counterpart --scope RA1`. The revised reform structure of 18 Nov 2026 cleared every tick, because RA1 and RA2 changed meaning (decision 138). Tick the reforms again for every reform lead, contributor and counterpart. A counterpart with no reform ticked sees no reform, risk, decision or action.
+
+**What a counterpart reads is a proposal.** Risks, decisions, actions and evidence entries for counterparts (migration 0038, decision 149) wait for the Project Lead's confirmation (open question 51). The tables themselves stay closed to them: they read the shared columns through `v_risk_register`, `v_decision_log`, `v_action_list` and `v_evidence_register`. To add a field a counterpart may read, add it to the matching `counterpart_...()` function and view in a new migration, with a test. Never give counterparts a read policy on `risks`, `decisions`, `actions` or `evidence_items`: a policy hands over the whole row, with names, comments and file paths.
 
 The command line still works, for example to add the first super administrator on a new database:
 
@@ -143,6 +204,8 @@ To return a submission, the approver must say what needs fixing. Submitters can 
 
 **The approvals screen** (`/approvals`) lists what each person may approve, worked out by the same database rules as approval (`approvable_submissions()`, `can_i_approve()`). Approvers see the quality score and points of the submission they are approving (decision 34) and can open its files through 60-second links (decision 35); per-user data quality stays private. "Nothing changed" confirmations can be approved together (decision 37). When a submission passes the gate, everyone who may approve it gets an in-app notice (decision 36).
 
+**Single records sent from a screen (decisions 152 to 156).** Approvers now also receive single records added on screen (a workstream, reform instrument, activity or milestone) and, from the update card, changes to a record's name, type or start date. Their duties do not change: read what is proposed, approve or return. Two things to look for. A new record shows **New item** and has no current values: check where it belongs first (the workstream, instrument or reform is shown by ID and name), because that decides which reform it counts under and what ID it gets. A renamed record keeps its ID and its history: return a rename that is really a different piece of work, and ask for a new record instead. A reform's own details (names, lead institutions, scope note) can be proposed from **Edit reform details** on the reform's Pathway view; a reform lead with the right to approve, or an administrator, approves them like anything else. The form is offered only while the rule set in force checks a reform's details, which draft rule set 1.4.0 does (docs/03 section 9; docs/07 open questions 67 and 72): if an earlier rule set is made current, the form closes and says so. A submission can never add a reform or change a reform's code, stage or rating: the database refuses (W07).
+
 **For developers.** The payload format and error codes are described at the top of `db/migrations/0005_approval_workflow.sql`. Functions whose comment starts with `internal:` cannot be called by signed-in users.
 
 ## 7. The data quality gate
@@ -155,9 +218,12 @@ Every submission goes through the gate before anyone can approve it (docs/03). T
 - **Auto-fixes are saved** into the submission, so approval applies exactly what passed.
 - **The database rule set is authoritative.** The server refuses to run if the current rule set has a rule the code does not implement, or the other way round.
 - **Staleness (Q23)** does not count at the gate (decision 20).
-- **Owners (B08):** open items need an owner who is a person in the system. Add owners on the users page; people who will not sign in go under **People without accounts** (section 5).
+- **Owners (B08, rule set 1.4.0, decision 147):** an open item needs an owner. For a workstream, instrument, activity or milestone that is an institution or a named person; the institution may be the item's own, or the one of its instrument, then of its workstream. A risk or an action needs a named person. A named person must be in the system: add owners on the users page; people who will not sign in go under **People without accounts** (section 5). The **Exceptions** tab on My items still lists open items with no named person, even where an institution owns them, because someone has to send the update.
+- **Institutional owner and kind of instrument (decision 143).** `owner_institution` (workstreams, deliverables, activities, milestones) is free text, checked by B14; `instrument_type` (deliverables) is a choice from the `instrument_type` list in `lookup_values`, checked by B04. Neither needed a new rule. From rule set 1.4.0 an institution's name is at most 200 characters. Both are listed in `submission_entities.writable_columns` (migration 0036) and in `src/lib/gate/entities.ts`; a database test checks the two agree. To add a kind of instrument, add it to the list and to the CHECK on `deliverables.instrument_type` in one migration, with English and French labels. Bulk uploads carry both fields in template 1.2.0, not in 1.1.0 (section 9).
 
-Changing a rule means a new rule set version, tested and approved by the Project Lead (docs/03 section 9). Every rule has a passing and a failing example in `tests/dq/fixtures/`; add or update them with any change. A new rule also needs a short name in `src/i18n/en.json` and `fr.json` under `rules` (a test checks this). To publish a new version: raise `ruleset_version` and update `checksum_sha256_of_rules` in the rules file, run `npm run build:ruleset-seed` (it writes `db/seed/0110_rule_set_<version>.sql`, a new file per version), then `npm run db:migrate` locally and on the hosted database. Updates waiting for approval must be sent through the gate again on the new version before they can be approved. Rule set 1.1.0 added B17 (a new planned date needs a reason, decision 107). Rule set 1.2.0 added Q25 (acceptance criteria on deliverables and decision-gate milestones, decision 110; web routes only until the bulk template has the column) and Q26 (a stage gate decision gives its reason, decision 109). Rule set 1.3.0 lets Q25 run on bulk uploads too, now that template 1.1.0 has the column (decision 114).
+Changing a rule means a new rule set version, tested and approved by the Project Lead (docs/03 section 9). Every rule has a passing and a failing example in `tests/dq/fixtures/`; add or update them with any change. A new rule also needs a short name in `src/i18n/en.json` and `fr.json` under `rules` (a test checks this). To publish a new version: raise `ruleset_version` and update `checksum_sha256_of_rules` in the rules file, run `npm run build:ruleset-seed` (it writes `db/seed/0110_rule_set_<version>.sql`, a new file per version), then `npm run db:migrate` locally and on the hosted database. Updates waiting for approval must be sent through the gate again on the new version before they can be approved. Rule set 1.1.0 added B17 (a new planned date needs a reason, decision 107). Rule set 1.2.0 added Q25 (acceptance criteria on deliverables and decision-gate milestones, decision 110; web routes only until the bulk template has the column) and Q26 (a stage gate decision gives its reason, decision 109). Rule set 1.3.0 lets Q25 run on bulk uploads too, now that template 1.1.0 has the column (decision 114). Rule set 1.4.0 lets an institution stand as the owner of an open item (B08) and limits an institution's name to 200 characters (B14); it is a draft until the Project Lead approves it (decision 147; docs/03 section 9 has the table of what changed).
+
+A rule set can give a rule a setting, in `params` on the rule in the rules file: `owner` on B08 and `max_length` on B14 are the two the checks read. A setting the checks do not know stops the rule set from loading, so do not add one without the code that reads it. Controlled lists are not in the rule set: they are the active rows of `lookup_values`, and a new value there is accepted by the gate at once.
 
 ### The data quality page
 
@@ -170,7 +236,7 @@ The page opens with four tiles (average score against the pass mark, first-time 
 - **By person:** listed by name, never ranked. Do not share these figures beyond the person and the administrators (docs/03 section 8).
 - **Checks that fail most, by month:** with an example message. A check marked *Review this check first* failed for more than 30% of the people who sent updates that month: fix the wording, the template or the form before training anyone, and log the decision.
 - **Time to fix:** updates checked, fixed after a rejection, not passed yet, the median hours to fix and the average attempts.
-- **Stale items by owner:** open items not confirmed for over 30 days. The owner's name opens the Pathway view filtered to them.
+- **Stale items by owner:** open items not confirmed for over 30 days. The owner's name opens the Pathway view showing that person's items. This link is the only way to list one person's items there: the filter on Pathway itself is by institutional owner (decision 146).
 - **All attempts:** every gate attempt, passed or not. Bulk upload attempts open the upload.
 
 Everyone else sees only their own figures, under **My data quality**.
@@ -192,7 +258,11 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 - Files are opened safely: a workbook is inspected before it is unpacked, and refused if it would unpack to more than 50 MB or 1,000 parts. Formulas are noted, never calculated. At most 2,001 rows per sheet are read.
 - Excel is read with SheetJS 0.20.3, installed from cdn.sheetjs.com and pinned by checksum (decision 26). To upgrade, install the new version from the same place and run every test.
 - Mapping from template columns to the database is in `src/lib/bulk/map.ts`; a test fails if a template column has no mapping. Indicator values are matched on indicator, reform and period; new ones are stored as Monthly values.
-- The template and its manifest change together with the rule set (docs/03 section 9). The current template is served from the upload page. Template 1.1.0 was built from 1.0.0 by `python3 scripts/templates/build_1_1_0.py`, which keeps the drop-down lists, frozen headings and styles; follow the same pattern for a later version, adding columns at the end of a sheet so no drop-down moves.
+- The template and its manifest change together with the rule set (docs/03 section 9). Template 1.1.0 was built from 1.0.0 by `python3 scripts/templates/build_1_1_0.py`, and 1.2.0 from 1.1.0 by `python3 scripts/templates/build_1_2_0.py`. Both keep the drop-down lists, frozen headings and styles. Follow the same pattern for a later version: add columns only at the end of a sheet and never rename or move a heading (the Revised Scope of Work, section 16), so a column keeps its letter in every version.
+- **Two template versions are accepted: 1.1.0 and 1.2.0** (decision 148). 1.2.0 adds `owner_institution` at the end of Workstreams, Deliverables, Activities and Milestones, `instrument_type` at the end of Deliverables with a drop-down, and six more workstream types in the list. A file must have the headings of the version on its README sheet. A 1.1.0 file works as before; the preview shows only the columns the file has.
+- **`templates/template_manifest.v1.json` is the one description of the template.** `sheets` and `lists` describe the newest version; `columns_added` says which columns each version added, so an earlier version is the newest one without them; `accepted_versions` are the versions uploads accept. Tests check that each template file has exactly the headings the manifest gives its version.
+- **Which template people download** is one setting: `offered_version` in the manifest. It is `"1.1.0"` until the Project Lead agrees to the new columns (open question 45). To offer 1.2.0, change that one value to `"1.2.0"`, run the tests (two say which version is offered: one in `tests/unit/bulk.test.ts`, one in `tests/e2e/bulk-upload.spec.ts`; change them with it), and deploy. The upload page and the **New** menu both follow it. Then update the user guide and tell uploaders; 1.1.0 files are still accepted afterwards.
+- To stop accepting an old version, take it out of `accepted_versions` and delete its test cases. Do this only once nobody still holds a file in that version.
 
 ## 10. Entering for someone else
 
@@ -205,18 +275,20 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 
 ## 11. Views and sample data
 
-- All six views (Executive, Portfolio, Pathway, Risks, MERL, Governance) read the same tables and database views (`v_reform_summary`, `v_delivery_flags`, `v_readiness`) through row-level security, so numbers match everywhere. They are rendered on the server with no page JavaScript; an automated test checks each loads within 8 seconds and under 150 KB on a phone over Slow 3G (decision 41).
+- All six views (Executive, Portfolio, Pathway, Risks, MERL, Governance) read the same tables and database views (`v_reform_summary`, `v_delivery_flags`, `v_instruments`, `v_readiness`) through row-level security, so numbers match everywhere.
+- **Reform instruments (decisions 142 and 143).** `v_instruments` (migration 0036) gives one row per deliverable with its institution, its stage on the pathway and its next milestone. The stage is worked out from the instrument's own milestones by `instrument_stage_state()`; docs/02 section 5 has the rule. Nothing is stored, so there is nothing to refresh: approve a milestone update and the stage follows. `v_delivery_items` and `v_delivery_flags` carry the institution each item shows (`institution`) and where it comes from (`institution_from`). All three views run with the reader's rights, so a counterpart sees the instruments of their own reforms only. To change the rule, replace the function in a new migration and update `tests/db/instruments.test.ts` and docs/02.
+- **Pathway and page weight (decision 144).** With all reforms shown, Pathway sends each reform's first five activities and milestones and a link to the reform's own view; the reform's own view sends everything. The Slow 3G test measures both, on a page the test fills first. If the all-reforms page nears 150 KB again (each instrument adds about 1 KB), shorten the instruments section the same way; do not raise the budget. They are rendered on the server with no page JavaScript; an automated test checks each loads within 8 seconds and under 150 KB on a phone over Slow 3G (decision 41).
 - The readiness score on Portfolio comes from `readiness_score_v1()` (migration 0017), the proposed method, labelled as not yet agreed (decision 58). When Mike agrees a method, change the function in a new migration and the label in the language files.
-- Risks, MERL and Governance are for internal users only; counterparts see Portfolio's stages for their reforms (decision 59).
+- Portfolio and MERL are for programme staff only (decisions 59 and 103). Risks and Governance are open to government counterparts for their own reforms, read-only and without people's names (proposed, decision 149; see section 5). Those two pages and Executive read `v_risk_register`, `v_decision_log` and `v_action_list`, not the tables, so each reader gets what the database allows them.
 - **Admin** in the menu opens a hub with Data quality, Users and access, People without accounts and Scheduled jobs (decision 60).
 - The quality trend (`quality_trend()`) is an average across everyone, never per person.
-- **Sample RA1 structure (decision 39).** If the real RA1 structure is not available for a demo:
+- **Sample RA1 structure (decisions 39 and 139).** To show a demo with placeholder records beside the real ones:
 
   ```bash
   npm run sample:load
   ```
 
-  loads two sample workstreams with deliverables, activities and milestones, owned by three sample people, all flagged `is_sample` and shown as "Sample" on every screen. It refuses to run if any of its IDs is already used. Remove it, and everything linked to it, before loading the real structure:
+  loads two sample workstreams with deliverables, activities and milestones in RA1, owned by three sample people, all flagged `is_sample` and shown as "Sample" on every screen. Their IDs are in the range kept for sample data (WS-RA1-91 and 92, DL-RA1-901 to 904, AC-RA1-9001 to 9008, MS-901 to 904), which the system never gives a real record, so the sample sits beside the real structure without touching it. It refuses to run if any of its IDs is already used: remove an earlier sample first; if a real record was given one of these IDs by hand in an upload, the message names it. Remove the sample, and everything linked to it, after the demo:
 
   ```bash
   npm run sample:remove
@@ -287,7 +359,7 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 - **Health** (decision 66): `/healthz` answers `{"status":"ok"}` when the database and file storage answer, and 503 when either is down. Point the host's uptime check at it. Each part is tried twice before it counts as down, so a slow first check on a freshly started server does not raise an alarm (decision 128). An answer can take up to about 6 seconds when something is down; give the uptime check a timeout of 10 seconds or more.
 - **Backups** (decision 65): `npm run backup` (add `--out <folder>` for a second place) and `npm run restore -- <folder> --to <database url>`. They use `pg_dump` and `pg_restore` at the database's version; on a laptop with the local stack they use the ones inside its database container. Backups hold real data: keep them private, never in the repository. Follow the SOP [Backup and restore](sops/backup-and-restore.md).
 - **Load test** (decision 67): `npm run load-test -- --url <address>` against a test system (it adds load-test accounts). It plays 50 people each opening a page every 10 seconds, and passes when 95% of requests are served within 1.5 seconds and under 1% fail. `--think 0` removes the reading time, to find how many requests a second the server can take. Run it on the chosen host before go-live.
-- **Writing new access rules** (decision 68): in a policy, always write `(select is_internal())`, `(select is_admin())`, `(select my_role())` and `((select me())).user_id`, never the bare call, or Postgres repeats it for every row and pages slow down as data grows. `tests/db/rls-performance.test.ts` fails if a policy gets this wrong.
+- **Writing new access rules** (decision 68): in a policy, always write `(select is_internal())`, `(select is_admin())`, `(select my_role())` and `((select me())).user_id`, never the bare call, or Postgres repeats it for every row and pages slow down as data grows. `tests/db/rls-performance.test.ts` fails if a policy gets this wrong. To ask whether someone is signed in, write `(select me()).user_id is not null`, never `(select me()) is not null`: a whole row counts as "not null" only when every column has a value, so an account with an empty column would be shut out (decision 150).
 - **Settings**: `DATABASE_POOL_SIZE`, `TRUST_PROXY`, `TRUST_PROXY_HOPS`, `SESSION_IDLE_DAYS`, `ADMIN_SESSION_IDLE_HOURS`, `RATE_LIMIT_IP_EXEMPT` (leave empty on a real server), and never `ENABLE_TEST_ROUTES` outside tests. See `.env.example`.
 - **Scripts that change data** (`sample:load`, `sample:remove`, `restore --replace`, `load-test`) stop on any database that is not on this machine unless you add `--yes-hosted`; they say which database first (decision 127). The load test turns its test accounts off when it ends.
 - **Releasing** a change: SOP "Releasing a change" (back up, migrate from a clean copy, deploy, check). The full list of what the security review of 9 Nov 2026 found and fixed is in `docs/09_SECURITY_REVIEW_2026-11-09.md`.
@@ -297,10 +369,12 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 | Command | What it checks |
 |---|---|
 | `npm test` | Unit tests, including every data quality rule's passing and failing example (no database needed) |
-| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role, the approval chain, the account guards and the data quality figures. Run `npm run db:reset` first. |
+| `npm run test:db` | Database tests against `DATABASE_URL`: the seed, row-level security for every role (the role and access matrix of section 5 is `tests/db/role-matrix.test.ts`), the approval chain, ID numbers, the account guards and the data quality figures. Run `npm run db:reset` first. Each test adds the records it needs inside a transaction that is rolled back (decision 141). |
 | `npm run typecheck` | TypeScript and Astro types (strict) |
 | `npm run lint` | Code style and common mistakes |
 | `npm run check:bundle` | Client JavaScript stays under 300 KB compressed. Run `npm run build` first. |
 | `npm run test:e2e` | A real browser signs in, sets up MFA, switches language, updates items, keeps drafts, uploads evidence, uses the card without JavaScript, runs bulk uploads, enters updates for someone else, approves, checks the views on Slow 3G, adds and turns off users, resets an authenticator app and reads the data quality pages, runs the daily job to send a reminder email, prepares, reads, prints and downloads a review pack, checks the security headers and content policy, the error page, the sign-in limit and the health check. CI also runs a backup and restore round trip, a 15-second load test and a dependency audit. The tests build and start their own server on port 4329, so a running `npm run dev` does not interfere. Needs `supabase start`, `npm run db:reset` and `npm run storage:setup` first. The first time, run `npx playwright install chromium`. These tests change the local data, so run `npm run db:reset` before `npm run test:db` afterwards. |
+
+The browser tests add the records they need (milestones MS-700 to MS-899 and the like; workstreams 80 to 89, instruments 800 to 899 and activities 8000 to 8999 in each reform) and remove them after each test, so they do not depend on what the programme's data holds (decision 141). A run that is stopped half-way can leave such records behind: `npm run db:reset` clears them, and the next run removes them before adding them again.
 
 GitHub Actions runs all of these on every push and pull request: the database tests on fresh Postgres 15 and 17, and the database and end-to-end tests again on a local Supabase stack.

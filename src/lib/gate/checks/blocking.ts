@@ -6,6 +6,7 @@ import {
   exists,
   failIf,
   hasEvidence,
+  institutionOf,
   isActive,
   isBlank,
   NA,
@@ -138,10 +139,17 @@ export const BLOCKING: Record<string, RowCheck> = {
     return failIf(actual > env.context.today, { field, value: actual });
   },
 
-  B08(row) {
+  // Rule set 1.4.0 (decision 147): the owner of an open item is an institution or a named person.
+  // The institution may be the item's own or the one it takes from its instrument or workstream.
+  // Risks and actions carry no institution in a submission, so they still need a named person.
+  B08(row, env, rule) {
     const field = row.spec.ownerField;
     if (field === null || !isActive(row)) return NA;
-    return failIf(isBlank(row.merged[field]), { field });
+    if (!isBlank(row.merged[field])) return PASS;
+    if (rule.params.owner !== 'institution_or_person' || !row.spec.writable.includes('owner_institution')) return checked([{ field }]);
+    const institution = institutionOf(row, env);
+    if (institution === undefined) return UNKNOWN;
+    return failIf(institution === null, { field: 'owner_institution' });
   },
 
   B09(row, env) {
@@ -188,12 +196,14 @@ export const BLOCKING: Record<string, RowCheck> = {
     return failIf(!isBlank(row.merged[field]), { field, value: row.merged[field] });
   },
 
-  B14(row) {
+  B14(row, _env, rule) {
     const failures: Failure[] = [];
     for (const field of textFields(row.spec)) {
       const value = row.fields[field];
       if (typeof value !== 'string') continue;
-      if (value.length > TEXT_MAX || HTML_OR_SCRIPT.test(value)) failures.push({ field, value: value.slice(0, 80) });
+      // Rule set 1.4.0: a field may have a shorter limit (an institution's name: 200 characters).
+      const max = rule.params.max_length?.[field] ?? TEXT_MAX;
+      if (value.length > max || HTML_OR_SCRIPT.test(value)) failures.push({ field, value: value.slice(0, 80) });
     }
     return checked(failures);
   },

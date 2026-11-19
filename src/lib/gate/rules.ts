@@ -14,6 +14,18 @@ export type Rule = {
   autoFix: string | null;
   messageEn: string;
   messageFr: string;
+  /**
+   * Settings a rule set gives a rule (from rule set 1.4.0). A rule with none behaves as it did
+   * before, so a run under an earlier rule set is checked the way that rule set meant.
+   */
+  params: RuleParams;
+};
+
+export type RuleParams = {
+  /** B08: who counts as the owner of an open item. Without it, only a named person does. */
+  owner?: 'institution_or_person';
+  /** B14: a shorter limit for a text field, by field name. Others keep the general limit. */
+  max_length?: Record<string, number>;
 };
 
 export type RuleSet = {
@@ -37,6 +49,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function stringList(value: unknown, where: string): string[] {
   if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) fail(`${where} must be a list of text`);
   return value as string[];
+}
+
+function readParams(raw: unknown, id: string): RuleParams {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) fail(`${id}.params must be an object`);
+  const params: RuleParams = {};
+  for (const [name, value] of Object.entries(raw)) {
+    if (name === 'owner' && value === 'institution_or_person') params.owner = value;
+    else if (name === 'max_length' && isRecord(value) && Object.values(value).every((n) => typeof n === 'number' && Number.isInteger(n) && n > 0)) params.max_length = value as Record<string, number>;
+    else fail(`${id}.params.${name} is not a setting the gate knows`);
+  }
+  return params;
 }
 
 /** Reads and checks a rule set document (the JSON file, or the copy stored in dq_rulesets). */
@@ -70,6 +94,7 @@ export function parseRuleSet(document: unknown): RuleSet {
     if (typeof messageEn !== 'string' || typeof messageFr !== 'string') fail(`${id} needs messages in English and French`);
     const field = raw['field'];
     const autoFix = raw['auto_fix'];
+    const params = readParams(raw['params'], id);
     return {
       id,
       tier: tier as Tier,
@@ -80,6 +105,7 @@ export function parseRuleSet(document: unknown): RuleSet {
       autoFix: typeof autoFix === 'string' ? autoFix : null,
       messageEn,
       messageFr,
+      params,
     };
   });
   return { version, threshold, idPatterns: patterns as Record<string, string>, rules };

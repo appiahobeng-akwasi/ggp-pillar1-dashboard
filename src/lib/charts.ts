@@ -228,13 +228,17 @@ export function dueBar(daysOverdue: number, daysToDue: number | null, hasDueDate
   return { tone: 'ahead', share: Math.min(left, DUE_SCALE_DAYS) / DUE_SCALE_DAYS };
 }
 
-/** The fixed colour and icon of a reform area (decision 74); anything else is programme-wide. */
-export function reformTheme(reformId: string | null): { key: 'ra1' | 'ra2' | 'ra3' | 'programme'; icon: 'land' | 'coin' | 'sprout' | 'globe' } {
+/**
+ * The fixed colour and icon of a reform area (decision 74); anything else is programme-wide. The
+ * icons follow the reforms of the revised scope (decisions 138 and 146): a coin for agricultural
+ * finance, an umbrella for agricultural insurance, a sprout for the agricultural value chains.
+ */
+export function reformTheme(reformId: string | null): { key: 'ra1' | 'ra2' | 'ra3' | 'programme'; icon: 'coin' | 'umbrella' | 'sprout' | 'globe' } {
   switch (reformId) {
     case 'RA1':
-      return { key: 'ra1', icon: 'land' };
+      return { key: 'ra1', icon: 'coin' };
     case 'RA2':
-      return { key: 'ra2', icon: 'coin' };
+      return { key: 'ra2', icon: 'umbrella' };
     case 'RA3':
       return { key: 'ra3', icon: 'sprout' };
     default:

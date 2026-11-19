@@ -2,10 +2,12 @@
 // sees it in the queue, reads current and proposed side by side with the score and the evidence,
 // and approves; the owner is told and the item has changed. Plus return, confirmations together,
 // a refused approval, and approving without JavaScript.
-// These tests use RA2 and RA3 milestones; the update card tests use RA1's, so the two never meet.
+// Milestones of this file's own: MS-810 to MS-815, in RA2 and RA3.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { pdf } from '../support/files';
-import { createAccount, prepareMilestone, query, RUN, signIn } from './helpers';
+import { addMilestone, createAccount, query, removeTestRecords, RUN, signIn } from './helpers';
+
+test.afterEach(removeTestRecords);
 
 async function signedIn(browser: Browser, email: string, javaScriptEnabled = true): Promise<Page> {
   const context = await browser.newContext();
@@ -48,10 +50,10 @@ const latestSubmission = async (milestone: string, email: string) =>
 test('the approver reads current and proposed side by side, opens the evidence, approves; the owner is told', async ({ browser }) => {
   const owner = await createAccount('apowner', { role: 'contributor', scope: [{ reformId: 'RA2', canApprove: false }] });
   const lead = await createAccount('aplead', { role: 'reform_lead', scope: [{ reformId: 'RA2', canApprove: true }] });
-  await prepareMilestone('MS-010', owner);
+  await addMilestone('MS-810', 'RA2', owner);
   const ownerPage = await signedIn(browser, owner);
-  await sendCatchUp(ownerPage, 'MS-010', true);
-  const id = await latestSubmission('MS-010', owner);
+  await sendCatchUp(ownerPage, 'MS-810', true);
+  const id = await latestSubmission('MS-810', owner);
 
   const leadPage = await signedIn(browser, lead);
   await expect(leadPage.getByTestId('nav-approvals')).toContainText(/Approvals\s*\d+/);
@@ -80,20 +82,20 @@ test('the approver reads current and proposed side by side, opens the evidence, 
   await expect(ownerPage.getByTestId('nav-notices')).toHaveAccessibleName('Notices (1)');
   await ownerPage.getByTestId('nav-notices').click();
   await expect(ownerPage.locator('[data-kind="submission_approved"]')).toContainText('Your update was approved and applied.');
-  await ownerPage.goto('/items/milestone/MS-010');
+  await ownerPage.goto('/items/milestone/MS-810');
   await expect(ownerPage.getByLabel('Status')).toHaveValue('delayed');
   await expect(ownerPage.getByTestId('last-update')).toContainText('entered by E2E apowner');
-  const evidence = await query<{ n: number }>("select count(*)::int as n from evidence_links where object_type = 'milestone' and object_id = 'MS-010'");
+  const evidence = await query<{ n: number }>("select count(*)::int as n from evidence_links where object_type = 'milestone' and object_id = 'MS-810'");
   expect(evidence[0]!.n).toBeGreaterThan(0);
 });
 
 test('an approver returns an update with a note; the owner sees the note, fixes it and sends again', async ({ browser }) => {
   const owner = await createAccount('rtowner', { role: 'contributor', scope: [{ reformId: 'RA2', canApprove: false }] });
   const lead = await createAccount('rtlead', { role: 'reform_lead', scope: [{ reformId: 'RA2', canApprove: true }] });
-  await prepareMilestone('MS-106', owner);
+  await addMilestone('MS-811', 'RA2', owner);
   const ownerPage = await signedIn(browser, owner);
-  await sendCatchUp(ownerPage, 'MS-106');
-  const id = await latestSubmission('MS-106', owner);
+  await sendCatchUp(ownerPage, 'MS-811');
+  const id = await latestSubmission('MS-811', owner);
 
   const leadPage = await signedIn(browser, lead);
   await leadPage.goto(`/approvals/${id}`);
@@ -104,7 +106,7 @@ test('an approver returns an update with a note; the owner sees the note, fixes 
 
   await ownerPage.goto('/notices');
   await expect(ownerPage.locator('[data-kind="submission_returned"]')).toContainText('Attach the letter from the minister');
-  await ownerPage.goto('/items/milestone/MS-106');
+  await ownerPage.goto('/items/milestone/MS-811');
   await expect(ownerPage.getByRole('alert')).toContainText('Returned for changes: Attach the letter from the minister');
   await ownerPage.getByRole('button', { name: 'Send for approval' }).click();
   await expect(ownerPage.getByTestId('sent')).toBeVisible();
@@ -116,8 +118,8 @@ test('several "nothing changed" confirmations are approved together', async ({ b
   const owner = await createAccount('cfowner', { role: 'contributor', scope: [{ reformId: 'RA2', canApprove: false }] });
   const lead = await createAccount('cflead', { role: 'reform_lead', scope: [{ reformId: 'RA2', canApprove: true }] });
   const ownerPage = await signedIn(browser, owner);
-  for (const milestone of ['MS-107', 'MS-108']) {
-    await prepareMilestone(milestone, owner, { planned_date: '2027-03-31', next_action: 'Hold the validation workshop' });
+  for (const milestone of ['MS-812', 'MS-813']) {
+    await addMilestone(milestone, 'RA2', owner, { planned_date: '2027-03-31', next_action: 'Hold the validation workshop' });
     await ownerPage.goto(`/items/milestone/${milestone}`);
     await ownerPage.getByRole('button', { name: 'Nothing changed' }).click();
     await expect(ownerPage.getByTestId('sent')).toBeVisible();
@@ -135,19 +137,19 @@ test('several "nothing changed" confirmations are approved together', async ({ b
   }
   await leadPage.getByRole('button', { name: 'Approve the selected confirmations' }).click();
   await expect(leadPage.getByTestId('batch-done')).toContainText('2 approved. 0 could not');
-  const fresh = await query<{ n: number }>("select count(*)::int as n from milestones where milestone_id in ('MS-107', 'MS-108') and last_confirmed_at > now() - interval '5 minutes'");
+  const fresh = await query<{ n: number }>("select count(*)::int as n from milestones where milestone_id in ('MS-812', 'MS-813') and last_confirmed_at > now() - interval '5 minutes'");
   expect(fresh[0]!.n).toBe(2);
 });
 
 test('an approval refused by the live checks says why, and changes nothing', async ({ browser }) => {
   const owner = await createAccount('w10owner', { role: 'contributor', scope: [{ reformId: 'RA3', canApprove: false }] });
   const lead = await createAccount('w10lead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
-  await prepareMilestone('MS-011', owner);
+  await addMilestone('MS-814', 'RA3', owner);
   const ownerPage = await signedIn(browser, owner);
-  await sendCatchUp(ownerPage, 'MS-011');
-  const id = await latestSubmission('MS-011', owner);
+  await sendCatchUp(ownerPage, 'MS-814');
+  const id = await latestSubmission('MS-814', owner);
   // Someone else's change to the same item lands first.
-  await query("update milestones set comments = 'Changed elsewhere' where milestone_id = 'MS-011'");
+  await query("update milestones set comments = 'Changed elsewhere' where milestone_id = 'MS-814'");
 
   const leadPage = await signedIn(browser, lead, false);
   await leadPage.goto(`/approvals/${id}`);
@@ -160,10 +162,10 @@ test('an approval refused by the live checks says why, and changes nothing', asy
 test('approving works without JavaScript', async ({ browser }) => {
   const owner = await createAccount('njowner', { role: 'contributor', scope: [{ reformId: 'RA3', canApprove: false }] });
   const lead = await createAccount('njlead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
-  await prepareMilestone('MS-110', owner);
+  await addMilestone('MS-815', 'RA3', owner);
   const ownerPage = await signedIn(browser, owner);
-  await sendCatchUp(ownerPage, 'MS-110');
-  const id = await latestSubmission('MS-110', owner);
+  await sendCatchUp(ownerPage, 'MS-815');
+  const id = await latestSubmission('MS-815', owner);
   const leadPage = await signedIn(browser, lead, false);
   await leadPage.goto(`/approvals/${id}`);
   await leadPage.getByText('Add a note').click();

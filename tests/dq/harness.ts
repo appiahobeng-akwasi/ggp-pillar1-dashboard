@@ -2,6 +2,7 @@
 // Each fixture can override any part of the context or the workbook.
 import manifest from '../../templates/template_manifest.v1.json';
 import { SCHEMA_LISTS } from '../../src/lib/gate/entities';
+import { templateColumns } from '../../src/lib/gate/template';
 import type { GateContext, GateInput, GateRow, Route, WorkbookInfo } from '../../src/lib/gate/types';
 
 export const PERSON = '11111111-1111-4111-8111-111111111111';
@@ -63,18 +64,23 @@ export function baseContext(rowCount: number): GateContext {
     evidenceFiles: {},
     acceptedUploads: {},
     dependencies: [],
-    supportedTemplateVersions: [manifest.version],
+    supportedTemplateVersions: manifest.accepted_versions,
+    owners: {
+      'workstream:WS-RA1-01': { institution: null, parent: null },
+      'deliverable:DL-RA1-001': { institution: null, parent: 'WS-RA1-01' },
+    },
   };
 }
 
+/** A file in template 1.1.0, the one people have today; a fixture may make it a 1.2.0 file. */
 export function baseWorkbook(): WorkbookInfo {
   return {
     fileName: 'Bulk_Upload_Template_v1.1.0.xlsx',
     bytes: 48_000,
     sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     hasMacros: false,
-    templateVersion: manifest.version,
-    sheets: [{ name: 'Milestones', headers: [...manifest.sheets.Milestones], dataRows: 1, formulaCells: [] }],
+    templateVersion: '1.1.0',
+    sheets: [{ name: 'Milestones', headers: [...templateColumns('Milestones', '1.1.0')!], dataRows: 1, formulaCells: [] }],
   };
 }
 

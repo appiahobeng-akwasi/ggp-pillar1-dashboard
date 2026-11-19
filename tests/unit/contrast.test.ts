@@ -90,6 +90,15 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-primary-contrast', 'color-forest'],
     ['color-accent', 'color-surface'],
     ['color-accent', 'color-canvas'],
+    // Executive tiles, panels and tables sit on the surface colour (decision 145): the tile
+    // figures (now links) in their own colour, table links, muted notes and headings.
+    ['color-rag-red', 'color-surface'],
+    ['color-rag-amber', 'color-surface'],
+    ['color-rag-blue', 'color-surface'],
+    ['color-rag-green', 'color-surface'],
+    ['color-text-muted', 'color-surface'],
+    ['color-link', 'color-surface'],
+    ['color-heading', 'color-surface'],
   ];
   for (const [text, background] of PAIRS) {
     it(`${text} on ${background}`, () => {
@@ -132,6 +141,16 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     it(`the ${key} icon glyph on both ends of its chip (3:1)`, () => {
       for (const end of stops(`gradient-${key}-soft`)) expect(contrast(token(`color-${key}-icon`), end)).toBeGreaterThanOrEqual(3);
     });
+  }
+
+  // The marks of the instrument stage track (decision 142) are graphics that carry meaning: 3:1
+  // against the page and against the tinted band of the key's neighbours (WCAG 1.4.11).
+  for (const mark of ['color-accent', 'color-text-muted']) {
+    for (const background of ['color-canvas', 'color-surface-hover']) {
+      it(`an instrument stage mark in ${mark} on ${background} (3:1)`, () => {
+        expect(ratio(mark, background)).toBeGreaterThanOrEqual(3);
+      });
+    }
   }
 
   it('the faint grey is kept for placeholders only (in the light theme it is too light for text)', () => {

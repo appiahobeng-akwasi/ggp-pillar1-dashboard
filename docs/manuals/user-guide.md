@@ -2,6 +2,8 @@
 
 Status: draft, updated with every feature. Prototype stage.
 
+Short of time? Start with the [quick guide](quick-guide.md): one page on where to click for each task, what each role may do, and how to add a user.
+
 ## Signing in
 
 You sign in with a link sent to your email address. There is no password.
@@ -30,21 +32,34 @@ Until you finish this step you cannot see any data. If a code is refused, wait f
 
 When you sign in you land on the **Executive** view. At the top, beside the title, is the date of the latest confirmed update. Then, from top to bottom:
 
-- **Tiles.** Reforms tracked, open high risks, milestones due in the next 30 days, milestones overdue, decisions pending, and overall progress as a ring (the share of milestones completed).
-- **Reform progress.** One row per reform: its rating, a bar for the share of its milestones completed, its pathway as a track of eight steps with the stages under way named underneath, the count (for example "13 / 20"), how many are overdue, and a link to its pathway.
-- **Milestone delivery (by reform).** A table of milestones due, overdue, completed and stale for each reform. Programme-wide milestones have their own row; they are never counted under a reform.
+- **Filters.** They come first because they change everything under them. Choose a reform, a workstream, a reform stage, a milestone status, an institutional owner or a reporting period (a calendar quarter), then select **Apply**. **Clear filters** puts everything back. Each workstream is listed with its reform's code; once a reform is chosen, only its workstreams are offered, and choosing a workstream also chooses its reform. **Institutional owner** lists the institutions the milestones name, and **Not set** for milestones that name none. Only the update quality score is not filtered; a line under the filters says so.
+- **Tiles.** Reforms tracked, open high risks, milestones due in the next 30 days, milestones overdue, decisions pending, and overall progress as a ring (the share of milestones completed). Under **Reforms tracked**, three lines say how many reforms have not started, are ongoing and are completed. Select a tile to go to its records further down the page: the reforms, the high risks, the pending decisions, or the milestones overdue or next due. From there, select an ID to open the record itself.
+- **Reform progress.** One row per reform: its rating, a bar for the share of its milestones completed, its pathway as a track of eight steps with the stages under way named underneath, the count (for example "13 / 20"), how many are overdue, and a link to its pathway. A reform with more than one workstream lists them underneath: each workstream's name (select it to open the workstream), its institution, a thin bar, the percentage and its count. A workstream with no milestones says so.
+- **Milestone delivery (by reform).** A table of milestones due, overdue, completed and stale for each reform. While the programme has a programme-wide milestone, those have their own row; they are never counted under a reform.
 - **Requires management attention.** The open high risks and the pending decisions, up to five of each. Select an ID to open the record; a link below each list opens the rest.
-- **Filters.** Choose a reform, a reform stage, a milestone status, an owner or a reporting period (a calendar quarter), then select **Apply**. The filters change the figures above them and the Programme Director's list. **Clear filters** puts everything back. Programme-wide milestones and the quality score are not filtered.
-- **Programme-wide milestones** on a timeline, with a rating only on those that are not green, and the monthly **update quality score** as a chart.
+- **Milestones overdue and next due.** One table in two parts: the overdue milestones, the longest overdue first, then the next ones due, the soonest first. Each row gives the ID (select it to open the milestone), the milestone, its reform, its institution, its date and how many days late it is or how many days are left. Five of each show; **See every milestone on the pathway** opens the rest.
+- **Key management actions.** The open actions, overdue first: what is to be done, the record it came from (select it to open that record), the institution and the due date, in red when it has passed. Five show; the link under them opens all actions on **Governance**.
+- The monthly **update quality score** as a chart and, while there is one, **Programme-wide milestones** on a timeline, with a rating only on those that are not green.
 
-What the words mean here: a milestone is *due* when it falls due from today to 30 days ahead, *overdue* when it is past its due date and not complete, and *stale* when nobody has confirmed it for over 30 days. Cancelled milestones are not counted. Select a panel's green heading to fold it away. Programme staff also see the Programme Director's list while any item is on it: the items escalated to the Programme Director, usually because they are 14 days or more overdue. Each row gives the ID (select it to open the item), the item, its reform, its owner and how many days late it is, the longest overdue first. Where no person is named as owner, the row says "No owner" and, under it, the owner as the source recorded it. The first five show; select **Show more** for the rest. An item leaves the list once it is completed or given a new date. The list follows the reform, stage and owner filters. Each view dates its own data in the same place: Risks by the last change to an open risk, MERL by the latest approved indicator value, Governance by the last change to a decision or adaptation, and Portfolio by the last readiness assessment. If more than one stage of a reform is in progress, its card names them all.
+What the words mean here:
+
+- A milestone is *due* when it falls due from today to 30 days ahead, *overdue* when it is past its due date and not complete, and *stale* when nobody has confirmed it for over 30 days. Cancelled milestones are not counted.
+- *Progress* is the milestones completed divided by all milestones counted, as a percentage. Every milestone counts the same. It is worked out for the whole programme, for each reform and for each workstream, from the records you can open.
+- A milestone belongs to a workstream through its instrument. A milestone that is not under an instrument counts for its reform only, so a reform's workstreams can add up to fewer milestones than the reform.
+- A reform is *completed* when its last stage, Institutionalised, is complete. It has *not started* while none of its stages is in progress, blocked or complete. Otherwise it is *ongoing*.
+- A *high risk* is a risk that is not closed and scores 15 or more (likelihood times impact). Closed risks are not counted.
+- Risks and decisions belong to reforms, not to workstreams or institutions. So they follow the reform and stage filters only; with a workstream chosen, they are those of its reform. Actions and the Programme Director's list also follow the institutional owner filter, by the institution they name.
+
+Select a panel's green heading to fold it away. Programme staff also see the Programme Director's list while any item is on it: the items escalated to the Programme Director, usually because they are 14 days or more overdue. Each row gives the ID (select it to open the item), the item, its reform, its owner and how many days late it is, the longest overdue first. The owner is the institution responsible: the item's own, or that of its instrument or workstream. Where no institution is recorded, the row names the person; where there is neither, it says "No owner" and, under it, the owner as the source recorded it. The first five show; select **Show more** for the rest. An item leaves the list once it is completed or given a new date. The list follows the reform, stage and institutional owner filters. Each view dates its own data in the same place: Risks by the last change to an open risk, MERL by the latest approved indicator value, Governance by the last change to a decision or adaptation, and Portfolio by the last readiness assessment. If more than one stage of a reform is in progress, its card names them all.
 
 **Pathway** answers "where is each reform in its journey?".
 - Each reform has its own row of numbered steps, with dates under each one. The stages in progress get a small card (since when, who is responsible, validation and evidence), and a line names the next stage that needs escalation.
 - Select any dot, step or card to open that stage on the right: its place on the pathway, dates, who is responsible, validation, evidence and escalation. Close it with the cross or Esc. When a panel opens, the keyboard focus moves to its title, and Tab moves through the panel only until you close it.
 - **Stage gate** (programme staff). Below the stage facts, five checks say whether the reform is ready to leave the stage: the stage's evidence is validated, the reform's risks are reviewed (no open risk past its review date), every open item has a named owner, the next stage has a named responsible person, and the gate decision is recorded. Reform leads and administrators can **Record the gate decision**: go, hold or stop, the date, who decided, why, and any follow-up action with its owner and due date. It goes for approval like any change; once approved it shows in the checklist and in the decision log on **Governance**. The checks do not block a decision: the decision makers may go ahead with gaps, and the record shows which were open.
-- **Workstreams, deliverables, activities and milestones** lists each reform's items in one table: ID, item, owner, due date (with how many days late) and rating. Overdue items come first. When there are more than six, the first five show; select **Show more** for the rest. Workstreams and deliverables open and close like folders.
-- Pick a reform with the buttons at the top (**All**, **RA1**, **RA2**, **RA3**). Filter by rating, status or owner and select **Apply**. Programme-wide milestones are on **Executive**.
+- **Reform instruments** lists what each reform is developing (a law, a decree, a ministerial order, a standard, a framework), grouped by workstream. Each workstream is named with its institution. Each instrument has one row: its name and kind, the institution that owns it, where it is on the eight stages, how many of its milestones are complete, and its next milestone with its date. Select the name to open the instrument. "Type not set" or "Institution not set" means nobody has recorded it yet; a workstream with no instrument says so.
+- **The stage marks.** Each instrument has eight marks, one per stage, in pathway order: a filled disc for a stage that is done, a ring with a dot for a stage under way, a hollow ring for a stage that is planned, and a dash where the instrument has no milestone. The words beside them name the stage reached, for example "Technical design, under way (3 of 8)". The stage is worked out from the instrument's milestones: a stage is done when all its milestones are complete, under way when at least one is complete or has started, planned when none has started. Nobody types it. It changes when a milestone's update is approved.
+- **Workstreams, deliverables, activities and milestones** lists each reform's items in one table: ID, item, owner, due date (with how many days late) and rating. The owner is the institution responsible; the named person, if there is one, is under it in small text. Overdue items come first. When there are more than six, the first five show; select **Show more** for the rest. Workstreams and deliverables open and close like folders.
+- Pick a reform with the buttons at the top (**All**, **RA1**, **RA2**, **RA3**). With **All**, each reform shows its stages, its instruments and its first five activities and milestones (what is open, the most overdue first); select **See all n items** under them to open that reform on its own, with every item and the folders. Filter by rating, status or institutional owner and select **Apply**; **Not set** shows the items that name no institution. Programme-wide milestones are on **Executive**.
 
 On a phone, the steps run down the screen.
 
@@ -63,13 +78,21 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - **Learning log**: one row per lesson with its owner and next action date. Select one to read what it means.
 
 **Governance** opens with four tiles: open decisions, follow-ups overdue, adaptations approved and the next review. Below are five tabs:
-- **Decisions**: one row per decision with its type, date and reforms, who decided, and when the follow-up is due (overdue in red). Select a decision to read why it was taken, the tier, the follow-up and its owner. Choose a decision status and select **Apply** to see implemented, closed or cancelled ones.
+- **Decisions**: one row per decision with its type, date and reforms, who decided, and when the follow-up is due (overdue in red). Select a decision to read why it was taken, the tier, the follow-up and its owner. Choose a decision status and select **Apply** to see implemented, closed or cancelled ones. The list opens on open decisions; when none is open but others are recorded, it says how many and offers **Show all decisions**.
 - **Follow-up actions**: what was agreed, who owns it and when it is due.
 - **Adaptations**: what triggered each change and what was asked for, with its status. Select one to see the original plan, the decision and why.
 - **Who does what**: for one reform at a time (choose it with the buttons), who is responsible, accountable, consulted and informed for each activity, with its forum and gate.
 - **Reviews**: the review calendar, with a link to the review packs on the **Reviews** page.
 
-Government counterparts see Executive, Portfolio (stages only) and Pathway for their own reform, without risks, decisions, readiness or indicators.
+**If you are a government counterpart** (an institutional viewer), you see your own reforms only. This is proposed and waits for the Project Lead's confirmation.
+- **Executive** and **Pathway** show your reforms: their instruments, milestones and stages, the open high risks, the pending decisions and the open actions.
+- **Risks** shows your reforms' risks, as a register and a heatmap. Select a risk to read its likelihood, impact, trigger and mitigation.
+- **Governance** shows your reforms' decisions and follow-up actions. Select a decision to read why it was taken and what follows.
+- An item's page lists its evidence. You can open a file only when it has been marked for sharing with you; otherwise you see what the evidence is, not the file.
+- The pages name institutions, not people. A line on each page says the view is limited to your reforms.
+- You cannot change anything. To correct a record, tell your reform lead or the Secretariat.
+- You do not see other reforms, Portfolio, MERL, adaptations, who does what, review packs or anyone's data quality.
+- If a page shows no reform, no reform has been set for your account yet. Ask the programme administrator.
 
 **Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews), the six **Views**, and for administrators **Admin**. A red number beside Approvals says how many updates wait for you.
 
@@ -83,11 +106,11 @@ On a phone, the bar at the bottom of the screen has My items, Approvals (if you 
 
 ## My items
 
-Select **My items** in the menu. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you.
+Select **My items** in the menu. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you. The list shows 20 items a page, so it opens quickly on a slow line; under the table, **Next page** shows the rest and "Page 1 of 2" says how many pages there are.
 
 The band at the top shows your items as a ring: overdue (coral), not confirmed for over 30 days (yellow), waiting for approval (blue) and up to date (green). Each item is counted once. The number in the middle is how many need you now (overdue or not confirmed), and the sentence beside it says where to start.
 
-Each row starts with the reform's icon: orange for RA1 land governance, blue for RA2 agricultural finance, green for RA3 value chains, grey for programme-wide items. Under the due date, a bar shows how late an item is (coral) or how much time is left (green). A full bar means 90 days or more; the text below gives the exact number.
+Each row starts with the reform's icon: orange for RA1 Agricultural Finance, blue for RA2 Agricultural Insurance, green for RA3 Agricultural Value Chain Professionalisation, grey for programme-wide items. Under the due date, a bar shows how late an item is (coral) or how much time is left (green). A full bar means 90 days or more; the text below gives the exact number.
 
 The four boxes at the top count your items that are overdue, due in the next 30 days, stale, and waiting for approval. Select a box to show only those items; select it again, or **Clear filter**, to show them all.
 
@@ -103,7 +126,7 @@ Reform leads and administrators also have a **My reforms** tab with every open i
 
 ## Updating an item
 
-Open an item from My items. The update card opens on its own page, without the menu, so you can concentrate: the cross at the top right (or Esc) takes you back to the item. The card shows the item's dates and, for the people who may see it, its Activity. The fields are in three sections you can fold away: **Status and dates**, **Next action and blockers**, and **Evidence**.
+Open an item from My items, or select its name on Pathway. The update card opens on its own page, without the menu, so you can concentrate: the cross at the top right (or Esc) takes you back to the item. At the top is the **Institutional owner**: the institution responsible for the item. If the item has none of its own, it shows the one of its instrument or workstream and says so. Below are the item's dates, the **Person who updates this** and, for the people who may see it, its Activity. A deliverable is a reform instrument, so its page also shows the **Type of instrument** and **Where it is in the reform process**: the eight stages with the state of each, how many milestones are complete, and the next milestone. The fields are in sections you can fold away: **Name and details** (closed until you open it), **Kind of instrument** (deliverables only), **Who is responsible**, **Status and dates**, **Next action and blockers**, and **Evidence**.
 
 At the top of the form, a chip for each field turns green, amber or red as you type, following the same checks as the server. A field with a problem opens its section and says what to fix next to it.
 
@@ -119,7 +142,11 @@ If someone else's update to the same item is approved after you opened it, yours
 
 **An overdue item that still says "on track" cannot be sent as it is.** Change the status (for example to delayed), give a new expected date and say what is blocking it.
 
-**Every open item needs an owner** who is a named person. If the card says the item has no owner, ask your reform lead to set one.
+**The institution and the person.** The institutional owner is what readers see as the owner. To record or correct it, type the institution's name in **Institutional owner** under **Who is responsible** and send the update; leave it empty and the item shows the institution of its instrument or workstream. On a deliverable you can also choose the **Type of instrument**. Both are approved like any other change. Do not guess: leave them empty if you do not know.
+
+**Every open item needs an owner: an institution or a named person.** An item with neither cannot be sent; the card says "No owner. Give the institution that owns this item, or a named person." The institution may be the item's own, or the one of its instrument or workstream. A risk or an action has no institution field, so it needs a named person.
+
+**A named person is still worth having.** They update the item and are reminded about it. If the card says "No person named", ask your reform lead to set one; reform leads and administrators choose the person in **Person who updates this**.
 
 **Changing the planned date.** The planned date is the plan; the expected date is your forecast. If the plan itself has to move, open **Change the planned date** on the card, give the new date, say why it changes and what it affects, then send it. A new planned date without a reason is refused. A reform lead or administrator approves it like any update. The original date is never lost: the item page shows the **original plan** (and how many days it has moved), the current plan, the expected date and the date it was done, and **Changes to the plan** lists every approved change with its reason and who approved it.
 
@@ -181,6 +208,50 @@ In part 2 (Review), the **Exceptions** section lists what needs a decision rathe
 
 If fewer than three of your last five updates passed first time, the page says so. Look at the checks listed and ask the Secretariat if one is unclear.
 
+## Changing one record without a workbook
+
+You do not need the upload template to change or add one record. Open the record and use its update card, or use **New** (**+** at the top of the page). The bulk upload is for many records at once. Everything below goes through the same checks, and someone else approves it, exactly as for an upload. Nothing changes on the dashboard until it is approved.
+
+**To change one record.** Find it on **Pathway** or with **Search** and open it. On a reform's own Pathway view (select the reform's code at the top), open the menu at the end of a row (**⋯**) and select **Update**. Change what has changed and select **Send for approval**. Only the fields you changed go to the approver, who sees the current and proposed values side by side.
+
+**Name, type and start date.** On the update card, open **Name and details** to change a record's name or start date, a workstream's type, an instrument's description, or a milestone's type, pathway stage and whether it is a decision gate. A name left empty is not a change: the record keeps its name.
+
+**To add one record.** Select **+**, then **Add a record to a reform**, and choose the kind: workstream, reform instrument, activity or milestone. Or, on a reform's own Pathway view, use the links where the record will sit:
+
+- **Add a workstream**, under Reform instruments.
+- **Add an instrument**, in the band of the workstream it belongs to.
+- **Add a milestone** or **Add an activity**, under the instrument it belongs to (open the instrument under **Workstreams, deliverables, activities and milestones**).
+- **Add a milestone to the reform itself**, for a milestone under no instrument.
+
+1. Check **Where it belongs**. You are offered only the reforms you work on, and their workstreams and instruments.
+2. Give it a name and fill in what you know: the fields are those of the upload template. A new record starts as **Not started** with progress 0.
+3. Every open record needs an owner: an institution or a named person. A record under a workstream or instrument that names an institution takes that institution, so you can leave it empty.
+4. Select **Send for approval**. If something needs fixing, the form says what, next to each field.
+
+You do not type an ID. The system gives the record its ID when it is approved, and it then appears on Pathway. Your answers are kept on your phone or computer until they are sent, and the form works without JavaScript.
+
+**Who can do this.** Programme administrators for every reform; reform leads and contributors for their own reforms. Viewers and government counterparts read only. A reform lead of that reform (with the right to approve) or a programme administrator approves. Nobody approves their own change.
+
+**A reform's own details.** A reform's names in English and French, its lead institutions and its scope note are shown at the top of the reform's own Pathway view. To change them, select **Edit reform details** there, change what has changed and select **Send for approval**. Only what you changed goes to the approver, who sees the current and proposed words side by side; the new words show once someone else approves them. Programme administrators can do this for every reform, reform leads and contributors for their own. A reform's code, stage and rating are never typed: the stage comes from its stage records and the rating is worked out. A new reform cannot be added on screen: the programme's scope fixes the three reforms. (If the page says reform details cannot be changed on screen for now, the checks in force do not cover them; tell the Secretariat.)
+
+### What you can do without a workbook
+
+| Record (template sheet) | Add one on screen | Change one on screen | What still needs the workbook or the Secretariat |
+|---|---|---|---|
+| Reform (no sheet) | No. The scope fixes the reforms | Yes: its names in English and French, its lead institutions and its scope note | Its code, stage and rating are never typed; its other descriptive fields are not shown or changed anywhere yet |
+| Workstream (Workstreams) | Yes | Yes: every field of the sheet | A rating set by hand; moving it to another reform |
+| Reform instrument (Deliverables) | Yes | Yes: every field of the sheet | Linking evidence already stored (attach a file on the card instead); depends on; moving it to another workstream |
+| Activity (Activities) | Yes | Yes: every field of the sheet | Depends on; moving it to another instrument |
+| Milestone (Milestones) | Yes, under a reform or an instrument | Yes: every field of the sheet | A programme-wide milestone; linking evidence already stored; moving it |
+| Stage record (Stage_Updates) | No | No. The stage panel on Pathway records a go, hold or stop decision, not the stage's status or dates | Everything |
+| Risk (Risks) | Yes (see **Adding a risk or recording a decision**) | Yes | Changing which reforms it concerns |
+| Decision (Decisions) | Yes, with its follow-up actions | No | Changing a decision once recorded |
+| Action (Actions) | Only together with a new decision | No | An action on its own; marking an action done |
+| Evidence (Evidence_Register) | A file, by attaching it on an update card | No | Evidence that is a web link; changing its title or type |
+| Indicator value (Indicator_Values) | No | No | Everything |
+
+Who may propose on screen: programme administrators, and reform leads and contributors for their reforms (risks and decisions: reform leads and administrators only). Who may upload a workbook: programme administrators, MERL officers and reform leads. Who approves: a programme administrator, or a reform lead for their own reform; a MERL officer for indicator values.
+
 ## Adding a risk or recording a decision
 
 For reform leads (their reforms) and programme administrators. No template is needed.
@@ -223,12 +294,12 @@ People who do not sign in must first be added to the system (see the administrat
 
 ## Bulk upload
 
-For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card. To add a single risk or decision, use the forms on **Risks** and **Governance** instead (see **Adding a risk or recording a decision**); the template is for large batches.
+For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card. The template is for large batches: to change or add a single record, see **Changing one record without a workbook**, and for a single risk or decision use the forms on **Risks** and **Governance** (see **Adding a risk or recording a decision**). The upload page says so too, with links.
 
-1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it. Use template 1.1.0: older copies are refused, so download it again if yours says 1.0.0 on its README sheet.
+1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it. The dashboard gives you template 1.1.0. A file in 1.1.0 or 1.2.0 is accepted; older copies are refused, so download it again if yours says 1.0.0 on its README sheet.
 2. Fill only the sheets you need. Do not rename sheets or change the headings. Pick values from the drop-down lists, type dates as dates, and do not use formulas.
 3. To update an item, give its existing ID and only the cells that change. **A blank cell leaves the stored value as it is.** To clear a value, use the update card.
-4. Each owner is given by email address, and must already be in the system.
+4. Every open item needs an owner. In template 1.1.0 that is a person, given by email address in **owner_email**; the person must already be in the system. A new activity or milestone under an instrument or workstream that already has an institution on the dashboard needs no person: it takes that institution.
 5. Upload the file (.xlsx or .csv, up to 5 MB). On a poor connection it carries on sending from where it stopped.
 
 The file is checked straight away and you see a preview:
@@ -242,6 +313,8 @@ The file is checked straight away and you see a preview:
 Some template columns are not used by the dashboard: validation_status on Stage_Updates (MERL validates evidence), and comments on Evidence_Register. The preview says when it ignored them.
 
 **reported_by_email:** in an upload by the Secretariat, each row is recorded as entered for the person named in that column, who must be in the system and is told. Nobody named on any row can approve the file. In uploads by others, the column is recorded with the upload only.
+
+**Template 1.2.0.** If the Secretariat has sent you template 1.2.0, it has two more columns, at the end of their sheets: **owner_institution** on Workstreams, Deliverables, Activities and Milestones, and **instrument_type** on Deliverables (pick the kind from the drop-down). With an institution you can leave owner_email empty. Name the institution on the workstream and everything under it takes it, unless a row names its own. Do not add these columns to a 1.1.0 file by hand: a file whose headings do not match its version is refused.
 
 **For now, new items in an upload need an ID.** The template says to leave the ID blank on a new workstream, deliverable, activity or action, but the data quality rules do not yet allow it (open question 25).
 

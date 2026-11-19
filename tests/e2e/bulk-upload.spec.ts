@@ -1,19 +1,33 @@
 // Build step 7 acceptance: upload the template, see red and amber cells, download the gap list,
 // fix a cell in the preview, pass; file rules on real files; the same file twice; no JavaScript.
-import { expect, test } from '@playwright/test';
-import { csv, workbook } from '../support/workbooks';
-import { createAccount, prepareMilestone, query, RUN, signIn } from './helpers';
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { csv, workbook, type BookSpec } from '../support/workbooks';
+import { addMilestone, afterTest, createAccount, query, removeTestRecords, removeWorkstreams, RUN, signIn } from './helpers';
+
+// Records of this file's own: milestones MS-820 and MS-821, and what the 1.2.0 upload creates
+// (workstream WS-RA3-86, instrument DL-RA3-860, activity AC-RA3-8600).
+test.afterEach(removeTestRecords);
+
+const FILE_LABEL = 'Excel file (.xlsx) or CSV, up to 5 MB';
+async function uploadFile(page: Page, name: string, buffer: Buffer): Promise<string> {
+  await page.goto('/uploads/new');
+  await page.getByLabel(FILE_LABEL).setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+  await page.getByRole('button', { name: 'Upload and check' }).click();
+  await page.waitForURL(/\/uploads\/[0-9a-f-]{36}$/);
+  return uploadIdFrom(page.url());
+}
 
 const uploadIdFrom = (url: string) => /\/uploads\/([0-9a-f-]{36})/.exec(url)?.[1] ?? '';
 
 test('upload, see what to fix, fix it in the preview, pass; the same file again is refused', async ({ page }) => {
   const email = await createAccount('bulklead', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
-  await prepareMilestone('MS-104', email);
+  await addMilestone('MS-820', 'RA1', email);
   const file = workbook({
     sheets: {
       Milestones: [
         {
-          milestone_id: 'MS-104',
+          milestone_id: 'MS-820',
           status: 'finished',
           forecast_date: new Date(Date.UTC(2026, 11, 20)),
           blocker: 'Waiting for the ministry to confirm the date',
@@ -26,7 +40,7 @@ test('upload, see what to fix, fix it in the preview, pass; the same file again 
   await signIn(page, email);
   await page.getByRole('link', { name: 'Bulk upload' }).click();
   await page.getByRole('link', { name: 'Upload and check' }).click();
-  await page.getByLabel('Excel file (.xlsx) or CSV, up to 5 MB').setInputFiles({ name: 'ra1-update.xlsx', mimeType: 'application/octet-stream', buffer: file });
+  await page.getByLabel(FILE_LABEL).setInputFiles({ name: 'ra1-update.xlsx', mimeType: 'application/octet-stream', buffer: file });
   await page.getByRole('button', { name: 'Upload and check' }).click();
   await page.waitForURL(/\/uploads\/[0-9a-f-]{36}$/);
   const id = uploadIdFrom(page.url());
@@ -56,6 +70,17 @@ test('upload, see what to fix, fix it in the preview, pass; the same file again 
     [id],
   );
   expect(state[0]).toEqual({ status: 'proposed', attempts: 2 });
+  // The file is in template 1.1.0, the one the dashboard offers, and was checked under the current
+  // rule set; the preview has only the columns that file has.
+  const logged = await query<{ template_version: string; ruleset_version: string; threshold: string }>(
+    `select b.template_version, r.ruleset_version, r.threshold::text from submissions s join upload_batches b using (batch_id)
+       join dq_runs r on r.dq_run_id = s.dq_run_id where s.submission_id = $1`,
+    [id],
+  );
+  expect(logged[0]).toEqual({ template_version: '1.1.0', ruleset_version: '1.4.0', threshold: '80.0' });
+  await page.goto(`/uploads/${id}?all=1`);
+  await expect(page.locator('.grid thead th').filter({ hasText: 'acceptance_criteria' })).toHaveCount(1);
+  await expect(page.locator('.grid thead th').filter({ hasText: 'owner_institution' })).toHaveCount(0);
 
   // The same file again: it was already accepted (F08).
   await page.goto('/uploads/new');
@@ -134,4 +159,114 @@ test('contributors use the update card, not bulk upload', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Bulk upload' })).toHaveCount(0);
   await page.goto('/uploads');
   await expect(page.locator('main')).toContainText('Bulk upload is for programme administrators');
+});
+
+// --- Template 1.2.0 and rule set 1.4.0 (decisions 147 and 148) -----------------------------------
+
+const INSTITUTION = `Test institution ${RUN}`;
+const day = (year: number, month: number, date: number) => new Date(Date.UTC(year, month - 1, date));
+
+/** A new workstream, a reform instrument under it, an activity and a milestone, with no named person. */
+function newInstrument(institution: string | null): BookSpec['sheets'] {
+  return {
+    Workstreams: [
+      { workstream_id: 'WS-RA3-86', reform_id: 'RA3', name: `Test workstream WS-RA3-86 (${RUN})`, workstream_type: 'regulatory_reform', start_date: day(2026, 11, 1), due_date: day(2027, 6, 30), status: 'on_track', progress_pct: 20, next_action: 'Agree the drafting plan', comments: `Test run ${RUN}`, owner_institution: institution },
+    ],
+    Deliverables: [
+      { deliverable_id: 'DL-RA3-860', workstream_id: 'WS-RA3-86', name: `Test instrument DL-RA3-860 (${RUN})`, description: 'A ministerial order used only by this test', start_date: day(2026, 11, 1), due_date: day(2027, 5, 31), status: 'on_track', progress_pct: 30, next_action: 'Draft the order', acceptance_criteria: 'Order signed and published', instrument_type: 'ministerial_order' },
+    ],
+    Activities: [
+      { activity_id: 'AC-RA3-8600', deliverable_id: 'DL-RA3-860', name: `Test activity AC-RA3-8600 (${RUN})`, start_date: day(2026, 11, 1), due_date: day(2027, 1, 31), status: 'on_track', progress_pct: 10, next_action: 'Collect the existing texts' },
+    ],
+    Milestones: [
+      { milestone_id: 'MS-821', reform_id: 'RA3', deliverable_id: 'DL-RA3-860', name: `Test milestone MS-821 (${RUN})`, milestone_type: 'legal', pathway_stage: 'technical_design', is_decision_gate: 'no', planned_date: day(2027, 2, 15), status: 'on_track', next_action: 'Send the draft for comment' },
+    ],
+  };
+}
+
+test('the upload page offers template 1.1.0 until the newer one is agreed', async ({ page }) => {
+  await signIn(page, await createAccount('bulkoffer', { role: 'merl_officer' }));
+  await page.goto('/uploads/new');
+  const link = page.getByTestId('template-download');
+  await expect(link).toHaveText('Download the template (version 1.1.0)');
+  await expect(link).toHaveAttribute('download', 'Bulk_Upload_Template_v1.1.0.xlsx');
+  // The file behind the link is the 1.1.0 workbook.
+  const file = await page.request.get((await link.getAttribute('href'))!);
+  expect(file.ok()).toBe(true);
+  expect((await file.body()).equals(readFileSync('templates/Bulk_Upload_Template_v1.1.0.xlsx'))).toBe(true);
+});
+
+test('a 1.2.0 file with an institution and no named person passes, someone else approves it, and Pathway shows the institution and the kind', async ({ page, browser }) => {
+  const uploader = await createAccount('bulk12lead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
+  const approver = await createAccount('bulk12approver', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
+  await removeWorkstreams('WS-RA3-86');
+  afterTest(() => removeWorkstreams('WS-RA3-86'));
+
+  await signIn(page, uploader);
+  const id = await uploadFile(page, 'ra3-new-instrument.xlsx', workbook({ template: '1.2.0', sheets: newInstrument(INSTITUTION) }));
+  await expect(page.getByTestId('summary')).toContainText('passed the checks');
+  await expect(page.getByTestId('score')).toContainText('100');
+  const run = await query<{ status: string; template_version: string; ruleset_version: string; threshold: string; outcome: string; blocking_failures: number; quality_score: string }>(
+    `select s.status, b.template_version, r.ruleset_version, r.threshold::text, r.outcome, r.blocking_failures, r.quality_score::text
+       from submissions s join upload_batches b using (batch_id) join dq_runs r on r.dq_run_id = s.dq_run_id where s.submission_id = $1`,
+    [id],
+  );
+  expect(run[0]).toEqual({ status: 'proposed', template_version: '1.2.0', ruleset_version: '1.4.0', threshold: '80.0', outcome: 'pass', blocking_failures: 0, quality_score: '100.0' });
+  // The preview shows the two new columns, as the file has them.
+  await page.goto(`/uploads/${id}?sheet=Deliverables&all=1`);
+  await expect(page.locator('[data-cell="instrument_type2"]')).toHaveText('ministerial_order');
+  await page.goto(`/uploads/${id}?sheet=Workstreams&all=1`);
+  await expect(page.locator('[data-cell="owner_institution2"]')).toHaveText(INSTITUTION);
+  // Nothing appears on the dashboard before approval, and the uploader cannot approve their own upload.
+  expect(await query("select 1 from workstreams where workstream_id = 'WS-RA3-86'")).toEqual([]);
+  await page.goto('/approvals');
+  await expect(page.locator(`[data-submission="${id}"]`)).toHaveCount(0);
+
+  const approverContext = await browser.newContext();
+  const approverPage = await approverContext.newPage();
+  await signIn(approverPage, approver);
+  await approverPage.getByTestId('nav-approvals').click();
+  await approverPage.locator(`[data-submission="${id}"] a`).click();
+  await expect(approverPage.getByTestId('quality')).toContainText('Quality score 100 (pass mark 80)');
+  await approverPage.getByRole('button', { name: 'Approve' }).click();
+  await expect(approverPage.getByTestId('done')).toContainText('Approved and applied');
+  const applied = await query<{ status: string; own: boolean }>('select status, reviewer = submitted_by as own from submissions where submission_id = $1', [id]);
+  expect(applied[0]).toEqual({ status: 'applied', own: false });
+
+  // Pathway, the reform's own view: the workstream with its institution, the instrument with its kind.
+  await approverPage.goto('/pathway?reform=RA3');
+  const table = approverPage.locator('[data-reform="RA3"] details[data-fold="ra3-instruments"]').getByTestId('instruments');
+  await expect(table.locator('tbody[data-workstream="WS-RA3-86"] .ins-group')).toContainText(INSTITUTION);
+  const row = table.locator('tr[data-instrument="DL-RA3-860"]');
+  await expect(row.locator('.ins-name .ins-sub')).toHaveText('Ministerial order');
+  await expect(row.locator('.ins-inst')).toContainText(INSTITUTION);
+  await expect(row.locator('.ins-next').getByRole('link')).toHaveAttribute('href', '/items/milestone/MS-821');
+  // No person was named anywhere: the institution is the owner.
+  expect(await query("select 1 from v_delivery_items where object_id in ('WS-RA3-86', 'DL-RA3-860', 'AC-RA3-8600', 'MS-821') and owner_person_id is not null")).toEqual([]);
+  await approverContext.close();
+});
+
+test('the same rows with neither an institution nor a person are refused, and the message says what to give, in English and French', async ({ page }) => {
+  const uploader = await createAccount('bulk12none', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
+  await removeWorkstreams('WS-RA3-86');
+  afterTest(() => removeWorkstreams('WS-RA3-86'));
+  await signIn(page, uploader);
+  const id = await uploadFile(page, 'ra3-new-instrument-no-owner.xlsx', workbook({ template: '1.2.0', sheets: newInstrument(null) }));
+  await expect(page.getByTestId('summary')).toContainText('has not passed yet');
+  await expect(page.locator('[data-cell="owner_institution2"]')).toHaveClass(/cell-red/);
+  await expect(page.locator('.problems').first()).toContainText('No owner. Give the institution that owns this item, or a named person.');
+  const runs = await query<{ outcome: string; blocking_failures: number; ruleset_version: string }>('select outcome, blocking_failures, ruleset_version from dq_runs where submission_id = $1', [id]);
+  expect(runs).toEqual([{ outcome: 'reject', blocking_failures: 4, ruleset_version: '1.4.0' }]);
+
+  await page.getByRole('banner').getByRole('button', { name: 'FR', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('.problems').first()).toContainText("Aucun responsable. Indiquez l'institution responsable de cet élément, ou une personne nommée.");
+
+  // Fixed in the preview: naming the institution on the workstream covers what sits under it.
+  await page.getByRole('banner').getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByLabel('owner_institution Row 2').fill(INSTITUTION);
+  await page.getByRole('button', { name: 'Save fixes and check again' }).click();
+  await expect(page.getByTestId('summary')).toContainText('passed the checks');
+  expect(await query('select status from submissions where submission_id = $1', [id])).toEqual([{ status: 'proposed' }]);
 });

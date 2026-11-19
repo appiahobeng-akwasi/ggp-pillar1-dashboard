@@ -1,0 +1,25 @@
+stage_record_id,reform_id,stage,entry_date,exit_date,status,validation_status,escalation_needed,escalation_to,comments
+PT-001,RA1,problem_identified,2026-04-01,2026-07-15,complete,validated,,,Finance reform problem evidenced through policy diagnostic and finance landscape mapping.
+PT-002,RA1,reform_agreed,,,not_started,pending,,,
+PT-003,RA1,technical_design,2026-08-01,,in_progress,pending,,,Current working stage for finance reform instruments.
+PT-004,RA1,consultation,,,not_started,pending,,,
+PT-005,RA1,validation,,,not_started,pending,,,
+PT-006,RA1,approval,,,not_started,pending,,,
+PT-007,RA1,implementation,,,not_started,pending,,,
+PT-008,RA1,institutionalised,,,not_started,pending,,,
+PT-009,RA2,problem_identified,2026-04-01,2026-06-30,complete,validated,,,Insurance constraints and ARCA collaboration areas evidenced.
+PT-010,RA2,reform_agreed,,,not_started,pending,,,
+PT-011,RA2,technical_design,2026-07-01,,in_progress,pending,,,"Current working stage for microinsurance, parametric insurance and agricultural insurance framework."
+PT-012,RA2,consultation,,,not_started,pending,,,
+PT-013,RA2,validation,,,not_started,pending,,,
+PT-014,RA2,approval,,,not_started,pending,,,
+PT-015,RA2,implementation,,,not_started,pending,,,
+PT-016,RA2,institutionalised,,,not_started,pending,,,
+PT-017,RA3,problem_identified,2026-04-01,2026-07-15,complete,validated,,,Professionalisation constraints evidenced; four priority value chains confirmed.
+PT-018,RA3,reform_agreed,,,not_started,pending,,,
+PT-019,RA3,technical_design,2026-08-01,,in_progress,pending,,,"Fisheries is the first-mover; cassava, rice and coffee instrument scopes remain to be confirmed."
+PT-020,RA3,consultation,,,not_started,pending,,,
+PT-021,RA3,validation,,,not_started,pending,,,
+PT-022,RA3,approval,,,not_started,pending,,,
+PT-023,RA3,implementation,,,not_started,pending,,,
+PT-024,RA3,institutionalised,,,not_started,pending,,,

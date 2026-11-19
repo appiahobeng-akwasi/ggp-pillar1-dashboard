@@ -1,0 +1,264 @@
+---
+// A reform's instruments, grouped by workstream (Revised Scope of Work; decisions 142 and 143):
+// what is being developed, which institution owns it, where it is on the eight stages and what
+// comes next. One row per instrument; each name opens the instrument's own page. A workstream
+// with no instrument still shows, and says so. One table with a body per workstream, so a screen
+// reader hears the workstream as the group heading. On a phone each row stacks.
+// Styles are global, so the rows carry no per-component attributes (decision 41).
+import { formatDate, t } from '../i18n';
+import type { Instrument, PathwayStageName } from '../lib/instruments';
+import InstrumentTrack from './InstrumentTrack.astro';
+import SampleBadge from './SampleBadge.astro';
+
+export interface InstrumentGroup {
+  workstream_id: string;
+  name: string;
+  /** The workstream's own institution, if it names one. */
+  institution: string | null;
+  is_sample: boolean;
+  instruments: Instrument[];
+}
+interface Props {
+  reformId: string;
+  groups: InstrumentGroup[];
+  /** The eight stages in pathway order. */
+  stages: PathwayStageName[];
+  /** The kind of instrument in the reader's language. */
+  typeLabel: (code: string) => string;
+  /** Offer "Add an instrument" under each workstream (decision 153); the database still decides. */
+  canAdd?: boolean;
+}
+const { reformId, groups, stages, typeLabel, canAdd = false } = Astro.props;
+const { lang } = Astro.locals;
+const heads = ['views.ins_col_instrument', 'views.ins_col_institution', 'views.ins_col_stage', 'views.ins_col_milestones', 'views.ins_col_next'] as const;
+const KEY = [
+  ['is-done', 'views.ins_key_done'],
+  ['is-current', 'views.ins_key_current'],
+  ['is-planned', 'views.ins_key_planned'],
+  [undefined, 'views.ins_key_none'],
+] as const;
+---
+
+<table class="ins" data-testid="instruments">
+  <caption class="visually-hidden">{t(lang, 'views.ins_caption', { reform: reformId })}</caption>
+  <thead>
+    <tr>{heads.map((key) => <th scope="col">{t(lang, key)}</th>)}</tr>
+  </thead>
+  {
+    groups.map((g) => (
+      <tbody data-workstream={g.workstream_id}>
+        <tr class="ins-group">
+          <th colspan="5" scope="rowgroup">
+            <a href={`/items/workstream/${g.workstream_id}`}>{g.name}</a>
+            {g.is_sample && <SampleBadge />}
+            <span class="ins-sub">{g.institution ?? t(lang, 'views.ins_institution_none')}</span>
+            {canAdd && (
+              <a class="ins-add" href={`/items/deliverable/new?workstream=${g.workstream_id}`} data-testid="add-instrument">
+                {t(lang, 'single.add_deliverable')}
+              </a>
+            )}
+          </th>
+        </tr>
+        {g.instruments.length === 0 && (
+          <tr class="ins-empty">
+            <td colspan="5">{t(lang, 'views.ins_none')}</td>
+          </tr>
+        )}
+        {g.instruments.map((i) => (
+          <tr data-instrument={i.deliverable_id}>
+            <td class="ins-name">
+              <a href={`/items/deliverable/${i.deliverable_id}`}>{i.name}</a>
+              {i.is_sample && <SampleBadge />}
+              <span class="ins-sub">{i.instrument_type ? typeLabel(i.instrument_type) : t(lang, 'views.ins_type_none')}</span>
+            </td>
+            <td class="ins-inst">
+              <span class="ins-ph">{t(lang, 'views.ins_col_institution')}</span>
+              {i.institution ?? <span class="ins-unset">{t(lang, 'views.ins_institution_none')}</span>}
+            </td>
+            <td class="ins-stage">
+              <InstrumentTrack states={i.stage_states} stages={stages} stage={i.stage} stageState={i.stage_state} stageNumber={i.stage_number} />
+            </td>
+            <td class="ins-ms">
+              <span class="ins-ph">{t(lang, 'views.ins_col_milestones')}</span>
+              {i.milestones_total > 0 ? t(lang, 'views.ins_ms', { done: i.milestones_complete, total: i.milestones_total }) : t(lang, 'views.ins_ms_none')}
+            </td>
+            <td class="ins-next">
+              <span class="ins-ph">{t(lang, 'views.ins_col_next')}</span>
+              {i.next_milestone_id ? (
+                <>
+                  <a href={`/items/milestone/${i.next_milestone_id}`}>{i.next_milestone_name}</a>
+                  <span class="ins-sub">{i.next_milestone_date ? formatDate(i.next_milestone_date, lang) : t(lang, 'views.ins_no_date')}</span>
+                </>
+              ) : (
+                <span class="ins-unset">{t(lang, 'views.ins_next_none')}</span>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    ))
+  }
+</table>
+<p class="ins-key" data-testid="instrument-key">
+  {t(lang, 'views.pw_legend')}
+  {KEY.map(([cls, key]) => (
+    <span class="ins-key-item">
+      <span class="it-marks"><i class={cls} aria-hidden="true" /></span>
+      {t(lang, key)}
+    </span>
+  ))}
+</p>
+
+<style is:global>
+  .ins {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--text-md);
+  }
+  .ins th,
+  .ins td {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .ins thead th {
+    padding-top: 0;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+  }
+  .ins thead th:nth-child(1) {
+    width: 30%;
+  }
+  .ins thead th:nth-child(2) {
+    width: 16%;
+  }
+  .ins thead th:nth-child(4) {
+    width: 9%;
+  }
+  .ins thead th:nth-child(5) {
+    width: 21%;
+  }
+  /* The workstream: a tinted band naming it and its institution. */
+  .ins-group th {
+    background: var(--color-surface-hover);
+    font-weight: var(--weight-bold);
+  }
+  .ins-group a,
+  .ins-name a {
+    color: var(--color-heading);
+    text-decoration: none;
+  }
+  .ins-next a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .ins a:hover,
+  .ins a:focus-visible {
+    text-decoration: underline;
+  }
+  .ins-group .ins-sub {
+    display: inline;
+    margin-left: var(--space-2);
+    font-weight: var(--weight-normal);
+  }
+  /* Decision 153: add an instrument under this workstream, for people who may propose it. */
+  .ins-add {
+    float: right;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .ins-sub {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .ins-unset,
+  .ins-empty td {
+    color: var(--color-text-muted);
+  }
+  .ins-ms {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Column names beside each value, for a phone, where the header row is not shown. */
+  .ins-ph {
+    display: none;
+  }
+  .ins-key-item {
+    white-space: nowrap;
+  }
+  .ins-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  /* On a phone: the instrument on top, then its institution, its stage, and the rest on one line. */
+  @media (max-width: 767px) {
+    .ins thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .ins,
+    .ins tbody {
+      display: block;
+    }
+    .ins tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-3);
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .ins th,
+    .ins td {
+      padding: 0;
+      border: 0;
+    }
+    .ins tr:not(.ins-group) {
+      padding-left: var(--space-2);
+      padding-right: var(--space-2);
+    }
+    .ins .ins-group {
+      padding: 0;
+    }
+    .ins-group th {
+      flex: 1 1 100%;
+      padding: var(--space-2);
+    }
+    .ins-group .ins-sub {
+      display: block;
+      margin-left: 0;
+    }
+    .ins-name,
+    .ins-inst,
+    .ins-stage,
+    .ins-empty td {
+      flex: 1 1 100%;
+    }
+    .ins-inst,
+    .ins-ms,
+    .ins-next {
+      font-size: var(--text-sm);
+    }
+    .ins-next {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .ins-ph {
+      display: block;
+      font-size: var(--text-xs);
+      color: var(--color-text-muted);
+    }
+  }
+</style>

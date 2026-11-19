@@ -61,10 +61,19 @@ describe('sqlFiles()', () => {
       'migration:0031_actions_with_new_decision.sql',
       'migration:0032_bulk_upload_provenance.sql',
       'migration:0033_security_review_hardening.sql',
+      'migration:0034_revised_scope_fields.sql',
+      'migration:0035_id_numbers_beside_seeded_records.sql',
+      'migration:0036_reform_instruments.sql',
+      'migration:0037_signed_in_check_by_account.sql',
+      'migration:0038_proposed_counterpart_read_access.sql',
+      'migration:0039_reform_details.sql',
+      'migration:0040_invitation_lapse.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',
       'seed:0110_rule_set_1_3_0.sql',
+      'seed:0110_rule_set_1_4_0.sql',
+      'seed:0120_revised_scope_2026_11.sql',
     ]);
   });
 });

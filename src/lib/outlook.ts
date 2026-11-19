@@ -28,12 +28,13 @@ export type Outlook = {
 export const CONSTRAINT_CATEGORIES = ['financial', 'delivery_capacity'] as const;
 
 /**
- * Names as recorded ("ANAT / MINAGRI", "TBI / FCDO"), split on "/", ";" and ",", each once in the
- * order first seen, ignoring case.
+ * Names as recorded ("ANAT / MINAGRI", "TBI / FCDO"), split on " / ", ";" and ",", each once in the
+ * order first seen, ignoring case. A slash with no space beside it is part of a name, as in
+ * "sector institutions/associations", and does not split it.
  */
 export function namesFrom(texts: readonly (string | null)[]): string[] {
   const named = texts
-    .flatMap((text) => (text ?? '').split(/\s*[/;,]\s*/))
+    .flatMap((text) => (text ?? '').split(/\s+\/\s*|\s*\/\s+|\s*[;,]\s*/))
     .map((s) => s.trim())
     .filter(Boolean);
   const seen = new Set<string>();

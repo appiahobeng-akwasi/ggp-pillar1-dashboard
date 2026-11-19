@@ -3,7 +3,6 @@
 // blocking problems and amber for scored ones, with the message in the person's language.
 // Cells can be fixed here; saving checks the file again as the next attempt.
 import { isUuid, pageNumber } from '../../lib/http';
-import manifest from '../../../templates/template_manifest.v1.json';
 import StatCard from '../../components/StatCard.astro';
 import Icon from '../../components/Icon.astro';
 import Base from '../../layouts/Base.astro';
@@ -11,6 +10,7 @@ import { t, type MessageKey } from '../../i18n';
 import { columnForField } from '../../lib/bulk/map';
 import { applyPreviewEdits, BULK_ROLES, type CellEdit } from '../../lib/bulk/process';
 import { withoutRowPrefix } from '../../lib/gate/messages';
+import { TEMPLATE_SHEETS } from '../../lib/gate/template';
 import type { GateRow } from '../../lib/gate/types';
 import { asUser } from '../../lib/server-db';
 
@@ -64,12 +64,19 @@ const editable = submission.verified && EDITABLE.includes(submission.status) && 
 // Only the Secretariat's uploads attribute rows to their reporters (decision 33); for others it is recorded only.
 const reportedByRecordedOnly = submission.reported_by_emails.length > 0 && user.role !== 'programme_admin' && user.role !== 'super_admin';
 
+// The columns the uploaded file has on a sheet, in the template's order: each row carries the
+// cells of its file's template version, so a 1.1.0 file is shown without the columns of 1.2.0.
+const fileColumns = (name: string): string[] => {
+  const cells = rows.find((r) => r.ref?.sheet === name)?.source;
+  const all = TEMPLATE_SHEETS[name] ?? [];
+  return cells ? all.filter((column) => Object.hasOwn(cells, column)) : [...all];
+};
 // Findings by sheet and row; each one put on its column where it is about one column.
 const byRow = new Map<string, (Found & { column: string | null })[]>();
 for (const f of shownFindings) {
   if (!f.sheet || f.row_ref === null) continue;
   const key = `${f.sheet}|${f.row_ref}`;
-  byRow.set(key, [...(byRow.get(key) ?? []), { ...f, column: columnForField(f.sheet, f.field) }]);
+  byRow.set(key, [...(byRow.get(key) ?? []), { ...f, column: columnForField(f.sheet, f.field, fileColumns(f.sheet)) }]);
 }
 const red = shownFindings.filter((f) => f.severity === 'error' && f.tier !== 'file').length;
 // Rows to fix: any row with a red finding; per sheet for the tab counts (decision 86).
@@ -80,15 +87,14 @@ const rowLevel = (key: string) => {
 const rowsToFix = [...byRow.keys()].filter((key) => rowLevel(key) === 'red');
 const amber = shownFindings.filter((f) => f.severity === 'warning').length;
 
-const templateSheets = manifest.sheets as Record<string, string[]>;
-const sheetNames = Object.keys(templateSheets).filter((name) => rows.some((r) => r.ref?.sheet === name));
+const sheetNames = Object.keys(TEMPLATE_SHEETS).filter((name) => rows.some((r) => r.ref?.sheet === name));
 const sheetsWithProblems = sheetNames.filter((name) => rows.some((r) => r.ref?.sheet === name && byRow.has(`${name}|${r.ref?.row}`)));
 const toFixOn = (name: string) => rowsToFix.filter((key) => key.startsWith(`${name}|`)).length;
 const requested = Astro.url.searchParams.get('sheet');
 const sheet = requested && sheetNames.includes(requested) ? requested : (sheetsWithProblems[0] ?? sheetNames[0] ?? null);
 const showAll = Astro.url.searchParams.get('all') === '1';
 const page = pageNumber(Astro.url.searchParams.get('page'));
-const columns = sheet ? (templateSheets[sheet] ?? []) : [];
+const columns = sheet ? fileColumns(sheet) : [];
 const sheetRows = rows
   .map((row, index) => ({ row, index }))
   .filter(({ row }) => row.ref?.sheet === sheet && (showAll || byRow.has(`${sheet}|${row.ref?.row}`)));

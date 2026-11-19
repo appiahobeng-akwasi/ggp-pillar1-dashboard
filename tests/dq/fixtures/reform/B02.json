@@ -1,0 +1,64 @@
+{
+  "rule": "B02",
+  "about": "One change to a reform in one submission.",
+  "pass": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "reform",
+        "op": "update",
+        "fields": {
+          "scope_note": "Agricultural credit, guarantees and warehouse receipt financing."
+        },
+        "id": "RA1"
+      }
+    ],
+    "context": {
+      "stored": {
+        "reform:RA1": {
+          "reform_id": "RA1",
+          "name_en": "Agricultural Finance",
+          "name_fr": null,
+          "lead_institutions": "BCC and relevant financial-sector institutions",
+          "scope_note": "Agricultural credit and risk-sharing mechanisms."
+        }
+      }
+    }
+  },
+  "fail": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "reform",
+        "op": "update",
+        "fields": {
+          "scope_note": "Agricultural credit, guarantees and warehouse receipt financing."
+        },
+        "id": "RA1"
+      },
+      {
+        "entity": "reform",
+        "op": "update",
+        "fields": {
+          "name_fr": "Finance agricole"
+        },
+        "id": "RA1"
+      }
+    ],
+    "context": {
+      "stored": {
+        "reform:RA1": {
+          "reform_id": "RA1",
+          "name_en": "Agricultural Finance",
+          "name_fr": null,
+          "lead_institutions": "BCC and relevant financial-sector institutions",
+          "scope_note": "Agricultural credit and risk-sharing mechanisms."
+        }
+      }
+    },
+    "expect": {
+      "field": "reform_id",
+      "value": "RA1"
+    }
+  }
+}

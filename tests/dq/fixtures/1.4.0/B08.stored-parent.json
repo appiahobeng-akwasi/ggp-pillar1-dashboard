@@ -1,0 +1,67 @@
+{
+  "rule": "B08",
+  "about": "A milestone with no institution of its own takes the one stored on its instrument, or on the workstream above it.",
+  "pass": {
+    "route": "bulk_upload",
+    "rows": [
+      {
+        "entity": "milestone",
+        "op": "create",
+        "id": "MS-800",
+        "fields": {
+          "reform_id": "RA1",
+          "deliverable_id": "DL-RA1-001",
+          "name": "Draft decree sent for consultation",
+          "planned_date": "2027-02-15",
+          "status": "on_track",
+          "next_action": "Agree the list of consultees"
+        }
+      }
+    ],
+    "context": {
+      "owners": {
+        "deliverable:DL-RA1-001": {
+          "institution": null,
+          "parent": "WS-RA1-01"
+        },
+        "workstream:WS-RA1-01": {
+          "institution": "BCC",
+          "parent": null
+        }
+      }
+    }
+  },
+  "fail": {
+    "route": "bulk_upload",
+    "rows": [
+      {
+        "entity": "milestone",
+        "op": "create",
+        "id": "MS-800",
+        "fields": {
+          "reform_id": "RA1",
+          "deliverable_id": "DL-RA1-001",
+          "name": "Draft decree sent for consultation",
+          "planned_date": "2027-02-15",
+          "status": "on_track",
+          "next_action": "Agree the list of consultees"
+        }
+      }
+    ],
+    "context": {
+      "owners": {
+        "deliverable:DL-RA1-001": {
+          "institution": null,
+          "parent": "WS-RA1-01"
+        },
+        "workstream:WS-RA1-01": {
+          "institution": null,
+          "parent": null
+        }
+      }
+    },
+    "expect": {
+      "field": "owner_institution"
+    }
+  }
+}

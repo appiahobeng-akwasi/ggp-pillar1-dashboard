@@ -3,18 +3,16 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
-import { actAs, actAsServer, APPROVE, expectFailure, passGate, RETURN, submitDraft, withUsers } from './harness';
+import { actAs, actAsServer, addMilestone, APPROVE, expectFailure, passGate, RETURN, submitDraft, withUsers } from './harness';
 
 let client: pg.Client;
 let ra1Milestone: string;
-let programmeMilestone: string;
 let supabase = false;
 
 beforeAll(async () => {
   client = await connect(databaseUrl());
   const pick = async (sql: string) => (await client.query<{ id: string }>(sql)).rows[0]!.id;
   ra1Milestone = await pick("select milestone_id as id from milestones where reform_id = 'RA1' order by milestone_id limit 1");
-  programmeMilestone = await pick("select milestone_id as id from milestones where scope = 'programme' order by milestone_id limit 1");
   supabase = ((await client.query("select 1 from pg_roles where rolname = 'supabase_auth_admin'")).rowCount ?? 0) > 0;
 });
 afterAll(async () => {
@@ -49,7 +47,7 @@ describe('D1: a programme-wide item cannot be claimed by a reform team', () => {
 
   it('naming a reform in the update does not bring it into that reform', async () => {
     await withUsers(client, async (users) => {
-      await actAsServer(client);
+      const programmeMilestone = await addMilestone(client, 'MS-890', null);
       const claim = { entity: 'milestone', op: 'update', id: programmeMilestone, fields: { scope: 'reform', reform_id: 'RA1', status: 'complete' } };
       expect(await reforms(claim)).toEqual([]);
       const ok = await client.query<{ submit: boolean; approve: boolean; admin: boolean }>(

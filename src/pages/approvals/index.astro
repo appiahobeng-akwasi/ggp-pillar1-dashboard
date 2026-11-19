@@ -10,7 +10,7 @@ import ObjectIcon from '../../components/ObjectIcon.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t } from '../../i18n';
-import { approveConfirmations, loadQueue } from '../../lib/approvals';
+import { firstItemTitle, approveConfirmations, loadQueue } from '../../lib/approvals';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fapprovals', 303);
@@ -68,7 +68,7 @@ const oldest = updates[0] ? days(updates[0].createdAt) : 0;
                       <input type="checkbox" name="submission_id" value={q.submissionId} checked />
                       <ObjectIcon kind="confirmation" size="sm" />
                       <span>
-                        <strong>{q.first ? `${q.first.id}${q.first.name ? `: ${q.first.name}` : ''}` : t(lang, 'approvals.confirmation')}</strong>
+                        <strong>{q.first ? firstItemTitle(q.first) : t(lang, 'approvals.confirmation')}</strong>
                         <span class="sub">
                           {q.submittedBy} · {formatDate(q.createdAt, lang)}
                         </span>

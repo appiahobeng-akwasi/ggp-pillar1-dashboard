@@ -1,0 +1,15 @@
+activity_id,deliverable_id,name,owner_institution,start_date,due_date,forecast_date,actual_date,status,progress_pct,next_action,blocker,comments
+AC-RA1-0001,DL-RA1-001,Review BCC agricultural finance priorities and existing instruments,BCC,2026-07-01,2026-09-30,,2026-09-30,complete,100,,,
+AC-RA1-0002,DL-RA1-001,Draft guarantee and risk-sharing parameters,,2026-10-01,2026-11-30,,,on_track,70,Complete draft and schedule BCC technical review.,,
+AC-RA1-0003,DL-RA1-002,Map warehouse receipt regulatory and institutional gaps,,2026-11-01,2026-12-15,,,not_started,10,Confirm institutions and legal instruments to review.,,
+AC-RA1-0004,DL-RA1-003,Scope agriculture/CSA taxonomy requirements,,2026-11-01,2027-01-15,,,not_started,10,Agree scope with BCC.,,
+AC-RA2-0001,DL-RA2-001,Review existing microinsurance texts,,2026-07-01,2026-10-31,,,complete,100,,,ARCA collaboration area identified during inception.
+AC-RA2-0002,DL-RA2-001,Prepare revisions to priority microinsurance text(s),,2026-11-01,2026-12-15,,,on_track,50,Complete drafting and prepare ARCA review.,,
+AC-RA2-0003,DL-RA2-002,Define parametric insurance regulatory gaps,,2026-10-01,2026-11-30,,,on_track,50,Validate gap analysis with ARCA.,,
+AC-RA2-0004,DL-RA2-003,Agree agricultural insurance framework outline,,2026-11-01,2026-12-31,,,on_track,30,Hold technical session with ARCA.,,
+AC-RA3-0001,DL-RA3-001,Scope priority fisheries and aquaculture norms and standards,,2026-07-01,2026-09-30,,2026-09-30,complete,100,,,
+AC-RA3-0002,DL-RA3-001,Draft priority fisheries standards package,,2026-10-01,2026-12-31,,,on_track,50,Complete draft package and prepare validation.,,
+AC-RA3-0003,DL-RA3-002,Map fisheries standards approval and implementation route,,2026-11-01,2027-01-15,,,not_started,10,,,
+AC-RA3-0004,DL-RA3-003,Confirm cassava professionalisation constraint and reform instrument,,2026-11-15,2026-12-31,,,not_started,0,,,
+AC-RA3-0005,DL-RA3-004,Confirm rice professionalisation constraint and reform instrument,,2026-11-15,2026-12-31,,,not_started,0,,,
+AC-RA3-0006,DL-RA3-005,Confirm coffee professionalisation constraint and reform instrument,,2026-11-15,2026-12-31,,,not_started,0,,,

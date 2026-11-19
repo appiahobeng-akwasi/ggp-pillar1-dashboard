@@ -11,15 +11,24 @@ export type Milestone = {
   days_to_due: number | null;
   is_stale: boolean;
   is_sample: boolean;
-  owner_person_id: string | null;
+  /** The workstream of the milestone's instrument; null for a milestone under no instrument. */
+  workstream_id: string | null;
+  /** The institution shown as owner (decision 143): its own, else its instrument's, else its workstream's. */
+  institution: string | null;
 };
 
-export type ExecutiveFilter = { reform: string | null; stage: string | null; status: string | null; owner: string | null; period: string | null };
-export const NO_FILTER: ExecutiveFilter = { reform: null, stage: null, status: null, owner: null, period: null };
+/**
+ * The filters (decision 145). A workstream belongs to one reform, so a filter read from the
+ * address never holds a workstream of another reform than the one chosen (see readFilter).
+ */
+export type ExecutiveFilter = { reform: string | null; workstream: string | null; stage: string | null; status: string | null; institution: string | null; period: string | null };
+export const NO_FILTER: ExecutiveFilter = { reform: null, workstream: null, stage: null, status: null, institution: null, period: null };
+/** The institution choice for milestones that name none. No institution is offered under this name. */
+export const NO_INSTITUTION = 'none';
 
 /** "Due" means due from today to this many days ahead. Overdue milestones are counted apart. */
 export const DUE_WINDOW_DAYS = 30;
-/** How many risks or decisions the page lists before linking to the full list. */
+/** How many rows each short list shows (risks, decisions, milestones, actions) before linking to the rest. */
 export const ATTENTION_ROWS = 5;
 
 export type Tally = { total: number; completed: number; due: number; overdue: number; stale: number; percent: number | null };
@@ -70,36 +79,75 @@ export function periodsOf(rows: readonly Milestone[]): string[] {
  */
 export function matches(m: Milestone, filter: ExecutiveFilter, reformsInStage: ReadonlySet<string> | null): boolean {
   if (filter.reform && m.reform_id !== filter.reform) return false;
+  // A milestone under no instrument belongs to its reform only, so a workstream filter leaves it out.
+  if (filter.workstream && m.workstream_id !== filter.workstream) return false;
   if (reformsInStage && (m.reform_id === null || !reformsInStage.has(m.reform_id))) return false;
   if (filter.status && m.status !== filter.status) return false;
-  if (filter.owner && m.owner_person_id !== filter.owner) return false;
+  if (filter.institution && !institutionMatches(m.institution, filter.institution)) return false;
   if (filter.period && (m.due_date === null || quarterOf(m.due_date) !== filter.period)) return false;
   return true;
 }
 
-/** Whether a risk or decision (linked to reforms, with an owner) is listed under these filters. */
-export function linkedMatches(item: { reforms: readonly string[]; owner_person_id: string | null }, filter: ExecutiveFilter, reformsInStage: ReadonlySet<string> | null): boolean {
+/** Whether an institution is the one chosen; "Not set" keeps the records that name none. */
+export const institutionMatches = (institution: string | null, chosen: string): boolean => (chosen === NO_INSTITUTION ? institution === null : institution === chosen);
+
+/**
+ * Whether a risk or decision is listed under these filters. They are linked to reforms, not to
+ * workstreams or institutions, so they follow the reform and stage filters only. A chosen
+ * workstream counts as its reform (readFilter sets the reform with it).
+ */
+export function linkedMatches(item: { reforms: readonly string[] }, filter: ExecutiveFilter, reformsInStage: ReadonlySet<string> | null): boolean {
   if (filter.reform && !item.reforms.includes(filter.reform)) return false;
   if (reformsInStage && !item.reforms.some((r) => reformsInStage.has(r))) return false;
-  if (filter.owner && item.owner_person_id !== filter.owner) return false;
   return true;
 }
 
-export type Allowed = { reforms: readonly string[]; stages: readonly string[]; statuses: readonly string[]; owners: readonly string[]; periods: readonly string[] };
+/**
+ * Whether something linked to reforms that also names an institution is listed: an open action,
+ * or an item on the Programme Director's list. It follows the reform and stage filters as risks
+ * and decisions do, and the institution filter by its own institution.
+ */
+export function ownedMatches(item: { reforms: readonly string[]; institution: string | null }, filter: ExecutiveFilter, reformsInStage: ReadonlySet<string> | null): boolean {
+  if (!linkedMatches(item, filter, reformsInStage)) return false;
+  return !filter.institution || institutionMatches(item.institution, filter.institution);
+}
 
-/** Reads the filters from the address. Anything that is not one of the offered choices is ignored. */
+export type Allowed = {
+  reforms: readonly string[];
+  /** Every workstream the viewer may see, with the reform it belongs to. */
+  workstreams: readonly { id: string; reform_id: string }[];
+  stages: readonly string[];
+  statuses: readonly string[];
+  /** The institutions named on the milestones the viewer may see. "Not set" is always a choice. */
+  institutions: readonly string[];
+  periods: readonly string[];
+};
+
+/**
+ * Reads the filters from the address. Anything that is not one of the offered choices is ignored.
+ * A workstream of another reform than the one chosen is ignored; a workstream chosen on its own
+ * brings its reform with it, so everything linked to reforms follows.
+ */
 export function readFilter(params: URLSearchParams, allowed: Allowed): ExecutiveFilter {
   const pick = (name: string, choices: readonly string[]) => {
     const value = params.get(name);
     return value !== null && choices.includes(value) ? value : null;
   };
+  const reform = pick('reform', allowed.reforms);
+  const workstream = allowed.workstreams.find((w) => w.id === params.get('workstream') && (reform === null || w.reform_id === reform)) ?? null;
   return {
-    reform: pick('reform', allowed.reforms),
+    reform: reform ?? workstream?.reform_id ?? null,
+    workstream: workstream?.id ?? null,
     stage: pick('stage', allowed.stages),
     status: pick('status', allowed.statuses),
-    owner: pick('owner', allowed.owners),
+    institution: pick('institution', [NO_INSTITUTION, ...allowed.institutions]),
     period: pick('period', allowed.periods),
   };
+}
+
+/** The institutions to offer: each one named on a record, once, in alphabetical order. */
+export function institutionsOf(rows: readonly { institution: string | null }[]): string[] {
+  return [...new Set(rows.flatMap((r) => (r.institution && r.institution !== NO_INSTITUTION ? [r.institution] : [])))].sort((a, b) => a.localeCompare(b));
 }
 
 export const isFiltered = (filter: ExecutiveFilter) => Object.values(filter).some((v) => v !== null);
@@ -123,9 +171,11 @@ export type EscalationRow = {
   name_fr: string | null;
   /** Null for a programme-wide milestone. */
   reform_id: string | null;
+  /** The institution shown as owner (decision 143); null for a pathway stage and where none is recorded. */
+  institution: string | null;
   owner: string | null;
   owner_person_id: string | null;
-  /** The owner as the source recorded it ("MINAGRI / TBI"), kept while no person is named (decision 137). */
+  /** The owner as the source recorded it ("MINAGRI / TBI"), shown while there is neither an institution nor a named person (decision 137). */
   owner_text: string | null;
   days_overdue: number;
   is_sample: boolean;
@@ -146,7 +196,102 @@ export function escalationHref(type: string, id: string): string | null {
   return null;
 }
 
-/** Whether an escalated item is listed under these filters: by its reform, stage and owner, as risks and decisions are. */
-export function escalationMatches(row: Pick<EscalationRow, 'reform_id' | 'owner_person_id'>, filter: ExecutiveFilter, reformsInStage: ReadonlySet<string> | null): boolean {
-  return linkedMatches({ reforms: row.reform_id ? [row.reform_id] : [], owner_person_id: row.owner_person_id }, filter, reformsInStage);
+/** Whether an escalated item is listed under these filters: by its reform and stage, as risks and decisions are, and by its institution. */
+export function escalationMatches(row: Pick<EscalationRow, 'reform_id' | 'institution'>, filter: ExecutiveFilter, reformsInStage: ReadonlySet<string> | null): boolean {
+  return ownedMatches({ reforms: row.reform_id ? [row.reform_id] : [], institution: row.institution }, filter, reformsInStage);
+}
+
+// ---------------------------------------------------------------------------
+// Decision 145: the status of a reform, progress by workstream, the milestone and action lists,
+// and where each tile and list leads.
+// ---------------------------------------------------------------------------
+
+export type ReformStatus = 'not_started' | 'ongoing' | 'completed';
+
+/**
+ * Whether a reform has not started, is ongoing or is completed, from its stage records:
+ * completed when its final stage is complete; not started when no stage is in progress, blocked
+ * or complete (a reform with no stage record has not started); ongoing otherwise.
+ */
+export function reformStatus(stages: readonly { stage: string; status: string }[], finalStage: string): ReformStatus {
+  if (stages.some((s) => s.stage === finalStage && s.status === 'complete')) return 'completed';
+  return stages.some((s) => s.status !== 'not_started') ? 'ongoing' : 'not_started';
+}
+
+/** How many reforms are in each status. */
+export function reformStatusCounts(reformIds: readonly string[], stages: readonly { reform_id: string; stage: string; status: string }[], finalStage: string): Record<ReformStatus, number> {
+  const counts: Record<ReformStatus, number> = { not_started: 0, ongoing: 0, completed: 0 };
+  for (const id of reformIds) counts[reformStatus(stages.filter((s) => s.reform_id === id), finalStage)] += 1;
+  return counts;
+}
+
+export type Workstream = { object_id: string; reform_id: string; name: string; institution: string | null; is_sample: boolean };
+
+/**
+ * The workstream rows under a reform: none for a reform with one workstream (its bar already says
+ * it all), otherwise one per workstream with the tally of its milestones among those counted. A
+ * milestone belongs to a workstream through its instrument; one under no instrument counts for
+ * the reform only. With a workstream chosen, only that one is listed.
+ */
+export function workstreamRows<W extends Workstream>(reformId: string, workstreams: readonly W[], counted: readonly Milestone[], filter: ExecutiveFilter): { workstream: W; tally: Tally }[] {
+  const ofReform = workstreams.filter((w) => w.reform_id === reformId);
+  if (ofReform.length < 2) return [];
+  return ofReform
+    .filter((w) => !filter.workstream || w.object_id === filter.workstream)
+    .map((w) => ({ workstream: w, tally: tally(counted.filter((m) => m.workstream_id === w.object_id)) }));
+}
+
+/**
+ * Open milestones to act on, from those counted: the overdue, the longest overdue first, then
+ * those still to come, the soonest first. A milestone with no date is in neither list.
+ */
+export function milestoneLists<M extends Milestone>(counted: readonly M[]): { overdue: M[]; upcoming: M[] } {
+  const live = counted.filter(open);
+  const byId = (a: M, b: M) => a.object_id.localeCompare(b.object_id);
+  return {
+    overdue: live.filter((m) => m.days_overdue > 0).sort((a, b) => b.days_overdue - a.days_overdue || byId(a, b)),
+    upcoming: live.filter((m) => m.days_overdue <= 0 && m.days_to_due !== null).sort((a, b) => a.days_to_due! - b.days_to_due! || byId(a, b)),
+  };
+}
+
+/** Open actions in the order to act on them: overdue first (the longest overdue at the top), then by due date, undated last. */
+export function orderActions<A extends { action_id: string; due_date: string | null; days_overdue: number }>(rows: readonly A[]): A[] {
+  return [...rows].sort((a, b) => {
+    if (a.days_overdue !== b.days_overdue) return b.days_overdue - a.days_overdue;
+    if (a.due_date !== b.due_date) {
+      if (a.due_date === null) return 1;
+      if (b.due_date === null) return -1;
+      return a.due_date < b.due_date ? -1 : 1;
+    }
+    return a.action_id.localeCompare(b.action_id);
+  });
+}
+
+/** The record an action came from, or null when it has no page: a decision, a risk or a delivery item, told by its ID. */
+export function actionSourceHref(sourceId: string | null): string | null {
+  if (!sourceId) return null;
+  const id = encodeURIComponent(sourceId);
+  if (/^DC-\d+$/.test(sourceId)) return `/governance?decision=${id}`;
+  if (/^RK-\d+$/.test(sourceId)) return `/risks?risk=${id}`;
+  const item = /^(WS|DL|AC|MS)-[\w-]+$/.exec(sourceId);
+  if (!item) return null;
+  return `/items/${{ WS: 'workstream', DL: 'deliverable', AC: 'activity', MS: 'milestone' }[item[1] as 'WS' | 'DL' | 'AC' | 'MS']}/${id}`;
+}
+
+/** The place on this page each tile leads to (the address keeps its filters). */
+export const TILE_TARGETS = { reforms: 'xp-progress', risks: 'xp-risks', due: 'xp-upcoming', overdue: 'xp-overdue', decisions: 'xp-decisions', overall: 'xp-progress' } as const;
+
+/**
+ * A link to another view that carries the filters it understands: Pathway takes the reform,
+ * the status and the institution; Risks and Governance take the reform.
+ */
+export function viewLink(path: '/pathway' | '/risks' | '/governance', filter: ExecutiveFilter): string {
+  const query = new URLSearchParams();
+  if (filter.reform) query.set('reform', filter.reform);
+  if (path === '/pathway') {
+    if (filter.status) query.set('status', filter.status);
+    if (filter.institution) query.set('institution', filter.institution);
+  }
+  const text = query.toString();
+  return text ? `${path}?${text}` : path;
 }

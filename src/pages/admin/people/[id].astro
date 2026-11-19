@@ -6,7 +6,20 @@ import AccessFields from '../../../components/AccessFields.astro';
 import PersonFields from '../../../components/PersonFields.astro';
 import Base from '../../../layouts/Base.astro';
 import { t, type MessageKey } from '../../../i18n';
-import { ADMIN_ROLES, getPerson, giveAccess, listInstitutions, readAccessForm, readPersonForm, updatePerson, type PersonInput, type Problem } from '../../../lib/admin/users';
+import type { AccessChoice } from '../../../lib/admin/access-choice';
+import { deliverInvitation } from '../../../lib/admin/invite-send';
+import {
+  ADMIN_ROLES,
+  getPerson,
+  giveAccess,
+  listInstitutions,
+  listReforms,
+  readAccessForm,
+  readPersonForm,
+  updatePerson,
+  type PersonInput,
+  type Problem,
+} from '../../../lib/admin/users';
 import { asUser } from '../../../lib/server-db';
 
 const { lang, user } = Astro.locals;
@@ -15,11 +28,15 @@ if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/admin/peo
 if (!isUuid(id)) return new Response(null, { status: 404 });
 const allowed = ADMIN_ROLES.includes(user.role);
 const institutions = allowed ? await listInstitutions(user.claims) : [];
-const reforms = allowed ? await asUser(user.claims, async (db) => (await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id')).rows.map((r) => r.reform_id)) : [];
+const reforms = allowed ? await listReforms(user.claims, lang) : [];
+const reformIds = reforms.map((r) => r.id);
 
 let problems: Problem[] = [];
 let error: string | null = null;
 let edited: PersonInput | null = null;
+// A new account starts with no right on any reform: what they may do is chosen on purpose.
+let accessChoice: AccessChoice = { kind: 'staff', levels: {} };
+let accessProblems: Problem[] = [];
 if (allowed && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = form.get('action');
@@ -36,11 +53,13 @@ if (allowed && Astro.request.method === 'POST') {
       error = result.code;
     }
   } else if (action === 'access') {
-    const read = readAccessForm(form, reforms);
+    const read = readAccessForm(form, reformIds);
+    accessChoice = read.choice;
     if (read.problems.includes('role')) error = 'other';
+    else if (read.problems.includes('access')) accessProblems = ['access'];
     else {
       const result = await giveAccess(user.claims, id, read.input.role, read.input.scope);
-      if (result.ok) return Astro.redirect(`/admin/users/${result.value}?added=1`, 303);
+      if (result.ok) return Astro.redirect(`/admin/users/${result.value}?added=${await deliverInvitation(user.claims, result.value, user.name)}`, 303);
       error = result.code;
     }
   }
@@ -95,10 +114,11 @@ const done = Astro.url.searchParams.get('done');
               <input type="hidden" name="action" value="access" />
               <p>{t(lang, 'admin.give_access_intro', { email: person.email })}</p>
               <AccessFields
-                value={{ name: person.name, email: person.email, role: 'contributor', language: person.language, scope: [] }}
+                value={{ name: person.name, email: person.email, language: person.language }}
+                choice={accessChoice}
                 reforms={reforms}
                 canGrantSuper={user.role === 'super_admin'}
-                problems={[]}
+                problems={accessProblems}
                 identity={false}
               />
               <button class="button" type="submit">{t(lang, 'admin.give_access')}</button>

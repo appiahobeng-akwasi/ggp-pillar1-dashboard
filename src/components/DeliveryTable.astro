@@ -1,6 +1,7 @@
 ---
 // Activities and milestones in one quiet table (decision 89): ID, item, owner, due date with how
-// late it is, and the rating pill. The caller orders the rows (overdue first); the first five
+// late it is, and the rating pill. The owner is the institution, with the named person under it
+// in small text (decision 143); an item with no institution shows the person as before. The caller orders the rows (overdue first); the first five
 // show and the rest sit behind "Show more" (a <details>, no JavaScript). On a phone each row
 // stacks into two lines.
 import { t } from '../i18n';
@@ -20,6 +21,8 @@ export interface DeliveryRow {
   is_sample: boolean;
   /** The owner as the source recorded it ("MINAGRI / TBI") when no named person is set yet. */
   owner_text?: string | null;
+  /** The institution shown as owner (decision 143): the item's own, else its instrument's, else its workstream's. */
+  institution?: string | null;
   /** Row actions this person may take (decision 107); the database still decides. */
   can_assign?: boolean;
   can_change?: boolean;
@@ -32,18 +35,23 @@ interface Props {
   ragLabel: (rag: string) => string;
   /** Show "Activity" or "Milestone" above each name (in a deliverable, where both appear). */
   showType?: boolean;
+  /** The row menu. Left out of the short table under each reform when all reforms are shown
+   *  (decision 144): the item's name still opens it, and the reform's own view has the menu. */
+  actions?: boolean;
 }
-const { rows, ragLabel, showType = false } = Astro.props;
+const { rows, ragLabel, showType = false, actions = true } = Astro.props;
 const { lang } = Astro.locals;
 const { shown, more } = fold(rows);
-const heads = [
-  ['dt-id', 'views.pw_col_id'],
-  ['', 'views.pw_col_item'],
-  ['dt-owner', 'views.pw_col_owner'],
-  ['dt-due', 'views.pw_col_due'],
-  ['dt-rating', 'views.pw_col_rating'],
-  ['dt-actions', 'views.pw_col_actions'],
-] as const;
+const heads = (
+  [
+    ['dt-id', 'views.pw_col_id'],
+    ['', 'views.pw_col_item'],
+    ['dt-owner', 'views.pw_col_owner'],
+    ['dt-due', 'views.pw_col_due'],
+    ['dt-rating', 'views.pw_col_rating'],
+    ['dt-actions', 'views.pw_col_actions'],
+  ] as const
+).filter(([cls]) => actions || cls !== 'dt-actions');
 ---
 
 {
@@ -53,7 +61,7 @@ const heads = [
         <tr>{heads.map(([cls, key]) => <th scope="col" class={cls || undefined}>{t(lang, key)}</th>)}</tr>
       </thead>
       <tbody>
-        {shown.map((row) => <DeliveryTableRow row={row} ragLabel={ragLabel} showType={showType} />)}
+        {shown.map((row) => <DeliveryTableRow row={row} ragLabel={ragLabel} showType={showType} actions={actions} />)}
       </tbody>
     </table>
   )
@@ -67,7 +75,7 @@ const heads = [
           <tr>{heads.map(([cls, key]) => <th scope="col" class={cls || undefined}>{t(lang, key)}</th>)}</tr>
         </thead>
         <tbody>
-          {more.map((row) => <DeliveryTableRow row={row} ragLabel={ragLabel} showType={showType} />)}
+          {more.map((row) => <DeliveryTableRow row={row} ragLabel={ragLabel} showType={showType} actions={actions} />)}
         </tbody>
       </table>
     </details>
@@ -155,7 +163,8 @@ const heads = [
     color: var(--color-link);
     font-weight: var(--weight-medium);
   }
-  .dt :global(.dt-recorded) {
+  .dt :global(.dt-recorded),
+  .dt :global(.dt-person) {
     display: block;
     font-size: var(--text-xs);
     color: var(--color-text-muted);
@@ -253,7 +262,8 @@ const heads = [
     }
     .dt :global(tbody tr) {
       display: grid;
-      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      /* The owner takes the room that is left: an institution's name can be long, a date is not. */
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
       gap: var(--space-1) var(--space-3);
       padding: var(--space-3) 0;
       border-bottom: 1px solid var(--color-border);
@@ -281,9 +291,13 @@ const heads = [
       font-size: var(--text-xs);
       color: var(--color-text-muted);
     }
-    .dt :global(.dt-late) {
+    .dt :global(.dt-late),
+    .dt :global(.dt-person) {
       display: inline;
       margin-left: var(--space-1);
+    }
+    .dt :global(.dt-due a) {
+      white-space: nowrap;
     }
     .dt :global(.dt-actions) {
       grid-column: 4;

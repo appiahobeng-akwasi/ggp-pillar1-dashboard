@@ -1,7 +1,10 @@
 // The chart views (decision 87): each view leads with its charts, each chart says in words what
 // it shows (a label, or the numbers beside it), and the exact numbers are one click away.
 import { expect, test } from '@playwright/test';
-import { createAccount, signIn, signInAdmin } from './helpers';
+import { addMilestone, addReadiness, createAccount, removeTestRecords, signIn, signInAdmin } from './helpers';
+
+// Records of this file's own: milestone MS-895 and readiness assessment RD-895.
+test.afterEach(removeTestRecords);
 
 test('Executive (decisions 115 and 130): per reform, the share completed, the overdue count and an eight-stage track that names its stages', async ({ page }) => {
   await signIn(page, await createAccount('chartexec', { role: 'viewer_internal' }));
@@ -10,10 +13,16 @@ test('Executive (decisions 115 and 130): per reform, the share completed, the ov
     const card = page.locator(`[data-reform="${reform}"]`);
     await expect(card.locator('[data-count="overdue"]')).toHaveText(/^\d+ overdue$/);
     await expect(card.locator('.stage-track li')).toHaveCount(8);
-    // The bar says its share in words, and the count beside it gives the numbers.
-    await expect(card.getByRole('img', { name: /% of milestones completed|No milestones yet/ }).or(card.getByText('No milestones yet'))).toBeVisible();
+    // The bar says its share in words, and the count beside it gives the numbers. (The reform's
+    // own bar: its workstreams have bars of their own underneath, decision 145.)
+    const bar = card.locator('.xp-mid');
+    await expect(bar.getByRole('img', { name: /% of milestones completed|No milestones yet/ }).or(bar.getByText('No milestones yet'))).toBeVisible();
     await expect(card.locator('.xp-count strong')).toHaveText(/^\d+ \/ \d+$/);
-    await expect(card.getByRole('list', { name: new RegExp(`${reform}`) })).toBeVisible();
+    await expect(card.getByRole('list', { name: new RegExp(`Pathway stages for ${reform}`) })).toBeVisible();
+  }
+  // Each reform's icon suits it (decision 146): a coin for finance, an umbrella for insurance, a sprout for the value chains.
+  for (const [reform, icon] of Object.entries({ RA1: 'coin', RA2: 'umbrella', RA3: 'sprout' })) {
+    await expect(page.locator(`[data-reform="${reform}"] .reform-chip svg`)).toHaveAttribute('data-icon', icon);
   }
   // The quality chart says what it shows, with the numbers in a table for screen readers.
   const quality = page.getByRole('img', { name: /quality/i });
@@ -22,6 +31,9 @@ test('Executive (decisions 115 and 130): per reform, the share completed, the ov
 });
 
 test('Portfolio, Risks and Governance lead with their charts', async ({ page }) => {
+  // A readiness assessment for the gauges, and an overdue item with no owner for the bottleneck chart.
+  await addReadiness('RD-895', 'RA1', { political_commitment: 'high', institutional_ownership: 'high', technical_readiness: 'medium', financial_readiness: 'medium', stakeholder_alignment: 'medium', implementation_capacity: 'medium' });
+  await addMilestone('MS-895', 'RA1', null);
   await signIn(page, await createAccount('chartviews', { role: 'viewer_internal' }));
   await page.goto('/portfolio');
   // Readiness is shown as a proposed method until question 12 is settled.

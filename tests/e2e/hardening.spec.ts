@@ -2,7 +2,10 @@
 // error shows a reference and is logged without personal data; sign-in links are rate limited;
 // the health check answers.
 import { expect, test, type Page } from '@playwright/test';
-import { createAccount, prepareMilestone, query, signIn, signInAdmin, unlistedEmail } from './helpers';
+import { addMilestone, createAccount, query, removeTestRecords, signIn, signInAdmin, unlistedEmail } from './helpers';
+
+// Milestones of this file's own: MS-825 and MS-826.
+test.afterEach(removeTestRecords);
 
 /** Collects content policy violations reported by the browser. */
 function watchPolicy(page: Page): string[] {
@@ -26,13 +29,13 @@ test('pages carry the security headers and break no content policy, scripts and 
   const admin = await createAccount('cspadmin', { role: 'programme_admin', scope: [{ reformId: 'RA3', canApprove: false }] });
   // The MFA set-up shows its QR code as a data: image; the card and bulk upload run scripts.
   await signInAdmin(page, admin);
-  await prepareMilestone('MS-112', admin);
-  for (const path of ['/executive', '/portfolio', '/risks', '/merl', '/governance', '/items/milestone/MS-112', '/uploads/new', '/admin', '/reviews']) {
+  await addMilestone('MS-825', 'RA3', admin);
+  for (const path of ['/executive', '/portfolio', '/risks', '/merl', '/governance', '/items/milestone/MS-825', '/uploads/new', '/admin', '/reviews']) {
     const response = await page.goto(path);
     expect(response!.headers()['cache-control'], path).toBe('private, no-store');
   }
   // The update card's script ran (it shows the live checks) under the policy.
-  await page.goto('/items/milestone/MS-112');
+  await page.goto('/items/milestone/MS-825');
   await page.getByLabel('Next action').fill('Hold the meeting');
   // The live quality score only appears if the page's script is allowed to run.
   await expect(page.locator('#card-status')).toContainText(/\d/);
@@ -105,13 +108,13 @@ test('a form address refuses anything that is not a form, without logging a serv
 test('one form makes one update, however often it is posted', async ({ page, baseURL }) => {
   const email = await createAccount('onceonly', { role: 'contributor', scope: [{ reformId: 'RA3', canApprove: false }] });
   await signIn(page, email);
-  await prepareMilestone('MS-110', email, { planned_date: '2027-03-31', next_action: 'Hold the workshop' });
-  await page.goto('/items/milestone/MS-110');
+  await addMilestone('MS-826', 'RA3', email, { planned_date: '2027-03-31', next_action: 'Hold the workshop' });
+  await page.goto('/items/milestone/MS-826');
   const token = await page.locator('input[name="form_token"]').inputValue();
   expect(token).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
   const version = await page.locator('input[name="base_updated_at"]').inputValue();
   const post = () =>
-    page.request.post('/items/milestone/MS-110', {
+    page.request.post('/items/milestone/MS-826', {
       form: { action: 'confirm', form_token: token, base_updated_at: version, submission_id: '' },
       headers: { accept: 'application/json', origin: baseURL! },
     });

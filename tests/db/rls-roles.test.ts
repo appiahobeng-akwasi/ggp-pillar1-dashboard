@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
-import { actAs, actAsServer, count, expectFailure, propose, submitDraft, type UserKey, withUsers, passGate } from './harness';
+import { actAs, actAsServer, addDecision, addRisk, count, expectFailure, propose, submitDraft, type UserKey, withUsers, passGate } from './harness';
 
 let client: pg.Client;
 let ra1Milestone: string;
@@ -37,31 +37,87 @@ describe('reading', () => {
 
   it.each(INTERNAL)('%s reads every reform, risk and decision', async (key) => {
     await withUsers(client, async (users) => {
+      // A risk and a decision in a reform that is not theirs, and how many there are in all.
+      await addRisk(client, 'RK-801', ['RA2']);
+      await addDecision(client, 'DC-801', ['RA3']);
+      const risks = await count(client, 'select * from risks');
+      const decisions = await count(client, 'select * from decisions');
       await actAs(client, users[key]);
       expect(await count(client, 'select * from reforms')).toBe(3);
-      expect(await count(client, 'select * from risks')).toBe(14);
-      expect(await count(client, 'select * from decisions')).toBe(6);
+      expect(await count(client, 'select * from risks')).toBe(risks);
+      expect(await count(client, "select * from risks where risk_id = 'RK-801'")).toBe(1);
+      expect(await count(client, 'select * from decisions')).toBe(decisions);
+      expect(await count(client, "select * from decisions where decision_id = 'DC-801'")).toBe(1);
       const { rows } = await client.query<{ risks_open: string | null }>('select risks_open from v_reform_summary');
       expect(rows).toHaveLength(3);
       expect(rows.every((r) => r.risks_open !== null)).toBe(true);
     });
   });
 
-  it('a counterpart sees only their reform, and no risks, decisions, readiness or RACI', async () => {
+  // The tables themselves stay closed to a counterpart. What they read of risks, decisions and
+  // actions comes through the views of migration 0038 (proposed, decision 149), which
+  // tests/db/role-matrix.test.ts covers; the summary now counts what they can read.
+  it('a counterpart sees only their reform, and nothing in the risk, decision, readiness or RACI tables', async () => {
     await withUsers(client, async (users) => {
+      await addRisk(client, 'RK-801', ['RA1']);
+      await addDecision(client, 'DC-801', ['RA1']);
       const expectedMilestones = await count(client, "select * from milestones where reform_id = 'RA1' or scope = 'programme'");
+      const all = await client.query<{ reform_id: string; risks_open: string; decisions_open: string }>("select reform_id, risks_open, decisions_open from v_reform_summary where reform_id = 'RA1'");
       await actAs(client, users.counterpart_ra1);
       const reforms = await client.query<{ reform_id: string }>('select reform_id from reforms');
       expect(reforms.rows.map((r) => r.reform_id)).toEqual(['RA1']);
-      for (const table of ['risks', 'risk_links', 'decisions', 'adaptations', 'readiness_assessments', 'governance_raci', 'submissions']) {
+      for (const table of ['risks', 'decisions', 'adaptations', 'readiness_assessments', 'governance_raci', 'submissions']) {
         expect(await count(client, `select * from ${table}`), table).toBe(0);
       }
+      expect(await count(client, "select * from risk_links where object_id <> 'RA1' and object_type = 'reform'")).toBe(0);
       expect(await count(client, 'select * from milestones')).toBe(expectedMilestones);
       expect(await count(client, "select * from evidence_items where access_level not in ('external', 'public')")).toBe(0);
-      const summary = await client.query<{ reform_id: string; risks_open: string | null; decisions_open: string | null }>(
+      const summary = await client.query<{ reform_id: string; risks_open: string; decisions_open: string }>(
         'select reform_id, risks_open, decisions_open from v_reform_summary',
       );
-      expect(summary.rows).toEqual([{ reform_id: 'RA1', risks_open: null, decisions_open: null }]);
+      expect(summary.rows).toEqual(all.rows);
+      expect(Number(summary.rows[0]!.risks_open)).toBeGreaterThanOrEqual(1);
+      expect(Number(summary.rows[0]!.decisions_open)).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  // The Executive view lists the open actions (decision 145). The actions table itself is for
+  // programme staff; a counterpart reads the actions of their reforms through v_action_list
+  // (migration 0038, proposed), without the named person or comments.
+  const addAction = (id: string, sourceId: string | null) =>
+    client.query("insert into actions (action_id, source_type, source_id, description, owner_institution, due_date) values ($1, 'other', $2, 'Test action', 'Test ministry', '2026-01-05')", [id, sourceId]);
+
+  it.each(INTERNAL)('%s reads every action', async (key) => {
+    await withUsers(client, async (users) => {
+      await addAction('AN-8801', null);
+      const actions = await count(client, 'select * from actions');
+      await actAs(client, users[key]);
+      expect(await count(client, 'select * from actions')).toBe(actions);
+      expect(await count(client, "select * from actions where action_id = 'AN-8801'")).toBe(1);
+    });
+  });
+
+  it('a counterpart reads no row of the actions table, even one that came from an item of their own reform', async () => {
+    await withUsers(client, async (users) => {
+      await addAction('AN-8801', ra1Milestone);
+      await actAs(client, users.counterpart_ra1);
+      expect(await count(client, 'select * from milestones where milestone_id = $1', [ra1Milestone])).toBe(1);
+      expect(await count(client, 'select * from actions')).toBe(0);
+      // The same action through the view: what is to be done and the institution, nothing else.
+      const shared = await client.query("select * from v_action_list where action_id = 'AN-8801'");
+      expect(shared.rows).toHaveLength(1);
+      expect(shared.rows[0]).toMatchObject({ description: 'Test action', owner_institution: 'Test ministry', owner_person_id: null });
+      expect(Object.keys(shared.rows[0] as object)).not.toContain('comments');
+    });
+  });
+
+  it.each(NOT_SUPER)('%s cannot add or change an action directly', async (key) => {
+    await withUsers(client, async (users) => {
+      await addAction('AN-8801', null);
+      await actAs(client, users[key]);
+      await expectFailure(client, "insert into actions (action_id, source_type, description) values ('AN-8802', 'other', 'Not allowed')");
+      const changed = await client.query("update actions set status = 'done' where action_id = 'AN-8801'");
+      expect(changed.rowCount).toBe(0);
     });
   });
 

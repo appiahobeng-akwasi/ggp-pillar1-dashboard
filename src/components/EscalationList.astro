@@ -2,8 +2,9 @@
 // The Programme Director's list as a short table (decision 136): ID, item, reform, owner and how
 // late it is. The first five rows show; the rest sit behind "Show more" (a <details>, no
 // JavaScript), as on the Pathway delivery table. On a phone each row stacks into two lines.
-// Where no person is named as owner, the owner as the source recorded it is shown underneath,
-// worded as on Pathway (decision 137).
+// The owner is the institution (decision 143): the item's own, else its instrument's, else its
+// workstream's. Where there is none, the named person; where there is neither, "No owner" with
+// the owner as the source recorded it underneath, worded as on Pathway (decision 137).
 import { t, type MessageKey } from '../i18n';
 import { escalationHref, type EscalationRow } from '../lib/executive';
 import { fold } from '../lib/pathway';
@@ -65,8 +66,8 @@ const heads = [
                 </td>
                 <td class="esc-reform">{row.reform_id ?? t(lang, 'items.programme_wide')}</td>
                 <td class="esc-owner">
-                  {row.owner ?? t(lang, 'views.no_owner')}
-                  {!row.owner && row.owner_text && <span class="esc-recorded">{t(lang, 'views.recorded_as', { owner: row.owner_text })}</span>}
+                  {row.institution ?? row.owner ?? t(lang, 'views.no_owner')}
+                  {!row.institution && !row.owner && row.owner_text && <span class="esc-recorded">{t(lang, 'views.recorded_as', { owner: row.owner_text })}</span>}
                 </td>
                 <td class="esc-late">{row.days_overdue > 0 ? t(lang, 'views.esc_days', { n: row.days_overdue }) : reasonText(row.reason)}</td>
               </tr>

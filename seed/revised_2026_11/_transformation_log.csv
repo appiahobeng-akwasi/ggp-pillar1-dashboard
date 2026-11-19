@@ -1,0 +1,94 @@
+table,record,action,detail
+workstreams,WS-001,renumbered,Provisional ID WS-001 -> WS-RA1-01 (the system's ID format)
+workstreams,WS-002,renumbered,Provisional ID WS-002 -> WS-RA2-01 (the system's ID format)
+workstreams,WS-003,renumbered,Provisional ID WS-003 -> WS-RA3-01 (the system's ID format)
+workstreams,WS-004,renumbered,Provisional ID WS-004 -> WS-RA3-02 (the system's ID format)
+workstreams,WS-005,renumbered,Provisional ID WS-005 -> WS-RA3-03 (the system's ID format)
+workstreams,WS-006,renumbered,Provisional ID WS-006 -> WS-RA3-04 (the system's ID format)
+deliverables,DL-001,renumbered,Provisional ID DL-001 -> DL-RA1-001 (the system's ID format)
+deliverables,DL-002,renumbered,Provisional ID DL-002 -> DL-RA1-002 (the system's ID format)
+deliverables,DL-003,renumbered,Provisional ID DL-003 -> DL-RA1-003 (the system's ID format)
+deliverables,DL-004,renumbered,Provisional ID DL-004 -> DL-RA2-001 (the system's ID format)
+deliverables,DL-005,renumbered,Provisional ID DL-005 -> DL-RA2-002 (the system's ID format)
+deliverables,DL-006,renumbered,Provisional ID DL-006 -> DL-RA2-003 (the system's ID format)
+deliverables,DL-007,renumbered,Provisional ID DL-007 -> DL-RA3-001 (the system's ID format)
+deliverables,DL-008,renumbered,Provisional ID DL-008 -> DL-RA3-002 (the system's ID format)
+deliverables,DL-009,renumbered,Provisional ID DL-009 -> DL-RA3-003 (the system's ID format)
+deliverables,DL-010,renumbered,Provisional ID DL-010 -> DL-RA3-004 (the system's ID format)
+deliverables,DL-011,renumbered,Provisional ID DL-011 -> DL-RA3-005 (the system's ID format)
+activities,AC-001,renumbered,Provisional ID AC-001 -> AC-RA1-0001 (the system's ID format)
+activities,AC-002,renumbered,Provisional ID AC-002 -> AC-RA1-0002 (the system's ID format)
+activities,AC-003,renumbered,Provisional ID AC-003 -> AC-RA1-0003 (the system's ID format)
+activities,AC-004,renumbered,Provisional ID AC-004 -> AC-RA1-0004 (the system's ID format)
+activities,AC-005,renumbered,Provisional ID AC-005 -> AC-RA2-0001 (the system's ID format)
+activities,AC-006,renumbered,Provisional ID AC-006 -> AC-RA2-0002 (the system's ID format)
+activities,AC-007,renumbered,Provisional ID AC-007 -> AC-RA2-0003 (the system's ID format)
+activities,AC-008,renumbered,Provisional ID AC-008 -> AC-RA2-0004 (the system's ID format)
+activities,AC-009,renumbered,Provisional ID AC-009 -> AC-RA3-0001 (the system's ID format)
+activities,AC-010,renumbered,Provisional ID AC-010 -> AC-RA3-0002 (the system's ID format)
+activities,AC-011,renumbered,Provisional ID AC-011 -> AC-RA3-0003 (the system's ID format)
+activities,AC-012,renumbered,Provisional ID AC-012 -> AC-RA3-0004 (the system's ID format)
+activities,AC-013,renumbered,Provisional ID AC-013 -> AC-RA3-0005 (the system's ID format)
+activities,AC-014,renumbered,Provisional ID AC-014 -> AC-RA3-0006 (the system's ID format)
+actions,AT-001,renumbered,Provisional ID AT-001 -> AN-0001 (the system's ID format)
+actions,AT-002,renumbered,Provisional ID AT-002 -> AN-0002 (the system's ID format)
+actions,AT-003,renumbered,Provisional ID AT-003 -> AN-0003 (the system's ID format)
+actions,AT-004,renumbered,Provisional ID AT-004 -> AN-0004 (the system's ID format)
+actions,AT-005,renumbered,Provisional ID AT-005 -> AN-0005 (the system's ID format)
+actions,AT-006,renumbered,Provisional ID AT-006 -> AN-0006 (the system's ID format)
+actions,AT-007,renumbered,Provisional ID AT-007 -> AN-0007 (the system's ID format)
+reform_stages,ST-001,renumbered,Provisional ID ST-001 -> PT-001 (the system's ID format)
+reform_stages,ST-002,renumbered,Provisional ID ST-002 -> PT-003 (the system's ID format)
+reform_stages,ST-003,renumbered,Provisional ID ST-003 -> PT-009 (the system's ID format)
+reform_stages,ST-004,renumbered,Provisional ID ST-004 -> PT-011 (the system's ID format)
+reform_stages,ST-005,renumbered,Provisional ID ST-005 -> PT-017 (the system's ID format)
+reform_stages,ST-006,renumbered,Provisional ID ST-006 -> PT-019 (the system's ID format)
+workstreams,WS-RA1-01,moved,"""Institutional owner: BCC"" moved from comments to owner_institution"
+workstreams,WS-RA2-01,moved,"""Institutional owner: ARCA"" moved from comments to owner_institution"
+workstreams,WS-RA3-01,moved,"""Institutional owner: MINAGRI / relevant fisheries services"" moved from comments to owner_institution"
+workstreams,WS-RA3-01,flagged,"""MINAGRI / relevant fisheries services"" is not a name in the institutions list, so the workstream has no lead institution link; owner_institution keeps the text"
+deliverables,DL-RA1-001,moved,"""Institutional owner: BCC"" moved from comments to owner_institution"
+deliverables,DL-RA1-002,moved,"""Institutional owner: BCC / relevant public institutions to confirm"" moved from comments to owner_institution"
+deliverables,DL-RA1-003,moved,"""Institutional owner: BCC"" moved from comments to owner_institution"
+deliverables,DL-RA2-001,moved,"""Institutional owner: ARCA"" moved from comments to owner_institution"
+deliverables,DL-RA2-002,moved,"""Institutional owner: ARCA"" moved from comments to owner_institution"
+deliverables,DL-RA2-003,moved,"""Institutional owner: ARCA"" moved from comments to owner_institution"
+deliverables,DL-RA3-001,moved,"""Institutional owner: MINAGRI / relevant fisheries services"" moved from comments to owner_institution"
+deliverables,DL-RA3-002,moved,"""Institutional owner: MINAGRI / relevant fisheries services"" moved from comments to owner_institution"
+activities,AC-RA1-0001,moved,"""Institutional owner: BCC"" moved from comments to owner_institution"
+activities,AC-RA2-0001,flagged,Complete with no actual date in the source; left empty
+reform_stages,PT-002,added,No row for RA1 reform_agreed in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-004,added,No row for RA1 consultation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-005,added,No row for RA1 validation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-006,added,No row for RA1 approval in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-007,added,No row for RA1 implementation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-008,added,No row for RA1 institutionalised in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-002,flagged,RA1: reform_agreed is not recorded although a later stage has started; to confirm with the reform lead
+reform_stages,PT-010,added,No row for RA2 reform_agreed in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-012,added,No row for RA2 consultation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-013,added,No row for RA2 validation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-014,added,No row for RA2 approval in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-015,added,No row for RA2 implementation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-016,added,No row for RA2 institutionalised in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-010,flagged,RA2: reform_agreed is not recorded although a later stage has started; to confirm with the reform lead
+reform_stages,PT-018,added,No row for RA3 reform_agreed in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-020,added,No row for RA3 consultation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-021,added,No row for RA3 validation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-022,added,No row for RA3 approval in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-023,added,No row for RA3 implementation in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-024,added,No row for RA3 institutionalised in the source; added as not_started with no dates so each reform has all eight stages
+reform_stages,PT-018,flagged,RA3: reform_agreed is not recorded although a later stage has started; to confirm with the reform lead
+actions,AN-0001,moved,"""Institutional owner: BCC"" moved from comments to owner_institution"
+actions,AN-0002,moved,"""Institutional owner: ARCA"" moved from comments to owner_institution"
+actions,AN-0003,moved,"""Institutional owner: MINAGRI / relevant fisheries services"" moved from comments to owner_institution"
+evidence_items,EV-001,flagged,No file or link in the source; loaded as pending until the document is attached
+evidence_items,EV-002,flagged,No file or link in the source; loaded as pending until the document is attached
+evidence_items,EV-003,flagged,No file or link in the source; loaded as pending until the document is attached
+evidence_items,EV-004,flagged,No file or link in the source; loaded as pending until the document is attached
+evidence_items,EV-005,flagged,No file or link in the source; loaded as pending until the document is attached
+evidence_items,EV-006,flagged,No file or link in the source; loaded as pending until the document is attached
+evidence_items,EV-007,flagged,No file or link in the source; loaded as pending until the document is attached
+evidence_items,EV-008,flagged,No file or link in the source; loaded as pending until the document is attached
+evidence_items,EV-009,flagged,No file or link in the source; loaded as pending until the document is attached
+*,*,flagged,"No row names a person (owner_email, responsible_email, reported_by_email are empty); owners are institutions in this source"
+*,*,dated,"Every record is dated 2026-11-18, the day the workbook was issued, as its last confirmed date"

@@ -1,11 +1,14 @@
 // The workflow restyle (decisions 78 to 82): the top bar menus, Getting started, and the approvals
 // inbox (grouped list, checks box, previews on request, J and K, Ctrl + Enter, moving on to the
-// next update). Uses the programme-wide milestones MS-007 and MS-012, which no other browser test
-// touches, and approves everything it sends so other tests' queues are unchanged.
+// next update). Milestones of this file's own: MS-880 to MS-883, programme-wide but for the last.
+// Whatever is still waiting on them when a test ends is withdrawn with them, so other tests'
+// queues are unchanged.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import { png } from '../support/files';
-import { createAccount, prepareMilestone, query, signIn, signInAdmin } from './helpers';
+import { addMilestone, createAccount, query, removeTestRecords, signIn, signInAdmin } from './helpers';
+
+test.afterEach(removeTestRecords);
 
 async function adminPage(browser: Browser, email: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -60,13 +63,13 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   const sender = await createAccount('wfsender', { role: 'programme_admin' });
   const approver = await createAccount('wfapprover', { role: 'programme_admin' });
   // B08 needs a named owner on an open milestone.
-  await prepareMilestone('MS-007', sender, { next_action: 'Share the dashboard with the Secretariat', planned_date: '2027-03-31' });
-  await prepareMilestone('MS-012', sender, { planned_date: '2027-03-31' });
+  await addMilestone('MS-880', null, sender, { next_action: 'Share the dashboard with the Secretariat', planned_date: '2027-03-31' });
+  await addMilestone('MS-881', null, sender, { planned_date: '2027-03-31' });
 
   const senderPage = await adminPage(browser, sender);
   await expect(senderPage.getByTestId('getting-started')).toContainText('1 of 4 done');
-  // A catch-up with a photo as evidence on MS-012, and "nothing changed" on MS-007.
-  await senderPage.goto('/items/milestone/MS-012');
+  // A catch-up with a photo as evidence on MS-881, and "nothing changed" on MS-880.
+  await senderPage.goto('/items/milestone/MS-881');
   await senderPage.getByLabel('Status').selectOption('delayed');
   await senderPage.getByLabel('New expected date').fill('2027-02-15');
   await senderPage.getByLabel('What is blocking or delaying it').fill('Waiting for the Secretariat');
@@ -79,14 +82,14 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   await senderPage.getByLabel('Source institution').fill('Secretariat');
   await senderPage.getByRole('button', { name: 'Send for approval' }).click();
   await expect(senderPage.getByTestId('sent')).toBeVisible();
-  await senderPage.goto('/items/milestone/MS-007');
+  await senderPage.goto('/items/milestone/MS-880');
   await senderPage.getByRole('button', { name: 'Nothing changed' }).click();
   await expect(senderPage.getByTestId('sent')).toBeVisible();
   // The update card is a focused page with no sidebar; Getting started shows on My items.
   await senderPage.goto('/my-items');
   await expect(senderPage.getByTestId('getting-started')).toContainText('3 of 4 done');
-  const update = (await pending('MS-012', sender)).submission_id;
-  const confirmation = (await pending('MS-007', sender)).submission_id;
+  const update = (await pending('MS-881', sender)).submission_id;
+  const confirmation = (await pending('MS-880', sender)).submission_id;
 
   const page = await adminPage(browser, approver);
   await page.goto('/approvals');
@@ -95,7 +98,7 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
 
   // The update: title, checks box, the change rows, the evidence with a preview on request.
   await page.goto(`/approvals/${update}`);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Update to Milestone MS-012');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Update to Milestone MS-881');
   await expect(page.getByTestId('quality')).toContainText('Quality score');
   await expect(page.locator('.diff tr[data-field="status"] .proposed')).toHaveText('Delayed');
   await expect(page.locator('img.preview')).toHaveCount(0);
@@ -114,13 +117,13 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   await expect(page).not.toHaveURL(before);
   await page.locator('body').press(hasNext ? 'k' : 'j');
   await expect(page).toHaveURL(before);
-  expect((await pending('MS-012', sender)).status).toBe('proposed');
+  expect((await pending('MS-881', sender)).status).toBe('proposed');
 
   // Ctrl + Enter approves the open update and moves on to the next one, with a confirmation.
   await page.locator('body').press('Control+Enter');
   await expect(page.getByTestId('done')).toContainText('Approved and applied');
   await expect(page).not.toHaveURL(before);
-  await expect.poll(async () => (await pending('MS-012', sender)).status).toBe('applied');
+  await expect.poll(async () => (await pending('MS-881', sender)).status).toBe('applied');
 
   // Typing a return note and pressing Ctrl + Enter returns it; it never approves.
   await page.goto(`/approvals/${confirmation}`);
@@ -128,7 +131,7 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   await page.getByLabel('What needs fixing (required)').fill('Please confirm with the Secretariat first');
   await page.getByLabel('What needs fixing (required)').press('Control+Enter');
   await expect(page.getByTestId('done')).toContainText('Returned');
-  await expect.poll(async () => (await pending('MS-007', sender)).status).toBe('returned');
+  await expect.poll(async () => (await pending('MS-880', sender)).status).toBe('returned');
 });
 
 // Closed menus, hidden chart tables and long values once made pages wider than a phone, so the
@@ -137,7 +140,7 @@ test('on a phone no page is wider than the screen', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   await signInAdmin(page, await createAccount('wfwidth', { role: 'programme_admin' }));
   const update = (await query<{ id: string }>("select submission_id as id from submissions where status = 'proposed' order by created_at limit 1"))[0]?.id;
-  const paths = ['/my-items', '/approvals', '/approvals?show=confirmations', '/uploads', '/uploads/new', '/executive', '/portfolio', '/pathway', '/risks', '/merl', '/governance', '/reviews', '/notices', '/account', '/my-data-quality', '/admin', '/admin/data-quality', '/admin/users', '/on-behalf', '/search?q=MS', '/items/milestone/MS-104'];
+  const paths = ['/my-items', '/approvals', '/approvals?show=confirmations', '/uploads', '/uploads/new', '/executive', '/portfolio', '/pathway', '/risks', '/merl', '/governance', '/reviews', '/notices', '/account', '/my-data-quality', '/admin', '/admin/data-quality', '/admin/users', '/on-behalf', '/search?q=MS', '/items/milestone/MS-002'];
   if (update) paths.push(`/approvals/${update}`);
   for (const path of paths) {
     await page.goto(path);
@@ -147,11 +150,11 @@ test('on a phone no page is wider than the screen', async ({ browser }) => {
 
 test('the item panel: Actions, a warning line, Activity; the update card is a focused page with live chips', async ({ browser }) => {
   const owner = await createAccount('wfowner', { role: 'programme_admin' });
-  await prepareMilestone('MS-007', owner, { next_action: 'Share the dashboard with the Secretariat', planned_date: '2027-03-31', last_confirmed_at: new Date(Date.now() - 45 * 86_400_000) });
+  await addMilestone('MS-882', null, owner, { next_action: 'Share the dashboard with the Secretariat', planned_date: '2027-03-31', last_confirmed_at: new Date(Date.now() - 45 * 86_400_000) });
   const page = await adminPage(browser, owner);
-  await page.goto('/my-items?open=milestone/MS-007');
+  await page.goto('/my-items?open=milestone/MS-882');
   const panel = page.getByTestId('side-panel');
-  // The fixture was last confirmed 45 days ago, so the item is stale.
+  // The milestone was last confirmed 45 days ago, so the item is stale.
   await expect(panel.getByTestId('panel-warning')).toContainText('Not confirmed for over 30 days');
   await panel.getByTestId('panel-actions').locator('summary').click();
   await expect(panel.getByRole('link', { name: 'Open the full update card' })).toBeVisible();
@@ -162,7 +165,7 @@ test('the item panel: Actions, a warning line, Activity; the update card is a fo
   await expect(page).toHaveURL(/panel=activity/);
 
   // The update card is a focused page: no sidebar, a close button, and chips that follow the checks.
-  await page.goto('/items/milestone/MS-007');
+  await page.goto('/items/milestone/MS-882');
   await expect(page.getByTestId('nav-work')).toHaveCount(0);
   await page.getByLabel('Status').selectOption('delayed');
   await expect(page.locator('[data-chip-for="forecast_date"]')).toHaveAttribute('data-state', /error|warning/);
@@ -171,21 +174,30 @@ test('the item panel: Actions, a warning line, Activity; the update card is a fo
   await expect(page.locator('[data-chip-for="forecast_date"]')).toHaveAttribute('data-state', 'ok');
   await page.locator('h1').click();
   await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(/\/my-items\?open=milestone\/MS-007/);
+  await expect(page).toHaveURL(/\/my-items\?open=milestone\/MS-882/);
 
   // Nothing changed from the panel, then the Activity tab shows who sent it.
   await page.getByTestId('side-panel').getByRole('button', { name: 'Nothing changed' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
-  await page.goto('/my-items?open=milestone/MS-007&panel=activity');
+  await page.goto('/my-items?open=milestone/MS-882&panel=activity');
   await expect(page.getByTestId('activity')).toContainText('Sent by E2E wfowner');
 });
 
 test('Needs your action on My items, and the rules reference', async ({ browser }) => {
+  // Someone confirms an item of theirs is unchanged, so a confirmation waits for an approver.
+  const owner = await createAccount('wfconfirms', { role: 'contributor', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await addMilestone('MS-883', 'RA3', owner, { planned_date: '2027-03-31', next_action: 'Hold the validation workshop' });
+  const ownerPage = await (await browser.newContext()).newPage();
+  await signIn(ownerPage, owner);
+  await ownerPage.goto('/items/milestone/MS-883');
+  await ownerPage.getByRole('button', { name: 'Nothing changed' }).click();
+  await expect(ownerPage.getByTestId('sent')).toBeVisible();
+
   const approver = await createAccount('wfneeds', { role: 'programme_admin' });
   const page = await adminPage(browser, approver);
   await page.goto('/my-items');
   await expect(page.getByTestId('greeting')).toContainText('E2E');
-  // The previous test left a programme-wide confirmation waiting; it shows here with one button.
+  // The confirmation shows here with one button.
   const confirmations = page.getByTestId('action-confirmations');
   await expect(confirmations).toContainText('Confirmations to approve');
   await confirmations.getByRole('link').click();

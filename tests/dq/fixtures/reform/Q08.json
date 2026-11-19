@@ -1,0 +1,56 @@
+{
+  "rule": "Q08",
+  "about": "A reform's English name says what it is. The French name is checked only when filled in.",
+  "pass": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "reform",
+        "op": "update",
+        "fields": {
+          "name_en": "Agricultural Finance and Credit"
+        },
+        "id": "RA1"
+      }
+    ],
+    "context": {
+      "stored": {
+        "reform:RA1": {
+          "reform_id": "RA1",
+          "name_en": "Agricultural Finance",
+          "name_fr": null,
+          "lead_institutions": "BCC and relevant financial-sector institutions",
+          "scope_note": "Agricultural credit and risk-sharing mechanisms."
+        }
+      }
+    }
+  },
+  "fail": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "reform",
+        "op": "update",
+        "fields": {
+          "name_en": "TBC"
+        },
+        "id": "RA1"
+      }
+    ],
+    "context": {
+      "stored": {
+        "reform:RA1": {
+          "reform_id": "RA1",
+          "name_en": "Agricultural Finance",
+          "name_fr": null,
+          "lead_institutions": "BCC and relevant financial-sector institutions",
+          "scope_note": "Agricultural credit and risk-sharing mechanisms."
+        }
+      }
+    },
+    "expect": {
+      "field": "name_en",
+      "value": "TBC"
+    }
+  }
+}

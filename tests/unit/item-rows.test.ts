@@ -59,6 +59,22 @@ describe('update rows', () => {
 describe('a new planned date (decision 107)', () => {
   const item = { entity: 'milestone' as const, id: 'MS-001', version: 'v1', record: { planned_date: '2026-09-15', date_change_reason: 'Earlier reason', date_change_impact: null } };
 
+  it('the card offers the institutional owner on all four kinds of item and the kind of instrument on a deliverable, to everyone who may send an update (decision 143)', () => {
+    for (const entity of ['workstream', 'deliverable', 'activity', 'milestone'] as const) {
+      expect(cardFields(entity, false), entity).toContain('owner_institution');
+      expect(cardFields(entity, false), entity).not.toContain('owner_person_id');
+      expect(cardFields(entity, true).slice(0, 2), entity).toEqual(['owner_person_id', 'owner_institution']);
+    }
+    expect(cardFields('deliverable', false)).toContain('instrument_type');
+    for (const entity of ['workstream', 'activity', 'milestone'] as const) expect(cardFields(entity, false), entity).not.toContain('instrument_type');
+    // Sent like any other field: only when it changes; blank clears it.
+    const deliverable = { entity: 'deliverable' as const, id: 'DL-RA1-001', version: 'v1', record: { owner_institution: 'BCC', instrument_type: null } };
+    expect(buildUpdateRow(deliverable, { owner_institution: 'BCC', instrument_type: 'decree' }, cardFields('deliverable', false)).fields).toEqual({ instrument_type: 'decree' });
+    expect(buildUpdateRow(deliverable, { owner_institution: null, instrument_type: null }, cardFields('deliverable', false)).fields).toEqual({ owner_institution: null });
+    expect(formValue('owner_institution', '  BCC  ')).toBe('BCC');
+    expect(formValue('owner_institution', '   ')).toBeNull();
+  });
+
   it('the card offers the planned date with its reason and impact, for everyone who may send an update', () => {
     expect(cardFields('milestone', false)).toEqual(expect.arrayContaining(['planned_date', 'date_change_reason', 'date_change_impact']));
     expect(cardFields('activity', false)).toEqual(expect.arrayContaining(['due_date', 'date_change_reason', 'date_change_impact']));

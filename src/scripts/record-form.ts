@@ -1,5 +1,6 @@
-// Browser enhancements for the risk and decision forms (decision 123). The form works without
-// this file; with it:
+// Browser enhancements for the risk and decision forms (decision 123) and the single-record forms
+// (a reform's details, a new workstream, instrument, activity or milestone; decisions 152 and
+// 166). The form works without this file; with it:
 //   - live hints from the same gate engine the server runs (the server still decides),
 //   - unsent changes kept on the device, per person and form (CLAUDE.md rule 9, decision 91),
 //   - another action row without reloading the page,
@@ -8,10 +9,11 @@ import { runGate } from '../lib/gate/engine';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import type { GateContext, GateRow } from '../lib/gate/types';
 import { actionInput, decisionRows, newRiskRow, readActions, readReforms, readValues, riskUpdateRow, type RecordEntity } from '../lib/records';
+import { singleRowFromForm, type SingleConfig } from '../lib/single-record';
 import { draftStore, DRAFT_MAX_AGE_MS } from './draft-store';
 
 type Config = {
-  entity: RecordEntity;
+  entity: RecordEntity | SingleConfig['entity'];
   id: string | null;
   owner: string;
   lang: 'en' | 'fr';
@@ -19,6 +21,8 @@ type Config = {
   context: GateContext;
   strings: Record<string, string>;
   maxActions: number;
+  /** A single-record form: which fields it has and where a new record may go. */
+  single?: SingleConfig;
 };
 type Problem = { field: string | null; row: number | null; message: string; severity: string };
 type Draft = { version: string; values: Record<string, string | string[]>; actionCount: number; savedAt: number };
@@ -38,6 +42,7 @@ function start(form: HTMLFormElement, config: Config): void {
 
   // --- Live hints ------------------------------------------------------------------------
   function rowsFromForm(): GateRow[] {
+    if (config.single) return [singleRowFromForm(config.single, read, config.id ? (config.context.stored?.[`${config.entity}:${config.id}`] ?? {}) : {}, config.version)];
     if (config.entity === 'risk') {
       const values = readValues('risk', read);
       const stored = config.id ? (config.context.stored?.[`risk:${config.id}`] ?? {}) : null;
@@ -50,7 +55,9 @@ function start(form: HTMLFormElement, config: Config): void {
   function showProblems(problems: Problem[]): void {
     for (const box of form.querySelectorAll<HTMLElement>('[data-hint-for]')) box.replaceChildren();
     for (const problem of problems) {
-      const name = problem.row !== null && problem.row > 1 && problem.field ? actionInput(problem.row - 1, problem.field) : (problem.field ?? '');
+      // A new record's place is one choice on the form ("parent") and up to three fields in the row.
+      const placed = config.single?.op === 'create' && problem.field !== null && ['reform_id', 'workstream_id', 'deliverable_id', 'scope'].includes(problem.field);
+      const name = placed ? 'parent' : problem.row !== null && problem.row > 1 && problem.field ? actionInput(problem.row - 1, problem.field) : (problem.field ?? '');
       const box = form.querySelector<HTMLElement>(`[data-hint-for="${CSS.escape(name)}"]`) ?? form.querySelector<HTMLElement>('[data-hint-for="_live"]');
       const line = document.createElement('p');
       line.className = problem.severity === 'error' ? 'hint-error' : 'hint-warning';
@@ -60,7 +67,13 @@ function start(form: HTMLFormElement, config: Config): void {
   }
 
   function liveCheck(): void {
-    const result = runGate({ route: 'web_form', rows: rowsFromForm() }, config.context);
+    let result;
+    try {
+      result = runGate({ route: 'web_form', rows: rowsFromForm() }, config.context);
+    } catch {
+      // No hints for a row this copy of the rule set cannot check; the server decides when it is sent.
+      return;
+    }
     showProblems(
       result.findings
         .filter((f) => f.severity !== 'fixed' && !(f.ruleId === 'B03' && f.field === 'source_id'))

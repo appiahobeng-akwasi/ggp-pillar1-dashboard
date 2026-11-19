@@ -1,13 +1,15 @@
 // The restyle to docs/08 (decisions 69 to 71): the sidebar shell, My items' stat row and side
-// panel, search with Ctrl/Cmd + K, Esc to close, and the phone menu. Uses RA3 milestones
-// MS-109 and MS-110, which the other browser tests leave alone.
+// panel, search with Ctrl/Cmd + K, Esc to close, and the phone menu. Milestones of this file's
+// own: MS-845 and MS-846 (RA3). Search looks for records of the seed: MS-002, RK-001, DC-001.
 import { expect, test } from '@playwright/test';
-import { createAccount, prepareMilestone, signIn } from './helpers';
+import { addMilestone, createAccount, removeTestRecords, signIn } from './helpers';
+
+test.afterEach(removeTestRecords);
 
 test('My items: stat cards filter the table; a row opens the side panel; Esc closes it', async ({ page }) => {
   const owner = await createAccount('shellowner', { role: 'contributor', scope: [{ reformId: 'RA3', canApprove: false }] });
-  await prepareMilestone('MS-109', owner, { status: 'on_track', planned_date: '2026-08-01' });
-  await prepareMilestone('MS-110', owner, { status: 'on_track', planned_date: '2027-06-30', next_action: 'Share the draft framework', last_confirmed_at: new Date() });
+  await addMilestone('MS-845', 'RA3', owner, { status: 'on_track', planned_date: '2026-08-01' });
+  await addMilestone('MS-846', 'RA3', owner, { status: 'on_track', planned_date: '2027-06-30', next_action: 'Share the draft framework', last_confirmed_at: new Date() });
   await signIn(page, owner);
   await page.goto('/my-items');
   await expect(page.getByTestId('items').locator('tbody tr')).toHaveCount(2);
@@ -16,10 +18,10 @@ test('My items: stat cards filter the table; a row opens the side panel; Esc clo
   await page.getByTestId('stat-overdue').click();
   await expect(page).toHaveURL(/show=overdue/);
   await expect(page.getByTestId('items').locator('tbody tr')).toHaveCount(1);
-  await expect(page.getByTestId('items')).toContainText('MS-109');
+  await expect(page.getByTestId('items')).toContainText('MS-845');
 
   await page.getByTestId('items').getByRole('link').first().click();
-  await expect(page).toHaveURL(/open=milestone%2FMS-109|open=milestone\/MS-109/);
+  await expect(page).toHaveURL(/open=milestone%2FMS-845|open=milestone\/MS-845/);
   const panel = page.getByTestId('side-panel');
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('days overdue');
@@ -36,9 +38,43 @@ test('My items: stat cards filter the table; a row opens the side panel; Esc clo
   await expect(page).toHaveURL(/show=overdue/);
 
   // "Nothing changed" straight from the panel sends a confirmation for approval.
-  await page.goto('/my-items?open=milestone/MS-110');
+  await page.goto('/my-items?open=milestone/MS-846');
   await page.getByTestId('side-panel').getByRole('button', { name: 'Nothing changed' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
+});
+
+// Decision 140: a page of My items is 20 rows, so it fits the 150 KB budget on a slow line; the
+// pager says how many pages there are. Milestones of this test's own: MS-700 to MS-720.
+test('My items shows 20 items a page, the most urgent first, and says how many pages there are', async ({ page }) => {
+  const owner = await createAccount('pagerowner', { role: 'contributor', scope: [{ reformId: 'RA2', canApprove: false }] });
+  // 21 items: one overdue, the rest due on later and later days.
+  const day = (n: number) => new Date(Date.UTC(2027, 2, 1) + n * 86_400_000).toISOString().slice(0, 10);
+  await addMilestone('MS-700', 'RA2', owner, { planned_date: '2026-09-15', status: 'delayed' });
+  for (let i = 1; i <= 20; i += 1) await addMilestone(`MS-${700 + i}`, 'RA2', owner, { planned_date: day(i), last_confirmed_at: new Date() });
+  await signIn(page, owner);
+  await page.goto('/my-items');
+  const rows = page.getByTestId('items').locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  await expect(rows.first()).toContainText('MS-700');
+  await expect(page.getByTestId('items')).not.toContainText('MS-720');
+  await expect(page.getByTestId('page-of')).toHaveText('Page 1 of 2');
+  await expect(page.getByRole('link', { name: 'Previous page' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Next page' }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('MS-720');
+  await expect(page.getByTestId('page-of')).toHaveText('Page 2 of 2');
+  await expect(page.getByRole('link', { name: 'Next page' })).toHaveCount(0);
+
+  // A stat filter has its own page count: one overdue item is one page, with no pager.
+  await page.goto('/my-items?show=overdue');
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByTestId('page-of')).toHaveCount(0);
+
+  await page.goto('/my-items');
+  await page.getByRole('banner').getByRole('button', { name: 'FR', exact: true }).click();
+  await expect(page.getByTestId('page-of')).toHaveText('Page 1 sur 2');
 });
 
 test('search finds items and risks by ID or name; Ctrl/Cmd + K goes to it', async ({ page }) => {
@@ -46,10 +82,10 @@ test('search finds items and risks by ID or name; Ctrl/Cmd + K goes to it', asyn
   await page.goto('/executive');
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
   await expect(page.getByLabel('Search', { exact: true })).toBeFocused();
-  await page.keyboard.type('MS-104');
+  await page.keyboard.type('MS-002');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/search\?q=MS-104/);
-  await expect(page.locator('[data-hit="MS-104"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/search\?q=MS-002/);
+  await expect(page.locator('[data-hit="MS-002"]')).toBeVisible();
   await page.goto('/search?q=RK-001');
   await expect(page.locator('[data-hit="RK-001"]')).toContainText('Risk');
   await page.locator('[data-hit="RK-001"]').getByRole('link').click();

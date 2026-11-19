@@ -4,10 +4,11 @@
 // update is approved), and your initials for the account menu; then the page's primary action.
 // Menus are <details>, so they work without JavaScript. On phones a floating tab bar at the
 // bottom holds My items, Approvals (people who approve), Views, and Menu for the full sidebar.
-import templateUrl from '../../templates/Bulk_Upload_Template_v1.1.0.xlsx?url';
+import { templateDownload } from '../lib/bulk/template-download';
 import { t, type MessageKey } from '../i18n';
 import type { Access } from '../lib/shell';
 import { mayRecord } from '../lib/record-server';
+import { mayPropose } from '../lib/single-record-server';
 import Icon from './Icon.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 import ThemeSwitch from './ThemeSwitch.astro';
@@ -21,6 +22,7 @@ interface Props {
 }
 const { access, unread, approvals, action, sidebarHidden } = Astro.props;
 const { lang, user } = Astro.locals;
+const template = templateDownload();
 const path = Astro.url.pathname;
 const q = path === '/search' ? (Astro.url.searchParams.get('q') ?? '') : '';
 const VIEWS = ['/executive', '/portfolio', '/pathway', '/risks', '/merl', '/governance'];
@@ -49,10 +51,12 @@ const starts: Start[] = [
         { href: '/records/risk/new', icon: 'risks', title: 'new.add_risk', text: 'new.add_risk_text' },
       ] as Start[])
     : []),
+  // One record without a workbook (decision 153): a workstream, instrument, activity or milestone.
+  ...(user && mayPropose(user) ? [{ href: '/items/deliverable/new', icon: 'pathway', title: 'new.add_record', text: 'new.add_record_text' } as Start] : []),
   ...(access.bulk
     ? ([
         { href: '/uploads/new', icon: 'upload', title: 'new.upload', text: 'new.upload_text' },
-        { href: templateUrl, icon: 'file', title: 'new.template', text: 'new.template_text', download: 'Bulk_Upload_Template_v1.1.0.xlsx' },
+        { href: template.url, icon: 'file', title: 'new.template', text: 'new.template_text', download: template.fileName },
       ] as Start[])
     : []),
   ...(access.admin

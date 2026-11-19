@@ -12,7 +12,8 @@ export type Access = { internal: boolean; admin: boolean; approver: boolean; bul
 
 export function accessFor(role: string): Access {
   return {
-    // Counterparts see Executive, Portfolio and Pathway only (spec 01 section 3, decision 59).
+    // Counterparts see Executive and Pathway, and Risks and Governance for their own reforms
+    // (proposed, decision 149); Reviews, Portfolio's readiness and MERL stay with programme staff.
     internal: role !== 'viewer_counterpart',
     admin: role === 'programme_admin' || role === 'super_admin',
     approver: APPROVER_ROLES.includes(role),

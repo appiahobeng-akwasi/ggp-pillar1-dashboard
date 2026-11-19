@@ -2,6 +2,7 @@
 // functions for its live hints as the server uses to save.
 import { ENTITY_SPECS } from './gate/entities';
 import type { GateRow } from './gate/types';
+import { DETAIL_FIELDS } from './single-record';
 
 export const DELIVERY_ENTITIES = {
   workstream: { table: 'workstreams' },
@@ -20,12 +21,27 @@ export function plannedField(entity: DeliveryEntity): 'planned_date' | 'due_date
   return entity === 'milestone' ? 'planned_date' : 'due_date';
 }
 
-/** Fields on the update card, in order. Owner only for reform leads and admins (decision 23); a new
- * planned date with its reason and impact for anyone who may send an update (decision 107). */
+/** Fields on the update card, in order. The record's own details (its name, its type, its start
+ * date: every field of its template sheet the card could not set before, decision 154); the kind
+ * of instrument (deliverables) and the institutional owner for anyone who may send an update
+ * (decision 143); the named person only for reform leads and admins (decision 23); a new planned
+ * date with its reason and impact for anyone who may send an update (decision 107). */
 export function cardFields(entity: DeliveryEntity, canAssignOwner: boolean): string[] {
   const spec = ENTITY_SPECS[entity]!;
   const fields = ['status', 'progress_pct', 'forecast_date', 'actual_date', plannedField(entity), 'date_change_reason', 'date_change_impact', 'next_action', 'blocker', 'comments', 'acceptance_criteria', 'evidence_confidence'];
-  return [...(canAssignOwner ? ['owner_person_id'] : []), ...fields.filter((f) => spec.writable.includes(f))];
+  const details = detailFields(entity);
+  // The details go last, so the card's fields stay in the order they had.
+  return [...(canAssignOwner ? ['owner_person_id'] : []), ...['owner_institution', 'instrument_type', ...fields].filter((f) => spec.writable.includes(f) && !details.includes(f)), ...details];
+}
+
+/** The detail fields of the card, by name (decision 154). */
+export function detailFields(entity: DeliveryEntity): string[] {
+  return DETAIL_FIELDS[entity].map((f) => f.name);
+}
+
+/** Fields the record cannot be stored without: a blank one is not sent as a change. */
+function requiredFields(entity: DeliveryEntity): string[] {
+  return DETAIL_FIELDS[entity].filter((f) => f.required).map((f) => f.name);
 }
 
 /** A form value as it should be stored: blank is null; progress is a number when it is one. */
@@ -34,6 +50,8 @@ export function formValue(field: string, raw: FormDataEntryValue | null): unknow
   const value = raw.trim();
   if (value === '') return null;
   if (field === 'progress_pct' && /^-?\d+(\.\d+)?$/.test(value)) return Number(value);
+  // Yes or no, as the select sends it.
+  if (field === 'is_decision_gate' && (value === 'true' || value === 'false')) return value === 'true';
   return value;
 }
 
@@ -52,8 +70,11 @@ export function buildUpdateRow(
   allowedFields: readonly string[],
 ): GateRow {
   const fields: Record<string, unknown> = {};
+  const required = requiredFields(item.entity);
   for (const field of allowedFields) {
     if (!(field in values)) continue;
+    // A name or a type left blank is not a change: the record keeps what it has.
+    if (required.includes(field) && (values[field] === null || values[field] === '')) continue;
     // The reason and impact belong to this change, not to the record (decision 107): send them
     // whenever they are filled, even if the same words were given for an earlier change.
     const perChange = (field === 'date_change_reason' || field === 'date_change_impact') && values[field] !== null && values[field] !== '';

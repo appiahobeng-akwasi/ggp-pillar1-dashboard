@@ -4,18 +4,20 @@
 import type pg from 'pg';
 import type { AuthAdmin, AuthClaims } from '../auth';
 import { asUser } from '../server-db';
+import { choiceToAccess, isKind, isLevel, ROLES, type AccessChoice, type Role, type Scope } from './access-choice';
+import { INVITE_HOURS } from './invitation';
 
-export const ROLES = ['super_admin', 'programme_admin', 'reform_lead', 'contributor', 'merl_officer', 'viewer_internal', 'viewer_counterpart'] as const;
-export type Role = (typeof ROLES)[number];
+export { ROLES, type Role, type Scope };
 export const ADMIN_ROLES: readonly string[] = ['super_admin', 'programme_admin'];
 export const PAGE_SIZE = 50;
 
-export type Scope = { reformId: string; canApprove: boolean };
 export type AccessInput = {
   name: string;
   email: string;
   role: Role;
   language: 'en' | 'fr';
+  /** The organisation the person belongs to. A label only: role and reforms decide access. */
+  institutionId: string | null;
   scope: Scope[];
 };
 export type PersonInput = {
@@ -26,7 +28,7 @@ export type PersonInput = {
   language: 'en' | 'fr';
 };
 /** Problems with what was typed; each has a message in the catalogues under admin.problem_*. */
-export type Problem = 'name' | 'email' | 'role' | 'institution';
+export type Problem = 'name' | 'email' | 'role' | 'institution' | 'access';
 /** Refusals from the database (U01 to U08) or row-level security. Messages under admin.error_*. */
 export type ErrorCode = 'U01' | 'U02' | 'U03' | 'U04' | 'U05' | 'U06' | 'U07' | 'U08' | 'U09' | 'forbidden' | 'other';
 export type Result<T = undefined> = { ok: true; value: T } | { ok: false; code: ErrorCode };
@@ -37,26 +39,45 @@ export function normaliseEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
-/** Reads the add or edit form. Reforms come as scope_RA1 (works on) and approve_RA1 (approves). */
-export function readAccessForm(form: FormData, reforms: readonly string[]): { input: AccessInput; problems: Problem[] } {
-  const role = String(form.get('role') ?? '');
+/**
+ * Reads the add or edit form. The kind of user comes as `kind`, and what they may do on each
+ * reform as access_RA1 (none, view, edit or approve); access-choice.ts turns the two into the
+ * role and reforms that are saved. `choice` is what was picked, to show the form again.
+ * The institution is checked against the list given; giving access to someone already on the
+ * people list passes no list, because their institution is on their own form.
+ */
+export function readAccessForm(
+  form: FormData,
+  reforms: readonly string[],
+  institutions: readonly string[] = [],
+): { input: AccessInput; choice: AccessChoice; problems: Problem[] } {
+  const kind = String(form.get('kind') ?? '');
+  const institution = String(form.get('institution') ?? '');
+  const choice: AccessChoice = {
+    kind: isKind(kind) ? kind : 'staff',
+    levels: Object.fromEntries(
+      reforms.map((r) => {
+        const level = String(form.get(`access_${r}`) ?? '');
+        return [r, isLevel(level) ? level : 'none'];
+      }),
+    ),
+  };
+  const access = choiceToAccess(choice, reforms);
   const input: AccessInput = {
     name: String(form.get('name') ?? '').trim(),
     email: normaliseEmail(String(form.get('email') ?? '')),
-    role: role as Role,
+    role: access.role,
     language: form.get('language') === 'fr' ? 'fr' : 'en',
-    scope: reforms
-      .filter((r) => form.get(`scope_${r}`) === 'on' || form.get(`approve_${r}`) === 'on')
-      .map((r) => ({
-        reformId: r,
-        canApprove: form.get(`approve_${r}`) === 'on',
-      })),
+    institutionId: institution || null,
+    scope: access.scope,
   };
   const problems: Problem[] = [];
   if (!input.name) problems.push('name');
   if (!EMAIL.test(input.email)) problems.push('email');
-  if (!(ROLES as readonly string[]).includes(role)) problems.push('role');
-  return { input, problems };
+  if (!isKind(kind)) problems.push('role');
+  if (input.institutionId !== null && !institutions.includes(input.institutionId)) problems.push('institution');
+  if (access.problem) problems.push('access');
+  return { input, choice, problems };
 }
 
 export function readPersonForm(form: FormData, institutions: readonly string[]): { input: PersonInput; problems: Problem[] } {
@@ -104,12 +125,19 @@ export type UserRow = {
   email: string;
   role: Role;
   language: 'en' | 'fr';
+  institutionId: string | null;
+  institution: string | null;
   isActive: boolean;
   lastSignInAt: string | null;
+  /** Until when a new account may sign in for the first time. Null: no limit. */
+  inviteExpiresAt: string | null;
   scope: Scope[];
 };
 
+// Dates leave the database as ISO text with the time zone, so the page reads them the same everywhere.
 const USER_SELECT = `select u.user_id, u.person_id, u.auth_user_id, p.full_name, u.email, u.app_role, p.preferred_language, u.is_active, u.last_sign_in_at::text,
+       to_char(u.invite_expires_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as invite_expires_at,
+       p.institution_id, (select coalesce(i.acronym, i.name) from institutions i where i.institution_id = p.institution_id) as institution,
        coalesce((select json_agg(json_build_object('reformId', s.reform_id, 'canApprove', s.can_approve) order by s.reform_id)
                    from user_reform_scope s where s.user_id = u.user_id), '[]') as scope
   from app_users u join people p on p.person_id = u.person_id`;
@@ -122,8 +150,11 @@ type UserDbRow = {
   email: string;
   app_role: Role;
   preferred_language: 'en' | 'fr';
+  institution_id: string | null;
+  institution: string | null;
   is_active: boolean;
   last_sign_in_at: string | null;
+  invite_expires_at: string | null;
   scope: Scope[];
 };
 const toUser = (r: UserDbRow): UserRow => ({
@@ -134,8 +165,11 @@ const toUser = (r: UserDbRow): UserRow => ({
   email: r.email,
   role: r.app_role,
   language: r.preferred_language,
+  institutionId: r.institution_id,
+  institution: r.institution,
   isActive: r.is_active,
   lastSignInAt: r.last_sign_in_at,
+  inviteExpiresAt: r.invite_expires_at,
   scope: r.scope,
 });
 
@@ -180,7 +214,10 @@ async function saveScope(db: pg.PoolClient, userId: string, scope: Scope[]): Pro
   }
 }
 
-/** Adds a sign-in account. Someone already on the people list (by email) becomes the account's person. */
+/**
+ * Adds a sign-in account. Someone already on the people list (by email) becomes the account's
+ * person, and keeps their institution when none is chosen here.
+ */
 export async function createUser(claims: AuthClaims, input: AccessInput): Promise<Result<string>> {
   return attempt(claims, async (db) => {
     const taken = await db.query('select 1 from app_users where email = $1', [input.email]);
@@ -188,25 +225,39 @@ export async function createUser(claims: AuthClaims, input: AccessInput): Promis
     const existing = await db.query<{ person_id: string }>('select person_id from people where lower(email) = $1', [input.email]);
     let personId = existing.rows[0]?.person_id;
     if (personId) {
-      await db.query('update people set full_name = $2, preferred_language = $3, is_active = true, updated_at = now() where person_id = $1', [
-        personId,
-        input.name,
-        input.language,
-      ]);
+      await db.query(
+        'update people set full_name = $2, preferred_language = $3, institution_id = coalesce($4, institution_id), is_active = true, updated_at = now() where person_id = $1',
+        [personId, input.name, input.language, input.institutionId],
+      );
     } else {
       const person = await db.query<{ person_id: string }>(
-        'insert into people (full_name, email, preferred_language) values ($1, $2, $3) returning person_id',
-        [input.name, input.email, input.language],
+        'insert into people (full_name, email, preferred_language, institution_id) values ($1, $2, $3, $4) returning person_id',
+        [input.name, input.email, input.language, input.institutionId],
       );
       personId = person.rows[0]!.person_id;
     }
     const account = await db.query<{ user_id: string }>(
-      'insert into app_users (person_id, email, app_role, invited_at) values ($1, $2, $3, now()) returning user_id',
-      [personId, input.email, input.role],
+      'insert into app_users (person_id, email, app_role, invited_at, invite_expires_at) values ($1, $2, $3, now(), now() + make_interval(hours => $4)) returning user_id',
+      [personId, input.email, input.role, INVITE_HOURS],
     );
     const userId = account.rows[0]!.user_id;
     await saveScope(db, userId, input.scope);
     return userId;
+  });
+}
+
+/**
+ * Starts the invitation again for someone who has not signed in yet: they get INVITE_HOURS from
+ * now (decision 157). Refused (U06) for an account that has signed in, is turned off or is not there.
+ */
+export async function renewInvitation(claims: AuthClaims, userId: string): Promise<Result> {
+  return attempt(claims, async (db) => {
+    const done = await db.query(
+      'update app_users set invited_at = now(), invite_expires_at = now() + make_interval(hours => $2), updated_at = now() where user_id = $1 and is_active and last_sign_in_at is null',
+      [userId, INVITE_HOURS],
+    );
+    if (!done.rowCount) throw new Error('U06: there is no such account waiting for its first sign-in');
+    return undefined;
   });
 }
 
@@ -218,11 +269,12 @@ export async function updateUser(claims: AuthClaims, userId: string, input: Acce
     );
     const personId = account.rows[0]?.person_id;
     if (!personId) throw new Error('U06: there is no such account');
-    await db.query('update people set full_name = $2, email = $3, preferred_language = $4, updated_at = now() where person_id = $1', [
+    await db.query('update people set full_name = $2, email = $3, preferred_language = $4, institution_id = $5, updated_at = now() where person_id = $1', [
       personId,
       input.name,
       input.email,
       input.language,
+      input.institutionId,
     ]);
     await saveScope(db, userId, input.scope);
     return undefined;
@@ -318,6 +370,14 @@ export async function getPerson(claims: AuthClaims, personId: string): Promise<(
   });
 }
 
+/** The reforms someone can be given rights on, named in the reader's language where there is one. */
+export async function listReforms(claims: AuthClaims, lang: 'en' | 'fr'): Promise<{ id: string; name: string }[]> {
+  return asUser(claims, async (db) => {
+    const { rows } = await db.query<{ reform_id: string; name_en: string; name_fr: string | null }>('select reform_id, name_en, name_fr from reforms order by reform_id');
+    return rows.map((r) => ({ id: r.reform_id, name: (lang === 'fr' ? r.name_fr : null) ?? r.name_en }));
+  });
+}
+
 export async function listInstitutions(claims: AuthClaims): Promise<{ id: string; label: string }[]> {
   return asUser(claims, async (db) => {
     const { rows } = await db.query<{ institution_id: string; label: string }>(
@@ -366,8 +426,8 @@ export async function giveAccess(claims: AuthClaims, personId: string, role: Rol
     const email = rows[0]?.email;
     if (!email) throw new Error('U06: add an email for this person first');
     const account = await db.query<{ user_id: string }>(
-      'insert into app_users (person_id, email, app_role, invited_at) values ($1, $2, $3, now()) returning user_id',
-      [personId, normaliseEmail(email), role],
+      'insert into app_users (person_id, email, app_role, invited_at, invite_expires_at) values ($1, $2, $3, now(), now() + make_interval(hours => $4)) returning user_id',
+      [personId, normaliseEmail(email), role, INVITE_HOURS],
     );
     const userId = account.rows[0]!.user_id;
     await db.query('update people set is_active = true where person_id = $1', [personId]);

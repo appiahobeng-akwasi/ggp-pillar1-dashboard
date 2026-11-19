@@ -4,7 +4,7 @@
 import type pg from 'pg';
 import { isIsoDate, kinshasaToday } from '../gate/dates';
 import { entityOfId, ENTITY_SPECS, SCHEMA_LISTS } from '../gate/entities';
-import { TEMPLATE_VERSION } from '../gate/checks/file';
+import { ACCEPTED_TEMPLATE_VERSIONS } from '../gate/template';
 import type { RuleSet } from '../gate/rules';
 import type { GateContext, GateRow, WorkbookInfo } from '../gate/types';
 
@@ -126,6 +126,23 @@ export async function loadGateContext(
       )
     : { rows: [] };
 
+  // B08: an item with no institution of its own takes its instrument's, then its workstream's
+  // (decision 143). The parents named by the rows, or by the stored records the rows update.
+  const storedByKey = new Map(stored.rows.map((r) => [r.k, r.record]));
+  const parentOf = (row: GateRow, field: string): string | null =>
+    trim(row.fields?.[field]) ?? (row.op === 'update' && trim(row.id) !== null ? trim(storedByKey.get(`${row.entity}:${trim(row.id)}`)?.[field]) : null);
+  const instrumentIds = rows.filter((row) => row.entity === 'activity' || row.entity === 'milestone').map((row) => parentOf(row, 'deliverable_id'));
+  const workstreamIds = rows.filter((row) => row.entity === 'deliverable').map((row) => parentOf(row, 'workstream_id'));
+  const owners = await db.query<{ k: string; institution: string | null; parent: string | null }>(
+    `select 'deliverable:' || d.deliverable_id as k, nullif(btrim(d.owner_institution), '') as institution, d.workstream_id as parent
+       from deliverables d where d.deliverable_id = any ($1)
+     union all
+     select 'workstream:' || w.workstream_id, nullif(btrim(w.owner_institution), ''), null
+       from workstreams w
+      where w.workstream_id = any ($2) or w.workstream_id in (select workstream_id from deliverables where deliverable_id = any ($1))`,
+    [instrumentIds.filter((id) => id !== null), workstreamIds.filter((id) => id !== null)],
+  );
+
   const dependencies = await db.query<{ from_key: string; to_key: string }>(
     "select from_type || ':' || from_id as from_key, to_type || ':' || to_id as to_key from dependencies",
   );
@@ -145,6 +162,7 @@ export async function loadGateContext(
     evidenceFiles: Object.fromEntries(files.rows.map((r) => [r.file_sha256, r.evidence_id])),
     acceptedUploads: Object.fromEntries(accepted.rows.map((r) => [r.file_sha256, r.accepted_on])),
     dependencies: dependencies.rows.map((r) => [r.from_key, r.to_key] as const),
-    supportedTemplateVersions: [TEMPLATE_VERSION],
+    owners: Object.fromEntries(owners.rows.map((r) => [r.k, { institution: r.institution, parent: r.parent }])),
+    supportedTemplateVersions: ACCEPTED_TEMPLATE_VERSIONS,
   };
 }

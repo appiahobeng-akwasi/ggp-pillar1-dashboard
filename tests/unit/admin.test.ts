@@ -3,7 +3,18 @@ import { describe, expect, it } from 'vitest';
 import en from '../../src/i18n/en.json';
 import fr from '../../src/i18n/fr.json';
 import { periodBounds, readFilter, recentMonths } from '../../src/lib/admin/data-quality';
-import { accessError, readAccessForm, readPersonForm } from '../../src/lib/admin/users';
+import {
+  accessToChoice,
+  choiceToAccess,
+  leadWithoutApproval,
+  levelsFor,
+  summarise,
+  summaryKey,
+  type AccessChoice,
+  type Level,
+  type Role,
+} from '../../src/lib/admin/access-choice';
+import { accessError, readAccessForm, readPersonForm, ROLES } from '../../src/lib/admin/users';
 import { RULE_SET_V1 } from '../../src/lib/gate/rules';
 
 const form = (fields: Record<string, string>) => {
@@ -21,17 +32,21 @@ describe('rule names', () => {
 });
 
 describe('the add and edit user form', () => {
-  it('reads name, email, role, language and reforms', () => {
-    const { input, problems } = readAccessForm(
-      form({ name: ' Marie Example ', email: ' Marie.K@Gmail.com ', role: 'reform_lead', language: 'fr', scope_RA1: 'on', approve_RA2: 'on' }),
-      ['RA1', 'RA2', 'RA3'],
+  const REFORMS = ['RA1', 'RA2', 'RA3'];
+
+  it('reads name, email, language, the kind of user and what they may do on each reform', () => {
+    const { input, choice, problems } = readAccessForm(
+      form({ name: ' Marie Example ', email: ' Marie.K@Gmail.com ', kind: 'staff', language: 'fr', access_RA1: 'edit', access_RA2: 'approve', access_RA3: 'view' }),
+      REFORMS,
     );
     expect(problems).toEqual([]);
+    expect(choice).toEqual({ kind: 'staff', levels: { RA1: 'edit', RA2: 'approve', RA3: 'view' } });
     expect(input).toEqual({
       name: 'Marie Example',
       email: 'marie.k@gmail.com',
       role: 'reform_lead',
       language: 'fr',
+      institutionId: null,
       scope: [
         { reformId: 'RA1', canApprove: false },
         { reformId: 'RA2', canApprove: true },
@@ -39,12 +54,143 @@ describe('the add and edit user form', () => {
     });
   });
 
-  it('flags a missing name, a bad email and an unknown role', () => {
-    expect(readAccessForm(form({ name: '', email: 'not-an-email', role: 'owner' }), []).problems).toEqual(['name', 'email', 'role']);
+  it('flags a missing name, a bad email and an unknown kind of user', () => {
+    expect(readAccessForm(form({ name: '', email: 'not-an-email', kind: 'owner' }), []).problems).toEqual(['name', 'email', 'role']);
   });
 
-  it('ignores reforms that do not exist', () => {
-    expect(readAccessForm(form({ name: 'A', email: 'a@b.cd', role: 'contributor', scope_RA9: 'on' }), ['RA1']).input.scope).toEqual([]);
+  it('ignores reforms that do not exist, and a level that does not exist gives no right', () => {
+    const fields = { name: 'A', email: 'a@b.cd', kind: 'staff', access_RA9: 'approve', access_RA1: 'owner' };
+    const { input } = readAccessForm(form(fields), ['RA1']);
+    expect(input.role).toBe('viewer_internal');
+    expect(input.scope).toEqual([]);
+  });
+
+  it('refuses an institution that is given edit or approve, and saves nothing as more than view', () => {
+    const fields = { name: 'A', email: 'a@b.cd', kind: 'institution', access_RA1: 'edit', access_RA2: 'view' };
+    const { input, problems } = readAccessForm(form(fields), REFORMS);
+    expect(problems).toEqual(['access']);
+    expect(input.role).toBe('viewer_counterpart');
+    expect(input.scope.every((s) => !s.canApprove)).toBe(true);
+  });
+
+  it('reads the institution, and checks it against the list', () => {
+    const fields = { name: 'A', email: 'a@b.cd', kind: 'institution', institution: 'i1' };
+    const ok = readAccessForm(form(fields), ['RA1'], ['i1', 'i2']);
+    expect(ok.problems).toEqual([]);
+    expect(ok.input.institutionId).toBe('i1');
+    expect(readAccessForm(form({ ...fields, institution: 'other' }), ['RA1'], ['i1']).problems).toEqual(['institution']);
+    expect(readAccessForm(form({ ...fields, institution: '' }), ['RA1'], ['i1']).input.institutionId).toBeNull();
+  });
+
+  it('says in English and French what each role may do', () => {
+    for (const role of ROLES) {
+      expect(en.admin[`role_can_${role}`], role).toBeTruthy();
+      expect(fr.admin[`role_can_${role}`], role).toBeTruthy();
+    }
+  });
+});
+
+describe('what a choice on the form is saved as', () => {
+  const REFORMS = ['RA1', 'RA2', 'RA3'];
+  const staff = (levels: Record<string, Level>) => choiceToAccess({ kind: 'staff', levels }, REFORMS);
+
+  it('one reform only: a contributor for that reform and no other', () => {
+    expect(staff({ RA1: 'edit' })).toEqual({ role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }], problem: false });
+  });
+
+  it('programme staff who edit nowhere are viewers, whether the form said view or nothing', () => {
+    expect(staff({ RA1: 'view', RA2: 'view', RA3: 'view' })).toEqual({ role: 'viewer_internal', scope: [], problem: false });
+    expect(staff({})).toEqual({ role: 'viewer_internal', scope: [], problem: false });
+  });
+
+  it('approving for any reform makes a reform lead, who approves only where chosen', () => {
+    expect(staff({ RA1: 'edit', RA3: 'approve' })).toEqual({
+      role: 'reform_lead',
+      scope: [
+        { reformId: 'RA1', canApprove: false },
+        { reformId: 'RA3', canApprove: true },
+      ],
+      problem: false,
+    });
+  });
+
+  it('an institution sees only the reforms chosen, and never approves', () => {
+    expect(choiceToAccess({ kind: 'institution', levels: { RA2: 'view' } }, REFORMS)).toEqual({
+      role: 'viewer_counterpart',
+      scope: [{ reformId: 'RA2', canApprove: false }],
+      problem: false,
+    });
+    expect(choiceToAccess({ kind: 'institution', levels: {} }, REFORMS).scope).toEqual([]);
+    expect(choiceToAccess({ kind: 'institution', levels: { RA1: 'approve' } }, REFORMS)).toMatchObject({ problem: true, scope: [{ reformId: 'RA1', canApprove: false }] });
+  });
+
+  it('MERL officers and administrators cover every reform, whatever the grid says', () => {
+    for (const [kind, role] of [
+      ['merl', 'merl_officer'],
+      ['programme_admin', 'programme_admin'],
+      ['super_admin', 'super_admin'],
+    ] as const) {
+      expect(choiceToAccess({ kind, levels: { RA1: 'approve' } }, REFORMS)).toEqual({ role, scope: [], problem: false });
+    }
+  });
+
+  it('showing an account on the form and saving it unchanged keeps its role and reforms', () => {
+    const accounts: { role: Role; scope: { reformId: string; canApprove: boolean }[] }[] = [
+      { role: 'super_admin', scope: [] },
+      { role: 'programme_admin', scope: [] },
+      { role: 'merl_officer', scope: [] },
+      { role: 'viewer_internal', scope: [] },
+      { role: 'contributor', scope: [{ reformId: 'RA2', canApprove: false }] },
+      {
+        role: 'reform_lead',
+        scope: [
+          { reformId: 'RA1', canApprove: true },
+          { reformId: 'RA3', canApprove: false },
+        ],
+      },
+      { role: 'viewer_counterpart', scope: [{ reformId: 'RA3', canApprove: false }] },
+      { role: 'viewer_counterpart', scope: [] },
+    ];
+    for (const account of accounts) {
+      const saved = choiceToAccess(accessToChoice(account.role, account.scope, REFORMS), REFORMS);
+      expect({ role: saved.role, scope: saved.scope }, account.role).toEqual(account);
+    }
+  });
+
+  it('a reform lead who approves nowhere would be saved as a contributor, and the page is told', () => {
+    const scope = [{ reformId: 'RA1', canApprove: false }];
+    expect(leadWithoutApproval('reform_lead', scope)).toBe(true);
+    expect(leadWithoutApproval('reform_lead', [{ reformId: 'RA1', canApprove: true }])).toBe(false);
+    expect(leadWithoutApproval('contributor', scope)).toBe(false);
+    expect(choiceToAccess(accessToChoice('reform_lead', scope, REFORMS), REFORMS).role).toBe('contributor');
+  });
+
+  it('offers each kind only the levels it can have', () => {
+    expect(levelsFor('staff')).toEqual(['view', 'edit', 'approve']);
+    expect(levelsFor('institution')).toEqual(['none', 'view']);
+    expect(levelsFor('merl')).toEqual([]);
+  });
+
+  it('has a summary sentence in English and French for every outcome', () => {
+    const choices: AccessChoice[] = [
+      { kind: 'super_admin', levels: {} },
+      { kind: 'programme_admin', levels: {} },
+      { kind: 'merl', levels: {} },
+      { kind: 'staff', levels: {} },
+      { kind: 'staff', levels: { RA1: 'edit' } },
+      { kind: 'staff', levels: { RA1: 'approve' } },
+      { kind: 'staff', levels: { RA1: 'approve', RA2: 'edit' } },
+      { kind: 'institution', levels: { RA1: 'view' } },
+      { kind: 'institution', levels: {} },
+    ];
+    const keys = choices.map((c) => summaryKey(summarise(c, REFORMS)));
+    expect(new Set(keys).size).toBe(choices.length);
+    for (const key of keys) {
+      expect(en.admin[key as keyof typeof en.admin], key).toBeTruthy();
+      expect(fr.admin[key as keyof typeof fr.admin], key).toBeTruthy();
+    }
+    expect(summarise({ kind: 'staff', levels: { RA1: 'approve', RA2: 'edit' } }, REFORMS)).toEqual({ role: 'reform_lead', view: [], edit: ['RA2'], approve: ['RA1'] });
+    expect(summarise({ kind: 'institution', levels: { RA3: 'view' } }, REFORMS)).toEqual({ role: 'viewer_counterpart', view: ['RA3'], edit: [], approve: [] });
   });
 });
 

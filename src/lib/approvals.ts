@@ -2,6 +2,7 @@
 // approve and return actions. Every read runs as the approver; who may approve what is decided
 // by the database (can_i_approve, approve_submission), never here.
 import { ENTITY_TABLES } from './entity-tables';
+import { ENTITY_SPECS } from './gate/entities';
 import type { GateRow } from './gate/types';
 import { asUser } from './server-db';
 
@@ -19,9 +20,17 @@ export type QueueItem = {
   qualityScore: number | null;
   isConfirmation: boolean;
   fileName: string | null;
-  /** The first item in the update, so the inbox can name it ("MS-008: Working group set up"). */
-  first: { type: string; id: string; name: string | null } | null;
+  /**
+   * The first item in the update, so the inbox can name it ("MS-008: Working group set up"). A
+   * record added on screen has no ID until it is approved, so it is named by the name proposed.
+   */
+  first: { type: string; id: string | null; name: string | null } | null;
 };
+
+/** How the inbox names an update's first item: "MS-008: Working group set up", or the name alone for a new record. */
+export function firstItemTitle(first: NonNullable<QueueItem['first']>): string {
+  return [first.id, first.name].filter(Boolean).join(': ');
+}
 
 export async function loadQueue(user: User): Promise<QueueItem[]> {
   return asUser(user.claims, async (db) => {
@@ -41,14 +50,15 @@ export async function loadQueue(user: User): Promise<QueueItem[]> {
       first_id: string | null;
       first_name: string | null;
     }>(
-      `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id, f.name as first_name
+      `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id, coalesce(f.name, rf.name_en, r.proposed_name) as first_name
          from approvable_submissions() a
          left join submissions s on s.submission_id = a.submission_id
-         left join lateral (select e ->> 'entity' as entity, e ->> 'id' as id
+         left join lateral (select e ->> 'entity' as entity, nullif(btrim(e ->> 'id'), '') as id, e -> 'fields' ->> 'name' as proposed_name
                               from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, n)
-                             where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
+                             where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone', 'reform')
                              order by n limit 1) r on true
          left join v_delivery_flags f on f.object_type = r.entity and f.object_id = r.id
+         left join reforms rf on r.entity = 'reform' and rf.reform_id = r.id
         order by a.created_at, a.submission_id`,
     );
     return rows.map((r) => ({
@@ -63,7 +73,7 @@ export async function loadQueue(user: User): Promise<QueueItem[]> {
       qualityScore: r.quality_score === null ? null : Number(r.quality_score),
       isConfirmation: r.is_confirmation,
       fileName: r.file_name,
-      first: r.first_type && r.first_id ? { type: r.first_type, id: r.first_id, name: r.first_name } : null,
+      first: r.first_type && (r.first_id || r.first_name) ? { type: r.first_type, id: r.first_id, name: r.first_name } : null,
     }));
   });
 }
@@ -106,9 +116,21 @@ export type Review = {
   /** Labels for controlled values and names for people, so values read as words. */
   labels: Record<string, { en: string; fr: string }>;
   people: Record<string, string>;
+  /** Names of the reforms, workstreams and instruments the rows name as parents: "workstream:WS-RA1-01" → its name. */
+  parents: Record<string, string>;
 };
 
-const NAME_FIELDS = ['name', 'title', 'summary', 'description', 'change_requested'];
+// A reform is named by its English name (its details became a submittable record in migration 0039).
+const NAME_FIELDS = ['name', 'title', 'summary', 'description', 'change_requested', 'name_en'];
+/** Sorts a record's fields into the order its entity lists them; a field the entity does not know goes last. */
+export function inRecordOrder<T extends { field: string }>(entity: string, changes: T[]): T[] {
+  const order = ENTITY_SPECS[entity]?.writable ?? [];
+  const at = (field: string) => (order.indexOf(field) < 0 ? order.length : order.indexOf(field));
+  return changes.sort((a, b) => at(a.field) - at(b.field));
+}
+
+/** Fields that say where a record belongs, and the kind of record each names. */
+export const PARENT_FIELDS: Record<string, 'reform' | 'workstream' | 'deliverable'> = { reform_id: 'reform', workstream_id: 'workstream', deliverable_id: 'deliverable' };
 
 export async function loadReview(user: User, submissionId: string, page: number, pageSize: number): Promise<Review | null> {
   return asUser(user.claims, async (db) => {
@@ -161,10 +183,18 @@ export async function loadReview(user: User, submissionId: string, page: number,
       for (const row of rows) current.set(`${entity}:${row.id}`, row.record);
     }
     const personIds = new Set<string>();
+    const parentIds: Record<(typeof PARENT_FIELDS)[keyof typeof PARENT_FIELDS], Set<string>> = { reform: new Set(), workstream: new Set(), deliverable: new Set() };
     const rows: ReviewRow[] = pageRows.map((row, i) => {
       const record = row.id ? (current.get(`${row.entity}:${String(row.id).trim()}`) ?? {}) : {};
       const fields = row.fields ?? {};
       const changes = Object.entries(fields).map(([field, proposed]) => ({ field, current: row.op === 'update' ? (record[field] ?? null) : null, proposed }));
+      // A new record has every field to read, so they come in the record's own order (where it
+      // belongs first, then its name), not the order the database happens to store them in.
+      if (row.op === 'create') inRecordOrder(row.entity, changes);
+      for (const change of changes) {
+        const type = PARENT_FIELDS[change.field];
+        if (type) for (const v of [change.current, change.proposed]) if (typeof v === 'string') parentIds[type].add(v.trim());
+      }
       for (const change of changes) {
         for (const v of [change.current, change.proposed]) if (typeof v === 'string' && /person_id$/.test(change.field)) personIds.add(v);
       }
@@ -190,6 +220,14 @@ export async function loadReview(user: User, submissionId: string, page: number,
     const people = personIds.size
       ? Object.fromEntries((await db.query<{ person_id: string; full_name: string }>('select person_id::text, full_name from people where person_id::text = any ($1)', [[...personIds]])).rows.map((p) => [p.person_id, p.full_name]))
       : {};
+    // The names of the parents, as far as this person may read them (row-level security).
+    const named = await db.query<{ k: string; name: string }>(
+      `select 'reform:' || reform_id as k, name_en as name from reforms where reform_id = any ($1)
+       union all
+       select object_type || ':' || object_id, name from v_delivery_items
+        where (object_type = 'workstream' and object_id = any ($2)) or (object_type = 'deliverable' and object_id = any ($3))`,
+      [[...parentIds.reform], [...parentIds.workstream], [...parentIds.deliverable]],
+    );
     const first = quality.rows[0];
     return {
       submissionId,
@@ -216,6 +254,7 @@ export async function loadReview(user: User, submissionId: string, page: number,
       totalRows: allRows.length,
       labels: Object.fromEntries(lookups.rows.map((l) => [`${l.list_name}:${l.code}`, { en: l.label_en, fr: l.label_fr }])),
       people,
+      parents: Object.fromEntries(named.rows.map((r) => [r.k, r.name])),
     };
   });
 }

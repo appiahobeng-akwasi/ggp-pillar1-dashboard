@@ -17,8 +17,11 @@ Starting point for building the dashboard in Claude Code. Prepared 3 November 20
 | `db/migrations/0001-0003` | PostgreSQL schema, workflow, gate tables, audit, views, row-level security. Tested on PostgreSQL 16 |
 | `db/seed/0100_seed_from_source_workbooks.sql` | Seed generated from the cleaned CSVs. Tested |
 | `seed/*.csv` | Cleaned data, one file per table, plus `_transformation_log.csv` (138 logged changes) and files held for review |
-| `rules/dq_rules.v1.json` | 50 rules: 8 file, 16 blocking, 2 auto-fix, 24 scored, with weights and messages in English and French |
-| `templates/Bulk_Upload_Template_v1.0.0.xlsx` | Upload template: 10 data sheets, drop-downs, date checks, bilingual instructions |
+| `db/seed/0120_revised_scope_2026_11.sql` | The revised seed of 18 Nov 2026 (decision 138): removes the earlier reform records and loads RA1 Agricultural Finance, RA2 Agricultural Insurance and RA3 Agricultural Value Chain Professionalisation. Generated; do not edit |
+| `seed/revised_2026_11/*.csv` | The revised workbook's records, cleaned, with `_transformation_log.csv`. Rebuild with `npm run seed:revised` |
+| `rules/dq_rules.v1.json` | Rule set 1.4.0. 53 rules: 8 file, 17 blocking, 2 auto-fix, 26 scored, with weights and messages in English and French |
+| `templates/Bulk_Upload_Template_v1.2.0.xlsx`, `v1.1.0.xlsx` | Upload template: 10 data sheets, drop-downs, date checks, bilingual instructions. Uploads accept both versions; the dashboard offers 1.1.0 until 1.2.0 is agreed (decision 148). `v1.0.0.xlsx` is kept only as the file 1.1.0 was built from |
+| `templates/template_manifest.v1.json` | The one description of the template's sheets, columns and lists, for both versions, and which version is offered |
 | `source/` | Original files from Mike, unchanged |
 
 ## How to start in Claude Code

@@ -2,17 +2,15 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
-import { actAs, actAsServer, count, propose, recordUpload, withUsers, type PayloadRow, type UserKey } from './harness';
+import { actAs, actAsServer, addMilestone, count, propose, recordUpload, withUsers, type PayloadRow, type UserKey } from './harness';
 
 let client: pg.Client;
 let ra1: string;
-let programme: string;
 let indicator: string;
 
 beforeAll(async () => {
   client = await connect(databaseUrl());
   ra1 = (await client.query<{ id: string }>("select milestone_id as id from milestones where reform_id = 'RA1' order by milestone_id limit 1")).rows[0]!.id;
-  programme = (await client.query<{ id: string }>("select milestone_id as id from milestones where scope = 'programme' order by milestone_id limit 1")).rows[0]!.id;
   indicator = (await client.query<{ id: string }>('select indicator_code as id from indicators order by indicator_code limit 1')).rows[0]!.id;
 });
 
@@ -50,6 +48,7 @@ describe('the queue shows exactly what each person may approve', () => {
 
   it('programme-wide items go to programme admins only', async () => {
     await withUsers(client, async (users) => {
+      const programme = await addMilestone(client, 'MS-890', null);
       const id = await propose(client, users.programme_admin, [update(programme)]);
       expect(await queueFor('programme_admin_2', users)).toContain(id);
       expect(await queueFor('lead_ra1', users)).not.toContain(id);

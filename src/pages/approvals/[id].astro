@@ -12,7 +12,7 @@ import ReformChip from '../../components/ReformChip.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
-import { approve, loadQueue, loadReview, returnForChanges, type Change } from '../../lib/approvals';
+import { approve, loadQueue, loadReview, PARENT_FIELDS, returnForChanges, type Change } from '../../lib/approvals';
 import { ENTITY_SPECS } from '../../lib/gate/entities';
 import { withoutRowPrefix } from '../../lib/gate/messages';
 
@@ -58,6 +58,10 @@ const show = (entity: string, change: Change, which: 'current' | 'proposed'): st
   if (value === null || value === undefined || value === '') return t(lang, 'approvals.empty_value');
   if (typeof value === 'boolean') return t(lang, value ? 'approvals.yes' : 'approvals.no');
   if (/person_id$/.test(change.field) && typeof value === 'string') return review?.people[value] ?? value;
+  // Where a record belongs reads as its ID and name ("WS-RA1-01 · Credit guarantees").
+  const parentType = PARENT_FIELDS[change.field];
+  const parentName = parentType && typeof value === 'string' ? review?.parents[`${parentType}:${value.trim()}`] : undefined;
+  if (parentName) return `${value} · ${parentName}`;
   const list = ENTITY_SPECS[entity]?.controlled[change.field];
   const label = list ? review?.labels[`${list}:${String(value)}`] : undefined;
   if (label) return lang === 'fr' ? label.fr : label.en;

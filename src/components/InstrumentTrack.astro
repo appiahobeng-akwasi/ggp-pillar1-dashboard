@@ -1,0 +1,176 @@
+---
+// Where one reform instrument is on the eight pathway stages (decision 142). Each stage is one
+// mark, told apart by shape as well as colour: a filled disc (done), a ring with a dot (under
+// way), a hollow ring (planned) and a short dash (no milestone at that stage). The stage the
+// instrument has reached is named in words beside the marks. The states come from the database
+// (v_instruments); this component only draws them.
+//   compact (Pathway): the eight marks as one image with a text alternative, then the headline.
+//   detailed (the instrument's own page): a list naming every stage with its state in words.
+// Styles are global, so a row of marks carries no per-component attributes: Pathway shows one
+// track per instrument and every byte is paid for on a slow line (decision 41).
+import { t, type MessageKey } from '../i18n';
+import type { InstrumentStageState, PathwayStageName } from '../lib/instruments';
+
+interface Props {
+  /** The eight states in pathway order. */
+  states: InstrumentStageState[];
+  /** The eight stages in pathway order. */
+  stages: PathwayStageName[];
+  stage: string | null;
+  stageState: 'current' | 'reached' | null;
+  stageNumber: number | null;
+  detailed?: boolean;
+}
+const { states, stages, stage, stageState, stageNumber, detailed = false } = Astro.props;
+const { lang } = Astro.locals;
+const nameOf = (s: PathwayStageName) => (lang === 'fr' ? s.label_fr : s.label_en);
+const word = (state: InstrumentStageState) => t(lang, `views.ins_key_${state}` as MessageKey);
+const steps = stages.map((s, i) => ({ code: s.code, name: nameOf(s), state: states[i] ?? 'none' }));
+const withMilestones = steps.filter((s) => s.state !== 'none');
+// The text alternative names the stages that have milestones and sums up the rest.
+const alt =
+  withMilestones.length === 0
+    ? t(lang, 'views.ins_track_empty')
+    : [...withMilestones.map((s) => t(lang, 'views.ins_track_part', { stage: s.name, state: word(s.state) })), ...(withMilestones.length < steps.length ? [t(lang, 'views.ins_track_rest')] : [])].join('. ');
+const headline = steps.find((s) => s.code === stage);
+const now =
+  headline && stageNumber !== null
+    ? t(lang, stageState === 'current' ? 'views.ins_stage_current' : 'views.ins_stage_reached', { stage: headline.name, n: stageNumber, total: steps.length })
+    : t(lang, 'views.pw_at_none');
+const markClass = (state: InstrumentStageState) => (state === 'none' ? undefined : `is-${state}`);
+---
+
+{
+  detailed ? (
+    <div class="it it-detailed">
+      <p class="it-now" data-testid="instrument-stage" data-stage={stage ?? ''} data-stage-state={stageState ?? ''}>{now}</p>
+      <ol class="it-list">
+        {steps.map((s) => (
+          <li data-stage={s.code} data-state={s.state} aria-current={s.code === stage && stageState === 'current' ? 'step' : undefined}>
+            <i class={markClass(s.state)} aria-hidden="true" />
+            <span class="it-name">{s.name}</span>
+            <span class="it-state">{word(s.state)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  ) : (
+    <>
+      <span class="it-marks" role="img" aria-label={alt}>{steps.map((s) => <i class={markClass(s.state)} />)}</span>
+      <span class="it-now" data-stage={stage}>{now}</span>
+    </>
+  )
+}
+
+<style is:global>
+  /* Eight equal slots, so the marks of one instrument line up under those of the next. */
+  .it-marks {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1rem;
+    align-items: center;
+    justify-items: center;
+    height: 1rem;
+    vertical-align: middle;
+  }
+  /* A stage with no milestone: a short dash. */
+  .it-marks i,
+  .it-list i {
+    flex: none;
+    box-sizing: border-box;
+    width: 0.5rem;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--color-text-muted);
+  }
+  .it-marks i[class],
+  .it-list i[class] {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+  }
+  /* Planned: a hollow ring. */
+  .it-marks .is-planned,
+  .it-list .is-planned {
+    border: 2px solid var(--color-text-muted);
+    background: none;
+  }
+  /* Under way: a ring with a dot in it, a little larger. */
+  .it-marks .is-current,
+  .it-list .is-current {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid var(--color-accent);
+    background: radial-gradient(circle closest-side, var(--color-accent) 48%, transparent 54%);
+  }
+  /* Done: a filled disc. */
+  .it-marks .is-done,
+  .it-list .is-done {
+    background: var(--color-accent);
+  }
+  .it-now {
+    display: block;
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .it-detailed .it-now {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-base);
+    color: var(--color-text);
+  }
+  /* Four stages to a line, numbered, so a long stage name is never squeezed. */
+  .it-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: stage;
+  }
+  .it-list li {
+    display: grid;
+    grid-template-rows: 1rem auto auto;
+    align-content: start;
+    align-items: center;
+    gap: var(--space-1);
+    padding-top: var(--space-2);
+    border-top: 2px solid var(--color-border);
+    font-size: var(--text-sm);
+    counter-increment: stage;
+  }
+  .it-name::before {
+    content: counter(stage) '. ';
+    color: var(--color-text-muted);
+  }
+  .it-list li[data-state='done'],
+  .it-list li[data-state='current'] {
+    border-top-color: var(--color-accent);
+  }
+  .it-list li[aria-current] .it-name {
+    font-weight: var(--weight-bold);
+    color: var(--color-heading);
+  }
+  .it-state {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  /* On a phone the list runs down the page: mark, stage, state on one line each. */
+  @media (max-width: 767px) {
+    .it-list {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .it-list li {
+      grid-template-rows: none;
+      grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+      padding: var(--space-2) 0;
+      border-top: 1px solid var(--color-border);
+    }
+    .it-list li[data-state='done'],
+    .it-list li[data-state='current'] {
+      border-top-color: var(--color-border);
+    }
+  }
+</style>

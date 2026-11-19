@@ -82,8 +82,62 @@ Filters: month, route, reform, user (admin only).
 
 - Rules, weights and the threshold live in `dq_rulesets` with a version, effective date, checksum and approver. Exactly one is current.
 - Every run stores the version it used, so scores from different months can be compared fairly.
-- Template and rule set versions move together (template 1.0.0 ↔ rules 1.0.0). The current and previous template versions are accepted (F03).
+- Template and rule set versions move together (template 1.0.0 ↔ rules 1.0.0, template 1.1.0 ↔ rules 1.3.0, template 1.2.0 ↔ rules 1.4.0). The current and previous template versions are accepted (F03): today 1.2.0 and 1.1.0. A workbook must have the headings of the version its README states (F05); a CSV has no README and may have the headings of either. Which version the dashboard offers for download is a separate setting, `offered_version` in `templates/template_manifest.v1.json` (decision 148): 1.1.0 until the Project Lead agrees to the new columns.
 - Changing a rule: draft new version → test against the last month of submissions (how many would have passed?) → Project Lead approves → set current. Record the change in docs/07.
+- A rule set may give a rule settings (`params` in the rules file, from 1.4.0): who counts as an owner for B08, a shorter text limit for B14. The engine reads them and refuses a setting it does not know. A rule with no setting behaves as it did before, so the rule set a run names is the rule set it was checked under, and an earlier run is never re-read under later rules. `dq_rulesets` keeps every version.
+- A new field that the existing rules already cover does not change the rule set. The institutional owner (`owner_institution`, on workstreams, deliverables, activities and milestones) is free text, so B14 checks it; the kind of instrument (`instrument_type`, on deliverables) is a choice from a list, so B04 checks it and X02 reads it whatever its capitals. Both were added on 18 Nov 2026 (decision 143) with the rule set still at 1.3.0. Both are optional fields: the kind of instrument may always be empty, and the institution may be empty where the item has a named person or takes an institution from above (B08, rule set 1.4.0). `tests/dq/instrument-fields.test.ts` holds a passing and a failing case for each. Upload template 1.2.0 has a column for each (decision 148); 1.1.0 has none.
+- A list is not part of the rule set. B04 checks a controlled value against the active values of `lookup_values`, so adding a value (the six newer workstream types, migration 0034) changes what the gate accepts without a new rule set version. The template's Lists sheet and the manifest must be brought into line by hand; template 1.2.0 did that for `workstream_type` and `instrument_type`.
+
+### Rule set 1.4.0 (18 Nov 2026, draft for Project Lead approval; decision 147)
+
+Effective 18 Nov 2026. The pass rule, the score formula, the threshold (80), the weights and the list of rules are those of 1.3.0. The check of exactly two rules changes (below), and eleven rules, themselves unchanged, apply to one more record: a reform's own details (the next part).
+
+| Rule | Rule set 1.3.0 | Rule set 1.4.0 | Why |
+|---|---|---|---|
+| B08 (blocking), check | An owner is set on every active item. Owner must be a registered person, not free text | An owner is set on every active item: an institutional owner or a named person. For a workstream, deliverable, activity or milestone the institution may be its own, or the one it takes from its deliverable, then from its workstream, in the same submission or already stored. A risk or an action carries no institution in a submission, so it needs a named person. A named person is a registered person, not free text | The Revised Scope of Work makes the institution the owner a reader sees; the revised workbook names no person |
+| B08, setting | none | `owner: institution_or_person` | |
+| B08, message (EN) | Row {row}: no owner. Every open item needs a named person responsible. | Row {row}: no owner. Give the institution that owns this item, or a named person. A risk or an action needs a named person. | |
+| B08, message (FR) | Ligne {row} : aucun responsable. Chaque élément en cours doit avoir une personne nommée. | Ligne {row} : aucun responsable. Indiquez l'institution responsable de cet élément, ou une personne nommée. Un risque ou une action doit avoir une personne nommée. | |
+| B08, where the problem is shown | The owner (owner_person_id; in an upload, owner_email) | The institutional owner (owner_institution) for a workstream, deliverable, activity or milestone; in a 1.1.0 upload, which has no such column, owner_email. The owner, as before, for a risk or an action | The cell that can put it right |
+| B14 (blocking), check | Text cells contain no line of HTML or script and are 2,000 characters or fewer | The same, and the institutional owner (owner_institution) is 200 characters or fewer | A name, not a paragraph; the update card already stopped at 200 (open question 58) |
+| B14, setting | none | `max_length: { owner_institution: 200 }` | |
+| B14, messages | unchanged | unchanged | |
+
+What B08 counts as the institution, in order: the item's own `owner_institution`; if it is empty, its deliverable's; if that is empty, its workstream's. A milestone under no deliverable has only its own. A parent that is a row of the same submission counts as it will be after the change; otherwise the stored record is read. Spaces alone name nobody. This is the rule the pages use to show an owner (decision 143).
+
+What does not change: nobody is asked for less than before. A row that passed 1.3.0 passes 1.4.0, except an institution name over 200 characters. (A reform's details could not be sent at all under 1.3.0.) Scored rules are untouched; Q13 still asks an open decision for a follow-up owner who is a person. The exceptions list on My items ("No named owner") is not a gate rule: it still lists open items with no named person, because someone has to be able to send the update.
+
+Tests: one passing and one failing fixture for each change, in `tests/dq/fixtures/B08.json` (an institution of the item's own) and `tests/dq/fixtures/1.4.0/` (an institution from the same upload, one from a stored parent, and the 200-character limit); `tests/dq/ruleset-1-4-0.test.ts` (every case above, and the same rows under 1.3.0), `tests/db/revised-upload.test.ts` (on the database, with approval) and `tests/e2e/bulk-upload.spec.ts` (in the browser). Still to do before approval: the check against last month's submissions, which needs the live database (open question 67).
+
+### Rule set 1.4.0 also covers a reform's own details (18 Nov 2026; decision 152)
+
+A reform's names, lead institutions and scope note became something a submission may change in migration 0039. The engine checks a row only with the rules whose `applies_to` names its record, and until now the only rule naming `reform` was Q06 (on stored records), so a reform's details would have passed the gate unchecked. Draft rule set 1.4.0 was therefore changed in one more way before anyone was given it: eleven rules apply to a reform as well.
+
+| Rule | Rule set 1.3.0, and 1.4.0 as first drafted | Rule set 1.4.0 | What it checks on a reform |
+|---|---|---|---|
+| B01 (blocking) | every record a submission can carry, bar a reform | the same, and `reform` | The code is a reform code (RA1). A new reform with no code is refused: the system never gives one |
+| B02 (blocking) | as above | and `reform` | One change to a reform in one submission |
+| B03 (blocking) | as above | and `reform` | The reform exists |
+| B04 (blocking) | as above | and `reform` | Nothing today: a reform has no choice from a list that a submission may change |
+| B05 (blocking) | as above | and `reform` | Nothing today: no date |
+| B10 (blocking) | as above | and `reform` | Nothing today: no number |
+| B11 (blocking) | as above | and `reform` | The sender, and the person entered for, may change that reform |
+| B14 (blocking) | as above | and `reform` | The two names, the lead institutions and the scope note hold no markup and are 2,000 characters or fewer |
+| X01 (auto-fix) | as above | and `reform` | Spaces around the code are removed |
+| X02 (auto-fix) | as above | and `reform` | Nothing today: no choice from a list |
+| Q08 (scored, weight 2) | as above | and `reform` | The English name says what the reform is; the French name is checked only when filled in |
+
+Nothing else about these rules changes: not the check, the messages, the weight, the routes or a setting, and no other record is checked differently. The threshold and the pass rule are untouched. B04, B05, B10 and X02 are listed with the others so that a choice, a date or a number added to a reform later is checked from the first day. Because a reform change is usually one row, Q08 is its only scored rule: a name that says nothing ("TBC") scores 0 and is sent back.
+
+The checksum of the rules is now `75c02f7382e87172b0afde91952788aba6fd7bbdaac33a332ebedbf7997e79c8` (it was `75b337c1…2ab0` as first drafted), and `db/seed/0110_rule_set_1_4_0.sql` was regenerated with `npm run build:ruleset-seed`. Rule set 1.4.0 had not been published to any hosted database, so this is the same draft, not a new version; a local database that already holds the first draft must be rebuilt with `npm run db:reset`, because the runner refuses a seed file that changed after it was applied.
+
+What does not change for anyone else: an upload has no sheet for reforms, so no upload row is checked differently, and the figures for the revised workbook in docs/06 are as they were (`tests/db/revised-upload.test.ts`). Rule sets 1.0.0 to 1.3.0, all still stored, name no reform in a blocking rule and are read as they always were.
+
+**The safeguard.** A record the code knows but no blocking rule names would pass unchecked, so the engine refuses such a row outright (an error, not a pass and not a score), and `ruleSetCovers()` in `src/lib/gate/engine.ts` answers the question for pages: is there a blocking rule for this record on this route? The form for a reform's details, and the link to it, appear only while the database's current rule set covers a reform. If an earlier rule set is ever made current again, the route closes by itself and says why.
+
+Tests: one passing and one failing fixture for each of the seven rules that have something of a reform's to check, in `tests/dq/fixtures/reform/` (the four with nothing to check are shown to run and find nothing); `tests/dq/reform-details.test.ts` (each field, each rule, the comparison showing only the lists changed, and the safeguard); `tests/db/single-record.test.ts` (on the database with approval, and with rule set 1.3.0 as stored made current); `tests/e2e/single-record.spec.ts` (in the browser, both states).
+
+Adding a workstream, instrument, activity or milestone on screen, and the fields the update card gained (decisions 153 and 154), needed no rule change: they send the same rows a workbook does, checked by the same rules (`tests/dq/single-record-fields.test.ts`).
 
 ## 10. What the gate cannot do
 
@@ -94,6 +148,8 @@ A file can score 100 and still be wrong: "on track" on a milestone that slipped.
 For each rule: one fixture that passes and one that fails, in `tests/dq/fixtures`, with the expected finding. Plus: score formula (including the worked example above and the 79.95 rounding case), file rules on real Excel files (macro file, renamed header, formula cell, 2,001 rows), and the full chain (reject → fix → pass → approve → applied → audit row).
 
 ## 12. Full rule table (v1.0.0, draft for approval)
+
+This table is rule set 1.0.0. Later versions are listed in docs/07 (decisions 107, 110, 114 and 147) and, for 1.4.0, in section 9 above; `rules/dq_rules.v1.json` always holds the current rules in full.
 
 | ID | Tier | Weight | Applies to | Field | Check | Message (EN) |
 |---|---|---|---|---|---|---|

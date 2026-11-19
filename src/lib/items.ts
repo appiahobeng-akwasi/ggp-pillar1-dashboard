@@ -24,13 +24,20 @@ export type Item = {
   /** Days past the baseline and its tolerance band (decision 108). */
   slipDays: number | null;
   tolerance: string | null;
+  /** The institution shown as owner: the item's own, else its instrument's, else its workstream's (decision 143). */
+  institution: string | null;
+  institutionFrom: 'own' | 'deliverable' | 'workstream' | null;
+  /** The instrument and workstream the item sits under, where the views give them. */
+  deliverableId: string | null;
+  workstreamId: string | null;
 };
 
 export async function loadItem(db: pg.PoolClient, entity: DeliveryEntity, id: string): Promise<Item | null> {
   const { table } = DELIVERY_ENTITIES[entity];
   const idField = ENTITY_SPECS[entity]!.idField;
-  const { rows } = await db.query<{ record: Record<string, unknown>; version: string; reform_id: string | null; rag: string; days_overdue: number; days_to_due: number | null; is_stale: boolean; owner_name: string | null; slip_days: number | null; tolerance: string | null }>(
-    `select to_jsonb(t) as record, t.updated_at::text as version, f.reform_id, f.rag, f.days_overdue, f.days_to_due, f.is_stale, p.full_name as owner_name, f.slip_days, f.tolerance
+  const { rows } = await db.query<{ record: Record<string, unknown>; version: string; reform_id: string | null; rag: string; days_overdue: number; days_to_due: number | null; is_stale: boolean; owner_name: string | null; slip_days: number | null; tolerance: string | null; institution: string | null; institution_from: Item['institutionFrom']; deliverable_id: string | null; workstream_id: string | null }>(
+    `select to_jsonb(t) as record, t.updated_at::text as version, f.reform_id, f.rag, f.days_overdue, f.days_to_due, f.is_stale, p.full_name as owner_name, f.slip_days, f.tolerance,
+            f.institution, f.institution_from, f.deliverable_id, f.workstream_id
        from ${table} t
        join v_delivery_flags f on f.object_type = $1 and f.object_id = t.${idField}
        left join people p on p.person_id = t.owner_person_id
@@ -52,13 +59,17 @@ export async function loadItem(db: pg.PoolClient, entity: DeliveryEntity, id: st
     ownerName: row.owner_name,
     slipDays: row.slip_days,
     tolerance: row.tolerance,
+    institution: row.institution,
+    institutionFrom: row.institution_from,
+    deliverableId: row.deliverable_id,
+    workstreamId: row.workstream_id,
   };
 }
 
 /** What the update card needs to show controlled values and owners, with labels in both languages. */
 export async function loadChoices(db: pg.PoolClient) {
   const lists = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>(
-    "select list_name, code, label_en, label_fr from lookup_values where is_active and list_name in ('delivery_status', 'confidence') order by list_name, sort_order",
+    "select list_name, code, label_en, label_fr from lookup_values where is_active and list_name in ('delivery_status', 'confidence', 'instrument_type', 'workstream_type', 'milestone_type', 'pathway_stage') order by list_name, sort_order",
   );
   const people = await db.query<{ person_id: string; full_name: string }>('select person_id, full_name from people where is_active order by full_name');
   return { lists: lists.rows, people: people.rows };
@@ -68,8 +79,10 @@ export type Evidence = { evidenceId: string; title: string; validationStatus: st
 
 export async function loadEvidence(db: pg.PoolClient, entity: DeliveryEntity, id: string): Promise<Evidence[]> {
   const { rows } = await db.query<{ evidence_id: string; title: string; validation_status: string; has_file: boolean }>(
-    `select e.evidence_id, e.title, e.validation_status, e.file_path is not null as has_file
-       from evidence_links l join evidence_items e on e.evidence_id = l.evidence_id
+    // The register as the reader may read it (migration 0038): an institutional viewer gets the
+    // entry of restricted evidence in their reforms, and a file only where they may open it.
+    `select e.evidence_id, e.title, e.validation_status, e.has_file
+       from evidence_links l join v_evidence_register e on e.evidence_id = l.evidence_id
       where l.object_type = $1 and l.object_id = $2 order by e.evidence_id`,
     [entity, id],
   );
