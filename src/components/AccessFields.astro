@@ -5,14 +5,16 @@ import { t, type MessageKey } from '../i18n';
 import { ROLES, type Problem, type Scope } from '../lib/admin/users';
 
 interface Props {
-  value: { name: string; email: string; role: string; language: string; scope: Scope[] };
+  value: { name: string; email: string; role: string; language: string; institutionId?: string | null; scope: Scope[] };
   reforms: string[];
+  /** The organisations to choose from. Left out when giving access to someone on the people list. */
+  institutions?: { id: string; label: string }[];
   canGrantSuper: boolean;
   problems: Problem[];
   /** Name and email come from the people list when giving someone access. */
   identity?: boolean;
 }
-const { value, reforms, canGrantSuper, problems, identity = true } = Astro.props;
+const { value, reforms, institutions = [], canGrantSuper, problems, identity = true } = Astro.props;
 const { lang } = Astro.locals;
 const roles = ROLES.filter((r) => canGrantSuper || r !== 'super_admin' || value.role === 'super_admin');
 const scopeOf = (reform: string) => value.scope.find((s) => s.reformId === reform);
@@ -32,6 +34,15 @@ const scopeOf = (reform: string) => value.scope.find((s) => s.reformId === refor
         {problems.includes('email') && <p class="hint-error">{t(lang, 'admin.problem_email')}</p>}
         <p class="muted">{t(lang, 'admin.email_hint')}</p>
       </div>
+      <div>
+        <label for="institution">{t(lang, 'admin.institution')}</label>
+        <select id="institution" name="institution" aria-invalid={problems.includes('institution') ? 'true' : undefined}>
+          <option value="">{t(lang, 'admin.institution_none')}</option>
+          {institutions.map((i) => <option value={i.id} selected={value.institutionId === i.id}>{i.label}</option>)}
+        </select>
+        {problems.includes('institution') && <p class="hint-error">{t(lang, 'admin.problem_institution')}</p>}
+        <p class="muted">{t(lang, 'admin.institution_hint')}</p>
+      </div>
     </>
   )
 }
@@ -42,6 +53,17 @@ const scopeOf = (reform: string) => value.scope.find((s) => s.reformId === refor
   </select>
   {problems.includes('role') && <p class="hint-error">{t(lang, 'admin.problem_role')}</p>}
   <p class="muted">{t(lang, 'admin.role_hint')}</p>
+  <details class="role-guide" data-testid="role-guide">
+    <summary>{t(lang, 'admin.role_guide_title')}</summary>
+    <dl>
+      {roles.map((r) => (
+        <>
+          <dt>{t(lang, `roles.${r}` as MessageKey)}</dt>
+          <dd>{t(lang, `admin.role_can_${r}` as MessageKey)}</dd>
+        </>
+      ))}
+    </dl>
+  </details>
 </div>
 {
   identity && (
@@ -81,6 +103,23 @@ const scopeOf = (reform: string) => value.scope.find((s) => s.reformId === refor
   }
   legend {
     font-weight: var(--weight-bold);
+  }
+  .role-guide summary {
+    cursor: pointer;
+    padding: var(--space-3) 0;
+    color: var(--color-link);
+  }
+  .role-guide dl {
+    margin: 0;
+    display: grid;
+    gap: var(--space-1);
+  }
+  .role-guide dt {
+    font-weight: var(--weight-bold);
+  }
+  .role-guide dd {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
   }
   .scope {
     display: flex;

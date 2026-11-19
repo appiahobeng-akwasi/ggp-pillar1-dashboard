@@ -16,6 +16,8 @@ export type AccessInput = {
   email: string;
   role: Role;
   language: 'en' | 'fr';
+  /** The organisation the person belongs to. A label only: role and reforms decide access. */
+  institutionId: string | null;
   scope: Scope[];
 };
 export type PersonInput = {
@@ -37,14 +39,20 @@ export function normaliseEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
-/** Reads the add or edit form. Reforms come as scope_RA1 (works on) and approve_RA1 (approves). */
-export function readAccessForm(form: FormData, reforms: readonly string[]): { input: AccessInput; problems: Problem[] } {
+/**
+ * Reads the add or edit form. Reforms come as scope_RA1 (works on) and approve_RA1 (approves).
+ * The institution is checked against the list given; giving access to someone already on the
+ * people list passes no list, because their institution is on their own form.
+ */
+export function readAccessForm(form: FormData, reforms: readonly string[], institutions: readonly string[] = []): { input: AccessInput; problems: Problem[] } {
   const role = String(form.get('role') ?? '');
+  const institution = String(form.get('institution') ?? '');
   const input: AccessInput = {
     name: String(form.get('name') ?? '').trim(),
     email: normaliseEmail(String(form.get('email') ?? '')),
     role: role as Role,
     language: form.get('language') === 'fr' ? 'fr' : 'en',
+    institutionId: institution || null,
     scope: reforms
       .filter((r) => form.get(`scope_${r}`) === 'on' || form.get(`approve_${r}`) === 'on')
       .map((r) => ({
@@ -56,6 +64,7 @@ export function readAccessForm(form: FormData, reforms: readonly string[]): { in
   if (!input.name) problems.push('name');
   if (!EMAIL.test(input.email)) problems.push('email');
   if (!(ROLES as readonly string[]).includes(role)) problems.push('role');
+  if (input.institutionId !== null && !institutions.includes(input.institutionId)) problems.push('institution');
   return { input, problems };
 }
 
@@ -104,12 +113,15 @@ export type UserRow = {
   email: string;
   role: Role;
   language: 'en' | 'fr';
+  institutionId: string | null;
+  institution: string | null;
   isActive: boolean;
   lastSignInAt: string | null;
   scope: Scope[];
 };
 
 const USER_SELECT = `select u.user_id, u.person_id, u.auth_user_id, p.full_name, u.email, u.app_role, p.preferred_language, u.is_active, u.last_sign_in_at::text,
+       p.institution_id, (select coalesce(i.acronym, i.name) from institutions i where i.institution_id = p.institution_id) as institution,
        coalesce((select json_agg(json_build_object('reformId', s.reform_id, 'canApprove', s.can_approve) order by s.reform_id)
                    from user_reform_scope s where s.user_id = u.user_id), '[]') as scope
   from app_users u join people p on p.person_id = u.person_id`;
@@ -122,6 +134,8 @@ type UserDbRow = {
   email: string;
   app_role: Role;
   preferred_language: 'en' | 'fr';
+  institution_id: string | null;
+  institution: string | null;
   is_active: boolean;
   last_sign_in_at: string | null;
   scope: Scope[];
@@ -134,6 +148,8 @@ const toUser = (r: UserDbRow): UserRow => ({
   email: r.email,
   role: r.app_role,
   language: r.preferred_language,
+  institutionId: r.institution_id,
+  institution: r.institution,
   isActive: r.is_active,
   lastSignInAt: r.last_sign_in_at,
   scope: r.scope,
@@ -180,7 +196,10 @@ async function saveScope(db: pg.PoolClient, userId: string, scope: Scope[]): Pro
   }
 }
 
-/** Adds a sign-in account. Someone already on the people list (by email) becomes the account's person. */
+/**
+ * Adds a sign-in account. Someone already on the people list (by email) becomes the account's
+ * person, and keeps their institution when none is chosen here.
+ */
 export async function createUser(claims: AuthClaims, input: AccessInput): Promise<Result<string>> {
   return attempt(claims, async (db) => {
     const taken = await db.query('select 1 from app_users where email = $1', [input.email]);
@@ -188,15 +207,14 @@ export async function createUser(claims: AuthClaims, input: AccessInput): Promis
     const existing = await db.query<{ person_id: string }>('select person_id from people where lower(email) = $1', [input.email]);
     let personId = existing.rows[0]?.person_id;
     if (personId) {
-      await db.query('update people set full_name = $2, preferred_language = $3, is_active = true, updated_at = now() where person_id = $1', [
-        personId,
-        input.name,
-        input.language,
-      ]);
+      await db.query(
+        'update people set full_name = $2, preferred_language = $3, institution_id = coalesce($4, institution_id), is_active = true, updated_at = now() where person_id = $1',
+        [personId, input.name, input.language, input.institutionId],
+      );
     } else {
       const person = await db.query<{ person_id: string }>(
-        'insert into people (full_name, email, preferred_language) values ($1, $2, $3) returning person_id',
-        [input.name, input.email, input.language],
+        'insert into people (full_name, email, preferred_language, institution_id) values ($1, $2, $3, $4) returning person_id',
+        [input.name, input.email, input.language, input.institutionId],
       );
       personId = person.rows[0]!.person_id;
     }
@@ -218,11 +236,12 @@ export async function updateUser(claims: AuthClaims, userId: string, input: Acce
     );
     const personId = account.rows[0]?.person_id;
     if (!personId) throw new Error('U06: there is no such account');
-    await db.query('update people set full_name = $2, email = $3, preferred_language = $4, updated_at = now() where person_id = $1', [
+    await db.query('update people set full_name = $2, email = $3, preferred_language = $4, institution_id = $5, updated_at = now() where person_id = $1', [
       personId,
       input.name,
       input.email,
       input.language,
+      input.institutionId,
     ]);
     await saveScope(db, userId, input.scope);
     return undefined;

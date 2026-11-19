@@ -86,9 +86,16 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   await adminPage.getByLabel('Email').fill(email.toUpperCase());
   await adminPage.getByLabel('Role').selectOption('contributor');
   await adminPage.getByLabel('Works on RA3').check();
+  // The form says what each role may do, and takes the organisation the person belongs to.
+  await adminPage.getByText('What each role may do').click();
+  await expect(adminPage.getByTestId('role-guide')).toContainText('Sends updates for the reforms ticked below. Cannot approve.');
+  await adminPage.getByLabel('Institution').selectOption({ label: 'BCC' });
   await adminPage.getByRole('button', { name: 'Add a user' }).click();
   await expect(adminPage.getByText('Account added. They can now sign in with their email.')).toBeVisible();
   const userUrl = adminPage.url();
+  await expect(adminPage.getByLabel('Institution').locator('option:checked')).toHaveText('BCC');
+  await adminPage.goto(`/admin/users?q=${encodeURIComponent(email)}`);
+  await expect(adminPage.locator(`tr[data-email="${email}"]`)).toContainText('BCC');
 
   // The same email again is refused with a clear message.
   await adminPage.goto('/admin/users/new');

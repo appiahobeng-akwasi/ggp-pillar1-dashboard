@@ -91,7 +91,9 @@ For a hosted Supabase project, set its Site URL to the app's address, add `<app 
 
 **Users** in the menu (programme and super administrators). Use the SOP [Onboarding a new user](sops/onboarding-a-new-user.md).
 
-- **Add a user:** name, email, role, language and reforms. For each reform, tick *Works on*, and *Approves for* if a reform lead approves for it. Administrators cover every reform without ticking. The person can sign in as soon as you save.
+- **Add a user:** name, email, institution, role, language and reforms. For each reform, tick *Works on*, and *Approves for* if a reform lead approves for it. Administrators cover every reform without ticking. The person can sign in as soon as you save.
+- **Institution:** the organisation the person belongs to, chosen from the list of institutions. The list of users shows it. It is a label only: the role and the reforms ticked decide what someone reads and changes, never the institution. Only a super administrator can add an institution to the list, and there is no page for that yet.
+- **What each role may do:** the form lists it under the role, in the words of the matrix below.
 - **Edit:** open the person from the list. Changing the email unlinks the old address, so only the new one can sign in.
 - **Turn off an account** when someone leaves. They are signed out at their next click. Nothing they did is deleted, and you can turn the account on again.
 - **Reset an authenticator app** (super administrators only): when an administrator loses their phone. They set up a new app at their next sign-in.

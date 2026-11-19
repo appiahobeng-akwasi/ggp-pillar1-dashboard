@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../../src/i18n/en.json';
 import fr from '../../src/i18n/fr.json';
 import { periodBounds, readFilter, recentMonths } from '../../src/lib/admin/data-quality';
-import { accessError, readAccessForm, readPersonForm } from '../../src/lib/admin/users';
+import { accessError, readAccessForm, readPersonForm, ROLES } from '../../src/lib/admin/users';
 import { RULE_SET_V1 } from '../../src/lib/gate/rules';
 
 const form = (fields: Record<string, string>) => {
@@ -32,6 +32,7 @@ describe('the add and edit user form', () => {
       email: 'marie.k@gmail.com',
       role: 'reform_lead',
       language: 'fr',
+      institutionId: null,
       scope: [
         { reformId: 'RA1', canApprove: false },
         { reformId: 'RA2', canApprove: true },
@@ -41,6 +42,22 @@ describe('the add and edit user form', () => {
 
   it('flags a missing name, a bad email and an unknown role', () => {
     expect(readAccessForm(form({ name: '', email: 'not-an-email', role: 'owner' }), []).problems).toEqual(['name', 'email', 'role']);
+  });
+
+  it('reads the institution, and checks it against the list', () => {
+    const fields = { name: 'A', email: 'a@b.cd', role: 'viewer_counterpart', institution: 'i1' };
+    const ok = readAccessForm(form(fields), ['RA1'], ['i1', 'i2']);
+    expect(ok.problems).toEqual([]);
+    expect(ok.input.institutionId).toBe('i1');
+    expect(readAccessForm(form({ ...fields, institution: 'other' }), ['RA1'], ['i1']).problems).toEqual(['institution']);
+    expect(readAccessForm(form({ ...fields, institution: '' }), ['RA1'], ['i1']).input.institutionId).toBeNull();
+  });
+
+  it('says in English and French what each role may do', () => {
+    for (const role of ROLES) {
+      expect(en.admin[`role_can_${role}`], role).toBeTruthy();
+      expect(fr.admin[`role_can_${role}`], role).toBeTruthy();
+    }
   });
 
   it('ignores reforms that do not exist', () => {

@@ -46,6 +46,31 @@ describe('who may manage accounts and people', () => {
     });
   });
 
+  it('an admin sets the institution a person belongs to; nobody else may, and it gives no access', async () => {
+    await withUsers(client, async (users) => {
+      const institution = (await client.query<{ institution_id: string }>("insert into institutions (name) values ('Test institution for users') returning institution_id")).rows[0]!
+        .institution_id;
+      await actAs(client, users.programme_admin);
+      const set = await client.query('update people set institution_id = $2 where person_id = $1', [users.counterpart_ra1.personId, institution]);
+      expect(set.rowCount).toBe(1);
+      for (const key of ['lead_ra1', 'contributor_ra1', 'merl', 'viewer', 'counterpart_ra1'] as const) {
+        await actAs(client, users[key]);
+        const refused = await client.query('update people set institution_id = null where person_id = $1', [users.counterpart_ra1.personId]);
+        expect(refused.rowCount, key).toBe(0);
+      }
+      // The institution is a label. A counterpart still reads only the reforms ticked for them.
+      await actAs(client, users.counterpart_ra1);
+      const reforms = await client.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
+      expect(reforms.rows.map((r) => r.reform_id)).toEqual(['RA1']);
+      await actAsServer(client);
+      const audit = await client.query<{ actor_user_id: string }>(
+        "select actor_user_id from audit_log where table_name = 'people' and record_id = $1 and after ->> 'institution_id' = $2",
+        [users.counterpart_ra1.personId, institution],
+      );
+      expect(audit.rows.map((r) => r.actor_user_id)).toEqual([users.programme_admin.userId]);
+    });
+  });
+
   it('nobody else may add people, accounts or reforms', async () => {
     await withUsers(client, async (users) => {
       for (const key of ['lead_ra1', 'contributor_ra1', 'merl', 'viewer', 'counterpart_ra1'] as const) {

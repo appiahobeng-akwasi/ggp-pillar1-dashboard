@@ -75,6 +75,7 @@ const pageLink = (n: number) => {
               <thead>
                 <tr>
                   <th scope="col">{t(lang, 'admin.name')}</th>
+                  <th scope="col">{t(lang, 'admin.institution')}</th>
                   <th scope="col">{t(lang, 'admin.role')}</th>
                   <th scope="col">{t(lang, 'admin.reforms')}</th>
                   <th scope="col">{t(lang, 'admin.authenticator')}</th>
@@ -95,6 +96,7 @@ const pageLink = (n: number) => {
                         </>
                       )}
                     </th>
+                    <td>{u.institution ?? <span class="muted">{t(lang, 'admin.institution_not_set')}</span>}</td>
                     <td>{t(lang, `roles.${u.role}` as MessageKey)}</td>
                     <td>
                       {u.scope.length === 0

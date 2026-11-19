@@ -5,16 +5,29 @@ Who does it: a programme administrator or the super_admin. Takes 5 minutes.
 ## Before you start
 
 - Get the person's name and the email address they want to sign in with. Personal Gmail, Yahoo or Outlook addresses are fine.
-- Agree their role with the Project Lead (see the role table in the admin guide or docs/01_SPEC.md section 3). Give the lowest role that lets them do their job.
+- Agree their role with the Project Lead (see the role table in the admin guide or docs/01_SPEC.md section 3). Give the lowest role that lets them do their job. The form lists what each role may do under **What each role may do**.
+- Know which institution they belong to (for example BCC, ARCA or MINAGRI). It is shown beside their name in the list of users. It is a label: it does not change what they can see.
 - For reform leads and contributors, agree which reforms they work on, and whether a reform lead may approve for each one.
 - For a government counterpart, agree which reforms their institution may see. They see nothing until a reform is ticked for them (*Works on*). The role and access matrix in the admin guide (section 5) says what each role reads.
 
 ## Steps
 
 1. Sign in and open **Users**, then **Add a user**.
-2. Enter their full name and email, choose their role and language, and tick their reforms: *Works on*, and *Approves for* if they approve updates for that reform.
-3. Select **Add a user**. Check the page says "Account added".
-4. Tell the person, in their language:
+2. Enter their full name and email, and choose their institution, role and language. If the institution is not in the list, leave it at *None* and ask a super administrator to add it.
+3. Tick their reforms: *Works on*, and *Approves for* if they approve updates for that reform. The three things together decide access:
+
+   | You want them to | Role | Reforms |
+   |---|---|---|
+   | Read everything, change nothing | Viewer (internal) | None needed |
+   | Read their own reform only, as an institution | Viewer (government counterpart) | Tick *Works on* for each reform they may see |
+   | Send changes for approval | Contributor | Tick *Works on* for each reform they update |
+   | Send changes and approve other people's | Reform lead | Tick *Works on*, and *Approves for* where they approve |
+   | Enter and approve indicator values | MERL officer | None needed |
+   | Manage users and approve for any reform | Programme administrator | None needed |
+
+4. Select **Add a user**. Check the page says "Account added".
+5. Open **Users** and check the row: institution, role and reforms should read as agreed.
+6. Tell the person, in their language:
    - go to the dashboard address and select "Sign in";
    - enter their email address and press the button;
    - open the email, select "Sign in", then "Sign in" again on the page that opens;

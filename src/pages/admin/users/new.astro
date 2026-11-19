@@ -3,7 +3,7 @@
 import AccessFields from '../../../components/AccessFields.astro';
 import Base from '../../../layouts/Base.astro';
 import { t, type MessageKey } from '../../../i18n';
-import { ADMIN_ROLES, createUser, readAccessForm, type AccessInput, type Problem } from '../../../lib/admin/users';
+import { ADMIN_ROLES, createUser, listInstitutions, readAccessForm, type AccessInput, type Problem } from '../../../lib/admin/users';
 import { asUser } from '../../../lib/server-db';
 
 const { lang, user } = Astro.locals;
@@ -11,11 +11,17 @@ if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fusers%2Fnew', 303);
 const allowed = ADMIN_ROLES.includes(user.role);
 const reforms = allowed ? await asUser(user.claims, async (db) => (await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id')).rows.map((r) => r.reform_id)) : [];
 
-let value: AccessInput = { name: '', email: '', role: 'contributor', language: lang, scope: [] };
+const institutions = allowed ? await listInstitutions(user.claims) : [];
+
+let value: AccessInput = { name: '', email: '', role: 'contributor', language: lang, institutionId: null, scope: [] };
 let problems: Problem[] = [];
 let error: string | null = null;
 if (allowed && Astro.request.method === 'POST') {
-  const read = readAccessForm(await Astro.request.formData(), reforms);
+  const read = readAccessForm(
+    await Astro.request.formData(),
+    reforms,
+    institutions.map((i) => i.id),
+  );
   value = read.input;
   problems = read.problems;
   if (problems.length === 0) {
@@ -41,7 +47,7 @@ if (allowed && Astro.request.method === 'POST') {
           </p>
         )}
         <form method="post" class="stack narrow">
-          <AccessFields value={value} reforms={reforms} canGrantSuper={user.role === 'super_admin'} problems={problems} />
+          <AccessFields value={value} reforms={reforms} institutions={institutions} canGrantSuper={user.role === 'super_admin'} problems={problems} />
           <button class="button" type="submit">{t(lang, 'admin.add_user')}</button>
         </form>
       </>
