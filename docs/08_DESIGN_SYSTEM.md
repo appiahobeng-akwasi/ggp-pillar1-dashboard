@@ -41,8 +41,9 @@ A Congolese reader should still review new wording before it goes live.
   add another.
 - **Jostling reform areas (decision 167).** On the sign-in brand panel the three reform areas trade
   places every 3 s (`src/scripts/jostle.ts`, loaded by `AuthBrand.astro` only). Only the CSS
-  `order` changes. It pauses under the pointer, stops once the person starts on the form, and never
-  runs with reduced motion.
+  `order` changes, and the list holds its height (a swap that would add a row is skipped), so the
+  form below never moves. It pauses under the pointer, stops once the person starts on the form,
+  and never runs with reduced motion.
 - **Stages not marked done (decision 162).** On a stepper the line runs to the furthest stage
   reached. A stage on the way still recorded as not started has a dashed amber ring and the words
   **Not marked done**; on the Executive track, an amber striped segment. Never draw it as done.

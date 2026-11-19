@@ -268,6 +268,27 @@ test.describe('the reform areas on the sign-in page jostle (decision 167)', () =
       expect(await written(page)).toEqual(before);
     });
 
+    test('on a phone the list holds its height, so the form below never moves', async ({ page }) => {
+      // At 400 px two of the six arrangements would need a third row; those swaps are skipped.
+      await page.setViewportSize({ width: 400, height: 800 });
+      await page.goto('/sign-in');
+      const seen = await page.evaluate(async () => {
+        const input = document.querySelector('input[type=email]')!;
+        const list = document.querySelector('.auth-brand-areas')!;
+        const tops = new Set<number>();
+        const heights = new Set<number>();
+        const start = performance.now();
+        while (performance.now() - start < 7000) {
+          await new Promise((r) => requestAnimationFrame(r));
+          tops.add(Math.round(input.getBoundingClientRect().top));
+          heights.add(Math.round(list.getBoundingClientRect().height));
+        }
+        return { tops: tops.size, heights: heights.size };
+      });
+      expect(seen).toEqual({ tops: 1, heights: 1 });
+      expect(await places(page)).not.toBe(',,');
+    });
+
     test('they stop once the person starts on the sign-in form', async ({ page }) => {
       await page.goto('/sign-in');
       await page.getByLabel('Email address').click();

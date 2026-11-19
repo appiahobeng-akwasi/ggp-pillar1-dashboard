@@ -1,4 +1,4 @@
-import { nextOrder } from '../lib/jostle';
+import { swaps } from '../lib/jostle';
 
 // The reform areas on the sign-in brand panel jostle for position (decision 167). Loaded by
 // AuthBrand.astro only, so the shared script stays small enough to be inline. Every 3 s the two
@@ -6,12 +6,31 @@ import { nextOrder } from '../lib/jostle';
 // small bounce; a chip pushed along by the swap slides to its new place. Only the CSS `order`
 // changes, so screen readers keep the written order. Nothing moves with reduced motion; it pauses
 // under the pointer and while the tab is hidden, and stops for good once the person starts on the
-// sign-in form (WCAG 2.2.2).
+// sign-in form (WCAG 2.2.2). The list holds its height: a swap that would add a row (at some widths
+// two short chips fit side by side but not beside the long one) is skipped, and one that would drop
+// a row keeps the space, so the form below never moves on a phone.
 const areas = document.querySelector<HTMLElement>('.auth-brand-areas');
 if (areas && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'animate' in areas) {
   const chips = [...areas.children] as HTMLElement[];
   let order = chips.map((_, i) => i);
   let paused = false;
+  const place = (o: readonly number[]) => chips.forEach((el, i) => (el.style.order = String(o[i])));
+  const hold = () => {
+    areas.style.minHeight = '';
+    areas.style.minHeight = `${areas.getBoundingClientRect().height}px`;
+  };
+  // Arrangements one swap away that fit the held height, measured before anything is painted.
+  const fitting = () => {
+    const room = parseFloat(areas.style.minHeight) + 0.5;
+    const ok = swaps(order).filter((o) => {
+      place(o);
+      return areas.scrollHeight <= room;
+    });
+    place(order);
+    return ok;
+  };
+  hold();
+  addEventListener('resize', hold);
 
   const nudge = (el: HTMLElement, dir: number) =>
     el.animate(
@@ -25,13 +44,15 @@ if (areas && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'animate
     );
 
   const swap = () => {
-    const next = nextOrder(order);
+    const options = fitting();
+    if (!options.length) return;
+    const next = options[Math.floor(Math.random() * options.length)]!;
     chips.forEach((el, i) => next[i] !== order[i] && nudge(el, next[i]! > order[i]! ? 1 : -1));
     setTimeout(() => {
       const first = chips.map((el) => el.getBoundingClientRect());
       const moving = chips.map((_, i) => next[i] !== order[i]);
       order = next;
-      chips.forEach((el, i) => (el.style.order = String(order[i])));
+      place(order);
       chips.forEach((el, i) => {
         const last = el.getBoundingClientRect();
         const dx = first[i]!.left - last.left;
