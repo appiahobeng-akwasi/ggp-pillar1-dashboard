@@ -17,6 +17,7 @@ import Icon from '../components/Icon.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { area } from '../lib/charts';
+import { notMarkedDone } from '../lib/pathway';
 import { kinshasaDay } from '../lib/time';
 import {
   actionSourceHref,
@@ -173,15 +174,17 @@ const sourceLabel = (type: string) => (ACTION_SOURCES.includes(type) ? t(lang, `
 // database gives them no person's name: the lists then have no owner column, and a line says so.
 const institutional = user.role === 'viewer_counterpart';
 const stageState = (status: string) => (status === 'complete' ? 'done' : status === 'in_progress' || status === 'blocked' ? 'current' : 'todo');
-const trackFor = (reformId: string) =>
-  data.stages
-    .filter((st) => st.reform_id === reformId)
-    .map((st) => ({
-      code: st.stage,
-      label: inLang(st),
-      state: stageState(st.status) as 'done' | 'current' | 'todo',
-      date: st.entry_date && stageState(st.status) === 'current' ? t(lang, 'views.stage_from', { entry: formatDate(st.entry_date, lang) }) : null,
-    }));
+const trackFor = (reformId: string) => {
+  const stages = data.stages.filter((st) => st.reform_id === reformId);
+  const skipped = notMarkedDone(stages.map((st) => stageState(st.status)));
+  return stages.map((st, i) => ({
+    code: st.stage,
+    label: inLang(st),
+    state: stageState(st.status) as 'done' | 'current' | 'todo',
+    date: st.entry_date && stageState(st.status) === 'current' ? t(lang, 'views.stage_from', { entry: formatDate(st.entry_date, lang) }) : null,
+    notMarkedDone: skipped[i] ?? false,
+  }));
+};
 const lastTrend = data.trend.at(-1);
 const confirmedDay = data.asOf?.as_of ? kinshasaDay(data.asOf.as_of) : null;
 const chartAnchor = lastTrend?.month ?? confirmedDay;
@@ -815,10 +818,20 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   .t-red { color: var(--color-rag-red); }
   .t-blue { color: var(--color-rag-blue); }
   .t-amber { color: var(--color-rag-amber); }
-  .t-green .xp-ico { background: var(--color-rag-green-bg); }
-  .t-red .xp-ico { background: var(--color-rag-red-bg); }
-  .t-blue .xp-ico { background: var(--color-rag-blue-bg); }
-  .t-amber .xp-ico { background: var(--color-rag-amber-bg); }
+  /* Decision 160: each tile takes a soft tint of its colour and a border in the same colour, so the
+     cards stand apart from the white page; the icon sits in a white circle on the tint. */
+  .xp-tile.t-green { background: var(--color-tint-green); }
+  .xp-tile.t-red { background: var(--color-tint-red); }
+  .xp-tile.t-blue { background: var(--color-tint-blue); }
+  .xp-tile.t-amber { background: var(--color-tint-amber); }
+  .xp-tile:is(.t-green, .t-red, .t-blue, .t-amber) { border-color: color-mix(in srgb, currentColor 24%, transparent); }
+  .xp-tile:is(.t-green, .t-red, .t-blue, .t-amber):hover { border-color: color-mix(in srgb, currentColor 55%, transparent); }
+  .xp-ico {
+    background: var(--color-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+  }
+  .xp-tile.xp-overall { border-color: color-mix(in srgb, var(--color-accent) 24%, transparent); }
+  .xp-tile.xp-overall:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
   .xp-overall {
     flex: 1.5 1 15rem;
     color: var(--color-text);

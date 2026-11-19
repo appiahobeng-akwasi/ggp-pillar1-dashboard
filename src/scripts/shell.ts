@@ -39,6 +39,7 @@ if (sidebarToggle && shell) {
     shell.dataset['sidebarHidden'] = String(hidden);
     setLabel(!hidden);
     if (hidden && shell.querySelector('.sidebar')?.contains(document.activeElement)) sidebarToggle.focus();
+    // The same cookie as src/lib/sidebar.ts. While the menu is hidden the button pulses (decision 161).
     document.cookie = `sidebar_hidden=${hidden ? '1' : '0'}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
   });
 }

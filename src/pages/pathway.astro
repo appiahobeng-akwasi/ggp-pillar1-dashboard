@@ -23,7 +23,7 @@ import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { loadInstruments, loadPathwayStages } from '../lib/instruments';
 import { institutionMatches, institutionsOf, NO_INSTITUTION } from '../lib/executive';
-import { fold, nextEscalation, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
+import { fold, nextEscalation, notMarkedDone, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
 import { asUser, inServerTransaction } from '../lib/server-db';
 import { isAddable } from '../lib/single-record';
 import { reformDetailsOpen } from '../lib/single-record-server';
@@ -330,6 +330,8 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
       const stages = stagesOf(reform.reform_id);
       const steps = stages.map((s) => ({ stage: s, state: stageState(s.status) }));
       const underWay = steps.filter((s) => s.state === 'current' || s.state === 'blocked');
+      const skipped = notMarkedDone(steps.map((s) => s.state));
+      const notDone = steps.filter((_, i) => skipped[i]);
       const next = nextEscalation(steps.map((s) => ({ ...s, escalationNeeded: s.stage.escalation_needed })));
       const workstreams = data.items.filter((i) => i.reform_id === reform.reform_id && i.object_type === 'workstream' && visible(i));
       const looseMilestones = orderLeaves(data.items.filter((i) => i.reform_id === reform.reform_id && i.object_type === 'milestone' && !i.deliverable_id && visible(i)));
@@ -397,6 +399,16 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
               href: stageHref(s),
             }))}
           />
+
+          {notDone.length > 0 && (
+            <p class="stage-gap" data-testid="stage-gap">
+              <Icon name="warning" />
+              <span>
+                {t(lang, 'views.stage_gap_note', { stages: notDone.map(({ stage: s }) => stageName(s)).join(', ') })}{' '}
+                <a href={stageHref(notDone[0]!.stage)}>{t(lang, 'views.stage_gap_open', { stage: stageName(notDone[0]!.stage) })}</a>
+              </span>
+            </p>
+          )}
 
           {underWay.length > 0 && (
             <div class="under-way" aria-label={t(lang, 'views.pw_in_progress_title')} role="group">
@@ -1045,5 +1057,24 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
     .group-body {
       padding-left: var(--space-2);
     }
+  }
+  /* A stage not marked done though a later one has started (decision 162): what it means and where to look. */
+  .stage-gap {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-rag-amber-bg);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+  }
+  .stage-gap :global(.icon) {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.15rem;
+    color: var(--color-rag-amber);
   }
 </style>

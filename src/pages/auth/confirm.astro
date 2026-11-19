@@ -7,6 +7,7 @@ import Base from '../../layouts/Base.astro';
 import { t } from '../../i18n';
 import { takeNext } from '../../lib/auth/next-cookie';
 import { linkAuthUser } from '../../lib/server-db';
+import { openFullScreen } from '../../lib/sidebar';
 
 const { lang, auth } = Astro.locals;
 let problem: 'link_invalid' | 'not_allowed' | null = null;
@@ -23,6 +24,8 @@ if (Astro.request.method === 'POST') {
     await auth.signOut();
     problem = 'not_allowed';
   } else {
+    // Every sign-in opens the dashboard full screen, the menu hidden (decision 161).
+    openFullScreen(Astro.cookies, Astro.url.protocol === 'https:');
     return Astro.redirect(takeNext(Astro.cookies), 303);
   }
 } else if (!tokenHash) {

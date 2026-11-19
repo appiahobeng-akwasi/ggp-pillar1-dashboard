@@ -4,9 +4,11 @@
 // to the stage in the side panel, with its status in words for screen readers. On a phone the
 // steps stack into a vertical list. Styles are global, each under .stepper, so the steps carry no
 // per-component attributes: Pathway shows a stepper per reform and every byte is paid for on a
-// slow line (decisions 41 and 144).
+// slow line (decisions 41 and 144). The line runs from the first stage to the furthest one
+// reached; a stage on the way that is not marked done keeps its number in a dashed amber ring and
+// says so under its name (decision 162), so the line never seems to break.
 import { t } from '../i18n';
-import { reached, type StageState } from '../lib/pathway';
+import { furthestReached, notMarkedDone, type StageState } from '../lib/pathway';
 import Icon from './Icon.astro';
 
 interface Step {
@@ -24,15 +26,19 @@ interface Props {
 }
 const { steps, label } = Astro.props;
 const { lang } = Astro.locals;
+const states = steps.map((s) => s.state);
+const furthest = furthestReached(states);
+const skipped = notMarkedDone(states);
 ---
 
 <ol class="stepper" aria-label={label}>
   {
     steps.map((s, i) => (
       <li
-        class:list={['step', `step-${s.state}`, { 'next-on': i < steps.length - 1 && reached(steps[i + 1]!.state) }]}
+        class:list={['step', `step-${s.state}`, { 'next-on': i < furthest, 'step-skipped': skipped[i] }]}
         data-stage={s.code}
         data-state={s.state}
+        data-not-marked-done={skipped[i] ? 'true' : undefined}
         aria-current={s.state === 'current' || s.state === 'blocked' ? 'step' : undefined}
       >
         <a class="step-link" href={s.href}>
@@ -43,6 +49,7 @@ const { lang } = Astro.locals;
             <span class="step-name">{s.label}</span>
             <span class="visually-hidden">: {s.statusLabel}</span>
             {s.date && <span class="step-date">{s.date}</span>}
+            {skipped[i] && <span class="step-skip">{t(lang, 'views.stage_not_marked')}</span>}
             {s.escalation && (
               <span class="step-flag">
                 <span class="step-flag-icon" aria-hidden="true">
@@ -126,6 +133,16 @@ const { lang } = Astro.locals;
        button green, which is only for white text on it. */
     border: 2px solid var(--color-accent);
     color: var(--color-accent);
+  }
+  /* Not marked done, though a later stage has started (decision 162). */
+  .stepper .step-skipped .step-node {
+    border: 2px dashed var(--color-rag-amber);
+    color: var(--color-rag-amber);
+  }
+  .stepper .step-skip {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-rag-amber);
   }
   .stepper .step-blocked .step-node {
     border: 2px solid var(--color-rag-red);

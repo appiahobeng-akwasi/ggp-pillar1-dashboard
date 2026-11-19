@@ -1,7 +1,7 @@
 // The Pathway view's logic (decision 89): stage states, where a reform stands, the next
 // escalation, and the order and fold of the delivery table.
 import { describe, expect, it } from 'vitest';
-import { fold, nextEscalation, orderLeaves, pathwayLink, position, stageState, type StageState } from '../../src/lib/pathway';
+import { fold, furthestReached, nextEscalation, notMarkedDone, orderLeaves, pathwayLink, position, stageState, type StageState } from '../../src/lib/pathway';
 
 describe('stageState', () => {
   it('maps every stored status, unknown ones to not started', () => {
@@ -28,6 +28,27 @@ describe('position', () => {
     expect(position(s('done', 'done'))).toEqual({ kind: 'complete', total: 2 });
     expect(position(s('todo', 'todo'))).toEqual({ kind: 'not_started', total: 2 });
     expect(position([])).toEqual({ kind: 'not_started', total: 0 });
+  });
+});
+
+describe('notMarkedDone (decision 162)', () => {
+  const s = (...states: StageState[]) => states;
+
+  it('flags a stage left at not started when a later one has begun, as RA1 on 18 Nov 2026', () => {
+    const ra1 = s('done', 'todo', 'current', 'todo', 'todo', 'todo', 'todo', 'todo');
+    expect(furthestReached(ra1)).toBe(2);
+    expect(notMarkedDone(ra1)).toEqual([false, true, false, false, false, false, false, false]);
+  });
+
+  it('flags every gap up to the furthest stage, blocked or complete', () => {
+    expect(notMarkedDone(s('todo', 'done', 'todo', 'blocked', 'todo'))).toEqual([true, false, true, false, false]);
+  });
+
+  it('flags nothing on a pathway with no gap, or none started', () => {
+    expect(notMarkedDone(s('done', 'done', 'current', 'todo'))).toEqual([false, false, false, false]);
+    expect(notMarkedDone(s('todo', 'todo'))).toEqual([false, false]);
+    expect(furthestReached(s('todo', 'todo'))).toBe(-1);
+    expect(notMarkedDone([])).toEqual([]);
   });
 });
 

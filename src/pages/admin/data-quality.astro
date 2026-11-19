@@ -1,13 +1,14 @@
 ---
 // Admin data quality page (docs/03 sections 7 and 8, build step 11, decision 90). Server-rendered,
 // no page JavaScript. Four tiles, the trend beside what needs attention (training suggested and
-// the checks that fail most), then one tab at a time: by person, checks, time to fix, stale items
+// the checks that fail most, as a to-do list with the button for each, decision 163), then one tab at a time: by person, checks, time to fix, stale items
 // and all attempts. Per-person figures are for admins only (spec 01 section 3); people are listed
 // by name, never ranked (docs/03 section 8.3). Admins can send a training notice (decision 43).
 import { isUuid, pageNumber } from '../../lib/http';
 import BarList from '../../components/BarList.astro';
 import DqSummary from '../../components/DqSummary.astro';
 import EmptyState from '../../components/EmptyState.astro';
+import Icon, { type IconName } from '../../components/Icon.astro';
 import LinkTabs from '../../components/LinkTabs.astro';
 import StatCard from '../../components/StatCard.astro';
 import QualityTrend from '../../components/QualityTrend.astro';
@@ -15,7 +16,9 @@ import ShowNumbers from '../../components/ShowNumbers.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
 import { adminReport, PAGE_SIZE, readFilter, recentMonths, ROUTES, RULE_REVIEW_PCT, sendTrainingNotice, TRAINING_WINDOW } from '../../lib/admin/data-quality';
+import { attentionItems, FIX_PLACES, ruleTotals as totalsOf, type AttentionItem } from '../../lib/admin/attention';
 import { ADMIN_ROLES } from '../../lib/admin/users';
+import { RULE_SET_V1 } from '../../lib/gate/rules';
 import { withoutRowPrefix } from '../../lib/gate/messages';
 import { asUser } from '../../lib/server-db';
 
@@ -60,13 +63,11 @@ const fixTime = (hours: number | null) =>
       ? t(lang, 'dq.minutes', { n: Math.max(1, Math.round(hours * 60)) })
       : t(lang, 'dq.hours', { n: formatNumber(hours, lang) });
 // Each rule once, with its failures added up across months and the most people it affected in a month.
-const ruleTotals = report
-  ? [...report.rules.reduce((all, r) => {
-      const seen = all.get(r.ruleId);
-      all.set(r.ruleId, { ruleId: r.ruleId, failures: (seen?.failures ?? 0) + r.failures, users: Math.max(seen?.users ?? 0, r.usersAffected) });
-      return all;
-    }, new Map<string, { ruleId: string; failures: number; users: number }>()).values()].sort((a, b) => b.failures - a.failures || a.ruleId.localeCompare(b.ruleId))
-  : [];
+const ruleTotals = report ? totalsOf(report.rules) : [];
+// The to-do list (decision 163). The pass mark comes from the rule set (CLAUDE.md rule 3).
+const todo: AttentionItem[] = report ? attentionItems(report, { pass: RULE_SET_V1.threshold, reviewPct: RULE_REVIEW_PCT, window: TRAINING_WINDOW }) : [];
+const TODO_ICONS: Record<AttentionItem['kind'], IconName> = { below_pass: 'quality', coach: 'people', rule: 'rule', stale: 'clock' };
+const TODO_TONES: Record<AttentionItem['kind'], string> = { below_pass: 'red', coach: 'amber', rule: 'amber', stale: 'blue' };
 const ruleName = (id: string) => {
   try {
     return t(lang, `rules.${id}` as MessageKey);
@@ -149,51 +150,88 @@ const query = (changes: Record<string, string | null>) => {
             )}
           </section>
           <section class="card attention" aria-labelledby="attention-title" data-testid="attention">
-            <h2 id="attention-title">{t(lang, 'dq.attention_title')}</h2>
-            {report.training.length === 0 && ruleTotals.length === 0 ? (
+            <h2 id="attention-title" class="attention-head">
+              {t(lang, 'dq.attention_title')}
+              {todo.length > 0 && <span class="pill pill-amber" data-testid="todo-count">{t(lang, 'dq.todo_count', { n: todo.length })}</span>}
+            </h2>
+            {todo.length === 0 ? (
               <EmptyState icon="approvals" title={t(lang, 'dq.attention_none_title')} message={t(lang, 'dq.attention_none')} testId="attention-empty" />
             ) : (
               <>
-                <h3>{t(lang, 'dq.training_title')}</h3>
-                <p class="muted note">{t(lang, 'dq.training_rule', { n: TRAINING_WINDOW })}</p>
-                {report.training.length === 0 ? (
-                  <p class="muted">{t(lang, 'dq.training_none')}</p>
-                ) : (
-                  <ul class="training">
-                    {report.training.map((f) => (
-                      <li data-testid="training-flag">
-                        <span class="training-who">
-                          <strong>{names.get(f.userId) ?? f.userId}</strong>
-                          <span class="muted"> {t(lang, 'dq.training_passes', { passes: f.passes, n: TRAINING_WINDOW })}</span>
-                        </span>
-                        {f.topRules.length > 0 && <span class="muted training-rules">{t(lang, 'dq.training_rules', { rules: f.topRules.map((r) => `${r} ${ruleName(r)}`).join('; ') })}</span>}
-                        {f.lastNoticeAt && <span class="muted training-rules"> {t(lang, 'dq.training_last', { date: formatDate(f.lastNoticeAt, lang) })}</span>}
-                        {f.topRules.length > 0 && (
-                          <form method="post" action={query({})} class="inline-form">
-                            <input type="hidden" name="user_id" value={f.userId} />
-                            <input type="hidden" name="rules" value={f.topRules.join(',')} />
-                            <button class="btn btn-secondary btn-small" type="submit">{t(lang, 'dq.training_send')}</button>
-                          </form>
+                <p class="todo-intro">{t(lang, 'dq.todo_intro')}</p>
+                <ol class="todo">
+                  {todo.map((item) => (
+                    <li class={`todo-item tone-${TODO_TONES[item.kind]}`} data-kind={item.kind} data-testid={item.kind === 'coach' ? 'training-flag' : 'attention-item'}>
+                      <span class="todo-ico" aria-hidden="true">
+                        <Icon name={TODO_ICONS[item.kind]} />
+                      </span>
+                      <div class="todo-body">
+                        {item.kind === 'below_pass' && (
+                          <>
+                            <p class="todo-title">{t(lang, 'dq.act_below_title', { score: formatNumber(item.score, lang), pass: item.pass })}</p>
+                            <p class="todo-why">{t(lang, 'dq.act_below_why', { rejects: item.rejects, attempts: item.attempts })}</p>
+                            <p class="todo-actions">
+                              <a class="btn btn-small" href={query({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_checks')}</a>
+                              <a href={query({ tab: 'attempts', page: null })}>{t(lang, 'dq.act_see_attempts')}</a>
+                            </p>
+                          </>
                         )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {ruleTotals.length > 0 && (
-                  <>
-                    <h3>{t(lang, 'dq.top_checks')}</h3>
-                    <ul class="top-checks">
-                      {ruleTotals.slice(0, 3).map((r) => (
-                        <li>
-                          <a href={`/rules?open=${encodeURIComponent(r.ruleId)}`}>
-                            <strong>{r.ruleId}</strong> {ruleName(r.ruleId)}
-                          </a>
-                          <span class="muted">{t(lang, 'dq.failures_n', { n: r.failures })}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
+                        {item.kind === 'coach' && (
+                          <>
+                            <p class="todo-title">{t(lang, 'dq.act_coach_title', { name: names.get(item.userId) ?? item.userId, passes: item.passes, n: item.window })}</p>
+                            <p class="todo-why">
+                              {item.rules.length > 0
+                                ? t(lang, 'dq.act_coach_why', { rules: item.rules.map((r) => `${r} ${ruleName(r)}`).join('; ') })
+                                : t(lang, 'dq.act_coach_why_none')}
+                              {item.lastNoticeAt && <> {t(lang, 'dq.training_last', { date: formatDate(item.lastNoticeAt, lang) })}</>}
+                            </p>
+                            <div class="todo-actions">
+                              {item.rules.length > 0 && (
+                                <form method="post" action={query({})} class="inline-form">
+                                  <input type="hidden" name="user_id" value={item.userId} />
+                                  <input type="hidden" name="rules" value={item.rules.join(',')} />
+                                  <button class="btn btn-small" type="submit">{t(lang, item.lastNoticeAt ? 'dq.act_send_again' : 'dq.training_send')}</button>
+                                </form>
+                              )}
+                              <a href={query({ user: item.userId, tab: 'attempts', page: null })}>{t(lang, 'dq.act_their_attempts')}</a>
+                              {item.rules[0] && <a href={`/rules?open=${encodeURIComponent(item.rules[0])}`}>{t(lang, 'dq.act_read_check', { rule: item.rules[0] })}</a>}
+                            </div>
+                          </>
+                        )}
+                        {item.kind === 'rule' && (
+                          <>
+                            <p class="todo-title">{t(lang, 'dq.act_rule_title', { rule: `${item.ruleId} ${ruleName(item.ruleId)}` })}</p>
+                            <p class="todo-why">
+                              {item.unclear && item.pct !== null
+                                ? t(lang, 'dq.act_rule_unclear', { pct: formatNumber(item.pct, lang) })
+                                : t(lang, 'dq.act_rule_why', { n: item.failures, users: item.users })}
+                              {FIX_PLACES[item.ruleId] && <> {t(lang, `dq.act_fix_${FIX_PLACES[item.ruleId]!.label}`)}</>}
+                            </p>
+                            <p class="todo-actions">
+                              {FIX_PLACES[item.ruleId] ? (
+                                <a class="btn btn-small" href={FIX_PLACES[item.ruleId]!.href}>{t(lang, `dq.act_fix_${FIX_PLACES[item.ruleId]!.label}_link`)}</a>
+                              ) : (
+                                <a class="btn btn-small" href={`/rules?open=${encodeURIComponent(item.ruleId)}`}>{t(lang, 'dq.act_read_check', { rule: item.ruleId })}</a>
+                              )}
+                              {FIX_PLACES[item.ruleId] && <a href={`/rules?open=${encodeURIComponent(item.ruleId)}`}>{t(lang, 'dq.act_read_check', { rule: item.ruleId })}</a>}
+                              <a href={query({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_examples')}</a>
+                            </p>
+                          </>
+                        )}
+                        {item.kind === 'stale' && (
+                          <>
+                            <p class="todo-title">{t(lang, 'dq.act_stale_title', { n: item.items })}</p>
+                            <p class="todo-why">{t(lang, 'dq.act_stale_why', { owners: item.owners, days: item.oldestDays })}</p>
+                            <p class="todo-actions">
+                              <a class="btn btn-small" href={query({ tab: 'stale', page: null })}>{t(lang, 'dq.act_see_stale')}</a>
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                {todo.some((i) => i.kind === 'coach') && <p class="todo-foot">{t(lang, 'dq.training_rule', { n: TRAINING_WINDOW })}</p>}
               </>
             )}
           </section>
@@ -409,52 +447,93 @@ const query = (changes: Record<string, string | null>) => {
     margin: 0 0 var(--space-3);
     font-size: var(--text-base);
   }
-  .attention h3 {
-    margin: var(--space-4) 0 var(--space-1);
-    font-size: var(--text-sm);
-  }
-  .attention h3:first-of-type {
-    margin-top: 0;
-  }
   .note {
     margin: var(--space-2) 0;
     font-size: var(--text-sm);
   }
-  .attention > p,
-  .attention > .muted {
+  /* Needs attention as a to-do list (decision 163): each item says what is wrong and carries its button. */
+  .attention-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .todo-intro,
+  .todo-foot {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
-  .training,
-  .top-checks {
+  .todo-foot {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-xs);
+  }
+  .todo {
+    display: grid;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
-    display: grid;
-    gap: var(--space-2);
+    counter-reset: todo;
   }
-  .training li {
+  .todo-item {
     display: grid;
-    gap: 0.125rem;
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--color-border);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    counter-increment: todo;
+  }
+  .todo-item.tone-red { color: var(--color-rag-red); background: var(--color-tint-red); }
+  .todo-item.tone-amber { color: var(--color-rag-amber); background: var(--color-tint-amber); }
+  .todo-item.tone-blue { color: var(--color-rag-blue); background: var(--color-tint-blue); }
+  .todo-ico {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--color-surface);
+  }
+  .todo-ico :global(.icon) {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .todo-body {
+    color: var(--color-text);
+    min-width: 0;
+  }
+  .todo-title {
+    margin: 0;
+    font-weight: var(--weight-bold);
     font-size: var(--text-md);
+    line-height: 1.35;
   }
-  .training-rules {
+  .todo-title::before {
+    content: counter(todo) '. ';
+  }
+  .todo-why {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .todo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-2) 0 0;
     font-size: var(--text-sm);
   }
   .inline-form {
-    margin-top: var(--space-1);
+    margin: 0;
   }
   .btn-small {
     min-height: 2rem;
     padding: 0 var(--space-3);
     font-size: var(--text-sm);
-  }
-  .top-checks li {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
-    font-size: var(--text-md);
   }
   @media (max-width: 1023px) {
     .overview {

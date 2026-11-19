@@ -238,6 +238,35 @@ const shortcuts: [string, MessageKey][] = [
     border: 0;
     font: inherit;
   }
+  /* Decision 161: while the menu is hidden on a computer screen, the button that shows it glows in
+     slow pulses, so people find it. It stops as soon as the menu is shown and starts again when it
+     is hidden. The one motion that loops (decision 117 otherwise): with reduced motion it is a
+     steady green ring instead. */
+  @media (min-width: 768px) {
+    :global(.shell[data-sidebar-hidden='true']) .sidebar-toggle {
+      color: var(--color-accent);
+      background: var(--color-accent-soft);
+      box-shadow: 0 0 0 2px var(--color-accent-line-strong);
+    }
+  }
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    :global(.shell[data-sidebar-hidden='true']) .sidebar-toggle {
+      animation: menu-glow 2.4s ease-in-out infinite;
+    }
+  }
+  @keyframes menu-glow {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 2px var(--color-accent-line-strong),
+        0 0 0 0 rgb(31 154 118 / 45%);
+    }
+    55% {
+      box-shadow:
+        0 0 0 2px var(--color-accent-line-strong),
+        0 0 0 10px rgb(31 154 118 / 0%);
+    }
+  }
   .topbar {
     position: sticky;
     top: 0;
