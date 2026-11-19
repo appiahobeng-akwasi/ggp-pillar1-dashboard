@@ -108,7 +108,7 @@ async function maybeAlert(always: boolean, mailer: Mailer | null): Promise<void>
 /** A plain page for a server error or a refused request, in the person's language. */
 export function plainPage(lang: Lang, status: number, title: string, message: string): Response {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title></head>
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="48x48"></head>
 <body><main><h1>${esc(title)}</h1><p>${esc(message)}</p><p><a href="/">${esc(t(lang, 'errors.back_home'))}</a></p></main></body></html>`;
   return new Response(html, {
     status,
