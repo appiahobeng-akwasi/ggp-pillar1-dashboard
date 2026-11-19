@@ -1421,7 +1421,19 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   }
 
   @media (max-width: 700px) {
-    .report-masthead { align-items: flex-start; }
+    .report-masthead {
+      align-items: flex-start;
+      padding: var(--space-4);
+    }
+    /* The date's label is longer in French: on a phone it takes its own line, the width of the
+       band, and wraps inside it instead of pushing the page wider. */
+    .report-date {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-2);
+      min-width: 0;
+      white-space: normal;
+    }
     .report-heading {
       grid-template-columns: 2.25rem minmax(0, 1fr);
       gap: 0 var(--space-2);

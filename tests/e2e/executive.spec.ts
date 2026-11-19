@@ -588,8 +588,9 @@ test('in the dark theme the tiles, panels and lists keep their colours readable'
   await page.getByRole('banner').getByRole('button', { name: 'Switch to dark mode' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const colour = (selector: string, property: 'color' | 'backgroundColor') => page.locator(selector).first().evaluate((el, p) => getComputedStyle(el)[p], property);
-  // The tile is the dark surface; its figure, a link, keeps the tile's colour (red for overdue).
-  expect(await colour('[data-tile="overdue"]', 'backgroundColor')).toBe('rgb(20, 26, 23)');
+  // The tile is a soft tint of its colour (decision 160, --color-tint-red in the dark theme); its
+  // figure, a link, keeps the tile's colour (red for overdue).
+  expect(await colour('[data-tile="overdue"]', 'backgroundColor')).toBe('rgb(42, 26, 24)');
   expect(await colour('[data-tile="overdue"] a', 'color')).toBe('rgb(255, 146, 133)');
   expect(await colour('[data-tile="reforms"] a', 'color')).toBe('rgb(95, 211, 166)');
   expect(await colour('[data-testid="reform-split"]', 'color')).toBe('rgb(165, 176, 169)');
