@@ -10,7 +10,7 @@ type User = NonNullable<App.Locals['user']>;
 
 /** Who sees the forms (decision 123): administrators, and reform leads for their reforms. The
  * database decides what each may actually send (B11) and approve. */
-export function mayRecord(user: User): boolean {
+export function mayRecord(user: Pick<User, 'role'>): boolean {
   return user.role === 'super_admin' || user.role === 'programme_admin' || user.role === 'reform_lead';
 }
 export const isAdminRole = (user: User) => user.role === 'super_admin' || user.role === 'programme_admin';

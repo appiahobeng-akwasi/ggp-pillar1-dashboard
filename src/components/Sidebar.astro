@@ -5,7 +5,7 @@
 // medium screens; on phones it opens from Menu in the tab bar (a link to #menu, so it needs no
 // JavaScript) and closes with the close link or Esc.
 import { t, type MessageKey } from '../i18n';
-import type { Access, GettingStarted } from '../lib/shell';
+import { navLinks, type Access, type GettingStarted } from '../lib/shell';
 import BrandMark from './BrandMark.astro';
 import Icon from './Icon.astro';
 
@@ -20,33 +20,11 @@ const path = Astro.url.pathname;
 type Link = { href: string; key: MessageKey; icon: Parameters<typeof Icon>[0]['name']; testId?: string | undefined; count?: number | undefined };
 const current = (href: string) => (path === href || path.startsWith(`${href}/`) ? 'page' : undefined);
 
-const work: Link[] = [
-  { href: '/my-items', key: 'nav.my_items', icon: 'items' },
-  ...(access.approver
-    ? [{ href: '/approvals', key: 'nav.approvals' as MessageKey, icon: 'approvals' as const, testId: 'nav-approvals', count: approvals > 0 ? approvals : undefined }]
-    : []),
-  ...(access.bulk ? [{ href: '/uploads', key: 'nav.uploads' as MessageKey, icon: 'upload' as const }] : []),
-  ...(access.admin ? [{ href: '/on-behalf', key: 'nav.on_behalf' as MessageKey, icon: 'someone' as const }] : []),
-  ...(access.internal ? [{ href: '/reviews', key: 'nav.reviews' as MessageKey, icon: 'reviews' as const }] : []),
-];
-const views: Link[] = [
-  { href: '/executive', key: 'nav.executive', icon: 'executive' },
-  // Portfolio and MERL are for programme staff only (decision 103). Institutional viewers also get
-  // Risks and Governance, for their own reforms (proposed, decision 149).
-  ...(access.internal ? [{ href: '/portfolio', key: 'nav.portfolio' as MessageKey, icon: 'portfolio' as const }] : []),
-  { href: '/pathway', key: 'nav.pathway', icon: 'pathway' },
-  { href: '/risks', key: 'nav.risks', icon: 'risks' },
-  ...(access.internal ? [{ href: '/merl', key: 'nav.merl' as MessageKey, icon: 'merl' as const }] : []),
-  { href: '/governance', key: 'nav.governance', icon: 'governance' },
-];
-const admin: Link[] = access.admin
-  ? [
-      { href: '/admin/data-quality', key: 'nav.data_quality', icon: 'data' },
-      { href: '/admin/users', key: 'nav.people_access', icon: 'people' },
-      { href: '/admin/jobs', key: 'nav.jobs', icon: 'jobs' },
-      { href: '/admin/errors', key: 'nav.errors', icon: 'errors' },
-    ]
-  : [];
+// Which links this person gets is decided in one place (src/lib/shell.ts), shared with the Help page.
+const nav = navLinks(access);
+const work: Link[] = nav.work.map((l) => (l.href === '/approvals' ? { ...l, testId: 'nav-approvals', count: approvals > 0 ? approvals : undefined } : l));
+const views: Link[] = nav.views;
+const admin: Link[] = nav.admin;
 // Getting started: what this person has done so far, worked out from their own records.
 const steps = started
   ? [
