@@ -37,7 +37,12 @@ A Congolese reader should still review new wording before it goes live.
   sentence or two.
 - **Full screen (decision 161).** The menu is hidden at every sign-in. While it is hidden, the
   button that shows it glows in slow pulses (`menu-glow` in `TopBar.astro`); with reduced motion it
-  has a steady green ring. This is the only looping motion: do not add another.
+  has a steady green ring. With the sign-in chips below, these are the only looping motions: do not
+  add another.
+- **Jostling reform areas (decision 167).** On the sign-in brand panel the three reform areas trade
+  places every 3 s (`src/scripts/jostle.ts`, loaded by `AuthBrand.astro` only). Only the CSS
+  `order` changes. It pauses under the pointer, stops once the person starts on the form, and never
+  runs with reduced motion.
 - **Stages not marked done (decision 162).** On a stepper the line runs to the furthest stage
   reached. A stage on the way still recorded as not started has a dashed amber ring and the words
   **Not marked done**; on the Executive track, an amber striped segment. Never draw it as done.
@@ -378,6 +383,7 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
 | Bars | Stage segments, bar lists, due bars, MERL progress and graduated bands grow from the left (600 ms) | Arriving from another page |
 | Current stage | The current Pathway step pulses twice, then stops | Arriving from another page |
 | Menu button (decision 161) | Glows in slow pulses (2.4 s) while the menu is hidden; a steady ring with reduced motion | While the menu is hidden on a computer screen |
+| Sign-in reform areas (decision 167) | Two chips nudge each other, then trade places, lifting as they pass (950 ms); a chip pushed along slides to its new place | Every 3 s on the sign-in pages, until the person starts on the form; paused under the pointer |
 | Hover and press | Rows tint; arrow icons in links nudge 3 px; buttons press in to 98% | Always |
 | The word "pathway" (decision 131) | It takes the accent colour and a soft green glow that flares once (700 ms) and settles; "parcours" in French. The shared script marks each word; form controls and drawings are left alone | Hover; keyboard focus on a link or button |
 | Numbers (decision 135) | A figure glows under the pointer, in its own colour if it has one (a red overdue count glows red), otherwise in the brand green; it flares once (700 ms) and settles. Summary figures on every page and every figure on Executive; pointing at a tile lights its figure. CSS only | Hover |
@@ -387,11 +393,11 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
 
 Rules:
 
-- Only opacity and transform move, so the layout never shifts. Nothing loops forever, except the menu button's glow while the menu is hidden (decision 161), which uses a box shadow and stops with reduced motion.
+- Only opacity and transform move, so the layout never shifts. Nothing loops forever, except the menu button's glow while the menu is hidden (decision 161), which uses a box shadow, and the sign-in reform areas (decision 167), which stop once the person starts on the form. Both stop with reduced motion.
 - The real value is always in the page. The count-up only animates the text (whole numbers 1 to 9999), does nothing if the script runs late, and holds each number's width while it counts. It shares the one small script, which must stay under the size at which it is embedded in the page (about 4 KB), so the Slow 3G test sees no script download.
 - Entrance animations play only when a person arrives from another page or another tab (`?tab=`). The server sets `<html data-motion="enter">` by comparing the referring path and tab. A filter, a side panel or a form result reloads the same page, and nothing replays.
 - `prefers-reduced-motion: reduce` turns all of it off, including page transitions. The browser tests run with reduced motion; `tests/e2e/motion.spec.ts` runs with motion on.
-- Add new motion here and in `motion.css`, not in components.
+- Add new motion here and in `motion.css`, not in components. The one exception is the sign-in chips' script (decision 167), kept apart so the shared script stays inline.
 
 ## 6. Constraints that stay in force
 

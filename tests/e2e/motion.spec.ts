@@ -250,3 +250,38 @@ test.describe('with reduced motion', () => {
     expect(await current.evaluate((el) => [getComputedStyle(el, '::before').opacity, getComputedStyle(el, '::before').animationName])).toEqual(['1', 'none']);
   });
 });
+
+test.describe('the reform areas on the sign-in page jostle (decision 167)', () => {
+  const places = (page: Page) => page.locator('.auth-brand-areas li').evaluateAll((lis) => lis.map((li) => (li as HTMLElement).style.order).join(','));
+  const written = (page: Page) => page.locator('.auth-brand-areas li').allTextContents();
+
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    test('two of them trade places every few seconds; the written order stays for screen readers', async ({ page }) => {
+      await page.goto('/sign-in');
+      const before = await written(page);
+      await expect.poll(() => places(page), { timeout: 5000 }).not.toBe(',,');
+      const first = await places(page);
+      expect(first.split(',').sort()).toEqual(['0', '1', '2']);
+      await expect.poll(() => places(page), { timeout: 5000 }).not.toBe(first);
+      expect(await written(page)).toEqual(before);
+    });
+
+    test('they stop once the person starts on the sign-in form', async ({ page }) => {
+      await page.goto('/sign-in');
+      await page.getByLabel('Email address').click();
+      // A swap already under way when the field is clicked finishes first.
+      await page.waitForTimeout(600);
+      const now = await places(page);
+      await page.waitForTimeout(4000);
+      expect(await places(page)).toBe(now);
+    });
+  });
+
+  test('with reduced motion they stay where they are written', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.waitForTimeout(3600);
+    expect(await places(page)).toBe(',,');
+  });
+});
