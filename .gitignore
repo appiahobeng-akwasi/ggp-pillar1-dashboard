@@ -34,3 +34,6 @@ playwright-report/
 # Backups hold real data: never commit them.
 backups/
 .vercel/
+
+# The walkthrough guide's PDF is built from docs/manuals/walkthrough (see its README).
+docs/manuals/walkthrough/GGP_Dashboard_User_Guide.pdf

@@ -4,6 +4,8 @@ Status: draft, updated with every feature. Prototype stage.
 
 Short of time? Start with the [quick guide](quick-guide.md): one page on where to click for each task, what each role may do, and how to add a user.
 
+Prefer pictures? The [walkthrough guide](walkthrough/README.md) covers the same ground screen by screen, with numbered callouts on the real pages. It is built as a PDF (`GGP_Dashboard_User_Guide.pdf`) and is in English.
+
 ## Signing in
 
 You sign in with a link sent to your email address. There is no password.
