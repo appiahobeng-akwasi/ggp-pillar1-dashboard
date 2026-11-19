@@ -58,7 +58,14 @@ export function resolveLanguage(sources: {
   return parseAcceptLanguage(sources.acceptLanguage) ?? DEFAULT_LANG;
 }
 
-const LOCALES: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR' };
+// French as written in the Democratic Republic of the Congo (fr-CD): dates and numbers read as
+// in Kinshasa. The page itself is marked lang="fr" for screen readers and browsers.
+const LOCALES: Record<Lang, string> = { en: 'en-GB', fr: 'fr-CD' };
+
+/** The locale for Intl formatting in this language: en-GB, or fr-CD for French. */
+export function intlLocale(lang: Lang): string {
+  return LOCALES[lang];
+}
 // Kinshasa is UTC+1. Timestamps are stored in UTC and shown in local time.
 export const DISPLAY_TIME_ZONE = 'Africa/Kinshasa';
 

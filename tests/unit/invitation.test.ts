@@ -59,8 +59,9 @@ describe('the invitation email', () => {
     const email = invitationEmail('fr', input);
     expect(email.subject).toContain('tableau de bord');
     expect(email.text).toContain('Bonjour Marie Example,');
-    expect(email.text).toContain('dans les 48 heures');
-    expect(email.text).toContain('Contributeur');
+    // French as written in the DRC: "endéans" for within, a contributor is a "point focal".
+    expect(email.text).toContain('endéans 48 heures');
+    expect(email.text).toContain('Point focal');
   });
 
   it('escapes a name so it cannot add markup to the email', () => {

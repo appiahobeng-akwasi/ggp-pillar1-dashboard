@@ -14,7 +14,7 @@ import SampleBadge from '../components/SampleBadge.astro';
 import EscalationList from '../components/EscalationList.astro';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { formatDate, t, type MessageKey } from '../i18n';
+import { formatDate, t, type MessageKey, intlLocale } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { area } from '../lib/charts';
 import { notMarkedDone } from '../lib/pathway';
@@ -198,7 +198,7 @@ const chartMonths = Array.from({ length: 6 }, (_, index) => {
   const trendPoint = data.trend.find((point) => point.month.slice(0, 7) === key);
   return {
     key,
-    label: new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(monthDate),
+    label: new Intl.DateTimeFormat(intlLocale(lang), { month: 'short', timeZone: 'UTC' }).format(monthDate),
     score: trendPoint ? Number(trendPoint.average_score) : null,
     runs: trendPoint?.runs ?? 0,
   };
@@ -252,7 +252,7 @@ const anySample = counted.some((m) => m.is_sample) || shownReforms.some((r) => r
 const periodLabel = (key: string) => {
   const q = quarterMonths(key);
   if (!q) return key;
-  const month = (m: number) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(q.year, m - 1, 1)));
+  const month = (m: number) => new Intl.DateTimeFormat(intlLocale(lang), { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(q.year, m - 1, 1)));
   return t(lang, 'views.xp_period', { from: month(q.first), to: month(q.last), year: q.year });
 };
 const RING = 2 * Math.PI * 48;
@@ -776,7 +776,8 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   /* The three reform counts sit under the icon and figure, across the tile. */
   .xp-tile[data-tile='reforms'] {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    /* At least as wide as the longest word, so a label never breaks inside a word ("Réformes suivies"). */
+    grid-template-columns: auto minmax(min-content, 1fr);
     align-content: center;
   }
   .xp-tile dd.xp-split {

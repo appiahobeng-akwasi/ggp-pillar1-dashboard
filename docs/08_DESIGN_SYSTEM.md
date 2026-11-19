@@ -1,5 +1,29 @@
 # Design system: "Growth"
 
+## Update v0.8: French as written in the DRC (19 Nov 2026, decision 165)
+
+The French catalogue (`src/i18n/fr.json`) follows the French of Congolese public administration
+and development programmes, not the French of France. Dates and numbers use the `fr-CD` locale
+(`intlLocale()` in `src/i18n/index.ts`); they read as in Kinshasa. Use these words in new strings:
+
+| English | French (DRC) | Not |
+|---|---|---|
+| Contributor (the role) | Point focal, points focaux | Contributeur |
+| MERL, MERL officer | Suivi-évaluation, chargé(e) de suivi-évaluation | MERL, SEAL |
+| Bulk upload, upload | Importation groupée, importer | Téléversement, téléverser |
+| Stale | Non actualisé | Périmé |
+| Quality score | Note de qualité (la note) | Score |
+| Risk score (likelihood × impact) | Cotation | Score |
+| Bottlenecks | Goulots d'étranglement (a single blocker stays *blocage*) | Blocages |
+| Notices | Notifications | Avis |
+| Within 30 days, within 48 hours | Endéans 30 jours, endéans 48 heures | Sous, dans les |
+| Reporting, reporting period | Rapportage, période de rapportage | Rapport |
+| Executive (the view) | Synthèse, vue de synthèse (*Direction* is a ministry department) | Direction |
+| Email | E-mail | Courriel |
+
+Keep the register formal and plain: *vous*, short sentences, the imperative for instructions.
+A Congolese reader should still review new wording before it goes live.
+
 ## Update v0.7: tinted tiles, full screen, a clear pathway, a to-do list (19 Nov 2026, decisions 160 to 164)
 
 - **Heading band (decision 164).** A page's heading (`.page-head`, and the Executive masthead)
