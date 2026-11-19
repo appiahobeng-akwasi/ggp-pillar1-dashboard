@@ -1043,7 +1043,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
 
   .xp-two {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0 var(--space-4);
     align-items: start;
   }
@@ -1069,9 +1069,9 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
     border-bottom: 1px solid var(--color-border);
   }
   .xp-table thead th {
-    width: 5rem;
-    padding-right: var(--space-1);
-    padding-left: var(--space-1);
+    width: 4.8rem;
+    padding-right: 2px;
+    padding-left: 2px;
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     line-height: 1.25;
@@ -1093,9 +1093,12 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
     text-align: left;
   }
   .xp-table thead th:first-child { background: var(--color-surface-hover); }
+  /* A long reform name breaks at a syllable, with a hyphen, where the column is too narrow for a word. */
   .xp-table tbody th {
+    padding-right: var(--space-1);
     font-weight: var(--weight-normal);
     line-height: 1.35;
+    hyphens: auto;
   }
   .xp-table tbody th a {
     color: var(--color-heading);
