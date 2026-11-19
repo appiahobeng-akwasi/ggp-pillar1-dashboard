@@ -64,8 +64,22 @@ export async function signInLinkFor(email: string, alreadySeen = 0): Promise<str
   return link.pathname + link.search;
 }
 
-/** Requests a link on the sign-in page, opens it from the email and confirms. */
+/**
+ * Requests a link on the sign-in page, opens it from the email and confirms. Every sign-in opens
+ * the dashboard full screen with the left menu hidden (decision 161); the tests then choose to show
+ * the menu, as a person would, because most of them go to pages from it. A test of the full-screen
+ * start itself uses signInFullScreen.
+ */
 export async function signIn(page: Page, email: string): Promise<void> {
+  await signInFullScreen(page, email);
+  // After the landing page has loaded, so the server's own cookie from sign-in is already set,
+  // then reloaded so the page on screen shows the menu too.
+  await page.context().addCookies([{ name: 'sidebar_hidden', value: '0', url: new URL(page.url()).origin }]);
+  await page.reload();
+}
+
+/** Signs in and leaves the menu as sign-in left it: hidden. */
+export async function signInFullScreen(page: Page, email: string): Promise<void> {
   const before = await countSignInEmailsTo(email);
   // Supabase refuses a second link to the same address within max_frequency (1 s locally).
   if (before > 0) await page.waitForTimeout(1500);
@@ -75,6 +89,9 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
   await page.goto(await signInLinkFor(email, before));
   await page.getByRole('button', { name: 'Sign in' }).click();
+  // Wait for the page sign-in leads to, so what follows sees the finished sign-in.
+  await page.waitForURL((url) => url.pathname !== '/auth/confirm');
+  await page.waitForLoadState('domcontentloaded');
 }
 
 // RFC 6238 time-based code, as an authenticator app would show it.

@@ -2,7 +2,7 @@
 // panel, search with Ctrl/Cmd + K, Esc to close, and the phone menu. Milestones of this file's
 // own: MS-845 and MS-846 (RA3). Search looks for records of the seed: MS-002, RK-001, DC-001.
 import { expect, test } from '@playwright/test';
-import { addMilestone, createAccount, removeTestRecords, signIn } from './helpers';
+import { addMilestone, createAccount, removeTestRecords, signIn, signInFullScreen } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -121,4 +121,59 @@ test('on a phone the menu opens from the top bar, with My items one tap away', a
   await expect(phone.getByTestId('nav-views').getByRole('link', { name: 'Pathway' })).toBeVisible();
   await phone.getByRole('link', { name: 'Close the menu' }).click();
   await expect(phone.getByTestId('nav-views')).toBeHidden();
+});
+
+// Decision 161: every sign-in opens the dashboard full screen. The button that shows the menu
+// glows until it is used, stops while the menu is shown, and glows again once it is hidden.
+test('sign-in opens full screen; the menu button glows until it is used, and again once the menu is hidden', async ({ page }) => {
+  await signInFullScreen(page, await createAccount('fullscreen', { role: 'viewer_internal' }));
+  await page.goto('/executive');
+  await expect(page.getByTestId('nav-views')).toBeHidden();
+  const show = page.getByRole('button', { name: 'Show navigation' });
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  // The tests run with reduced motion: a steady ring instead of the pulse.
+  await expect(show).not.toHaveCSS('box-shadow', 'none');
+  await expect(show).toHaveCSS('animation-name', 'none');
+
+  await show.click();
+  await expect(page.getByTestId('nav-views')).toBeVisible();
+  const hide = page.getByRole('button', { name: 'Hide navigation' });
+  await expect(hide).toHaveCSS('box-shadow', 'none');
+  // The choice holds from page to page until the next sign-in.
+  await page.goto('/risks');
+  await expect(page.getByTestId('nav-views')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide navigation' }).click();
+  await expect(page.getByTestId('nav-views')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Show navigation' })).not.toHaveCSS('box-shadow', 'none');
+});
+
+test.describe('with motion on', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('the menu button pulses while the menu is hidden, and stops when it is shown', async ({ page }) => {
+    await signInFullScreen(page, await createAccount('pulse', { role: 'viewer_internal' }));
+    await page.goto('/executive');
+    const toggle = page.locator('[data-sidebar-toggle]');
+    await expect(toggle).toHaveCSS('animation-name', /menu-glow/);
+    await expect(toggle).toHaveCSS('animation-iteration-count', 'infinite');
+    await toggle.click();
+    await expect(toggle).toHaveCSS('animation-name', 'none');
+    await toggle.click();
+    await expect(toggle).toHaveCSS('animation-name', /menu-glow/);
+  });
+});
+
+// Without JavaScript the button is a form: the server shows or hides the menu (decision 161).
+test('without JavaScript the menu button still shows and hides the menu', async ({ browser, page }) => {
+  await signInFullScreen(page, await createAccount('noscriptmenu', { role: 'viewer_internal' }));
+  const plain = await browser.newContext({ javaScriptEnabled: false });
+  await plain.addCookies(await page.context().cookies());
+  const noScript = await plain.newPage();
+  await noScript.goto('/risks');
+  await expect(noScript.getByTestId('nav-views')).toBeHidden();
+  await noScript.getByRole('button', { name: 'Show navigation' }).click();
+  await expect(noScript).toHaveURL(/\/risks$/);
+  await expect(noScript.getByTestId('nav-views')).toBeVisible();
+  await noScript.getByRole('button', { name: 'Hide navigation' }).click();
+  await expect(noScript.getByTestId('nav-views')).toBeHidden();
+  await plain.close();
 });

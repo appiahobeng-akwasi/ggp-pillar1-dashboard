@@ -2,13 +2,17 @@
 // A reform's pathway as connected steps (docs/08 v0.2 section 4): done in emerald, the current
 // stage in leaf with a ring, the rest to come. Each step names its stage for screen readers;
 // with `labels`, every stage under way shows under the track with its date (a reform can be in
-// two stages at once, decision 92).
+// two stages at once, decision 92). A stage not marked done although a later one has started is
+// striped amber (decision 162), so the track does not seem to skip it.
+import { t } from '../i18n';
+
 interface Props {
-  stages: { code: string; label: string; state: 'done' | 'current' | 'todo'; date?: string | null }[];
+  stages: { code: string; label: string; state: 'done' | 'current' | 'todo'; date?: string | null; notMarkedDone?: boolean }[];
   label: string;
   labels?: boolean;
 }
 const { stages, label, labels = false } = Astro.props;
+const { lang } = Astro.locals;
 const current = stages.filter((s) => s.state === 'current');
 ---
 
@@ -16,8 +20,14 @@ const current = stages.filter((s) => s.state === 'current');
   <ol class="stage-track" aria-label={label}>
     {
       stages.map((s) => (
-        <li class={`step-${s.state}`} data-stage={s.code} aria-current={s.state === 'current' ? 'step' : undefined}>
-          <span class="visually-hidden">{s.label}</span>
+        <li
+          class:list={[`step-${s.state}`, { 'step-skipped': s.notMarkedDone }]}
+          data-stage={s.code}
+          data-not-marked-done={s.notMarkedDone ? 'true' : undefined}
+          title={s.notMarkedDone ? `${s.label}: ${t(lang, 'views.stage_not_marked')}` : undefined}
+          aria-current={s.state === 'current' ? 'step' : undefined}
+        >
+          <span class="visually-hidden">{s.notMarkedDone ? `${s.label}: ${t(lang, 'views.stage_not_marked')}` : s.label}</span>
         </li>
       ))
     }
@@ -58,6 +68,9 @@ const current = stages.filter((s) => s.state === 'current');
   }
   .stage-track li.step-current {
     background: linear-gradient(90deg, #6cc45a, #92d26a);
+  }
+  .stage-track li.step-skipped {
+    background: repeating-linear-gradient(135deg, var(--color-rag-amber) 0 3px, var(--color-rag-amber-bg) 3px 6px);
   }
   .stage-now {
     margin: var(--space-3) 0 0;

@@ -58,6 +58,10 @@ test('a rejected upload and its fixed retry both appear on the data quality page
   await adminPage.getByRole('button', { name: 'Apply' }).click();
   // Decision 90: tiles and what needs attention on top, the detail one tab at a time.
   await expect(adminPage.getByTestId('attention')).toContainText('B04');
+  // Decision 163: a numbered to-do list, each item with the link that does something about it.
+  const b04 = adminPage.getByTestId('attention').locator('[data-kind="rule"]', { hasText: 'B04' });
+  await expect(b04.getByRole('link', { name: 'Read B04 in plain words' })).toHaveAttribute('href', '/rules?open=B04');
+  await expect(adminPage.getByTestId('todo-count')).toHaveText(/^\d+ to do$/);
   const tabs = adminPage.getByRole('navigation', { name: 'Sections of the data quality page' });
   await tabs.getByRole('link', { name: /All attempts/ }).click();
   await expect(adminPage).toHaveURL(/user=/);

@@ -28,7 +28,10 @@ if (sidebarToggle && shell) {
   syncMobile();
   window.addEventListener('hashchange', syncMobile);
   mobile.addEventListener('change', syncMobile);
-  sidebarToggle.addEventListener('click', () => {
+  // The button is a form's submit button, so the page works without this script; with it, the
+  // menu changes in place and no form is sent.
+  sidebarToggle.addEventListener('click', (event) => {
+    event.preventDefault();
     if (mobile.matches) {
       if (location.hash === '#menu') history.replaceState(null, '', `${location.pathname}${location.search}`);
       else location.hash = 'menu';
@@ -37,8 +40,10 @@ if (sidebarToggle && shell) {
     }
     const hidden = shell.dataset['sidebarHidden'] !== 'true';
     shell.dataset['sidebarHidden'] = String(hidden);
+    sidebarToggle.value = hidden ? 'show' : 'hide';
     setLabel(!hidden);
     if (hidden && shell.querySelector('.sidebar')?.contains(document.activeElement)) sidebarToggle.focus();
+    // The same cookie as src/lib/sidebar.ts. While the menu is hidden the button pulses (decision 161).
     document.cookie = `sidebar_hidden=${hidden ? '1' : '0'}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
   });
 }

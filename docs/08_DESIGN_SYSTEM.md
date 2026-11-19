@@ -1,5 +1,27 @@
 # Design system: "Growth"
 
+## Update v0.7: tinted tiles, full screen, a clear pathway, a to-do list (19 Nov 2026, decisions 160 to 164)
+
+- **Heading band (decision 164).** A page's heading (`.page-head`, and the Executive masthead)
+  sits on `--color-tint-green` with a `--color-accent-line` border and `--radius-md` corners. A
+  date beside a heading always shows its label: a bare date reads as today's.
+
+- **Tinted tiles (decision 160).** Executive tiles sit on a soft tint of their colour
+  (`--color-tint-green`, `-red`, `-blue`, `-amber`), with a border of the same colour and the icon in
+  a white circle. The tints are lighter than the `--color-rag-*-bg` colours, so a pill or icon on a
+  tinted card still stands out. Use them for a whole card, never behind body text longer than a
+  sentence or two.
+- **Full screen (decision 161).** The menu is hidden at every sign-in. While it is hidden, the
+  button that shows it glows in slow pulses (`menu-glow` in `TopBar.astro`); with reduced motion it
+  has a steady green ring. This is the only looping motion: do not add another.
+- **Stages not marked done (decision 162).** On a stepper the line runs to the furthest stage
+  reached. A stage on the way still recorded as not started has a dashed amber ring and the words
+  **Not marked done**; on the Executive track, an amber striped segment. Never draw it as done.
+- **To-do lists (decision 163).** Where a page asks someone to act, as **Needs attention** on Data
+  quality does, list numbered items, most pressing first. Each item has a bold sentence saying what
+  is wrong, a muted line saying why and what to do, then one primary button and at most two text
+  links. Tint the item by how pressing it is (red, amber, blue) with a 4 px left border.
+
 ## Update v0.6: Executive as the main management view (18 Nov 2026, decisions 145 and 146)
 
 The tiles and panels of v0.4 stay. What was added follows these rules.
@@ -331,6 +353,7 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
 | Headline numbers | Count up from 0 to the real value in 600 ms (Executive overdue and counts, summary figures) | Arriving from another page |
 | Bars | Stage segments, bar lists, due bars, MERL progress and graduated bands grow from the left (600 ms) | Arriving from another page |
 | Current stage | The current Pathway step pulses twice, then stops | Arriving from another page |
+| Menu button (decision 161) | Glows in slow pulses (2.4 s) while the menu is hidden; a steady ring with reduced motion | While the menu is hidden on a computer screen |
 | Hover and press | Rows tint; arrow icons in links nudge 3 px; buttons press in to 98% | Always |
 | The word "pathway" (decision 131) | It takes the accent colour and a soft green glow that flares once (700 ms) and settles; "parcours" in French. The shared script marks each word; form controls and drawings are left alone | Hover; keyboard focus on a link or button |
 | Numbers (decision 135) | A figure glows under the pointer, in its own colour if it has one (a red overdue count glows red), otherwise in the brand green; it flares once (700 ms) and settles. Summary figures on every page and every figure on Executive; pointing at a tile lights its figure. CSS only | Hover |
@@ -340,7 +363,7 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
 
 Rules:
 
-- Only opacity and transform move, so the layout never shifts. Nothing loops forever.
+- Only opacity and transform move, so the layout never shifts. Nothing loops forever, except the menu button's glow while the menu is hidden (decision 161), which uses a box shadow and stops with reduced motion.
 - The real value is always in the page. The count-up only animates the text (whole numbers 1 to 9999), does nothing if the script runs late, and holds each number's width while it counts. It shares the one small script, which must stay under the size at which it is embedded in the page (about 4 KB), so the Slow 3G test sees no script download.
 - Entrance animations play only when a person arrives from another page or another tab (`?tab=`). The server sets `<html data-motion="enter">` by comparing the referring path and tab. A filter, a side panel or a form result reloads the same page, and nothing replays.
 - `prefers-reduced-motion: reduce` turns all of it off, including page transitions. The browser tests run with reduced motion; `tests/e2e/motion.spec.ts` runs with motion on.

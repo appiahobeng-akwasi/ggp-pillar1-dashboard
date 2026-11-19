@@ -17,6 +17,7 @@ import Icon from '../components/Icon.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { area } from '../lib/charts';
+import { notMarkedDone } from '../lib/pathway';
 import { kinshasaDay } from '../lib/time';
 import {
   actionSourceHref,
@@ -173,15 +174,17 @@ const sourceLabel = (type: string) => (ACTION_SOURCES.includes(type) ? t(lang, `
 // database gives them no person's name: the lists then have no owner column, and a line says so.
 const institutional = user.role === 'viewer_counterpart';
 const stageState = (status: string) => (status === 'complete' ? 'done' : status === 'in_progress' || status === 'blocked' ? 'current' : 'todo');
-const trackFor = (reformId: string) =>
-  data.stages
-    .filter((st) => st.reform_id === reformId)
-    .map((st) => ({
-      code: st.stage,
-      label: inLang(st),
-      state: stageState(st.status) as 'done' | 'current' | 'todo',
-      date: st.entry_date && stageState(st.status) === 'current' ? t(lang, 'views.stage_from', { entry: formatDate(st.entry_date, lang) }) : null,
-    }));
+const trackFor = (reformId: string) => {
+  const stages = data.stages.filter((st) => st.reform_id === reformId);
+  const skipped = notMarkedDone(stages.map((st) => stageState(st.status)));
+  return stages.map((st, i) => ({
+    code: st.stage,
+    label: inLang(st),
+    state: stageState(st.status) as 'done' | 'current' | 'todo',
+    date: st.entry_date && stageState(st.status) === 'current' ? t(lang, 'views.stage_from', { entry: formatDate(st.entry_date, lang) }) : null,
+    notMarkedDone: skipped[i] ?? false,
+  }));
+};
 const lastTrend = data.trend.at(-1);
 const confirmedDay = data.asOf?.as_of ? kinshasaDay(data.asOf.as_of) : null;
 const chartAnchor = lastTrend?.month ?? confirmedDay;
@@ -285,7 +288,8 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
     </div>
     <div class="report-date" data-testid="as-of" data-kind="delivery">
       <Icon name="calendar" />
-      <span class="visually-hidden">{t(lang, 'views.latest_confirmed')}:</span>
+      {/* The label is shown, not only read out: without it the date looked like today's (decision 164). */}
+      <span class="report-date-label">{t(lang, 'views.latest_confirmed')}:</span>
       {confirmedDay ? <time datetime={confirmedDay}>{formatDate(confirmedDay, lang)}</time> : t(lang, 'views.no_confirmed')}
     </div>
   </header>
@@ -677,13 +681,17 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
      put an attribute on each one and on every selector, about 20 KB on a slow line. This style
      sheet is loaded by this page only, and no component the page uses has a class named here
      (the layout, Fold, StageTrack, RagPill, ReformChip, SampleBadge, EscalationList, Icon). */
+  /* Decision 164: the heading sits on a soft green band, as every page heading does. */
   .report-masthead {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-5);
-    padding: var(--space-2) 0 var(--space-5);
-    border-bottom: 1px solid var(--color-border-strong);
+    gap: var(--space-3) var(--space-5);
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--color-accent-line);
+    border-radius: var(--radius-md);
+    background: var(--color-tint-green);
   }
   .report-heading {
     display: grid;
@@ -724,6 +732,8 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
     white-space: nowrap;
   }
   .report-date .icon { color: var(--color-heading); }
+  .report-date-label { color: var(--color-text-muted); }
+  .report-date time { color: var(--color-text); font-weight: var(--weight-medium); }
 
 
   /* Tiles (decision 130): one headline figure each, its colour saying what kind it is. */
@@ -815,10 +825,20 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   .t-red { color: var(--color-rag-red); }
   .t-blue { color: var(--color-rag-blue); }
   .t-amber { color: var(--color-rag-amber); }
-  .t-green .xp-ico { background: var(--color-rag-green-bg); }
-  .t-red .xp-ico { background: var(--color-rag-red-bg); }
-  .t-blue .xp-ico { background: var(--color-rag-blue-bg); }
-  .t-amber .xp-ico { background: var(--color-rag-amber-bg); }
+  /* Decision 160: each tile takes a soft tint of its colour and a border in the same colour, so the
+     cards stand apart from the white page; the icon sits in a white circle on the tint. */
+  .xp-tile.t-green { background: var(--color-tint-green); }
+  .xp-tile.t-red { background: var(--color-tint-red); }
+  .xp-tile.t-blue { background: var(--color-tint-blue); }
+  .xp-tile.t-amber { background: var(--color-tint-amber); }
+  .xp-tile:is(.t-green, .t-red, .t-blue, .t-amber) { border-color: color-mix(in srgb, currentColor 24%, transparent); }
+  .xp-tile:is(.t-green, .t-red, .t-blue, .t-amber):hover { border-color: color-mix(in srgb, currentColor 55%, transparent); }
+  .xp-ico {
+    background: var(--color-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+  }
+  .xp-tile.xp-overall { border-color: color-mix(in srgb, var(--color-accent) 24%, transparent); }
+  .xp-tile.xp-overall:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
   .xp-overall {
     flex: 1.5 1 15rem;
     color: var(--color-text);
@@ -1401,7 +1421,19 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   }
 
   @media (max-width: 700px) {
-    .report-masthead { align-items: flex-start; }
+    .report-masthead {
+      align-items: flex-start;
+      padding: var(--space-4);
+    }
+    /* The date's label is longer in French: on a phone it takes its own line, the width of the
+       band, and wraps inside it instead of pushing the page wider. */
+    .report-date {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-2);
+      min-width: 0;
+      white-space: normal;
+    }
     .report-heading {
       grid-template-columns: 2.25rem minmax(0, 1fr);
       gap: 0 var(--space-2);

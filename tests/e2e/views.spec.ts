@@ -99,6 +99,25 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
     await expect(link).toHaveAccessibleName(/^RA1, .+: (Complete|In progress|Not started|Blocked)/);
   }
 
+  // Decision 162: the line runs unbroken to the furthest stage reached. A stage on the way still
+  // recorded as not started says "Not marked done", and a note under the stepper points to it.
+  const steps = page.locator('[data-reform="RA1"] .stepper [data-stage]');
+  const states = await steps.evaluateAll((els) => els.map((el) => el.getAttribute('data-state')));
+  const furthest = states.reduce((at, state, i) => (state !== 'todo' ? i : at), -1);
+  for (let i = 0; i < states.length; i++) {
+    const skipped = states[i] === 'todo' && i < furthest;
+    if (skipped) {
+      await expect(steps.nth(i)).toHaveAttribute('data-not-marked-done', 'true');
+      await expect(steps.nth(i)).toContainText('Not marked done');
+    } else {
+      await expect(steps.nth(i)).not.toHaveAttribute('data-not-marked-done');
+    }
+    if (i < furthest) await expect(steps.nth(i)).toHaveClass(/next-on/);
+  }
+  const gaps = states.filter((state, i) => state === 'todo' && i < furthest).length;
+  await expect(page.locator('[data-reform="RA1"]').getByTestId('stage-gap')).toHaveCount(gaps > 0 ? 1 : 0);
+  if (gaps > 0) await expect(page.locator('[data-reform="RA1"]').getByTestId('stage-gap')).toContainText('Not marked done:');
+
   // A stage opens in the side panel and closes back to the same filters.
   await page.locator('[data-reform="RA1"] .stepper [data-stage]').nth(4).getByRole('link').click();
   await expect(page).toHaveURL(/\/pathway\?reform=RA1&stage=[\w-]+$/);

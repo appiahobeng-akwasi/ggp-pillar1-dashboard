@@ -32,7 +32,7 @@ Until you finish this step you cannot see any data. If a code is refused, wait f
 
 ## The six views
 
-When you sign in you land on the **Executive** view. At the top, beside the title, is the date of the latest confirmed update. Then, from top to bottom:
+When you sign in you land on the **Executive** view. At the top, beside the title, is **Latest confirmed update** and its date: the last day anyone confirmed a milestone or had an update approved. It is not today's date, so it stays the same until something is confirmed. Then, from top to bottom:
 
 - **Filters.** They come first because they change everything under them. Choose a reform, a workstream, a reform stage, a milestone status, an institutional owner or a reporting period (a calendar quarter), then select **Apply**. **Clear filters** puts everything back. Each workstream is listed with its reform's code; once a reform is chosen, only its workstreams are offered, and choosing a workstream also chooses its reform. **Institutional owner** lists the institutions the milestones name, and **Not set** for milestones that name none. Only the update quality score is not filtered; a line under the filters says so.
 - **Tiles.** Reforms tracked, open high risks, milestones due in the next 30 days, milestones overdue, decisions pending, and overall progress as a ring (the share of milestones completed). Under **Reforms tracked**, three lines say how many reforms have not started, are ongoing and are completed. Select a tile to go to its records further down the page: the reforms, the high risks, the pending decisions, or the milestones overdue or next due. From there, select an ID to open the record itself.
@@ -65,6 +65,8 @@ Select a panel's green heading to fold it away. Programme staff also see the Pro
 
 On a phone, the steps run down the screen.
 
+**Not marked done.** If a stage is still recorded as not started while a later stage has begun, its number sits in a dashed amber ring with **Not marked done** under it, and a note under the stages names it. The line still runs through it. Ask the reform lead or the Secretariat to check the stage and update its record. On Executive the same stage is a striped amber segment.
+
 Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stale, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 
 **Portfolio** answers "which reform is ready?" (programme staff only). It shows each reform's readiness score in a ring, with the ring and its label coloured by the score: green and Ready from 75, amber and Getting there from 50, red and Not ready below 50 (proposed cut-offs). Then come its ratings on six dimensions, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so. Below, **What each reform delivers and needs** gives one section per reform: the outcome indicators it contributes to with the latest approved value and Year 1 target, the open financial and delivery-capacity risks that constrain it, and its stakeholders (lead institutions, who is consulted and informed, and open stakeholder risks). Where each reform is on its pathway is on **Executive** (the track in each reform card) and **Pathway**.
@@ -96,7 +98,7 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - You do not see other reforms, Portfolio, MERL, adaptations, who does what, review packs or anyone's data quality.
 - If a page shows no reform, no reform has been set for your account yet. Ask the programme administrator.
 
-**Finding your way.** The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews), the six **Views**, and for administrators **Admin**. A red number beside Approvals says how many updates wait for you.
+**Finding your way.** The dashboard opens full screen: each time you sign in, the menu on the left is hidden on a computer and the button at the top left glows to show where it is. Select it to show the menu; it stops glowing. Select it again to hide the menu, and it glows again. Your choice holds on every page until you next sign in. The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews), the six **Views**, and for administrators **Admin**. A red number beside Approvals says how many updates wait for you.
 
 The bar at the top has search, the language switch (EN | FR), the light or dark switch, the bell for **Notices**, **+** for everything you can start (update an item, upload a workbook, and so on), **?** for help and keyboard shortcuts, and your initials for **My account**, **My data quality** and **Sign out**.
 

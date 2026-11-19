@@ -15,6 +15,26 @@ export function stageState(status: string): StageState {
 /** True when the reform has reached this stage (complete, under way or stuck on it). */
 export const reached = (state: StageState): boolean => state !== 'todo';
 
+/** The index of the furthest stage reached, or -1 when none has started. */
+export function furthestReached(states: StageState[]): number {
+  let furthest = -1;
+  states.forEach((s, i) => {
+    if (reached(s)) furthest = i;
+  });
+  return furthest;
+}
+
+/**
+ * For each stage: true when it is not marked done although a later stage has started (decision
+ * 162). The record says "not started", but the reform has moved past it. The pathway shows such a
+ * stage apart, with the line running through it, so the line does not seem to break; nothing is
+ * marked done that the records do not say is done.
+ */
+export function notMarkedDone(states: StageState[]): boolean[] {
+  const furthest = furthestReached(states);
+  return states.map((s, i) => s === 'todo' && i < furthest);
+}
+
 export type Position = { kind: 'at'; numbers: number[]; total: number } | { kind: 'complete'; total: number } | { kind: 'not_started'; total: number };
 
 /**
@@ -39,10 +59,7 @@ export function position(states: StageState[]): Position {
  * escalation: the next blocker to raise. Null when there is none.
  */
 export function nextEscalation<T extends { state: StageState; escalationNeeded: boolean }>(stages: T[]): T | null {
-  let furthest = -1;
-  stages.forEach((s, i) => {
-    if (reached(s.state)) furthest = i;
-  });
+  const furthest = furthestReached(stages.map((s) => s.state));
   return stages.slice(furthest + 1).find((s) => s.state === 'todo' && s.escalationNeeded) ?? null;
 }
 
