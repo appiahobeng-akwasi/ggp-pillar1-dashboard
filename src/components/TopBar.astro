@@ -1,7 +1,8 @@
 ---
 // Top bar of the main area (docs/08 v0.2 section 2): search (Ctrl or Cmd + K, or /), the language
-// switch, Notices, "New" (everything you can start, for your role), Help (shortcuts and how an
-// update is approved), and your initials for the account menu; then the page's primary action.
+// switch, Notices, "New" (everything you can start, for your role), Help (the guide at /help,
+// how an update is approved and the shortcuts), and your initials for the account menu; then the
+// page's primary action. Phones hide the Help button, so the account menu links to the guide.
 // Menus are <details>, so they work without JavaScript. On phones a floating tab bar at the
 // bottom holds My items, Approvals (people who approve), Views, and Menu for the full sidebar.
 import { templateDownload } from '../lib/bulk/template-download';
@@ -131,6 +132,13 @@ const shortcuts: [string, MessageKey][] = [
         <Icon name="help" />
       </summary>
       <div class="menu-panel wide">
+        <a class="menu-row" href="/help" data-testid="help-guide-link">
+          <span class="menu-icon" aria-hidden="true"><Icon name="help" /></span>
+          <span>
+            <span class="menu-row-title">{t(lang, 'help_page.menu_link')}</span>
+            <span class="menu-row-text">{t(lang, 'help_page.menu_link_text')}</span>
+          </span>
+        </a>
         <p class="menu-title">{t(lang, 'help.how_title')}</p>
         <ol class="how">{howSteps.map((k) => <li>{t(lang, k)}</li>)}</ol>
         <p class="menu-title">{t(lang, 'help.keys_title')}</p>
@@ -176,6 +184,11 @@ const shortcuts: [string, MessageKey][] = [
             </a>
           )
         }
+        {/* Phones have no Help button in the top bar, so the guide is one tap from here. */}
+        <a class="menu-row compact only-narrow" href="/help" data-testid="help-guide-link-phone">
+          <span class="menu-icon" aria-hidden="true"><Icon name="help" /></span>
+          <span class="menu-row-title">{t(lang, 'help_page.menu_link')}</span>
+        </a>
         <div class="lang-narrow"><LanguageSwitch /></div>
         <div class="lang-narrow"><ThemeSwitch words /></div>
         <form method="post" action="/auth/sign-out">
@@ -361,7 +374,8 @@ const shortcuts: [string, MessageKey][] = [
     justify-content: flex-start;
     color: var(--color-text-muted);
   }
-  .lang-narrow {
+  .lang-narrow,
+  .only-narrow {
     display: none;
   }
 
@@ -386,6 +400,9 @@ const shortcuts: [string, MessageKey][] = [
     .lang-narrow {
       display: block;
       margin: var(--space-2);
+    }
+    .only-narrow {
+      display: flex;
     }
     .menu-panel.wide {
       position: fixed;
