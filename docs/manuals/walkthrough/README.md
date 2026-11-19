@@ -26,7 +26,7 @@ The build writes `guide.html` and the PDF, prints how much room each page has le
 
 Do this when screens change. The capture signs in as example accounts, sends real updates and approves them, so it must never run against the shared local database or a hosted one. It needs four things, all on this machine and all thrown away afterwards.
 
-1. **A database of its own.** Create one beside the local one and point `.env` at it. `tools/setup.sh` refuses any other name.
+1. **A database of its own.** Create one beside the local one and point `.env` at it. `tools/setup.sh` reads the address from `.env`, refuses anything but `ggp_guide_shots` on this machine, and uses that address only: a `DATABASE_URL` already set in your shell, or an `ENV_FILE`, is ignored.
 
    ```bash
    docker exec supabase_db_ggp-pillar1-dashboard createdb -U postgres ggp_guide_shots

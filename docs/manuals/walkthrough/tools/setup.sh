@@ -1,12 +1,27 @@
 #!/bin/sh
 # Rebuilds the private guide database and adds the example accounts the screenshots use.
-# Run from the repository root, with DATABASE_URL in .env pointing at a database of its own
-# on this machine (never the shared one): npm run db:reset deletes everything in it.
+# The repository's .env must point DATABASE_URL at a database of its own on this machine, named
+# ggp_guide_shots (never the shared one): npm run db:reset deletes everything in it.
 set -e
-case "$(grep '^DATABASE_URL=' .env)" in
-  *ggp_guide_shots*) ;;
-  *) echo "DATABASE_URL in .env must point at the ggp_guide_shots database." >&2; exit 1 ;;
-esac
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+cd "$ROOT"
+
+# The scripts below take DATABASE_URL from the environment before .env, and from the file
+# ENV_FILE names instead of .env. So read the address from .env here, check it, and hand that
+# exact address to every command: an address already exported in the shell, or an ENV_FILE,
+# can then not send the reset anywhere else.
+[ -f .env ] || { echo "No .env in $ROOT. See docs/manuals/walkthrough/README.md." >&2; exit 1; }
+URL="$(sed -n 's/^DATABASE_URL=//p' .env | tail -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/")"
+node -e '
+  let url;
+  try { url = new URL(process.argv[1]); } catch { process.exit(1); }
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  const local = ["localhost", "127.0.0.1", "::1"].includes(host);
+  process.exit(local && url.pathname === "/ggp_guide_shots" ? 0 : 1);
+' "$URL" || { echo "DATABASE_URL in .env must be the ggp_guide_shots database on this machine. Nothing was changed." >&2; exit 1; }
+unset ENV_FILE
+export DATABASE_URL="$URL"
+
 DB="docker exec supabase_db_ggp-pillar1-dashboard psql -q -U postgres -d ggp_guide_shots -c"
 npm run -s db:reset > /dev/null
 add() { npm run -s users:add -- "$@" > /dev/null; }
