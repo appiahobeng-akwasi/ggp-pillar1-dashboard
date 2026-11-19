@@ -98,6 +98,8 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 
 The bar at the top has search, the language switch (EN | FR), the light or dark switch, the bell for **Notices**, **+** for everything you can start (update an item, upload a workbook, and so on), **?** for help and keyboard shortcuts, and your initials for **My account**, **My data quality** and **Sign out**.
 
+**?** opens with **How to use the dashboard**. That is the short guide, inside the dashboard, in English and French. It shows what your role can do: where to read, how to send a change if you send changes, how to approve if you approve, and how to add a user if you are an administrator. A page's name in the guide is a link to that page. On a phone the **?** is not shown: open the menu under your initials and select **How to use the dashboard**.
+
 While you are new, a **Getting started** note at the top of the menu shows your next step: send your first update or confirmation, attach your first evidence, and, if you approve updates, review your first one. It goes away when you have done them.
 
 On a phone, the bar at the bottom of the screen has My items, Approvals (if you approve updates), Views, and **Menu** for everything else.
