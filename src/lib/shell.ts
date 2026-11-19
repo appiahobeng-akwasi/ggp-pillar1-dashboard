@@ -1,5 +1,6 @@
 // What the app shell (sidebar and top bar) needs for the signed-in person: which links they
 // see, and the counts beside Approvals and Notices (docs/08 section 2).
+import type { MessageKey } from '../i18n';
 import type { AuthClaims } from './auth';
 import { BULK_ROLES } from './bulk/roles';
 import { asUser } from './server-db';
@@ -19,6 +20,46 @@ export function accessFor(role: string): Access {
     approver: APPROVER_ROLES.includes(role),
     bulk: BULK_ROLES.includes(role),
     sends: !VIEWER_ROLES.includes(role),
+  };
+}
+
+/** Icons the left menu uses. Icon.astro checks each name against its own list. */
+type NavIcon = 'items' | 'approvals' | 'upload' | 'someone' | 'reviews' | 'executive' | 'portfolio' | 'pathway' | 'risks' | 'merl' | 'governance' | 'data' | 'people' | 'jobs' | 'errors';
+export type NavLink = { href: string; key: MessageKey; icon: NavIcon };
+export type NavGroups = { work: NavLink[]; views: NavLink[]; admin: NavLink[] };
+
+/**
+ * The left menu for this person. The sidebar draws it and the Help page (/help) describes it, so
+ * both read this one list and cannot drift apart.
+ */
+export function navLinks(access: Access): NavGroups {
+  const when = (show: boolean, link: NavLink): NavLink[] => (show ? [link] : []);
+  return {
+    work: [
+      { href: '/my-items', key: 'nav.my_items', icon: 'items' },
+      ...when(access.approver, { href: '/approvals', key: 'nav.approvals', icon: 'approvals' }),
+      ...when(access.bulk, { href: '/uploads', key: 'nav.uploads', icon: 'upload' }),
+      ...when(access.admin, { href: '/on-behalf', key: 'nav.on_behalf', icon: 'someone' }),
+      ...when(access.internal, { href: '/reviews', key: 'nav.reviews', icon: 'reviews' }),
+    ],
+    views: [
+      { href: '/executive', key: 'nav.executive', icon: 'executive' },
+      // Portfolio and MERL are for programme staff only (decision 103). Institutional viewers also
+      // get Risks and Governance, for their own reforms (proposed, decision 149).
+      ...when(access.internal, { href: '/portfolio', key: 'nav.portfolio', icon: 'portfolio' }),
+      { href: '/pathway', key: 'nav.pathway', icon: 'pathway' },
+      { href: '/risks', key: 'nav.risks', icon: 'risks' },
+      ...when(access.internal, { href: '/merl', key: 'nav.merl', icon: 'merl' }),
+      { href: '/governance', key: 'nav.governance', icon: 'governance' },
+    ],
+    admin: access.admin
+      ? [
+          { href: '/admin/data-quality', key: 'nav.data_quality', icon: 'data' },
+          { href: '/admin/users', key: 'nav.people_access', icon: 'people' },
+          { href: '/admin/jobs', key: 'nav.jobs', icon: 'jobs' },
+          { href: '/admin/errors', key: 'nav.errors', icon: 'errors' },
+        ]
+      : [],
   };
 }
 

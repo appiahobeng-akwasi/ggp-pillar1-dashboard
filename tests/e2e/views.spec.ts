@@ -273,7 +273,8 @@ test('a government counterpart sees their reform only, with the tiles and lists 
 test.describe('on a phone over Slow 3G (decision 41)', () => {
   // My items as a reform lead's "My reforms": the hero ring and a full table (docs/08 v0.2).
   // Pathway twice: all reforms together, and one reform on its own, which shows everything (decision 144).
-  for (const path of ['/executive', '/pathway', '/pathway?reform=RA3', '/portfolio', '/risks', '/merl', '/governance', '/my-items?tab=reforms']) {
+  // Help is the guide (tests/e2e/help.spec.ts): text only, and it must stay light.
+  for (const path of ['/executive', '/pathway', '/pathway?reform=RA3', '/portfolio', '/risks', '/merl', '/governance', '/my-items?tab=reforms', '/help']) {
     test(`${path} is usable within 8 seconds, under 150 KB, with only the shared shortcut script`, async ({ browser }) => {
       const viewer = path.startsWith('/my-items')
         ? await createAccount('3gmyitems', { role: 'reform_lead', scope: ['RA1', 'RA2', 'RA3'].map((reformId) => ({ reformId, canApprove: true })) })

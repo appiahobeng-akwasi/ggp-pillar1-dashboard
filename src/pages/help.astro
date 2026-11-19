@@ -1,0 +1,364 @@
+---
+// Help (/help): the quick guide (docs/manuals/quick-guide.md) inside the dashboard, in the
+// reader's language and cut to their role. Plain server-rendered text: no script, no data read.
+// What each role is shown is decided in src/lib/help.ts, from the same lists the menus use; every
+// button and page name comes from the key that button or page uses.
+import RichText from '../components/RichText.astro';
+import Base from '../layouts/Base.astro';
+import { t, type MessageKey } from '../i18n';
+import { HELP_GRANTS, SECTION_TITLES, helpAccess, helpMenu, helpNames, helpRoles, helpSections, helpTasks, richParts, type HelpSection } from '../lib/help';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fhelp', 303);
+
+const access = helpAccess(user.role);
+const names = helpNames(lang);
+const rich = (key: MessageKey) => richParts(t(lang, key), names);
+const sections = helpSections(access);
+const has = (s: HelpSection) => sections.includes(s);
+// A government counterpart is shown their own role only, so the heading says "your role".
+const title = (s: HelpSection) => t(lang, s === 'roles' && !access.internal ? 'help_page.roles_title_own' : SECTION_TITLES[s]);
+const roles = helpRoles(user.role, access);
+const own = roles.find((r) => r.yours);
+const signInSteps: MessageKey[] = ['help_page.signin_1', 'help_page.signin_2', ...(access.admin ? (['help_page.signin_3'] as MessageKey[]) : [])];
+const howSteps: MessageKey[] = ['help_page.how_1', 'help_page.how_2', 'help_page.how_3', 'help_page.how_4'];
+const choices: [MessageKey, MessageKey][] = [
+  ['admin.institution', 'help_page.users_institution'],
+  ['admin.kind', 'help_page.users_kind'],
+  ['admin.by_reform', 'help_page.users_by_reform'],
+];
+---
+
+<Base title={t(lang, 'help_page.title')}>
+  <article class="help" data-testid="help-page">
+    <div class="page-head">
+      <h1>{t(lang, 'help_page.title')}</h1>
+      <p>{t(lang, 'help_page.intro')}</p>
+      {
+        own && (
+          <p class="as-of" data-testid="help-role">
+            <RichText parts={richParts(t(lang, 'help_page.your_role'), { role: t(lang, own.label) })} />
+          </p>
+        )
+      }
+    </div>
+
+    <nav class="toc" aria-labelledby="help-contents">
+      <p class="toc-title" id="help-contents">{t(lang, 'help_page.contents')}</p>
+      <ol>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={`#help-${s}`}>{title(s)}</a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <section id="help-signin" aria-labelledby="help-signin-title" data-testid="help-signin">
+      <h2 id="help-signin-title">{title('signin')}</h2>
+      <ol>
+        {
+          signInSteps.map((k) => (
+            <li>
+              <RichText parts={rich(k)} />
+            </li>
+          ))
+        }
+      </ol>
+      <p class="muted">{t(lang, 'help_page.signin_note')}</p>
+    </section>
+
+    <section id="help-way" aria-labelledby="help-way-title" data-testid="help-way">
+      <h2 id="help-way-title">{title('way')}</h2>
+      <dl class="way">
+        {
+          helpMenu(access).map((g) => (
+            <div>
+              <dt>{t(lang, 'help_page.way_menu', { group: t(lang, g.group) })}</dt>
+              <dd>
+                {g.links.map((l, i) => (
+                  <>
+                    {i > 0 && ', '}
+                    <a href={l.href}>{t(lang, l.key)}</a>
+                  </>
+                ))}
+              </dd>
+            </div>
+          ))
+        }
+        <div>
+          <dt>{t(lang, 'help_page.way_top')}</dt>
+          <dd><RichText parts={rich(access.sends ? 'help_page.way_top_text' : 'help_page.way_top_text_reader')} /></dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'help_page.way_phone')}</dt>
+          <dd><RichText parts={rich('help_page.way_phone_text')} /></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section id="help-tasks" aria-labelledby="help-tasks-title" data-testid="help-tasks">
+      <h2 id="help-tasks-title">{title('tasks')}</h2>
+      <div class="table-wrap">
+        <table class="data-table help-table">
+          <thead>
+            <tr>
+              <th scope="col">{t(lang, 'help_page.col_task')}</th>
+              <th scope="col">{t(lang, 'help_page.col_where')}</th>
+              <th scope="col">{t(lang, 'help_page.col_who')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              helpTasks(access).map((task) => (
+                <tr data-task={task.id}>
+                  <th scope="row">{t(lang, task.what)}</th>
+                  <td data-label={t(lang, 'help_page.col_where')}>
+                    <RichText parts={rich(task.where)} />
+                  </td>
+                  <td data-label={t(lang, 'help_page.col_who')}>{t(lang, task.who)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {
+      has('how') && (
+        <section id="help-how" aria-labelledby="help-how-title" data-testid="help-how">
+          <h2 id="help-how-title">{title('how')}</h2>
+          <ol>
+            {howSteps.map((k) => (
+              <li>
+                <RichText parts={rich(k)} />
+              </li>
+            ))}
+          </ol>
+          <p>{t(lang, 'help_page.how_not_sent')}</p>
+        </section>
+      )
+    }
+
+    <section id="help-roles" aria-labelledby="help-roles-title" data-testid="help-roles">
+      <h2 id="help-roles-title">{title('roles')}</h2>
+      <div class="table-wrap">
+        <table class="data-table help-table">
+          <thead>
+            <tr>
+              <th scope="col">{t(lang, 'help_page.col_role')}</th>
+              <th scope="col">{t(lang, 'help_page.col_reads')}</th>
+              <th scope="col">{t(lang, 'help_page.col_changes')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              roles.map((r) => (
+                <tr data-role={r.role}>
+                  <th scope="row">
+                    {t(lang, r.label)}{' '}
+                    {r.yours && access.internal && <span class="pill pill-accent">{t(lang, 'help_page.roles_yours')}</span>}
+                  </th>
+                  <td data-label={t(lang, 'help_page.col_reads')}>{t(lang, r.reads)}</td>
+                  <td data-label={t(lang, 'help_page.col_changes')}>{t(lang, r.changes)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      {access.internal && <p class="muted">{t(lang, 'help_page.roles_note')}</p>}
+    </section>
+
+    {
+      has('users') && (
+        <section id="help-users" aria-labelledby="help-users-title" data-testid="help-users">
+          <h2 id="help-users-title">{title('users')}</h2>
+          <p>
+            <RichText parts={rich('help_page.users_intro')} />
+          </p>
+          <ol>
+            {choices.map(([term, text]) => (
+              <li>
+                <strong>{`${t(lang, term)}.`}</strong> <RichText parts={rich(text)} />
+              </li>
+            ))}
+          </ol>
+          <div class="table-wrap">
+            <table class="data-table help-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t(lang, 'help_page.col_want')}</th>
+                  <th scope="col">{t(lang, 'admin.kind')}</th>
+                  <th scope="col">{t(lang, 'help_page.col_scope')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {HELP_GRANTS.map((g) => (
+                  <tr data-grant={g.role}>
+                    <th scope="row">{t(lang, g.want)}</th>
+                    <td data-label={t(lang, 'admin.kind')}>{t(lang, g.label)}</td>
+                    <td data-label={t(lang, 'help_page.col_scope')}>
+                      <RichText parts={rich(g.scope)} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <RichText parts={rich('help_page.users_invite')} />
+          </p>
+          <p>
+            <RichText parts={rich('help_page.users_least')} />
+          </p>
+          <p>
+            <RichText parts={rich('help_page.users_leave')} />
+          </p>
+        </section>
+      )
+    }
+
+    <section id="help-stuck" aria-labelledby="help-stuck-title" data-testid="help-stuck">
+      <h2 id="help-stuck-title">{title('stuck')}</h2>
+      <ul>
+        {
+          access.sends && (
+            <>
+              <li>
+                <RichText parts={rich('help_page.stuck_rules')} />
+              </li>
+              <li>
+                <RichText parts={rich('help_page.stuck_quality')} />
+              </li>
+            </>
+          )
+        }
+        <li>{t(lang, 'help.contact')}</li>
+      </ul>
+    </section>
+  </article>
+</Base>
+
+<style>
+  /* A reading page (docs/08 section 2): text is capped at 720 px; the tables may run a little wider. */
+  .help {
+    max-width: 60rem;
+  }
+  .help p,
+  .help ol,
+  .help ul,
+  .help dl {
+    max-width: var(--reading-max);
+  }
+  .help section {
+    margin-top: var(--space-8);
+    /* The top bar is sticky: a link from "On this page" lands with the heading clear of it. */
+    scroll-margin-top: 5rem;
+  }
+  .help h2 {
+    margin-bottom: var(--space-3);
+  }
+  .help li + li {
+    margin-top: var(--space-1);
+  }
+  .toc {
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--color-border-strong);
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+  .toc-title {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+  }
+  .toc ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: none;
+  }
+  .toc li + li {
+    margin-top: 0;
+  }
+  .way {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+  }
+  .way dt {
+    font-weight: var(--weight-medium);
+  }
+  .way dd {
+    margin: 0;
+  }
+  .help-table th,
+  .help-table td {
+    height: auto;
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+    vertical-align: top;
+  }
+  .help-table tbody th {
+    width: 30%;
+    font-weight: var(--weight-medium);
+  }
+  .help-table td:last-child {
+    width: 30%;
+    color: var(--color-text-muted);
+  }
+  .table-wrap + p {
+    margin-top: var(--space-4);
+  }
+
+  /* Phones: each row becomes a short block, with the column name before each answer. */
+  @media (max-width: 640px) {
+    .help-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .help-table,
+    .help-table tbody,
+    .help-table tr,
+    .help-table th,
+    .help-table td {
+      display: block;
+      width: auto;
+    }
+    .help-table tbody th,
+    .help-table td:last-child {
+      width: auto;
+    }
+    .help-table tr {
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .help-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+    .help-table th,
+    .help-table td {
+      padding: 0 var(--space-1);
+      border-bottom: 0;
+    }
+    .help-table td {
+      margin-top: var(--space-1);
+    }
+    .help-table td::before {
+      content: attr(data-label);
+      display: block;
+      font-size: var(--text-xs);
+      color: var(--color-text-muted);
+    }
+  }
+</style>

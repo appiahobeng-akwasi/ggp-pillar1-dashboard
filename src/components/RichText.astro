@@ -1,0 +1,12 @@
+---
+// A sentence with names in it (src/lib/help.ts): each name is bold, or a link to its page. The
+// words come from the catalogues; this only draws them.
+import type { Part } from '../lib/help';
+
+interface Props {
+  parts: Part[];
+}
+const { parts } = Astro.props;
+---
+
+{parts.map((p) => (p.href ? <a href={p.href}>{p.text}</a> : p.strong ? <strong>{p.text}</strong> : p.text))}
