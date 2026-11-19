@@ -149,7 +149,7 @@ export function pages(): Page[] {
           ],
         }),
         p(
-          'The small icon to the left of the search box hides or shows the left menu. While you are new, a <b>Getting started</b> note at the top of the menu shows your next step. Administrators also have an <b>Admin</b> group at the bottom of the menu.',
+          'The small icon to the left of the search box hides or shows the left menu. Each sign-in opens the dashboard full screen with the menu hidden, and this icon glows gently until you use it. While you are new, a <b>Getting started</b> note at the top of the menu shows your next step. Administrators also have an <b>Admin</b> group at the bottom of the menu.',
         ),
       ],
     },
@@ -525,7 +525,7 @@ export function pages(): Page[] {
         fig('30-executive', 'The top of the Executive view.', {
           w: 86,
           legend: [
-            ['The date.', 'The latest confirmed update. Every view dates its own data in this place.'],
+            ['Latest confirmed update.', 'The last day anyone confirmed a milestone or had an update approved. It is not today\'s date.'],
             ['Filters.', 'Reform, workstream, reform stage, milestone status, institutional owner and reporting period. Select <b>Apply</b>. They change everything below.'],
             ['Tiles.', 'Reforms tracked, open high risks, milestones due in 30 days, milestones overdue, decisions pending, and overall progress as a ring. Select a tile to go to its records.'],
             ['Reform progress.', 'One row per reform: its rating, the share of milestones completed, where it is on the eight pathway stages, and a link to its pathway.'],
@@ -570,7 +570,7 @@ export function pages(): Page[] {
           legend: [
             ['All, RA1, RA2, RA3.', 'Pick one reform, or see all three. Filters for rating, status and institutional owner are on the right.'],
             ['The reform’s details.', 'Its lead institutions and scope note. <b>Edit reform details</b> sends a change for approval.'],
-            ['Stages.', 'Eight numbered steps with dates. A stage in progress gets a card. Select any step to open it.'],
+            ['Stages.', 'Eight numbered steps with dates. A stage in progress gets a card. The line runs to the furthest stage reached; a stage on the way still recorded as not started says <b>Not marked done</b>, with a note below.'],
             ['Reform instruments.', 'What the reform is developing, by workstream: the institution that owns each one, the stage it has reached, milestones complete, and the next milestone.'],
           ],
         }),

@@ -24,18 +24,26 @@ export DATABASE_URL="$URL"
 
 DB="docker exec supabase_db_ggp-pillar1-dashboard psql -q -U postgres -d ggp_guide_shots -c"
 npm run -s db:reset > /dev/null
-add() { npm run -s users:add -- "$@" > /dev/null; }
-add --email admin@example.org --name "Demo Administrator" --role programme_admin
-add --email secretariat@example.org --name "Demo Secretariat" --role programme_admin
-add --email lead@example.org --name "Demo Reform Lead" --role reform_lead --scope RA1:approve
-add --email contributor@example.org --name "Demo Contributor" --role contributor --scope RA1
-add --email merl@example.org --name "Demo MERL Officer" --role merl_officer
-add --email viewer@example.org --name "Demo Viewer" --role viewer_internal
-add --email counterpart@example.org --name "Demo Counterpart" --role viewer_counterpart --scope RA1
-npm run -s people:add -- --name "Demo Focal Point" --institution BCC > /dev/null
+add() { npm run -s users:add -- "$@" --language "$LANGUAGE" > /dev/null; }
+# GUIDE_LANG=fr makes the people of the French edition: French names, French as their language.
+if [ "$GUIDE_LANG" = fr ]; then
+  LANGUAGE=fr; ADMIN="Administrateur (démo)"; SECRETARIAT="Secrétariat (démo)"; LEAD="Responsable de réforme (démo)"; CONTRIBUTOR="Point focal (démo)"
+  MERL="Chargé de suivi-évaluation (démo)"; VIEWER="Lecteur (démo)"; COUNTERPART="Partie gouvernementale (démo)"; FOCAL="Point focal BCC (démo)"
+else
+  LANGUAGE=en; ADMIN="Demo Administrator"; SECRETARIAT="Demo Secretariat"; LEAD="Demo Reform Lead"; CONTRIBUTOR="Demo Contributor"
+  MERL="Demo MERL Officer"; VIEWER="Demo Viewer"; COUNTERPART="Demo Counterpart"; FOCAL="Demo Focal Point"
+fi
+add --email admin@example.org --name "$ADMIN" --role programme_admin
+add --email secretariat@example.org --name "$SECRETARIAT" --role programme_admin
+add --email lead@example.org --name "$LEAD" --role reform_lead --scope RA1:approve
+add --email contributor@example.org --name "$CONTRIBUTOR" --role contributor --scope RA1
+add --email merl@example.org --name "$MERL" --role merl_officer
+add --email viewer@example.org --name "$VIEWER" --role viewer_internal
+add --email counterpart@example.org --name "$COUNTERPART" --role viewer_counterpart --scope RA1
+npm run -s people:add -- --name "$FOCAL" --institution BCC > /dev/null
 $DB "update app_users set auth_user_id = gen_random_uuid(), last_sign_in_at = now() - interval '1 day', invite_expires_at = null;
      update people set institution_id = (select institution_id from institutions where name = 'BCC') where email = 'counterpart@example.org';
      update milestones set owner_person_id = (select person_id from people where email = 'contributor@example.org') where milestone_id in ('MS-002','MS-003');
-     update milestones set owner_person_id = (select person_id from people where full_name = 'Demo Focal Point') where milestone_id = 'MS-004';
+     update milestones set owner_person_id = (select person_id from people where full_name = '$FOCAL') where milestone_id = 'MS-004';
      update activities set owner_person_id = (select person_id from people where email = 'contributor@example.org') where deliverable_id = 'DL-RA1-001';"
 echo "Guide database ready."

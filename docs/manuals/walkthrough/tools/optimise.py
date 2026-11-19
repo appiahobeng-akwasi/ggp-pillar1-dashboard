@@ -4,7 +4,8 @@
 import glob, os
 from PIL import Image
 
-here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shots")
+# GUIDE_LANG=fr works on the French edition's screenshots, in shots-fr.
+here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shots-fr" if os.environ.get("GUIDE_LANG") == "fr" else "shots")
 total = 0
 for path in sorted(glob.glob(os.path.join(here, "*.png"))):
     image = Image.open(path).convert("RGB")

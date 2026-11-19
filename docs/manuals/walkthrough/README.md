@@ -1,24 +1,30 @@
 # Walkthrough guide (with annotated screenshots)
 
-The user guide people can follow screen by screen: 46 A4 pages, every task with the real screen, numbered callouts and steps. It uses the look of the programme's other handbooks (muted green pages, pale sage tables).
+The user guide people can follow screen by screen: 46 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the look of the programme's other handbooks (muted green pages, pale sage tables).
 
 | What | Where |
 |---|---|
-| The guide as a page | `guide.html` (open it in a browser; it reads the pictures in `shots/`) |
-| The guide as a PDF | `GGP_Dashboard_User_Guide.pdf`, made by the build below. It is not kept in git: build it, or take the copy sent to the programme |
-| The words | `tools/content.ts`, one entry per page |
+| The guide as a page | `guide.html`, and `guide-fr.html` for the French edition (open either in a browser; they read the pictures in `shots/` and `shots-fr/`) |
+| The guide as a PDF | `GGP_Dashboard_User_Guide.pdf` and `GGP_Tableau_de_bord_Guide_utilisateur_FR.pdf`, made by the build below. They are not kept in git: build them, or take the copies sent to the programme |
+| The words | `tools/content.ts` (English) and `tools/content-fr.ts` (French), one entry per page, page for page |
 | The look | `tools/layout.ts` |
-| The screenshots | `shots/`, taken by `tools/capture.ts` and its stages |
+| The screenshots | `shots/` and `shots-fr/`, taken by `tools/capture.ts` and its stages |
 
 The words follow `docs/manuals/user-guide.md`, `quick-guide.md` and `admin-guide.md`. When those change, change `tools/content.ts` too. The guide is in English only. The dashboard's French follows the usage of the DRC (decision 165); a Congolese reader has not yet reviewed it.
 
 ## Change the words only
 
-Edit `tools/content.ts`, then:
+Edit `tools/content.ts` or `tools/content-fr.ts`, then build. `GUIDE_LANG=fr` before a command works on the French edition:
 
 ```bash
 npx tsx docs/manuals/walkthrough/tools/build.ts
 ```
+
+```bash
+GUIDE_LANG=fr npx tsx docs/manuals/walkthrough/tools/build.ts
+```
+
+When you change one edition, change the other: the two files have the same pages in the same order. In the French text, use the dashboard's own words from `src/i18n/fr.json` and the DRC glossary in docs/08 v0.8.
 
 The build writes `guide.html` and the PDF, prints how much room each page has left, and stops with an error if a page's content does not fit or a picture is missing. If a page is over, shorten the text or make a picture narrower (`w`, a percentage of the page width).
 
@@ -54,7 +60,7 @@ Do this when screens change. The capture signs in as example accounts, sends rea
    GUIDE_PRETEND_SIGN_IN=1 PORT=4391 HOST=127.0.0.1 node --env-file=.env dist/server/entry.mjs
    ```
 
-4. **The capture itself**, from a clean database each time (later stages build on earlier ones).
+4. **The capture itself**, from a clean database each time (later stages build on earlier ones). For the French edition put `GUIDE_LANG=fr` before each of the three commands: the example people get French names and French as their language, the dashboard is shown in French, and the screenshots go to `shots-fr/`. The capture finds buttons and fields by their English names and looks up the French text of the same key in the catalogues (`L()` and `K()` in `tools/lib.ts`); it stops if a name is missing or means two things in French.
 
    ```bash
    sh docs/manuals/walkthrough/tools/setup.sh
