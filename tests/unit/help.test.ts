@@ -30,7 +30,7 @@ function shown(role: string, lang: Lang): string {
   for (const r of helpRoles(role, access)) lines.push(t(lang, r.label), t(lang, r.reads), t(lang, r.changes));
   if (access.internal) lines.push(t(lang, 'help_page.roles_note'));
   if (sections.includes('users')) {
-    lines.push(...(['users_intro', 'users_institution', 'users_role', 'users_reforms', 'users_least', 'users_leave'] as const).map((k) => rich(`help_page.${k}`)));
+    lines.push(...(['users_intro', 'users_institution', 'users_kind', 'users_by_reform', 'users_invite', 'users_least', 'users_leave'] as const).map((k) => rich(`help_page.${k}`)));
     for (const g of HELP_GRANTS) lines.push(t(lang, g.want), t(lang, g.label), rich(g.scope));
   }
   if (access.sends) lines.push(rich('help_page.stuck_rules'), rich('help_page.stuck_quality'));
@@ -147,7 +147,7 @@ describe('what each role is shown', () => {
     // The top bar and the admin pages reached from the menu.
     for (const href of ['/account', '/notices', '/rules']) reachable.add(href);
     if (access.sends) reachable.add('/my-data-quality');
-    if (access.admin) for (const href of ['/admin', '/admin/users/new']) reachable.add(href);
+    if (access.admin) for (const href of ['/admin', '/admin/users?add=1']) reachable.add(href);
     const names = helpNames('en');
     const sections = helpSections(access);
     const keys: MessageKey[] = [

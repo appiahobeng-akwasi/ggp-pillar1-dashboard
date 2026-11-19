@@ -24,8 +24,8 @@ const signInSteps: MessageKey[] = ['help_page.signin_1', 'help_page.signin_2', .
 const howSteps: MessageKey[] = ['help_page.how_1', 'help_page.how_2', 'help_page.how_3', 'help_page.how_4'];
 const choices: [MessageKey, MessageKey][] = [
   ['admin.institution', 'help_page.users_institution'],
-  ['admin.role', 'help_page.users_role'],
-  ['admin.reforms', 'help_page.users_reforms'],
+  ['admin.kind', 'help_page.users_kind'],
+  ['admin.by_reform', 'help_page.users_by_reform'],
 ];
 ---
 
@@ -192,7 +192,7 @@ const choices: [MessageKey, MessageKey][] = [
               <thead>
                 <tr>
                   <th scope="col">{t(lang, 'help_page.col_want')}</th>
-                  <th scope="col">{t(lang, 'help_page.col_role')}</th>
+                  <th scope="col">{t(lang, 'admin.kind')}</th>
                   <th scope="col">{t(lang, 'help_page.col_scope')}</th>
                 </tr>
               </thead>
@@ -200,7 +200,7 @@ const choices: [MessageKey, MessageKey][] = [
                 {HELP_GRANTS.map((g) => (
                   <tr data-grant={g.role}>
                     <th scope="row">{t(lang, g.want)}</th>
-                    <td data-label={t(lang, 'help_page.col_role')}>{t(lang, g.label)}</td>
+                    <td data-label={t(lang, 'admin.kind')}>{t(lang, g.label)}</td>
                     <td data-label={t(lang, 'help_page.col_scope')}>
                       <RichText parts={rich(g.scope)} />
                     </td>
@@ -209,6 +209,9 @@ const choices: [MessageKey, MessageKey][] = [
               </tbody>
             </table>
           </div>
+          <p>
+            <RichText parts={rich('help_page.users_invite')} />
+          </p>
           <p>
             <RichText parts={rich('help_page.users_least')} />
           </p>

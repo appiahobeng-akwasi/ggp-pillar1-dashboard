@@ -50,10 +50,13 @@ test('an administrator is shown everything, with how to add a user', async ({ pa
   await expect(page.getByTestId('help-tasks').locator('tbody tr')).toHaveCount(18);
   await expect(page.getByTestId('help-signin')).toContainText('6-digit code');
   const users = page.getByTestId('help-users');
-  await expect(users.getByRole('heading', { name: 'Adding a user: three choices decide access' })).toBeVisible();
-  await expect(users.getByRole('link', { name: 'Add a user' })).toHaveAttribute('href', '/admin/users/new');
+  await expect(users.getByRole('heading', { name: 'Adding a user', exact: true })).toBeVisible();
+  await expect(users.getByRole('link', { name: 'Add a user' })).toHaveAttribute('href', '/admin/users?add=1');
   await expect(users.locator('tbody tr')).toHaveCount(6);
-  await expect(users.locator('[data-grant="reform_lead"]')).toContainText('Works on');
+  await expect(users.locator('[data-grant="reform_lead"]')).toContainText('Programme staff');
+  await expect(users.locator('[data-grant="reform_lead"]')).toContainText('Edit and approve on each reform they approve for');
+  await expect(users.locator('[data-grant="viewer_counterpart"]')).toContainText('Institution (government counterpart)');
+  await expect(users).toContainText('has 48 hours to do it for the first time');
   await expect(page.getByTestId('help-tasks').locator('[data-task="approve"]')).toContainText('Return for changes');
 });
 

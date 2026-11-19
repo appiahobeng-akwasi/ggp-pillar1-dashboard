@@ -7,6 +7,7 @@
 // the text is filled in from the key that button or page uses, so the guide cannot drift from the
 // real labels. The database still decides what anyone may actually do.
 import { t, type Lang, type MessageKey } from '../i18n';
+import { INVITE_HOURS } from './admin/invitation';
 import { ROLES, type Role } from './admin/users';
 import { RULE_SET_V1 } from './gate/rules';
 import { mayRecord } from './record-server';
@@ -63,7 +64,7 @@ export function helpNames(lang: Lang): Record<string, Name> {
     reviews: page('nav.reviews', '/reviews'),
     admin: page('nav.admin', '/admin'),
     people_access: page('nav.people_access', '/admin/users'),
-    add_user: page('admin.add_user', '/admin/users/new'),
+    add_user: page('admin.add_user', '/admin/users?add=1'),
     account: page('nav.account', '/account'),
     notices: page('nav.notices', '/notices'),
     my_data_quality: page('nav.my_data_quality', '/my-data-quality'),
@@ -87,10 +88,14 @@ export function helpNames(lang: Lang): Record<string, Name> {
     return: t(lang, 'approvals.return'),
     add_risk: t(lang, 'record.add_risk'),
     record_decision: t(lang, 'record.record_decision'),
-    // The two ticks on the user form are labelled per reform ("Works on RA1"); the guide names
-    // them without one ("Works on"), from the same labels.
-    works_on: t(lang, 'admin.works_on', { reform: '' }).trim(),
-    approves: t(lang, 'admin.approves', { reform: '' }).trim(),
+    // What the add-user panel offers for each reform, and its buttons, from the panel's own labels.
+    level_none: t(lang, 'admin.level_none'),
+    level_view: t(lang, 'admin.level_view'),
+    level_edit: t(lang, 'admin.level_edit'),
+    level_approve: t(lang, 'admin.level_approve'),
+    send_invitation: t(lang, 'admin.send_invitation'),
+    invite_again: t(lang, 'admin.invite_again'),
+    invite_hours: String(INVITE_HOURS),
     turn_off: t(lang, 'admin.turn_off'),
     // The pass mark comes from the rule set, never from the text (CLAUDE.md rule 3).
     threshold: String(RULE_SET_V1.threshold),
@@ -229,12 +234,15 @@ export function helpRoles(role: string, access: HelpAccess): HelpRole[] {
 
 export type HelpGrant = { role: Role; want: MessageKey; label: MessageKey; scope: MessageKey };
 
-/** "You want them to": the role to give and the reforms to tick, lowest role first. */
+/**
+ * "You want them to": the kind of user to pick on the add-user panel and what to choose for each
+ * reform, lowest rights first. `role` is the role those choices are saved as (decision 158).
+ */
 export const HELP_GRANTS: HelpGrant[] = [
-  { role: 'viewer_internal', want: 'help_page.want_viewer_internal', label: 'roles.viewer_internal', scope: 'help_page.scope_none' },
-  { role: 'viewer_counterpart', want: 'help_page.want_viewer_counterpart', label: 'roles.viewer_counterpart', scope: 'help_page.scope_viewer_counterpart' },
-  { role: 'contributor', want: 'help_page.want_contributor', label: 'roles.contributor', scope: 'help_page.scope_contributor' },
-  { role: 'reform_lead', want: 'help_page.want_reform_lead', label: 'roles.reform_lead', scope: 'help_page.scope_reform_lead' },
-  { role: 'merl_officer', want: 'help_page.want_merl_officer', label: 'roles.merl_officer', scope: 'help_page.scope_none' },
-  { role: 'programme_admin', want: 'help_page.want_programme_admin', label: 'roles.programme_admin', scope: 'help_page.scope_none' },
+  { role: 'viewer_internal', want: 'help_page.want_viewer_internal', label: 'admin.kind_staff', scope: 'help_page.scope_viewer_internal' },
+  { role: 'viewer_counterpart', want: 'help_page.want_viewer_counterpart', label: 'admin.kind_institution', scope: 'help_page.scope_viewer_counterpart' },
+  { role: 'contributor', want: 'help_page.want_contributor', label: 'admin.kind_staff', scope: 'help_page.scope_contributor' },
+  { role: 'reform_lead', want: 'help_page.want_reform_lead', label: 'admin.kind_staff', scope: 'help_page.scope_reform_lead' },
+  { role: 'merl_officer', want: 'help_page.want_merl_officer', label: 'admin.kind_merl', scope: 'help_page.scope_none' },
+  { role: 'programme_admin', want: 'help_page.want_programme_admin', label: 'admin.kind_programme_admin', scope: 'help_page.scope_none' },
 ];
