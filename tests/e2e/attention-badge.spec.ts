@@ -1,6 +1,6 @@
 // A folded section or folder with things that need attention shows a red count (decision 170).
 import { expect, test } from '@playwright/test';
-import { addInstrument, addMilestone, addWorkstream, createAccount, removeTestRecords, signIn } from './helpers';
+import { addInstrument, addMilestone, addWorkstream, createAccount, query, removeTestRecords, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -53,4 +53,18 @@ test('a closed instrument folder on Pathway shows its overdue items; a folder wi
   await expect(group.locator('> summary .fold-badge')).toBeHidden();
   await folder(late.id).locator('> summary').click();
   await expect(folder(late.id).locator('> summary .fold-badge')).toBeHidden();
+});
+
+test('an item both blocked and overdue counts once on the Bottlenecks badge and tab', async ({ page }) => {
+  await addMilestone('MS-895', 'RA2', null, { blocker: 'Waiting for the ministry to sign' }); // overdue and blocked
+  await signIn(page, await createAccount('badgerisk', { role: 'viewer_internal' }));
+  await page.goto('/risks?tab=bottlenecks&reform=RA2');
+  const [stuck] = await query<{ n: number }>(
+    `select count(*)::int as n from v_delivery_flags
+      where reform_id = 'RA2' and status not in ('complete', 'cancelled') and (nullif(trim(blocker), '') is not null or days_overdue > 0)`,
+  );
+  expect(stuck!.n).toBeGreaterThan(0);
+  const badge = page.locator('.bottleneck-card details.fold').first().locator('> summary .fold-badge');
+  await expect(badge).toHaveAttribute('data-count', String(stuck!.n));
+  await expect(page.locator('a[data-tab="bottlenecks"] .tab-pill')).toHaveText(String(stuck!.n));
 });
