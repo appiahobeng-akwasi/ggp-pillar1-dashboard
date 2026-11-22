@@ -22,6 +22,7 @@ import { ADD_SECTIONS, ADDABLE, fieldsOf, isAddable, parentFields, parentValue, 
 import { loadParents, loadSingleChoices, mayAssignOwner, mayPropose, proposableReforms, singleHintLists } from '../../../lib/single-record-server';
 import { asUser } from '../../../lib/server-db';
 import { newFormToken, sendUpdate } from '../../../lib/updates';
+import { approverCandidates, approverCandidatesForAny, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
 
 const { lang, user } = Astro.locals;
 const entity = Astro.params['entity'];
@@ -54,6 +55,20 @@ let submissionId: string | null = null;
 const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
 // One token per rendering of the form: a retry or a double click finds the first send (I2).
 let formToken = newFormToken();
+// Who approves (decision 168): everyone who may approve a new record in any of the places offered,
+// once each. The choice is checked again against the place actually chosen.
+const oneParentPerReform = [...new Map(parents.map((p) => [p.reform, p])).values()];
+const approvers = allowed
+  ? await approverCandidatesForAny(
+      user,
+      oneParentPerReform.flatMap((p) => {
+        const placed = parentFields(entity, p.value, parents);
+        return placed ? [[singleCreateRow(entity, placed, {})]] : [];
+      }),
+    )
+  : [];
+let approverChoice: string | null | undefined = null;
+let approverProblem: ApproverProblem | null = null;
 
 if (Astro.request.method === 'POST') {
   // Posting to a form that is not offered is refused, whatever the page would have shown.
@@ -63,6 +78,7 @@ if (Astro.request.method === 'POST') {
   if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
   values = readSingle(fields, (name) => form.get(name));
   parent = String(form.get('parent') ?? '');
+  approverChoice = readApproverChoice(form);
   const kept = form.get('submission_id');
   submissionId = isUuid(kept) ? kept : null;
   const placed = parentFields(entity, parent, parents);
@@ -75,12 +91,15 @@ if (Astro.request.method === 'POST') {
     notice = 'parent_needed';
   } else if (missing.length > 0) {
     problems = missing.map((f) => ({ field: f.name, row: null, severity: 'error', message: t(lang, 'single.required_field') }));
+  } else if ((approverProblem = checkApproverChoice(approverChoice, await approverCandidates(user, [singleCreateRow(entity, placed, values)])))) {
+    // Nothing is sent until someone who may approve it, in the place chosen, is chosen.
   } else {
-    const sent = await sendUpdate(user, [singleCreateRow(entity, placed, values)], submissionId, null, formToken);
+    const chosenApprover = approvers.length > 0 ? (approverChoice ?? null) : null;
+    const sent = await sendUpdate(user, [singleCreateRow(entity, placed, values)], submissionId, null, formToken, chosenApprover);
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
       const reform = parents.find((p) => p.value === parent)!.reform;
-      const next = `/pathway?reform=${reform}&sent=${entity}`;
+      const next = sentLink(`/pathway?reform=${reform}`, chosenApprover, entity);
       if (wantsJson) return Response.json({ ok: true, redirect: next });
       return Astro.redirect(next, 303);
     }
@@ -89,7 +108,10 @@ if (Astro.request.method === 'POST') {
       .filter((f) => f.severity !== 'fixed')
       .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
   }
-  if (wantsJson) return Response.json({ ok: false, submissionId, score, problems, notice: notice ? t(lang, `single.${notice}`) : null });
+  if (wantsJson) {
+    const said = notice ? t(lang, `single.${notice}`) : approverProblem ? t(lang, `approver.${approverProblem}`) : null;
+    return Response.json({ ok: false, submissionId, score, problems, notice: said });
+  }
 }
 
 const title = t(lang, `single.add_${entity}_title` as MessageKey);
@@ -169,6 +191,9 @@ const offered = allowed && parents.length > 0;
             parentLabel={t(lang, `single.parent_${entity}` as MessageKey)}
             cancelHref={backHref}
             entity={entity}
+            approvers={approvers}
+            approverChoice={approverChoice ?? null}
+            approverProblem={approverProblem}
           />
         </>
       )

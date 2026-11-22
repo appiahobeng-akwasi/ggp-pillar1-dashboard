@@ -1,7 +1,7 @@
 // Stage gates (decision 109): the five checks in the stage panel, and a go, hold or stop decision
 // sent through the gate and someone else's approval, after which the check is met.
 import { expect, test } from '@playwright/test';
-import { approveAsSecondAdmin, createAccount, query, signIn, signInAdmin } from './helpers';
+import { approveAsSecondAdmin, chooseApprover, createAccount, query, signIn, signInAdmin } from './helpers';
 
 // The decisions made here would change the counts other views' tests expect.
 test.afterAll(async () => {
@@ -22,12 +22,14 @@ test('an admin records a gate decision for a stage; once approved, the checklist
 
   // No choice: refused, with the reason.
   await gate.locator('.gate-form summary').click();
+  await chooseApprover(gate);
   await gate.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('stage-gate')).toContainText('Choose go, hold or stop.');
 
   await page.getByTestId('stage-gate').getByLabel(/^Go/).check();
   await page.getByTestId('stage-gate').getByLabel('Who decided').fill('Steering Committee');
   await page.getByTestId('stage-gate').getByLabel('Why').fill('The technical design was validated by the ministry.');
+  await chooseApprover(page.getByTestId('stage-gate'));
   await page.getByTestId('stage-gate').getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('gate-sent')).toBeVisible();
 

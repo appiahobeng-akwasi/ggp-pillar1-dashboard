@@ -6,7 +6,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import { png } from '../support/files';
-import { addMilestone, createAccount, query, removeTestRecords, signIn, signInAdmin } from './helpers';
+import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, signIn, signInAdmin } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -80,9 +80,11 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   await senderPage.getByLabel('Type of evidence').selectOption('screenshot');
   await senderPage.getByLabel('Date of the document').fill('2026-11-03');
   await senderPage.getByLabel('Source institution').fill('Secretariat');
+  await chooseApprover(senderPage);
   await senderPage.getByRole('button', { name: 'Send for approval' }).click();
   await expect(senderPage.getByTestId('sent')).toBeVisible();
   await senderPage.goto('/items/milestone/MS-880');
+  await chooseApprover(senderPage);
   await senderPage.getByRole('button', { name: 'Nothing changed' }).click();
   await expect(senderPage.getByTestId('sent')).toBeVisible();
   // The update card is a focused page with no sidebar; Getting started shows on My items.
@@ -190,6 +192,7 @@ test('Needs your action on My items, and the rules reference', async ({ browser 
   const ownerPage = await (await browser.newContext()).newPage();
   await signIn(ownerPage, owner);
   await ownerPage.goto('/items/milestone/MS-883');
+  await chooseApprover(ownerPage);
   await ownerPage.getByRole('button', { name: 'Nothing changed' }).click();
   await expect(ownerPage.getByTestId('sent')).toBeVisible();
 

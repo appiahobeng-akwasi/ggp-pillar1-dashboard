@@ -5,7 +5,7 @@
 // Milestones of this file's own: MS-810 to MS-815, in RA2 and RA3.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { pdf } from '../support/files';
-import { addMilestone, createAccount, query, removeTestRecords, RUN, signIn } from './helpers';
+import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, RUN, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -20,7 +20,7 @@ async function signedIn(browser: Browser, email: string, javaScriptEnabled = tru
   return plain.newPage();
 }
 
-async function sendCatchUp(page: Page, milestone: string, withEvidence = false): Promise<void> {
+async function sendCatchUp(page: Page, milestone: string, approver: string, withEvidence = false): Promise<void> {
   await page.goto(`/items/milestone/${milestone}`);
   await page.getByLabel('Status').selectOption('delayed');
   await page.getByLabel('New expected date').fill('2027-01-15');
@@ -33,6 +33,7 @@ async function sendCatchUp(page: Page, milestone: string, withEvidence = false):
     await page.getByLabel('Date of the document').fill('2026-11-02');
     await page.getByLabel('Source institution').fill('MINAGRI');
   }
+  await chooseApprover(page, approver);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
 }
@@ -52,7 +53,7 @@ test('the approver reads current and proposed side by side, opens the evidence, 
   const lead = await createAccount('aplead', { role: 'reform_lead', scope: [{ reformId: 'RA2', canApprove: true }] });
   await addMilestone('MS-810', 'RA2', owner);
   const ownerPage = await signedIn(browser, owner);
-  await sendCatchUp(ownerPage, 'MS-810', true);
+  await sendCatchUp(ownerPage, 'MS-810', lead, true);
   const id = await latestSubmission('MS-810', owner);
 
   const leadPage = await signedIn(browser, lead);
@@ -94,7 +95,7 @@ test('an approver returns an update with a note; the owner sees the note, fixes 
   const lead = await createAccount('rtlead', { role: 'reform_lead', scope: [{ reformId: 'RA2', canApprove: true }] });
   await addMilestone('MS-811', 'RA2', owner);
   const ownerPage = await signedIn(browser, owner);
-  await sendCatchUp(ownerPage, 'MS-811');
+  await sendCatchUp(ownerPage, 'MS-811', lead);
   const id = await latestSubmission('MS-811', owner);
 
   const leadPage = await signedIn(browser, lead);
@@ -108,6 +109,7 @@ test('an approver returns an update with a note; the owner sees the note, fixes 
   await expect(ownerPage.locator('[data-kind="submission_returned"]')).toContainText('Attach the letter from the minister');
   await ownerPage.goto('/items/milestone/MS-811');
   await expect(ownerPage.getByRole('alert')).toContainText('Returned for changes: Attach the letter from the minister');
+  await chooseApprover(ownerPage, lead);
   await ownerPage.getByRole('button', { name: 'Send for approval' }).click();
   await expect(ownerPage.getByTestId('sent')).toBeVisible();
   const rows = await query<{ status: string }>('select status from submissions where submission_id = $1', [id]);
@@ -121,6 +123,7 @@ test('several "nothing changed" confirmations are approved together', async ({ b
   for (const milestone of ['MS-812', 'MS-813']) {
     await addMilestone(milestone, 'RA2', owner, { planned_date: '2027-03-31', next_action: 'Hold the validation workshop' });
     await ownerPage.goto(`/items/milestone/${milestone}`);
+    await chooseApprover(ownerPage, lead);
     await ownerPage.getByRole('button', { name: 'Nothing changed' }).click();
     await expect(ownerPage.getByTestId('sent')).toBeVisible();
   }
@@ -146,7 +149,7 @@ test('an approval refused by the live checks says why, and changes nothing', asy
   const lead = await createAccount('w10lead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
   await addMilestone('MS-814', 'RA3', owner);
   const ownerPage = await signedIn(browser, owner);
-  await sendCatchUp(ownerPage, 'MS-814');
+  await sendCatchUp(ownerPage, 'MS-814', lead);
   const id = await latestSubmission('MS-814', owner);
   // Someone else's change to the same item lands first.
   await query("update milestones set comments = 'Changed elsewhere' where milestone_id = 'MS-814'");
@@ -164,7 +167,7 @@ test('approving works without JavaScript', async ({ browser }) => {
   const lead = await createAccount('njlead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
   await addMilestone('MS-815', 'RA3', owner);
   const ownerPage = await signedIn(browser, owner);
-  await sendCatchUp(ownerPage, 'MS-815');
+  await sendCatchUp(ownerPage, 'MS-815', lead);
   const id = await latestSubmission('MS-815', owner);
   const leadPage = await signedIn(browser, lead, false);
   await leadPage.goto(`/approvals/${id}`);
@@ -172,4 +175,44 @@ test('approving works without JavaScript', async ({ browser }) => {
   await leadPage.getByLabel('Note for the person who sent it (optional)').fill('Thank you');
   await leadPage.getByRole('button', { name: 'Approve' }).click();
   await expect(leadPage.getByTestId('done')).toContainText('Approved and applied');
+});
+
+test('the sender chooses who approves: only that person sees it, and the sender is told who it went to', async ({ browser }) => {
+  const owner = await createAccount('choowner', { role: 'contributor', scope: [{ reformId: 'RA3', canApprove: false }] });
+  const chosen = await createAccount('chochosen', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
+  const other = await createAccount('chother', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
+  await addMilestone('MS-816', 'RA3', owner);
+  const ownerPage = await signedIn(browser, owner);
+  await ownerPage.goto('/items/milestone/MS-816');
+  const list = ownerPage.getByLabel('Send to', { exact: true });
+  const idOf = async (email: string) => (await query<{ user_id: string }>('select user_id from app_users where email = $1', [email]))[0]!.user_id;
+  await expect(list.locator(`option[value="${await idOf(chosen)}"]`)).toHaveText('E2E chochosen · Reform lead');
+  await expect(list.locator(`option[value="${await idOf(other)}"]`)).toHaveText('E2E chother · Reform lead');
+  await expect(list.locator(`option[value="${await idOf(owner)}"]`)).toHaveCount(0);
+
+  // Sending without choosing is refused, and nothing is sent.
+  await ownerPage.getByLabel('Status').selectOption('delayed');
+  await ownerPage.getByLabel('New expected date').fill('2027-01-15');
+  await ownerPage.getByLabel('What is blocking or delaying it').fill('Waiting for the cooperative');
+  await ownerPage.getByLabel('Next action').fill('Agree the draft with the cooperative');
+  await ownerPage.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(ownerPage.getByText('Choose who should approve this update.').first()).toBeVisible();
+  expect(await query("select 1 from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1 and s.status = 'proposed'", [owner])).toHaveLength(0);
+
+  await chooseApprover(ownerPage, chosen);
+  await ownerPage.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(ownerPage.getByTestId('sent')).toHaveText('Sent to E2E chochosen for approval. You will be notified when it is approved.');
+  const id = await latestSubmission('MS-816', owner);
+
+  // Another lead of the same reform does not see it; the chosen lead does, marked as theirs.
+  const otherPage = await signedIn(browser, other);
+  await otherPage.goto('/approvals');
+  await expect(otherPage.locator(`[data-submission="${id}"]`)).toHaveCount(0);
+  const chosenPage = await signedIn(browser, chosen);
+  await chosenPage.goto('/notices');
+  await expect(chosenPage.locator('[data-kind="approval_needed"]').first()).toBeVisible();
+  await chosenPage.goto(`/approvals/${id}`);
+  await expect(chosenPage.getByTestId('sent-to')).toHaveText('Sent to you');
+  await chosenPage.getByRole('button', { name: 'Approve' }).click();
+  await expect(chosenPage.getByTestId('done')).toContainText('Approved and applied');
 });

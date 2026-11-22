@@ -18,6 +18,7 @@ import FoldAll from '../components/FoldAll.astro';
 import { foldId } from '../lib/folds';
 import SampleBadge from '../components/SampleBadge.astro';
 import SidePanel from '../components/SidePanel.astro';
+import ApproverPicker from '../components/ApproverPicker.astro';
 import Toast from '../components/Toast.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
@@ -31,6 +32,7 @@ import { withoutRowPrefix } from '../lib/gate/messages';
 import { isIsoDate, kinshasaToday } from '../lib/gate/dates';
 import { gateChecklist, gateChoiceOf, gateDecisionRow, gateMet, isGateChoice, GATE_DECISIONS, type GateChoice, type StageGate } from '../lib/stage-gate';
 import { sendUpdate } from '../lib/updates';
+import { approverCandidates, approverName, checkApproverChoice, readApproverChoice, type ApproverProblem } from '../lib/approvers';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fpathway', 303);
@@ -221,6 +223,24 @@ const today = kinshasaToday();
 let gateForm = { choice: '' as GateChoice | '', date: today, maker: '', reason: '', followUp: '', followUpOwner: '', followUpDue: '' };
 let gateProblems: { field: string | null; message: string }[] = [];
 let gateChoiceMissing = false;
+// Who approves the gate decision (decision 168): those who may approve one for this reform.
+const gateRowFor = (stage: NonNullable<typeof openStage>, f: typeof gateForm & { choice: GateChoice }) =>
+  gateDecisionRow({
+    stageRecordId: stage.stage_record_id,
+    reformId: stage.reform_id,
+    stage: stage.stage,
+    choice: f.choice,
+    decisionDate: isIsoDate(f.date) ? f.date : f.date || today,
+    decisionMaker: f.maker,
+    reason: f.reason,
+    followUp: f.followUp,
+    followUpOwner: f.followUpOwner || null,
+    followUpDue: f.followUpDue || null,
+    summary: t(lang, 'gate.summary', { reform: stage.reform_id, stage: stageName(stage), decision: t(lang, `gate.choice_${f.choice}` as MessageKey) }),
+  });
+const gateApprovers = canRecordGate && openStage ? await approverCandidates(user, [gateRowFor(openStage, { ...gateForm, choice: 'go' })]) : [];
+let gateApproverChoice: string | null | undefined = null;
+let gateApproverProblem: ApproverProblem | null = null;
 if (Astro.request.method === 'POST' && canRecordGate && openStage) {
   const form = await Astro.request.formData();
   const text = (name: string) => String(form.get(name) ?? '').trim().slice(0, 4000);
@@ -234,30 +254,23 @@ if (Astro.request.method === 'POST' && canRecordGate && openStage) {
     followUpOwner: text('follow_up_owner_person_id'),
     followUpDue: text('follow_up_due'),
   };
+  gateApproverChoice = readApproverChoice(form);
+  gateApproverProblem = checkApproverChoice(gateApproverChoice, gateApprovers);
   if (!gateForm.choice) {
     gateChoiceMissing = true;
-  } else {
-    const row = gateDecisionRow({
-      stageRecordId: openStage.stage_record_id,
-      reformId: openStage.reform_id,
-      stage: openStage.stage,
-      choice: gateForm.choice,
-      decisionDate: isIsoDate(gateForm.date) ? gateForm.date : gateForm.date || today,
-      decisionMaker: gateForm.maker,
-      reason: gateForm.reason,
-      followUp: gateForm.followUp,
-      followUpOwner: gateForm.followUpOwner || null,
-      followUpDue: gateForm.followUpDue || null,
-      summary: t(lang, 'gate.summary', { reform: openStage.reform_id, stage: stageName(openStage), decision: t(lang, `gate.choice_${gateForm.choice}` as MessageKey) }),
-    });
-    const sent = await sendUpdate(user, [row], null);
-    if (sent.result.outcome === 'pass') return Astro.redirect(`${pathwayLink(params, { stage: openStage.stage_record_id, gate_sent: '1' })}#gate`, 303);
+  } else if (!gateApproverProblem) {
+    const row = gateRowFor(openStage, { ...gateForm, choice: gateForm.choice });
+    const chosenApprover = gateApprovers.length > 0 ? (gateApproverChoice ?? null) : null;
+    const sent = await sendUpdate(user, [row], null, null, null, chosenApprover);
+    if (sent.result.outcome === 'pass') return Astro.redirect(`${pathwayLink(params, { stage: openStage.stage_record_id, gate_sent: '1', to: chosenApprover })}#gate`, 303);
     gateProblems = sent.result.findings
       .filter((f) => f.severity !== 'fixed')
       .map((f) => ({ field: f.field, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
   }
 }
 const gateSent = params.get('gate_sent') === '1';
+// "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
+const sentTo = gateSent || params.get('sent') ? await approverName(user, params.get('to')) : null;
 const gate = data.gate;
 const gateRecorded = gate ? gateChoiceOf(gate.gate_decision_type) : null;
 const gateDetail = (g: StageGate, check: string): string => {
@@ -279,7 +292,14 @@ const gateDetail = (g: StageGate, check: string): string => {
 const reformLink = (reform: string | null) => pathwayLink(params, { reform, stage: null });
 // After one of the single-record forms (decisions 152 and 153): what was sent, waiting for approval.
 const sentKind = params.get('sent');
-const sentMessage = sentKind === 'reform' ? t(lang, 'single.sent_reform') : isAddable(sentKind) ? t(lang, `single.sent_${sentKind}`) : null;
+const sentMessage =
+  sentKind && sentTo
+    ? t(lang, 'approver.sent_to', { name: sentTo })
+    : sentKind === 'reform'
+      ? t(lang, 'single.sent_reform')
+      : isAddable(sentKind)
+        ? t(lang, `single.sent_${sentKind}`)
+        : null;
 // Add actions sit on a reform's own view, for people who may propose changes for it.
 const mayAdd = (reformId: string) => single && data.proposable.includes(reformId);
 ---
@@ -587,7 +607,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
               </ul>
               {gateSent && (
                 <p class="gate-note" role="status" data-testid="gate-sent">
-                  {t(lang, 'gate.sent')}
+                  {sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, 'gate.sent')}
                 </p>
               )}
               {!gateSent && data.gatePending && (
@@ -596,7 +616,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
                 </p>
               )}
               {canRecordGate && !gateSent && !data.gatePending && (
-                <details class="gate-form" open={gateProblems.length > 0 || gateChoiceMissing}>
+                <details class="gate-form" open={gateProblems.length > 0 || gateChoiceMissing || gateApproverProblem !== null}>
                   <summary>{t(lang, gateRecorded ? 'gate.record_again' : 'gate.record')}</summary>
                   <form method="post" action={`${pathwayLink(params, { gate_sent: null })}#gate`} data-testid="gate-form">
                     <fieldset>
@@ -652,6 +672,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
                         ))}
                       </ul>
                     )}
+                    <ApproverPicker candidates={gateApprovers} value={gateApproverChoice ?? null} problem={gateApproverProblem} id="gate-approver" />
                     <p class="meta">{t(lang, 'gate.send_note')}</p>
                     <button class="btn" type="submit">
                       {t(lang, 'gate.send')}

@@ -18,6 +18,7 @@ import { loadReform, loadSingleChoices, proposableReforms, reformDetailsOpen, si
 import { asUser, inServerTransaction } from '../../../lib/server-db';
 import { parseDbTime } from '../../../lib/time';
 import { newFormToken, sendUpdate } from '../../../lib/updates';
+import { approverCandidates, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
 
 const { lang, user } = Astro.locals;
 const id = Astro.params['id'] ?? '';
@@ -46,6 +47,10 @@ let submissionId: string | null = null;
 const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
 // One token per rendering of the form: a retry or a double click finds the first send (I2).
 let formToken = newFormToken();
+// Who approves (decision 168): the people who may approve a change to this reform's details.
+const approvers = allowed ? await approverCandidates(user, [{ entity: 'reform', op: 'update', id }]) : [];
+let approverChoice: string | null | undefined = null;
+let approverProblem: ApproverProblem | null = null;
 
 if (Astro.request.method === 'POST') {
   // Posting to a form that is not offered is refused, whatever the page would have shown.
@@ -54,6 +59,7 @@ if (Astro.request.method === 'POST') {
   const postedToken = form.get('form_token');
   if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
   const posted = readSingle(fields, (name) => form.get(name));
+  approverChoice = readApproverChoice(form);
   values = { ...reform.record, ...posted };
   const kept = form.get('submission_id');
   submissionId = isUuid(kept) ? kept : null;
@@ -64,11 +70,14 @@ if (Astro.request.method === 'POST') {
   const row = singleUpdateRow('reform', id, reform.record, posted, fields, version);
   if (Object.keys(row.fields ?? {}).length === 0) {
     notice = 'no_changes';
+  } else if ((approverProblem = checkApproverChoice(approverChoice, approvers))) {
+    // Nothing is sent until someone who may approve it is chosen.
   } else {
-    const sent = await sendUpdate(user, [row], submissionId, null, formToken);
+    const chosenApprover = approvers.length > 0 ? (approverChoice ?? null) : null;
+    const sent = await sendUpdate(user, [row], submissionId, null, formToken, chosenApprover);
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
-      const next = `${backHref}&sent=reform`;
+      const next = sentLink(backHref, chosenApprover, 'reform');
       if (wantsJson) return Response.json({ ok: true, redirect: next });
       return Astro.redirect(next, 303);
     }
@@ -77,7 +86,10 @@ if (Astro.request.method === 'POST') {
       .filter((f) => f.severity !== 'fixed')
       .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
   }
-  if (wantsJson) return Response.json({ ok: false, submissionId, score, problems, notice: notice ? t(lang, 'record.no_changes') : null });
+  if (wantsJson) {
+    const said = notice ? t(lang, 'record.no_changes') : approverProblem ? t(lang, `approver.${approverProblem}`) : null;
+    return Response.json({ ok: false, submissionId, score, problems, notice: said });
+  }
 }
 
 const title = t(lang, 'single.edit_reform_title', { reform: id });
@@ -141,6 +153,9 @@ const offered = allowed && open;
           version={reform.version}
           cancelHref={backHref}
           entity="reform"
+          approvers={approvers}
+          approverChoice={approverChoice ?? null}
+          approverProblem={approverProblem}
         />
       )
     }

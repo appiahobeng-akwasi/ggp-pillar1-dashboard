@@ -2,7 +2,7 @@
 // each field, drafts on the device, "nothing changed", evidence upload, and the form without JavaScript.
 import { expect, test } from '@playwright/test';
 import { docx, pdf, png } from '../support/files';
-import { addMilestone, createAccount, query, removeTestRecords, signIn, RUN } from './helpers';
+import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, RUN, signIn } from './helpers';
 
 // Milestones of this file's own: MS-850 to MS-856, all in RA1.
 test.afterEach(removeTestRecords);
@@ -31,6 +31,7 @@ test('an owner finds their item, is told what to fix next to each field, fixes i
 
   // The milestone is overdue but still says "on track": sending only a next action is refused.
   await page.getByLabel('Next action').fill('Send the draft decree to the minister');
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.locator('#card-status')).toContainText('Not sent yet');
   await expect(page.locator('#card-status')).toContainText('Quality score: 50');
@@ -45,6 +46,7 @@ test('an owner finds their item, is told what to fix next to each field, fixes i
   await expect(page.locator('[data-hint-for="forecast_date"]')).toBeEmpty();
   await expect(page.locator('#card-status')).toContainText('Quality score so far: 100');
 
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
   expect(await latestStatus('MS-850', email)).toBe('proposed');
@@ -61,6 +63,7 @@ test('"nothing changed" confirms an item that is still accurate', async ({ page 
   await signIn(page, email);
   await page.goto('/my-items');
   await page.getByRole('link', { name }).click();
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Nothing changed' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
   const rows = await query<{ fields: Record<string, unknown> }>(
@@ -150,10 +153,12 @@ test('a photo is made smaller, sent with a resumable upload, and attached as evi
   await page.getByLabel('Status').selectOption('complete');
   await page.getByLabel('Date completed').fill('2026-11-02');
   await page.getByLabel('Confidence in the evidence').selectOption('high');
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.locator('#card-status')).toContainText('Not sent yet');
   await expect(page.locator('[data-hint-for="_other"]')).toContainText('is not a valid date between 2026 and 2031');
   await evidenceDate.fill('2026-11-02');
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
 });
@@ -223,6 +228,7 @@ test('the update card works with JavaScript switched off', async ({ browser }) =
   await page.getByLabel('What is blocking or delaying it').fill('Budget line not yet released');
   await page.getByLabel('Next action').fill('Ask the finance director for the release date');
   await page.locator('#evidence-file').setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: pdf(`${RUN} ${test.info().title}`) });
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Send for approval' }).click();
 
   // The file is attached, but its details could not be filled in yet: the gate says what is missing.
@@ -233,6 +239,7 @@ test('the update card works with JavaScript switched off', async ({ browser }) =
   await page.getByLabel('Date of the document').fill('2026-11-01');
   await page.getByLabel('Source institution').fill('Ministry of Finance');
   await page.getByLabel('Confidence in the evidence').selectOption('medium');
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
   const rows = await query<{ n: number }>(

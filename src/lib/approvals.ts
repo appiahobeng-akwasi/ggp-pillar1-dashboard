@@ -104,6 +104,8 @@ export type Review = {
   createdAt: string;
   submittedBy: string;
   onBehalfOf: string | null;
+  /** The approver the sender chose (decision 168), and whether that is the person reading. */
+  sentTo: { name: string; isMe: boolean } | null;
   channel: string | null;
   receivedOn: string | null;
   note: string | null;
@@ -147,9 +149,13 @@ export async function loadReview(user: User, submissionId: string, page: number,
       on_behalf_received_on: string | null;
       on_behalf_note: string | null;
       dq_run_id: string | null;
+      sent_to: string | null;
+      sent_to_me: boolean;
     }>(
       `select s.status, s.route, s.created_at::text, s.payload, s.dq_run_id, coalesce(user_display_name(s.submitted_by), '') as submitted_by, pb.full_name as on_behalf,
-              s.on_behalf_channel, s.on_behalf_received_on::text, s.on_behalf_note
+              s.on_behalf_channel, s.on_behalf_received_on::text, s.on_behalf_note,
+              case when s.assigned_approver is not null then coalesce(user_display_name(s.assigned_approver), '') end as sent_to,
+              s.assigned_approver is not distinct from (select (me()).user_id) as sent_to_me
          from submissions s
          left join people pb on pb.person_id = s.on_behalf_of_person_id
         where s.submission_id = $1`,
@@ -237,6 +243,7 @@ export async function loadReview(user: User, submissionId: string, page: number,
       createdAt: submission.created_at,
       submittedBy: submission.submitted_by,
       onBehalfOf: submission.on_behalf,
+      sentTo: submission.sent_to === null ? null : { name: submission.sent_to, isMe: submission.sent_to_me },
       channel: submission.on_behalf_channel,
       receivedOn: submission.on_behalf_received_on,
       note: submission.on_behalf_note,
@@ -262,7 +269,7 @@ export async function loadReview(user: User, submissionId: string, page: number,
 export type ActionResult = { ok: true } | { ok: false; code: string };
 
 /** Codes the approvals screen has its own message for; any other failure gets the general one. */
-export const APPROVAL_ERROR_CODES = ['W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W10', 'B01', 'B03', 'B11', 'B12', 'B15'] as const;
+export const APPROVAL_ERROR_CODES = ['W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W10', 'W11', 'B01', 'B03', 'B11', 'B12', 'B15'] as const;
 
 /** The workflow code at the start of a database error (W05, B11 ...), or 'other'. */
 export function errorCode(error: unknown): string {

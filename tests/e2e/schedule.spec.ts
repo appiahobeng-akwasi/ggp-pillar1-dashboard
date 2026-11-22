@@ -2,7 +2,7 @@
 // table, a new planned date only with a reason and someone else's approval, the original plan kept
 // and the change recorded, and the exception queue for leads and admins.
 import { expect, test } from '@playwright/test';
-import { addMilestone, approveAsSecondAdmin, createAccount, query, removeTestRecords, signIn, signInAdmin } from './helpers';
+import { addMilestone, approveAsSecondAdmin, chooseApprover, createAccount, query, removeTestRecords, signIn, signInAdmin } from './helpers';
 
 // Milestones of this file's own: MS-840 to MS-843.
 test.afterEach(removeTestRecords);
@@ -32,12 +32,14 @@ test('assign an owner and request a new date from the Pathway row; approval keep
   await page.getByLabel('Person who updates this').selectOption({ label: 'E2E schedadmin' });
 
   // No reason: refused, and the card says why.
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.locator('[data-hint-for="date_change_reason"]')).toContainText('The planned date changes, so say why');
 
   await page.getByLabel('Why the plan changes').fill('The central bank asked for a second review of the draft.');
   await page.getByLabel('What it affects (other items, decisions, the next stage)').fill('Validation moves to Q1 2027.');
   await page.getByLabel('Next action').fill('Send the revised draft to the central bank');
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
 

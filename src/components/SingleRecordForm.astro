@@ -4,6 +4,8 @@
 // record script (scripts/record-form) adds live hints, drafts on the device and retries, as on
 // the risk and decision forms. The page that uses it reads the post and sends the submission.
 import { t, type MessageKey } from '../i18n';
+import type { ApproverCandidate, ApproverProblem } from '../lib/approvers';
+import ApproverPicker from './ApproverPicker.astro';
 import type { Parent, SingleField, SingleSection } from '../lib/single-record';
 import type { SingleChoices } from '../lib/single-record-server';
 
@@ -28,8 +30,12 @@ interface Props {
   parentLabel?: string;
   cancelHref: string;
   entity: string;
+  /** Who may approve it, for the "Send to" list (decision 168). */
+  approvers?: ApproverCandidate[];
+  approverChoice?: string | null;
+  approverProblem?: ApproverProblem | null;
 }
-const { sections, fields, values, choices, problems, score, notice, submissionId, formToken, version = null, parents, parent = '', parentLabel = '', cancelHref, entity } = Astro.props;
+const { sections, fields, values, choices, problems, score, notice, submissionId, formToken, version = null, parents, parent = '', parentLabel = '', cancelHref, entity, approvers, approverChoice = null, approverProblem = null } = Astro.props;
 const { lang } = Astro.locals;
 
 const shown = new Set(fields.map((f) => f.name));
@@ -178,6 +184,7 @@ const reformsOffered = [...new Set((parents ?? []).map((p) => p.reform))];
   }
   <div class="hints" data-hint-for="_live" aria-live="polite"></div>
 
+  {approvers && <ApproverPicker candidates={approvers} value={approverChoice} problem={approverProblem} />}
   <p class="hint">{t(lang, 'single.approval_note')}</p>
   <div class="actions">
     <button class="button" type="submit" name="action" value="send" data-testid="record-send">
