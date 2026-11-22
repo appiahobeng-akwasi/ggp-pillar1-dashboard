@@ -1,0 +1,71 @@
+---
+// "Send to": the person who should approve this update (decision 168). Only people who may
+// approve it are listed, never the sender. With one person to choose, they are chosen already;
+// with nobody, the update goes to every eligible approver, as before, and a line says so.
+// A plain select: it works without JavaScript and on any phone.
+import { t, type MessageKey } from '../i18n';
+import { APPROVER_FIELD, type ApproverCandidate, type ApproverProblem } from '../lib/approvers';
+
+interface Props {
+  candidates: ApproverCandidate[];
+  /** The posted choice, to show the form again after a problem. */
+  value?: string | null;
+  problem?: ApproverProblem | null;
+  /** Unique on the page when a page has more than one send form. */
+  id?: string;
+}
+const { candidates, value = null, problem = null, id = 'approver' } = Astro.props;
+const { lang } = Astro.locals;
+const only = candidates.length === 1 ? candidates[0]!.userId : null;
+const chosen = value ?? only;
+const label = (c: ApproverCandidate) =>
+  [c.name, [t(lang, `roles.${c.role}` as MessageKey), c.institution].filter(Boolean).join(', ')].join(' · ');
+---
+
+{
+  candidates.length === 0 ? (
+    <p class="muted approver-none" data-testid="approver-none">
+      {t(lang, 'approver.none')}
+    </p>
+  ) : (
+    <div class="approver" data-testid="approver-picker">
+      <label for={id}>{t(lang, 'approver.label')}</label>
+      <select id={id} name={APPROVER_FIELD} required aria-describedby={`${id}-hint`} aria-invalid={problem ? 'true' : undefined}>
+        {only === null && (
+          <option value="" selected={chosen === null}>
+            {t(lang, 'approver.choose')}
+          </option>
+        )}
+        {candidates.map((c) => (
+          <option value={c.userId} selected={chosen === c.userId}>
+            {label(c)}
+          </option>
+        ))}
+      </select>
+      <p class="muted" id={`${id}-hint`}>
+        {t(lang, 'approver.hint')}
+      </p>
+      {problem && (
+        <p class="hint-error" role="alert" data-testid="approver-problem">
+          {t(lang, `approver.${problem}` as MessageKey)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+<style>
+  .approver {
+    display: grid;
+    gap: var(--space-1);
+    max-width: 32rem;
+  }
+  .approver label {
+    font-weight: var(--weight-bold);
+  }
+  .approver p,
+  .approver-none {
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+</style>

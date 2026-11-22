@@ -3,7 +3,7 @@
 // through the same checks and approval; without JavaScript the forms still work; unsent work
 // is kept on the device; people who may not record see no buttons.
 import { expect, test, type Page } from '@playwright/test';
-import { approveAsSecondAdmin, createAccount, query, signIn, signInAdmin } from './helpers';
+import { approveAsSecondAdmin, chooseApprover, createAccount, query, signIn, signInAdmin } from './helpers';
 
 const lead = (label: string) => createAccount(label, { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
 const latestSubmission = async (email: string) =>
@@ -43,10 +43,11 @@ test('a reform lead records a decision with two more actions; once approved, all
   await page.locator('#f-action_2_description').fill('Update the land law timeline');
   await page.locator('#f-action_2_owner_person_id').selectOption({ label: 'E2E declead' });
   await page.locator('#f-action_2_due_date').fill('2026-12-31');
+  await chooseApprover(page);
   await page.getByTestId('record-send').click();
 
-  await expect(page).toHaveURL(/\/governance\?sent=decision&tab=decisions$/);
-  await expect(page.getByTestId('sent')).toHaveText('Decision sent. Waiting for approval.');
+  await expect(page).toHaveURL(/\/governance\?sent=decision&to=[0-9a-f-]{36}&tab=decisions$/);
+  await expect(page.getByTestId('sent')).toHaveText(/^Sent to .+ for approval\. You will be notified when it is approved\.$/);
 
   const sent = await latestSubmission(email);
   expect(sent.status).toBe('proposed');
@@ -109,6 +110,7 @@ test('without JavaScript a reform lead adds a risk: a reform must be ticked, the
   await page.getByRole('checkbox', { name: /RA1/ }).uncheck();
   await page.getByLabel('Description').fill('A ministerial reshuffle delays the land decree');
   await page.getByLabel('Category').selectOption('political');
+  await chooseApprover(page);
   await page.getByTestId('record-send').click();
   await expect(page.getByTestId('record-notice')).toHaveText('Tick at least one reform, then send again.');
   // What was typed is still there.
@@ -123,9 +125,10 @@ test('without JavaScript a reform lead adds a risk: a reform must be ticked, the
   await page.getByLabel('Mitigation', { exact: true }).fill('Brief the incoming minister within a week');
   await page.getByLabel('Trigger').fill('A reshuffle is announced');
   await page.getByLabel('Review date').fill('2026-12-15');
+  await chooseApprover(page);
   await page.getByTestId('record-send').click();
-  await expect(page).toHaveURL(/\/risks\?sent=risk$/);
-  await expect(page.getByTestId('sent')).toHaveText('Risk sent. Waiting for approval.');
+  await expect(page).toHaveURL(/\/risks\?sent=risk&to=[0-9a-f-]{36}$/);
+  await expect(page.getByTestId('sent')).toHaveText(/^Sent to .+ for approval\. You will be notified when it is approved\.$/);
 
   const sent = await latestSubmission(email);
   expect(sent.status).toBe('proposed');
@@ -151,16 +154,17 @@ test('a reform lead updates a risk: only the change is sent', async ({ page }) =
   await expect(page).toHaveURL(new RegExp(`/records/risk/${risk!.risk_id}$`));
   const mitigation = `Brief the cabinet office ${Date.now()}`;
   await page.getByLabel('Mitigation', { exact: true }).fill(mitigation);
+  await chooseApprover(page);
   await page.getByTestId('record-send').click();
   // An old seeded risk may still miss things the checks want; then the card says what.
   const sentOrProblem = await Promise.race([
-    page.waitForURL(/\/risks\?sent=risk_update$/).then(() => 'sent'),
+    page.waitForURL(/\/risks\?sent=risk_update&to=[0-9a-f-]{36}$/).then(() => 'sent'),
     page.getByText('Not sent yet', { exact: false }).first().waitFor().then(() => 'problem'),
   ]);
   const submission = await latestSubmission(email);
   expect(submission.payload.rows[0]).toMatchObject({ entity: 'risk', op: 'update', id: risk!.risk_id, fields: { mitigation } });
   expect(Object.keys(submission.payload.rows[0]!.fields)).toEqual(['mitigation']);
-  if (sentOrProblem === 'sent') await expect(page.getByTestId('sent')).toHaveText('Risk update sent. Waiting for approval.');
+  if (sentOrProblem === 'sent') await expect(page.getByTestId('sent')).toHaveText(/^Sent to .+ for approval\. You will be notified when it is approved\.$/);
 });
 
 test('people who may not record see no buttons, and the form says why', async ({ page }) => {

@@ -131,6 +131,12 @@ const title = !review
                     : t(lang, 'approvals.sent_by', { by: review.submittedBy, date: formatDate(review.createdAt, lang) })}
                   {' · '}
                   {t(lang, `approvals.route_${review.route}` as MessageKey)}
+                  {review.sentTo && (
+                    <>
+                      {' · '}
+                      <strong data-testid="sent-to">{review.sentTo.isMe ? t(lang, 'approvals.sent_to_you') : t(lang, 'approvals.sent_to', { to: review.sentTo.name })}</strong>
+                    </>
+                  )}
                 </span>
               </p>
               {review.channel && review.receivedOn && (

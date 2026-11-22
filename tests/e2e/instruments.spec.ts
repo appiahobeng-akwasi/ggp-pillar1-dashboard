@@ -5,7 +5,7 @@
 // Records of this file's own: workstreams WS-RA2-80, WS-RA3-80 and WS-RA3-81, instruments
 // DL-RA2-800, DL-RA3-800 and DL-RA3-801, milestones MS-750 to MS-774.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addInstrument, addMilestone, addWorkstream, createAccount, createPerson, query, removeTestRecords, signIn } from './helpers';
+import { addInstrument, addMilestone, addWorkstream, chooseApprover, createAccount, createPerson, query, removeTestRecords, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -296,6 +296,7 @@ test('a contributor proposes an institution and a kind of instrument; someone el
 
   // The gate checks the new field like any other text: code is refused, next to the field.
   await page.getByLabel('Institutional owner').fill('<b>Ministry</b>');
+  await chooseApprover(page, lead);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.locator('#card-status')).toContainText('Not sent yet');
   await expect(page.locator('[data-hint-for="owner_institution"]')).toContainText('is too long or contains code');
@@ -303,6 +304,7 @@ test('a contributor proposes an institution and a kind of instrument; someone el
 
   await page.getByLabel('Institutional owner').fill('  Test ministry of fisheries  ');
   await page.getByLabel('Type of instrument').selectOption({ label: 'Ministerial order' });
+  await chooseApprover(page, lead);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
   // Nothing has changed yet: the update waits for someone else.

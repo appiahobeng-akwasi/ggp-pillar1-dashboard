@@ -10,6 +10,7 @@ import ObjectIcon from '../../../components/ObjectIcon.astro';
 import RagPill from '../../../components/RagPill.astro';
 import ReformChip from '../../../components/ReformChip.astro';
 import StatusPill from '../../../components/StatusPill.astro';
+import ApproverPicker from '../../../components/ApproverPicker.astro';
 import Toast from '../../../components/Toast.astro';
 import SampleBadge from '../../../components/SampleBadge.astro';
 import Base from '../../../layouts/Base.astro';
@@ -23,6 +24,7 @@ import { loadInstrument, loadPathwayStages } from '../../../lib/instruments';
 import { loadActivity, loadChoices, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type LatestSubmission } from '../../../lib/items';
 import { asUser } from '../../../lib/server-db';
 import { loadUploads, newFormToken, ON_BEHALF_CHANNELS, receiveFormFile, sendUpdate, type OnBehalf } from '../../../lib/updates';
+import { approverCandidates, approverName, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
 import { isUuid } from '../../../lib/http';
 import { parseDbTime } from '../../../lib/time';
 
@@ -88,6 +90,10 @@ type Problem = { field: string | null; row: number | null; message: string; seve
 let problems: Problem[] = [];
 let score: number | null = null;
 let notice: 'no_changes' | 'upload' | null = null;
+// Who approves (decision 168): the people who may approve an update to this item, for the list.
+let approvers = canSubmit ? await approverCandidates(user, [{ entity, op: 'update', id }], onBehalfPerson?.person_id ?? null) : [];
+let approverChoice: string | null | undefined = null;
+let approverProblem: ApproverProblem | null = null;
 let uploadProblem: string | null = null;
 // From a row action (decision 107): ?focus=owner or ?focus=plan opens the card on that field.
 const focus = Astro.url.searchParams.get('focus');
@@ -106,6 +112,7 @@ if (Astro.request.method === 'POST' && canSubmit) {
   const postedToken = form.get('form_token');
   if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
   const confirmOnly = form.get('action') === 'confirm';
+  approverChoice = readApproverChoice(form);
   const values: Record<string, unknown> = {};
   // Only what the form sent: a field the form did not carry is not a change.
   for (const field of fields) if (form.has(field)) values[field] = formValue(field, form.get(field));
@@ -172,17 +179,22 @@ if (Astro.request.method === 'POST' && canSubmit) {
     ),
   ];
 
+  // Checked against the rows actually sent, evidence included, not only the item (decision 168).
+  approvers = await approverCandidates(user, rows, onBehalf?.personId ?? null);
+  approverProblem = checkApproverChoice(approverChoice, approvers);
   if (uploadProblem) {
     notice = 'upload';
   } else if (onBehalfProblem) {
     // Nothing is sent until how and when it was received are given.
   } else if (!confirmOnly && Object.keys(update.fields ?? {}).length === 0 && uploads.length === 0) {
     notice = 'no_changes';
+  } else if (approverProblem) {
+    // Nothing is sent until someone who may approve it is chosen.
   } else {
-    const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken);
+    const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken, approvers.length > 0 ? (approverChoice ?? null) : null);
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
-      const next = `/items/${entity}/${id}?sent=1${onBehalfPerson ? `&for=${onBehalfPerson.person_id}` : ''}`;
+      const next = sentLink(`/items/${entity}/${id}`, approvers.length > 0 ? (approverChoice ?? null) : null, '1', onBehalfPerson ? { for: onBehalfPerson.person_id } : {});
       if (wantsJson) return Response.json({ ok: true, redirect: next });
       return Astro.redirect(next, 303);
     }
@@ -198,7 +210,13 @@ if (Astro.request.method === 'POST' && canSubmit) {
       submissionId,
       score,
       problems,
-      notice: onBehalfProblem ? t(lang, `onbehalf.${onBehalfProblem}`) : notice === 'no_changes' ? t(lang, 'card.no_changes') : uploadProblem,
+      notice: onBehalfProblem
+        ? t(lang, `onbehalf.${onBehalfProblem}`)
+        : notice === 'no_changes'
+          ? t(lang, 'card.no_changes')
+          : approverProblem
+            ? t(lang, `approver.${approverProblem}`)
+            : uploadProblem,
     });
   }
 } else if (latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status)) {
@@ -212,6 +230,8 @@ if (Astro.request.method === 'POST' && canSubmit) {
 }
 
 const sent = Astro.url.searchParams.get('sent') === '1';
+// "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
+const sentTo = sent ? await approverName(user, Astro.url.searchParams.get('to')) : null;
 const awaiting = latest?.status === 'proposed';
 const problemsFor = (field: string) => problems.filter((p) => p.field === field && (p.row === null || p.row === 1));
 const otherProblems = problems.filter((p) => p.field === null || !fields.includes(p.field) || (p.row !== null && p.row !== 1));
@@ -516,7 +536,22 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
       </details>
     )
   }
-  {sent && <Toast testId="sent" message={onBehalfPerson ? t(lang, 'onbehalf.sent_for', { name: onBehalfPerson.full_name }) : t(lang, 'card.sent')} />}
+  {
+    sent && (
+      <Toast
+        testId="sent"
+        message={
+          sentTo
+            ? onBehalfPerson
+              ? t(lang, 'approver.sent_to_for', { name: sentTo, for: onBehalfPerson.full_name })
+              : t(lang, 'approver.sent_to', { name: sentTo })
+            : onBehalfPerson
+              ? t(lang, 'onbehalf.sent_for', { name: onBehalfPerson.full_name })
+              : t(lang, 'card.sent')
+        }
+      />
+    )
+  }
   {onBehalfProblem && <p class="error" role="alert" data-testid="on-behalf-problem">{t(lang, `onbehalf.${onBehalfProblem}`)}</p>}
   {awaiting && !sent && <p class="notice" role="status">{t(lang, 'card.awaiting')}</p>}
   {latest?.status === 'returned' && latest.reviewNote && <p class="error" role="alert">{t(lang, 'card.returned', { note: latest.reviewNote })}</p>}
@@ -693,6 +728,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
           </details>
         ))}
 
+        <ApproverPicker candidates={approvers} value={approverChoice ?? null} problem={approverProblem} />
         <div class="actions">
           <button class="button" type="submit" name="action" value="update">{t(lang, 'card.submit')}</button>
           <button class="button button-quiet" type="submit" name="action" value="confirm">{t(lang, 'card.nothing_changed')}</button>

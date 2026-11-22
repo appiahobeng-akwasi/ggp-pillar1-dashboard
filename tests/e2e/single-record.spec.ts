@@ -8,7 +8,7 @@
 // milestone MS-885. The instrument and milestone added on screen get the next real numbers from
 // the system, so the test finds them by their names (unique to this run) and removes them itself.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addInstrument, addMilestone, addWorkstream, afterTest, approveAsSecondAdmin, createAccount, keepRows, query, removeTestRecords, RUN, signIn } from './helpers';
+import { addInstrument, addMilestone, addWorkstream, afterTest, approveAsSecondAdmin, chooseApprover, createAccount, keepRows, query, removeTestRecords, RUN, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -82,9 +82,10 @@ test('an instrument is added under a workstream and a milestone under it; once a
   await page.getByLabel('Due', { exact: true }).fill('2027-06-30');
   await page.getByLabel('Next action').fill('Agree the work plan with the central bank');
   await page.getByLabel('Acceptance criteria').fill('Adopted by the central bank board');
+  await chooseApprover(page);
   await page.getByTestId('record-send').click();
-  await expect(page).toHaveURL(/\/pathway\?reform=RA1&sent=deliverable$/);
-  await expect(page.getByTestId('sent')).toHaveText('Reform instrument sent. It appears here once approved.');
+  await expect(page).toHaveURL(/\/pathway\?reform=RA1&sent=deliverable&to=[0-9a-f-]{36}$/);
+  await expect(page.getByTestId('sent')).toHaveText(/^Sent to .+ for approval\. You will be notified when it is approved\.$/);
 
   const sent = await latestSubmission(email);
   expect(sent.status).toBe('proposed');
@@ -112,8 +113,9 @@ test('an instrument is added under a workstream and a milestone under it; once a
   await page.getByLabel('Pathway stage').selectOption('consultation');
   await page.getByLabel('Due', { exact: true }).fill('2027-02-15');
   await page.getByLabel('Next action').fill('Send the draft to the banking association');
+  await chooseApprover(page);
   await page.getByTestId('record-send').click();
-  await expect(page).toHaveURL(/\/pathway\?reform=RA1&sent=milestone$/);
+  await expect(page).toHaveURL(/\/pathway\?reform=RA1&sent=milestone&to=[0-9a-f-]{36}$/);
   const second = await latestSubmission(email);
   expect(second.payload.rows[0]).toMatchObject({ entity: 'milestone', op: 'create', fields: { scope: 'reform', reform_id: 'RA1', deliverable_id: instrument!.id, name: milestone, is_decision_gate: false } });
   await approveAsSecondAdmin(second.submission_id);
@@ -133,6 +135,7 @@ test("a workstream's type is changed from its card: one field is sent, and the a
   await expect(page.locator('[data-section="card.section_details"]')).toHaveAttribute('open', '');
   await expect(page.getByLabel('Type of workstream')).toHaveValue('regulatory_reform');
   await page.getByLabel('Type of workstream').selectOption('financing_instrument');
+  await chooseApprover(page, approver);
   await page.getByRole('button', { name: 'Send for approval' }).click();
   await expect(page.getByTestId('sent')).toBeVisible();
   const sent = await latestSubmission(owner);
@@ -213,9 +216,10 @@ test("a reform's scope note is edited, approved by someone else, and shows on Pa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit the details of RA1');
   await expect(page.locator('input[name="reform_id"]')).toHaveCount(0);
   await page.getByLabel('Scope note').fill(note);
+  await chooseApprover(page, approver);
   await page.getByTestId('record-send').click();
-  await expect(page).toHaveURL(/\/pathway\?reform=RA1&sent=reform$/);
-  await expect(page.getByTestId('sent')).toHaveText('Reform details sent. Waiting for approval.');
+  await expect(page).toHaveURL(/\/pathway\?reform=RA1&sent=reform&to=[0-9a-f-]{36}$/);
+  await expect(page.getByTestId('sent')).toHaveText('Sent to E2E reformlead for approval. You will be notified when it is approved.');
   await expect(page.getByTestId('reform-scope-note')).toHaveText(before);
   const sent = await latestSubmission(owner);
   expect(sent.payload.rows[0]).toMatchObject({ entity: 'reform', op: 'update', id: 'RA1' });
@@ -309,6 +313,7 @@ test('the forms and actions read in French', async ({ page }) => {
   expect(await query('select 1 from submissions where payload::text like $1', [`%Financement sur récépissé%${RUN}%`])).toHaveLength(0);
   // The gate answers in French too: a new open workstream needs an owner.
   await page.getByLabel('Type d\'axe de travail').selectOption('financing_instrument');
+  await chooseApprover(page);
   await page.getByRole('button', { name: 'Envoyer pour approbation' }).click();
   await expect(page.locator('#card-status')).toContainText('Pas encore envoyé');
   await page.goto(`/items/workstream/${ws.id}?focus=details`);

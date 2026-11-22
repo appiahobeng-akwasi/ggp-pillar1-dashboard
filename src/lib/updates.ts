@@ -55,6 +55,8 @@ export async function sendUpdate(
   previousSubmissionId: string | null,
   onBehalf: OnBehalf | null = null,
   formToken: string | null = null,
+  /** The approver the sender chose (decision 168); null for anyone eligible. */
+  approverId: string | null = null,
 ): Promise<{ submissionId: string; result: GateResult }> {
   const payload = JSON.stringify({ rows });
   const route = onBehalf ? 'on_behalf' : 'web_form';
@@ -74,20 +76,20 @@ export async function sendUpdate(
     if (previousSubmissionId) {
       const reused = await db.query<{ submission_id: string }>(
         `update submissions set payload = $1, status = 'draft',
-                on_behalf_channel = $6, on_behalf_received_on = $7, on_behalf_note = $8, instruction_upload_id = $9
+                on_behalf_channel = $6, on_behalf_received_on = $7, on_behalf_note = $8, instruction_upload_id = $9, assigned_approver = $11
           where submission_id = $2 and submitted_by = $3 and status = any ($4) and route = $5
             and on_behalf_of_person_id is not distinct from $10
           returning submission_id`,
-        [payload, previousSubmissionId, user.userId, REUSABLE, route, ...details, onBehalf?.personId ?? null],
+        [payload, previousSubmissionId, user.userId, REUSABLE, route, ...details, onBehalf?.personId ?? null, approverId],
       );
       if (reused.rows[0]) return reused.rows[0].submission_id;
     }
     const created = await db.query<{ submission_id: string }>(
-      `insert into submissions (route, submitted_by, entity, payload, on_behalf_of_person_id, on_behalf_channel, on_behalf_received_on, on_behalf_note, instruction_upload_id, client_token)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `insert into submissions (route, submitted_by, entity, payload, on_behalf_of_person_id, on_behalf_channel, on_behalf_received_on, on_behalf_note, instruction_upload_id, client_token, assigned_approver)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        on conflict (submitted_by, client_token) where client_token is not null do nothing
        returning submission_id`,
-      [route, user.userId, rows[0]?.entity ?? null, payload, onBehalf?.personId ?? null, ...details, token],
+      [route, user.userId, rows[0]?.entity ?? null, payload, onBehalf?.personId ?? null, ...details, token, approverId],
     );
     return created.rows[0]?.submission_id ?? null;
   });

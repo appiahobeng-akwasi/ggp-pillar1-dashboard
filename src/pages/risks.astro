@@ -19,6 +19,7 @@ import Base from '../layouts/Base.astro';
 import Fold from '../components/Fold.astro';
 import Icon from '../components/Icon.astro';
 import Toast from '../components/Toast.astro';
+import { approverName } from '../lib/approvers';
 import { mayRecord } from '../lib/record-server';
 import FoldAll from '../components/FoldAll.astro';
 import { foldId } from '../lib/folds';
@@ -183,7 +184,14 @@ const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 // On-screen entry (decision 123): administrators and reform leads add and update risks here.
 const canRecord = mayRecord(user);
 const sentKind = Astro.url.searchParams.get('sent');
-const sentMessage = sentKind === 'risk' ? t(lang, 'record.sent_risk') : sentKind === 'risk_update' ? t(lang, 'record.sent_risk_update') : null;
+// "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
+const sentTo = sentKind ? await approverName(user, Astro.url.searchParams.get('to')) : null;
+const sentMessage =
+  sentKind !== 'risk' && sentKind !== 'risk_update'
+    ? null
+    : sentTo
+      ? t(lang, 'approver.sent_to', { name: sentTo })
+      : t(lang, sentKind === 'risk' ? 'record.sent_risk' : 'record.sent_risk_update');
 ---
 
 <Base title={t(lang, 'risks.title')}>

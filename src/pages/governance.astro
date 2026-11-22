@@ -18,6 +18,7 @@ import StatCard from '../components/StatCard.astro';
 import Base from '../layouts/Base.astro';
 import Fold from '../components/Fold.astro';
 import Toast from '../components/Toast.astro';
+import { approverName } from '../lib/approvers';
 import { mayRecord } from '../lib/record-server';
 import FoldAll from '../components/FoldAll.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
@@ -171,6 +172,8 @@ const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigge
 // On-screen entry (decision 123): administrators and reform leads record decisions here.
 const canRecord = mayRecord(user);
 const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
+// "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
+const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.get('to')) : null;
 ---
 
 <Base title={t(lang, 'governance.title')}>
@@ -181,7 +184,7 @@ const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
     </div>
     {canRecord && <a class="btn head-action" href="/records/decision/new" data-testid="record-decision"><Icon name="plus" /> {t(lang, 'record.record_decision')}</a>}
   </div>
-  {sentDecision && <Toast testId="sent" message={t(lang, 'record.sent_decision')} />}
+  {sentDecision && <Toast testId="sent" message={sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, 'record.sent_decision')} />}
       <>
         <DataAsOf value={data.asOf} />
         {institutional && <p class="notice" data-testid="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}

@@ -14,6 +14,8 @@ When you change this guide, change the page too. Its words are under `help_page`
 
 There is no password. The link works once and lasts one hour. Only people an administrator has added can sign in.
 
+**Install it as an app.** On a phone, choose **Install app** or **Add to Home Screen** from the browser menu; on a computer, the install icon in the address bar. It opens in its own window.
+
 ## 2. Find your way
 
 - **Left menu, Work:** My items, Approvals, Bulk upload, Reviews.
@@ -46,9 +48,9 @@ There is no password. The link works once and lasts one hour. Only people an adm
 
 ## 4. How a change becomes real
 
-1. You send a change, or confirm nothing changed.
+1. You choose who should approve it under **Send to**, then send a change or confirm nothing changed. A message says who it went to.
 2. The checks look at it straight away. Red points must be fixed. Amber points lower the quality score. You need 80 out of 100.
-3. Someone else who may approve reads it. They approve it, or return it with a note.
+3. The person you chose reads it. They approve it, or return it with a note. A programme administrator can step in if they are away.
 4. Once approved, the dashboard shows the change. Until then nothing changes.
 
 If the page says **Not sent yet**, it also says what to fix, beside each field. The most common reason today: a milestone that is a decision gate has no **Acceptance criteria**. Say what must be true for it to count as done, then send again.

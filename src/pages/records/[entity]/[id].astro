@@ -30,6 +30,8 @@ import {
 import { hintLists, isAdminRole, loadRecordChoices, loadRisk, mayRecord, reserveDecisionId, type StoredRisk } from '../../../lib/record-server';
 import { asUser } from '../../../lib/server-db';
 import { newFormToken, sendUpdate } from '../../../lib/updates';
+import { approverCandidates, approverCandidatesForAny, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
+import ApproverPicker from '../../../components/ApproverPicker.astro';
 import { isUuid } from '../../../lib/http';
 
 const { lang, user } = Astro.locals;
@@ -69,6 +71,16 @@ let reservedId: string | null = null;
 const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
 // One token per rendering of the form: a retry or a double click finds the first send (I2).
 let formToken = newFormToken();
+// Who approves (decision 168). A change to a stored risk: those who may approve it. A new risk
+// or decision: those who may approve one for any reform offered; checked again once sent.
+const blankRows = (forReforms: string[]): GateRow[] => (entity === 'risk' ? [newRiskRow({}, forReforms)] : decisionRows({}, forReforms, [], null));
+let approvers = !allowed
+  ? []
+  : stored
+    ? await approverCandidates(user, [{ entity, op: 'update', id: stored.id }])
+    : await approverCandidatesForAny(user, [...choices.reforms.map((r) => blankRows([r.reform_id])), ...(admin ? [blankRows([])] : [])]);
+let approverChoice: string | null | undefined = null;
+let approverProblem: ApproverProblem | null = null;
 
 if (Astro.request.method === 'POST' && allowed) {
   const form = await Astro.request.formData();
@@ -83,6 +95,7 @@ if (Astro.request.method === 'POST' && allowed) {
   submissionId = isUuid(kept) ? kept : null;
   reservedId = String(form.get('reserved_id') ?? '') || null;
   const adding = form.get('action') === 'add_action';
+  approverChoice = readApproverChoice(form);
 
   if (adding) {
     // Without JavaScript: one more blank action row, nothing sent.
@@ -97,14 +110,19 @@ if (Astro.request.method === 'POST' && allowed) {
       reservedId = actions.length > 0 ? await reserveDecisionId(reservedId) : null;
       rows = decisionRows(readValues('decision', read), reforms, actions, reservedId);
     }
-    if (stored && Object.keys(rows[0]!.fields ?? {}).length === 0) {
+    const exact = stored && Object.keys(rows[0]!.fields ?? {}).length === 0 ? null : await approverCandidates(user, rows);
+    if (exact === null) {
       notice = 'no_changes';
+    } else if ((approverProblem = checkApproverChoice(approverChoice, exact))) {
+      // Nothing is sent until someone who may approve it, for the reforms chosen, is chosen.
+      approvers = exact.length > 0 ? exact : approvers;
     } else {
-      const sent = await sendUpdate(user, rows, submissionId, null, formToken);
+      const chosenApprover = exact.length > 0 ? (approverChoice ?? null) : null;
+      const sent = await sendUpdate(user, rows, submissionId, null, formToken, chosenApprover);
       submissionId = sent.submissionId;
       if (sent.result.outcome === 'pass') {
         const kind = entity === 'decision' ? 'decision' : stored ? 'risk_update' : 'risk';
-        const next = `${entity === 'risk' ? '/risks' : '/governance'}?sent=${kind}${entity === 'decision' ? '&tab=decisions' : ''}`;
+        const next = sentLink(entity === 'risk' ? '/risks' : '/governance', chosenApprover, kind, entity === 'decision' ? { tab: 'decisions' } : {});
         if (wantsJson) return Response.json({ ok: true, redirect: next });
         return Astro.redirect(next, 303);
       }
@@ -121,7 +139,7 @@ if (Astro.request.method === 'POST' && allowed) {
       reservedId,
       score,
       problems,
-      notice: notice ? t(lang, `record.${notice}`) : null,
+      notice: notice ? t(lang, `record.${notice}`) : approverProblem ? t(lang, `approver.${approverProblem}`) : null,
     });
   }
 }
@@ -345,6 +363,7 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
           )}
           <div class="hints" data-hint-for="_live" aria-live="polite"></div>
 
+          <ApproverPicker candidates={approvers} value={approverChoice ?? null} problem={approverProblem} />
           <div class="actions">
             <button class="button" type="submit" name="action" value="send" data-testid="record-send">{t(lang, 'card.submit')}</button>
             <a class="button button-quiet" href={backHref}>{t(lang, 'record.cancel')}</a>

@@ -1,5 +1,5 @@
 import { createHmac, randomUUID } from 'node:crypto';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { connect, databaseUrl, loadEnv } from '../../scripts/lib/db';
 import { addUser, type NewUser } from '../../scripts/lib/users';
 
@@ -520,4 +520,21 @@ export async function setAside(table: string, where = 'true'): Promise<number> {
     for (const b of before) await query(`insert into ${table} (${columns.join(', ')}) select ${columns.join(', ')} from jsonb_populate_record(null::${table}, $1)`, [JSON.stringify(b.row)]);
   });
   return before.length;
+}
+
+/**
+ * Picks who approves an update on a send form (decision 168): the account with this email, or the
+ * first person offered. Does nothing on a form with no list (nobody to choose).
+ */
+export async function chooseApprover(scope: Page | Locator, approverEmail?: string): Promise<void> {
+  const list = scope.getByLabel(/^(Send to|Envoyer à)$/);
+  if ((await list.count()) === 0) return;
+  if (approverEmail) {
+    const found = await query<{ user_id: string }>('select user_id from app_users where email = $1', [approverEmail]);
+    if (!found[0]) throw new Error(`No account for ${approverEmail}`);
+    await list.selectOption(found[0].user_id);
+    return;
+  }
+  const first = await list.locator('option:not([value=""])').first().getAttribute('value');
+  if (first) await list.selectOption(first);
 }
