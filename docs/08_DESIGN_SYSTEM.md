@@ -309,7 +309,7 @@ Dark theme: added on 17 Nov 2026 (decision 129); see the v0.4 update at the top.
 - **Getting started** (decision 80): a small card at the top of the sidebar for people who send updates, until their first update, first evidence and (approvers) first review.
 - **Icons**: one per kind of thing, everywhere, on a soft round chip: milestone flag, deliverable box, activity checklist, workstream layers, risk triangle, decision scales, evidence paperclip, indicator chart, review calendar, confirmation tick, returned arrow.
 - **Phones**: a floating tab bar at the bottom with My items, Approvals (people who approve, with the count), Views and Menu. Menu opens the full sidebar. It needs no JavaScript.
-- **Content width**: tables use the full width; reading pages cap at 720 px.
+- **Content width**: the page fills the screen beside the menu, or the whole screen when the menu is hidden; there is no overall cap. Tables and panels use the full width. Reading pages cap their text at 720 px and centre that column on a wide screen.
 
 ## 3. Page pattern
 

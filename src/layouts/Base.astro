@@ -199,10 +199,12 @@ try {
       display: none;
     }
   }
+  /* The page fills the screen beside the menu, or the whole screen when the menu is hidden
+     (decision 161). Reading text keeps its own 720 px measure (docs/08 section 2); tables and
+     panels use the full width. */
   .content {
     flex: 1;
     width: 100%;
-    max-width: 90rem;
     padding: var(--space-8) var(--space-8) var(--space-12);
   }
   .site-footer {

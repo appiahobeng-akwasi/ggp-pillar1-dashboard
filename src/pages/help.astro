@@ -244,9 +244,11 @@ const choices: [MessageKey, MessageKey][] = [
 </Base>
 
 <style>
-  /* A reading page (docs/08 section 2): text is capped at 720 px; the tables may run a little wider. */
+  /* A reading page (docs/08 section 2): text is capped at 720 px; the tables may run a little wider.
+     On a wide screen the column sits in the middle, not against the left edge. */
   .help {
     max-width: 60rem;
+    margin-inline: auto;
   }
   .help p,
   .help ol,
