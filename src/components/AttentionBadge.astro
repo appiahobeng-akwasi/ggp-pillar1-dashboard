@@ -1,0 +1,21 @@
+---
+// The red count on a folded section or folder (decision 170): how many things inside need the
+// reader to act, as on a phone's app icon. Put it in the <summary> of a <details>; it shows only
+// while that <details> is closed (global.css), because open, what it counts is in view.
+import { t } from '../i18n';
+
+interface Props {
+  count: number;
+}
+const { count } = Astro.props;
+const { lang } = Astro.locals;
+---
+
+{
+  count > 0 && (
+    <span class="fold-badge" data-count={count}>
+      <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
+      <span class="visually-hidden">{t(lang, count === 1 ? 'views.fold_attention_one' : 'views.fold_attention_many', { n: count })}</span>
+    </span>
+  )
+}

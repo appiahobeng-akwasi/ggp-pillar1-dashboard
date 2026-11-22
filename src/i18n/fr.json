@@ -360,6 +360,8 @@
     "review_item": "Voir l'élément",
     "request_date_change": "Demander une nouvelle date",
     "fold_stages": "Étapes",
+    "fold_attention_one": "{n} élément demande votre attention",
+    "fold_attention_many": "{n} éléments demandent votre attention",
     "ins_title": "Instruments de réforme",
     "ins_caption": "Instruments de réforme de {reform}, par axe de travail",
     "ins_col_instrument": "Instrument",

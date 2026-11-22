@@ -253,6 +253,19 @@
   .fold:not([open])::details-content {
     height: 0;
   }
+  /* The attention badge (decision 170) pops in when a section is folded, with a slight overshoot. */
+  details:not([open]) > summary .fold-badge {
+    animation: fold-badge-in 320ms var(--ease-out-soft) both;
+  }
+  @keyframes fold-badge-in {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    70% {
+      transform: scale(1.12);
+    }
+  }
 
   /* Side menu (decision 122): as the pointer or keyboard moves through the options, each one's
      tint pops in with a slight overshoot, its icon lifts and its name nudges along; a press dips

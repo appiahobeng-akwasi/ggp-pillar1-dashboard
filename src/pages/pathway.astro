@@ -13,6 +13,7 @@ import InstrumentTable from '../components/InstrumentTable.astro';
 import PathwayStepper from '../components/PathwayStepper.astro';
 import RagPill from '../components/RagPill.astro';
 import ReformChip from '../components/ReformChip.astro';
+import AttentionBadge from '../components/AttentionBadge.astro';
 import Fold from '../components/Fold.astro';
 import FoldAll from '../components/FoldAll.astro';
 import { foldId } from '../lib/folds';
@@ -406,7 +407,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
           )}
           {hasSample && <p class="notice">{t(lang, 'views.sample_note')}</p>}
 
-          <Fold id={foldId(reform.reform_id, 'stages')} level={3} title={t(lang, 'views.fold_stages')} class="stages-fold">
+          <Fold id={foldId(reform.reform_id, 'stages')} level={3} title={t(lang, 'views.fold_stages')} class="stages-fold" attention={steps.filter((s) => s.state === 'blocked').length}>
           <PathwayStepper
             label={t(lang, 'views.stage_track_label', { reform: reform.reform_id })}
             steps={steps.map(({ stage: s, state }) => ({
@@ -476,6 +477,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
             level={3}
             title={t(lang, 'views.delivery')}
             meta={leaves.length > 0 ? t(lang, 'views.pw_counts', tally) : null}
+            attention={tally.overdue}
             class="delivery"
           >
             {!anyStructure && <p class="meta">{t(lang, 'views.no_structure')}</p>}
@@ -496,7 +498,19 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
                     {ws.is_sample && <SampleBadge />}
                   </span>
                   <span class="group-meta">{ownerLine(ws)}</span>
-                  <RagPill rag={ws.rag} label={ragLabel(ws.rag)} />
+                  <span class="group-flags">
+                    <RagPill rag={ws.rag} label={ragLabel(ws.rag)} />
+                    <AttentionBadge
+                      count={
+                        leaves.filter(
+                          (x) =>
+                            x.days_overdue > 0 &&
+                            (x.workstream_id === ws.object_id ||
+                              data.items.some((d) => d.object_type === 'deliverable' && d.object_id === x.deliverable_id && d.workstream_id === ws.object_id)),
+                        ).length
+                      }
+                    />
+                  </span>
                 </summary>
                 {data.items
                   .filter((d) => d.object_type === 'deliverable' && d.workstream_id === ws.object_id && visible(d))
@@ -510,7 +524,10 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
                           {d.is_sample && <SampleBadge />}
                         </span>
                         <span class="group-meta">{ownerLine(d)}</span>
-                        <RagPill rag={d.rag} label={ragLabel(d.rag)} />
+                        <span class="group-flags">
+                          <RagPill rag={d.rag} label={ragLabel(d.rag)} />
+                          <AttentionBadge count={leaves.filter((x) => x.days_overdue > 0 && x.deliverable_id === d.object_id).length} />
+                        </span>
                       </summary>
                       <div class="group-body">
                         <DeliveryTable
@@ -978,6 +995,11 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
     padding: var(--space-2) 0;
     cursor: pointer;
     list-style: none;
+  }
+  /* The rating, and the red count of overdue items while the folder is closed (decision 170). */
+  .group-flags {
+    display: flex;
+    gap: var(--space-2);
   }
   .group-row::-webkit-details-marker {
     display: none;

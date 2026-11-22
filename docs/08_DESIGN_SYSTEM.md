@@ -368,6 +368,23 @@ Page tab rows (`.tabs`, and `LinkTabs`) look like tabs: soft green tabs with rou
 
 `Fold` (src/components/Fold.astro) is a section the viewer can fold away: a heading bar with a chevron and, optionally, a short line that stays visible when closed ("18 open", "2 outcomes · 1 risk"). Everything starts open; each viewer's choice is remembered per page. Put `FoldAll` (Expand all / Collapse all) above a page's folding sections. Keep anything that must always be seen, such as a Sample label or a headline figure, in the bar, not the body.
 
+
+**Attention badge (decision 170).** A folded section, or a closed folder on Pathway, that holds things the reader should act on shows a red pill with their number by its chevron, as on a phone's app icon: white figures on `--color-danger`, at least 1.375rem round, "99+" above 99, with a 2px ring in the surface colour. It shows only while folded; open, what it counts is in view. Screen readers hear "3 need your attention". With motion on, it pops in with a slight overshoot. Use `attention={n}` on `Fold`, or `AttentionBadge` in any other `<summary>`. What each section counts:
+
+| Section | Counts |
+|---|---|
+| Executive: Reform progress, Milestone delivery | Overdue milestones |
+| Executive: Requires management attention | Open high risks and pending decisions |
+| Executive: Milestones overdue and next due | Overdue milestones |
+| Executive: Key management actions | Open actions |
+| Executive: Programme-wide milestones | Overdue ones |
+| Executive: Programme Director's list | Items on it |
+| Governance: Decisions, Follow-up actions | Follow-ups and actions past their due date |
+| Governance: Adaptations | Adaptations waiting for a decision |
+| Risks: Register | Risks past their review date |
+| Risks: Bottlenecks | Blocked and overdue items |
+| Pathway: Reform stages | Blocked stages |
+| Pathway: Workstreams, deliverables, activities and milestones, and each workstream and instrument folder | Overdue items |
 ### Record forms (decision 123)
 
 The forms for a risk and a decision (`src/pages/records/[entity]/[id].astro`) follow the update card: a focused page without the menu, sections as fieldsets with their legend as the heading, a red star on required fields, hints under each field from the same checks, and **Send for approval** with **Cancel**. The page's main button sits at the top right of the page head (`.page-head.with-action` with `.btn.head-action`). Pairs of scores sit two to a row: before mitigation, then after.
