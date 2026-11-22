@@ -258,7 +258,7 @@ const sentMessage =
 
         {tab === 'register' && (
           <section id="risk-list" aria-label={t(lang, 'risks.list')}>
-            <Fold id="risk-register" title={t(lang, 'risks.list')} level={2} class="tab-fold">
+            <Fold id="risk-register" title={t(lang, 'risks.list')} level={2} class="tab-fold" attention={data.list.filter((k) => k.review_overdue).length}>
             {filter.cell && (
               <p class="notice">
                 {t(lang, filter.cell.kind === 'inherent' ? 'risks.cell_filter_inherent' : 'risks.cell_filter_residual', { likelihood: filter.cell.likelihood, impact: filter.cell.impact })}{' '}
@@ -351,7 +351,7 @@ const sentMessage =
               const groups = by === 'owner' ? data.byOwner : data.byInstitution;
               return (
                 <section class="card bottleneck-card" aria-labelledby={`by-${by}`}>
-                  <Fold id={foldId('bottlenecks', by)} level={2}>
+                  <Fold id={foldId('bottlenecks', by)} level={2} attention={groups.reduce((n, g) => n + g.blocked + g.overdue, 0)}>
                   <span slot="title" id={`by-${by}`}>{t(lang, by === 'owner' ? 'risks.by_owner' : 'risks.by_institution')}</span>
                   {groups.length === 0 ? (
                     <EmptyState icon="approvals" title={t(lang, 'risks.no_bottlenecks_title')} message={t(lang, 'risks.no_bottlenecks')} />

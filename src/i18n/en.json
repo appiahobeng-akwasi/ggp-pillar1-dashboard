@@ -360,6 +360,8 @@
     "review_item": "Review item",
     "request_date_change": "Request a new date",
     "fold_stages": "Stages",
+    "fold_attention_one": "{n} needs your attention",
+    "fold_attention_many": "{n} need your attention",
     "ins_title": "Reform instruments",
     "ins_caption": "Reform instruments of {reform}, by workstream",
     "ins_col_instrument": "Instrument",

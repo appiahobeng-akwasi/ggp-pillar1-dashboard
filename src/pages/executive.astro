@@ -272,6 +272,15 @@ const milestoneGroups = [
   { key: 'upcoming', tone: 's-blue', rows: lists.upcoming, title: t(lang, 'views.xp_ms_upcoming', { n: lists.upcoming.length, due: overall.due }), none: t(lang, 'views.xp_ms_upcoming_none') },
 ] as const;
 const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.length > ATTENTION_ROWS;
+// What needs the reader's attention in each panel, for the badge a folded panel shows (decision 170).
+const attention = {
+  overdue: overall.overdue,
+  risksAndDecisions: shownRisks.length + shownDecisions.length,
+  // Every action listed here is open: each one is still to be done.
+  openActions: shownActions.length,
+  lateProgramme: programmeOpen.filter((m) => m.days_overdue > 0).length,
+  escalations: shownEscalations.length,
+};
 ---
 
 <Base title={t(lang, 'views.report_title')}>
@@ -361,7 +370,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
 
   <FoldAll />
   <section class="xp-panel" id="xp-progress" aria-label={t(lang, 'views.pw_board_title')}>
-    <Fold id={foldId('exec', 'progress')} level={2}>
+    <Fold id={foldId('exec', 'progress')} level={2} attention={attention.overdue}>
       <Fragment slot="title"><Icon name="executive" /> {t(lang, 'views.xp_progress')} <span class="xp-head-note">{t(lang, 'views.xp_progress_note')}</span></Fragment>
       {/* Sample data stays labelled even when the panel is folded (CLAUDE.md rule 11). */}
       <Fragment slot="head">{anySample && <SampleBadge />}</Fragment>
@@ -428,7 +437,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
 
   <div class="xp-two">
     <section class="xp-panel">
-      <Fold id={foldId('exec', 'delivery')} level={2}>
+      <Fold id={foldId('exec', 'delivery')} level={2} attention={attention.overdue}>
         <Fragment slot="title"><Icon name="flag" /> {t(lang, 'views.xp_delivery')}</Fragment>
         <div class="xp-scroll">
           <table class="xp-table" data-testid="delivery-by-reform">
@@ -478,7 +487,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
 
     {/* Shown to every reader: the lists hold what the database lets them read (migration 0038). */}
         <section class="xp-panel" data-testid="attention">
-          <Fold id={foldId('exec', 'attention')} level={2}>
+          <Fold id={foldId('exec', 'attention')} level={2} attention={attention.risksAndDecisions}>
             <Fragment slot="title"><Icon name="errors" /> {t(lang, 'views.xp_attention')}</Fragment>
             <h3 class="xp-sub s-red" id="xp-risks"><Icon name="warning" /> {t(lang, 'views.xp_high_risks', { n: shownRisks.length })}</h3>
             {shownRisks.length === 0 ? (
@@ -529,7 +538,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   </div>
 
   <section class="xp-panel" data-testid="milestone-lists">
-    <Fold id={foldId('exec', 'milestones')} level={2}>
+    <Fold id={foldId('exec', 'milestones')} level={2} attention={lists.overdue.length}>
       <Fragment slot="title"><Icon name="calendar" /> {t(lang, 'views.xp_ms_title')}</Fragment>
       <div class="xp-scroll">
         <table class="xp-mini xp-ms">
@@ -567,7 +576,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
 
   <div class="xp-two">
         <section class:list={['xp-panel', { wide: showProgramme || institutional }]} data-testid="actions">
-          <Fold id={foldId('exec', 'actions')} level={2}>
+          <Fold id={foldId('exec', 'actions')} level={2} attention={attention.openActions}>
             <Fragment slot="title"><Icon name="checklist" /> {t(lang, 'views.xp_actions')} <span class="xp-head-note">{t(lang, 'views.xp_actions_open', { n: shownActions.length })}</span></Fragment>
             {shownActions.length === 0 ? (
               <p class="xp-empty">{t(lang, filtered ? 'views.no_match' : 'views.xp_actions_none')}</p>
@@ -600,7 +609,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
     {
       showProgramme && (
         <section class="xp-panel programme-panel">
-          <Fold id={foldId('exec', 'programme')} level={2} title={t(lang, 'views.programme')}>
+          <Fold id={foldId('exec', 'programme')} level={2} title={t(lang, 'views.programme')} attention={attention.lateProgramme}>
             {
               programmeOpen.length === 0 ? (
                 <p>{t(lang, filtered ? 'views.no_match' : 'views.programme_none')}</p>
@@ -665,7 +674,7 @@ const moreMilestones = lists.overdue.length > ATTENTION_ROWS || lists.upcoming.l
   {
     data.escalations.length > 0 && (
       <section class="xp-panel" data-testid="escalations">
-        <Fold id={foldId('exec', 'escalations')} level={2}>
+        <Fold id={foldId('exec', 'escalations')} level={2} attention={attention.escalations}>
           <Fragment slot="title"><Icon name="flag" /> {t(lang, 'views.escalations')} <span class="xp-head-note" data-testid="escalation-count">{t(lang, 'views.esc_count', { n: shownEscalations.length })}</span></Fragment>
           <p class="xp-lead">{t(lang, 'views.esc_note')}</p>
           {shownEscalations.length === 0 ? <p class="xp-empty">{t(lang, 'views.no_match')}</p> : <EscalationList rows={shownEscalations} />}

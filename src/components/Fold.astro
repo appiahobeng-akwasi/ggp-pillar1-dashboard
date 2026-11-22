@@ -3,8 +3,12 @@
 // <details>/<summary>, so it works with the keyboard, screen readers and without JavaScript; the
 // page renders it open or closed from the viewer's remembered choice for this page (src/lib/folds).
 // The title goes in the "title" slot (or the title prop); `meta` is a short line kept beside the
-// title, such as "18 open", so a closed section still says what is in it.
+// title, such as "18 open", so a closed section still says what is in it. `attention` is how many
+// things inside need the reader to act (overdue, waiting, high): while the section is folded, a red
+// badge with that number sits by the chevron, as on a phone's app icon (decision 170), so a folded
+// section is not skipped by mistake. Open, the badge goes: what it counted is in view.
 import { FOLD_COOKIE, isOpen, readFolds } from '../lib/folds';
+import AttentionBadge from './AttentionBadge.astro';
 
 interface Props {
   /** Unique on the page: letters, digits and hyphens (see foldId). */
@@ -13,10 +17,12 @@ interface Props {
   /** Heading level of the title, so the page outline stays right. */
   level?: 2 | 3 | 4;
   meta?: string | null | undefined;
+  /** How many things inside need the reader's attention; a badge shows it while folded. */
+  attention?: number;
   class?: string;
   testId?: string;
 }
-const { id, title, level = 2, meta, class: extra, testId } = Astro.props;
+const { id, title, level = 2, meta, attention = 0, class: extra, testId } = Astro.props;
 const open = isOpen(readFolds(Astro.cookies.get(FOLD_COOKIE)?.value), id);
 const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
 ---
@@ -28,6 +34,7 @@ const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
     </Heading>
     {meta && <span class="fold-meta">{meta}</span>}
     <slot name="head" />
+    <AttentionBadge count={attention} />
     <svg class="fold-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
   </summary>
   <div class="fold-body">

@@ -243,7 +243,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
 
         {tab === 'decisions' && (
           <section aria-label={t(lang, 'governance.tab_decisions')}>
-            <Fold id="gov-decisions" title={t(lang, 'governance.tab_decisions')} level={2} class="tab-fold">
+            <Fold id="gov-decisions" title={t(lang, 'governance.tab_decisions')} level={2} class="tab-fold" attention={data.decisions.filter((d) => d.overdue).length}>
             {data.decisions.length === 0 ? (
               decisionsRecorded === 0 ? (
                 <EmptyState icon="governance" title={t(lang, 'governance.decisions_empty_title')} message={t(lang, 'governance.decisions_empty')} testId="decisions-empty" />
@@ -305,7 +305,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
 
         {tab === 'actions' && (
           <section aria-label={t(lang, 'reviews.actions')}>
-            <Fold id="gov-actions" title={t(lang, 'reviews.actions')} level={2} class="tab-fold">
+            <Fold id="gov-actions" title={t(lang, 'reviews.actions')} level={2} class="tab-fold" attention={data.actions.filter((a) => a.overdue).length}>
             {data.actions.length === 0 ? (
               <EmptyState icon="checklist" title={t(lang, 'governance.actions_none_title')} message={t(lang, 'reviews.actions_none')} />
             ) : (
@@ -346,7 +346,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
 
         {tab === 'adaptations' && (
           <section aria-label={t(lang, 'governance.adaptations')}>
-            <Fold id="gov-adaptations" title={t(lang, 'governance.adaptations')} level={2} class="tab-fold">
+            <Fold id="gov-adaptations" title={t(lang, 'governance.adaptations')} level={2} class="tab-fold" attention={data.adaptations.filter((a) => a.change_approved === null).length}>
             {data.adaptations.length === 0 ? (
               <EmptyState icon="returned" title={t(lang, 'governance.adaptations_none_title')} message={t(lang, 'governance.adaptations_none')} />
             ) : (
