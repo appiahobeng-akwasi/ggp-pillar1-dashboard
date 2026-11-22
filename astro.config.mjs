@@ -30,6 +30,9 @@ export default defineConfig({
         "default-src 'self'",
         "img-src 'self' data: blob:",
         "connect-src 'self'",
+        // The app manifest and the service worker that shows the offline page (decision 169).
+        "manifest-src 'self'",
+        "worker-src 'self'",
         "font-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",

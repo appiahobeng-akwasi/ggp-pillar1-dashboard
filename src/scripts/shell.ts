@@ -132,3 +132,11 @@ document.addEventListener('submit', (event) => {
   form.setAttribute('aria-busy', 'true');
   setTimeout(() => form.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.disabled = true)), 0);
 });
+
+// Installable as an app (decision 169): the service worker only shows an offline page when a page
+// cannot load. It stores nothing else, so nothing signed-in is kept on the device.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}

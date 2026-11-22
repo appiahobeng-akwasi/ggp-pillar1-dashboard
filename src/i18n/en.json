@@ -744,6 +744,9 @@
     "error_W07": "This update is not in a form that can be applied. Return it so it can be sent again.",
     "error_W08": "An item with one of these IDs was created after this was sent. Return it so a new ID can be given.",
     "error_W10": "Someone else's change to one of these items was approved after this was sent. Return it so it can be redone on the new version.",
+    "error_W11": "This update was sent to someone else for approval. Only they, or a programme administrator, can approve or return it.",
+    "sent_to": "Sent to {to}",
+    "sent_to_you": "Sent to you",
     "error_B01": "An ID in this update is missing or no longer available. Return it so it can be corrected.",
     "error_B03": "Something this update refers to no longer exists. Return it so it can be corrected.",
     "error_B11": "The person who sent it may no longer change one of these reforms. Return it.",
@@ -1086,6 +1089,22 @@
     "deadline": "Sign in for the first time within {hours} hours, by {until} (Kinshasa time). After that, ask the person who added you to send the invitation again.",
     "no_password": "There is no password.",
     "footer": "Green Growth Programme, DRC. Pillar 1 Policy Reform Dashboard. If you were not expecting this email, you can ignore it."
+  },
+  "approver": {
+    "label": "Send to",
+    "choose": "Choose who approves",
+    "hint": "Only this person is told, and only they can approve or return it. A programme administrator can step in if they are away.",
+    "none": "Nobody is set up to approve this yet. It will wait for a programme administrator.",
+    "approver_missing": "Choose who should approve this update.",
+    "approver_not_allowed": "That person cannot approve this update. Choose someone from the list.",
+    "sent_to": "Sent to {name} for approval. You will be notified when it is approved.",
+    "sent_to_for": "Sent to {name} for approval, entered for {for}. They will be told."
+  },
+  "install": {
+    "description": "Track the Pillar 1 policy reforms of the Green Growth Programme, DRC.",
+    "offline_title": "You are offline",
+    "offline_body": "The dashboard needs a connection to show your data. Check your connection, then try again.",
+    "offline_retry": "Try again"
   },
   "admin": {
     "not_allowed": "This page is for programme administrators.",
@@ -2151,9 +2170,9 @@
     "who_bulk": "Administrators, MERL officers and reform leads",
     "who_admins": "Administrators",
     "how_title": "How a change becomes real",
-    "how_1": "You send a change, or confirm nothing changed.",
+    "how_1": "You choose who should approve it, then send a change or confirm nothing changed. A message says who it went to.",
     "how_2": "The checks look at it straight away. Red points must be fixed. Amber points lower the quality score. You need {threshold} out of 100.",
-    "how_3": "Someone else who may approve reads it. They approve it, or return it with a note.",
+    "how_3": "The person you chose reads it. They approve it, or return it with a note. A programme administrator can step in if they are away.",
     "how_4": "Once approved, the dashboard shows the change. Until then nothing changes.",
     "how_not_sent": "If the page says the change is not sent yet, it also says what to fix, beside each field. Fix those points, then send again.",
     "roles_title": "What each role sees and does",

@@ -744,6 +744,9 @@
     "error_W07": "Cette mise à jour n'a pas une forme applicable. Renvoyez-la pour qu'elle soit envoyée à nouveau.",
     "error_W08": "Un élément portant l'un de ces identifiants a été créé après cet envoi. Renvoyez-la pour qu'un nouvel identifiant soit attribué.",
     "error_W10": "La modification d'une autre personne sur l'un de ces éléments a été approuvée après l'envoi. Renvoyez-la pour qu'elle soit refaite sur la nouvelle version.",
+    "error_W11": "Cette mise à jour a été envoyée à une autre personne pour approbation. Seule cette personne, ou un administrateur du programme, peut l'approuver ou la renvoyer.",
+    "sent_to": "Envoyée à {to}",
+    "sent_to_you": "Envoyée à vous",
     "error_B01": "Un identifiant de cette mise à jour manque ou n'est plus disponible. Renvoyez-la pour correction.",
     "error_B03": "Un élément auquel cette mise à jour fait référence n'existe plus. Renvoyez-la pour correction.",
     "error_B11": "La personne qui l'a envoyée ne peut plus modifier l'une de ces réformes. Renvoyez-la.",
@@ -1086,6 +1089,22 @@
     "deadline": "Connectez-vous une première fois endéans {hours} heures, avant le {until} (heure de Kinshasa). Passé ce délai, demandez à la personne qui vous a ajouté(e) de renvoyer l'invitation.",
     "no_password": "Il n'y a pas de mot de passe.",
     "footer": "Programme de croissance verte, RDC. Tableau de bord des réformes du Pilier 1. Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer."
+  },
+  "approver": {
+    "label": "Envoyer à",
+    "choose": "Choisissez qui approuve",
+    "hint": "Seule cette personne est avertie, et elle seule peut l'approuver ou le renvoyer. Un administrateur du programme peut intervenir en son absence.",
+    "none": "Personne n'est encore désigné pour approuver ceci. La mise à jour attendra un administrateur du programme.",
+    "approver_missing": "Choisissez qui doit approuver cette mise à jour.",
+    "approver_not_allowed": "Cette personne ne peut pas approuver cette mise à jour. Choisissez quelqu'un dans la liste.",
+    "sent_to": "Envoyé à {name} pour approbation. Vous serez averti(e) quand il sera approuvé.",
+    "sent_to_for": "Envoyé à {name} pour approbation, saisi pour {for}. Cette personne en sera informée."
+  },
+  "install": {
+    "description": "Suivre les réformes du Pilier 1 du Programme de croissance verte, RDC.",
+    "offline_title": "Vous êtes hors ligne",
+    "offline_body": "Le tableau de bord a besoin d'une connexion pour afficher vos données. Vérifiez votre connexion, puis réessayez.",
+    "offline_retry": "Réessayer"
   },
   "admin": {
     "not_allowed": "Cette page est réservée aux administrateurs du programme.",
@@ -2151,9 +2170,9 @@
     "who_bulk": "Les administrateurs, les chargé(e)s de suivi-évaluation et les responsables de réforme",
     "who_admins": "Les administrateurs",
     "how_title": "Comment un changement devient effectif",
-    "how_1": "Vous envoyez un changement, ou vous confirmez que rien n'a changé.",
+    "how_1": "Vous choisissez qui doit l'approuver, puis vous envoyez une modification ou confirmez que rien n'a changé. Un message indique à qui elle est partie.",
     "how_2": "Les contrôles le vérifient tout de suite. Les points rouges doivent être corrigés. Les points orange font baisser la note de qualité. Il vous faut {threshold} sur 100.",
-    "how_3": "Une autre personne habilitée à approuver le lit. Elle l'approuve, ou le renvoie avec une note.",
+    "how_3": "La personne choisie la lit. Elle l'approuve, ou la renvoie avec une note. Un administrateur du programme peut intervenir en son absence.",
     "how_4": "Une fois le changement approuvé, le tableau de bord l'affiche. D'ici là, rien ne change.",
     "how_not_sent": "Si la page indique que le changement n'est pas encore envoyé, elle indique aussi quoi corriger, à côté de chaque champ. Corrigez ces points, puis renvoyez.",
     "roles_title": "Ce que chaque rôle voit et fait",

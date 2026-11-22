@@ -137,10 +137,13 @@ Open an item from My items, or select its name on Pathway. The update card opens
 At the top of the form, a chip for each field turns green, amber or red as you type, following the same checks as the server. A field with a problem opens its section and says what to fix next to it.
 
 1. Change what has changed. As you type, the card checks your update: red points must be fixed before it can be sent; amber points lower the quality score. You need a score of 80.
-2. Select **Send for approval**. Your update is checked again on the server. If something needs fixing, the card says what, next to each field. Fix it and send again.
-3. Once sent, an approver checks it. You get a notice when it is approved or returned (see **Notices**). If it is returned, the card shows the approver's note; fix it and send again. Nothing changes on the dashboard until it is approved.
+2. Under **Send to**, choose who should approve it. The list shows only people who may approve this update, never you. If only one person can, they are chosen already.
+3. Select **Send for approval**. Your update is checked again on the server. If something needs fixing, the card says what, next to each field. Fix it and send again.
+4. Once sent, a message says who it went to: "Sent to Marie for approval. You will be notified when it is approved." Only that person is told, and only they can approve or return it; a programme administrator can step in if they are away. You get a notice when it is approved or returned (see **Notices**). If it is returned, the card shows the approver's note; fix it and send again. Nothing changes on the dashboard until it is approved.
 
-If nothing has changed, select **Nothing changed: confirm it is still accurate**. This also goes to the approver, and keeps the item from showing as out of date.
+If nothing has changed, select **Nothing changed: confirm it is still accurate**. This also goes to the person chosen under **Send to**, and keeps the item from showing as out of date. **Nothing changed** in the My items side panel has no **Send to** list: that confirmation goes to everyone who may approve it, as before.
+
+The same **Send to** list is on every form that sends something for approval: a new record, a reform's details, a risk, a decision and a stage gate decision. A bulk upload has none yet: it goes to everyone who may approve it.
 
 Your changes are kept on your phone or computer until they are sent, so a dropped connection or a closed page loses nothing. If the connection fails while sending, the card tries again by itself.
 
@@ -347,6 +350,16 @@ At the top right of every page there is a switch: **EN | FR**.
 - On your first visit the site uses your browser's language if it is English or French. Otherwise it starts in English.
 
 Dates are shown as 14 Nov 2026 in English and 14 nov. 2026 in French, in Kinshasa time.
+
+## Installing the dashboard as an app
+
+You can put the dashboard on your phone's home screen or your computer's app list, so it opens in its own window like an app.
+
+- **Android (Chrome):** open the dashboard, then the menu (⋮), then **Install app** or **Add to home screen**.
+- **iPhone or iPad (Safari):** open the dashboard, select the share button, then **Add to Home Screen**.
+- **Computer (Chrome or Edge):** open the dashboard and select the install icon at the right of the address bar.
+
+It is the same dashboard: you still sign in with your email, and every change still needs approval. If a page cannot load because there is no connection, a short page says you are offline and offers to try again. Nothing you see in the dashboard is kept on the device.
 
 ## Choosing light or dark
 
