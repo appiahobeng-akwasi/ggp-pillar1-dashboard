@@ -5,6 +5,7 @@ import { createAuth } from './lib/auth';
 import { isAllowedBeforeMfa, isPublicPath, needsMfa, signInPath } from './lib/auth/access';
 import { findProfile } from './lib/server-db';
 import { logError, plainPage } from './lib/errors';
+import { deliverTaggedEmails } from './lib/notices/tagged-send';
 import { createMailer } from './lib/platform/smtp-email';
 import { bodyLimitFor, bodyWithinLimit, checkBody, notAForm } from './lib/security/body-limit';
 import { withSecurityHeaders } from './lib/security/headers';
@@ -27,6 +28,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     );
     const lang = context.locals.lang ?? 'en';
     response = plainPage(lang, 500, t(lang, 'errors.server_title'), t(lang, 'errors.server_body', { reference }));
+  }
+  // A form a signed-in person sent may have named someone (an owner, an approver, an update
+  // returned): email them now rather than at the next hourly tick (decision 171). Never fails
+  // the request: a mail server that is down only delays the email to the tick.
+  if (context.request.method === 'POST' && context.locals.user && response.status < 500) {
+    await deliverTaggedEmails(createMailer()).catch((error) => logError({ source: 'email', error, detail: { kind: 'tagged' } }));
   }
   return withSecurityHeaders(response, { https: context.url.protocol === 'https:', personal: context.locals.user != null });
 });

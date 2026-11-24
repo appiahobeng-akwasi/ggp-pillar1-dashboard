@@ -193,7 +193,15 @@ Super administrators approve only in an emergency: open **Note and break-glass**
 
 ## Notices
 
-**Notices** at the top of the page shows how many you have not read. You get a notice when your update is approved or returned (with the note), when an update is waiting for your approval, and when an administrator suggests training on the checks you trip most often.
+**Notices** at the top of the page shows how many you have not read. You get a notice whenever someone names you on the dashboard:
+
+- you are made the owner of a workstream, deliverable, activity, milestone, risk or action, or of a decision's follow-up (not when you named yourself);
+- an update is waiting for your approval;
+- your update is approved, or returned (with the note);
+- an update was entered for you;
+- an administrator suggests training on the checks you trip most often.
+
+Each of these also comes by email, soon after it happens: one email with everything that named you since the last one. These emails come even if you turned off the daily email, because someone is waiting on you.
 
 Reminders also come as notices, and by email if your administrator has turned email on:
 
@@ -203,11 +211,13 @@ Reminders also come as notices, and by email if your administrator has turned em
 - a risk you own is past its review date;
 - every Monday, a summary of your open items.
 
-You get at most one reminder email a day. To stop the daily email, open **My account** and untick *Send me a daily email*. The notices and the Monday summary still come. Opening the page marks them read. Email notices come later.
+You get at most one reminder email a day. To stop the daily email, open **My account** and untick *Send me a daily email*. The notices, the Monday summary and the emails when someone names you still come. Opening the page marks them read.
+
+Every email from the dashboard (sign-in link, invitation, reminders, the Monday summary, the emails when someone names you and administrators' alerts) has the same look as the user guides: a deep green page with the GGP Pillar 1 label, light text and pale green rows.
 
 ## Review packs
 
-**Reviews** in the menu lists the packs prepared for the monthly Pillar 1 review and the Quarterly Strategy Review. Each pack is kept exactly as it was prepared. Open one to read it in your language; **Print or save as PDF** gives a printable copy, and **Download the file** gives a copy to keep or email. Review packs are for programme staff only.
+**Reviews** in the menu lists the packs prepared for the monthly Pillar 1 review and the Quarterly Strategy Review. Each pack is kept exactly as it was prepared. It has the look of the user guides: a deep green page with a running header and the GGP Pillar 1 label, numbered parts and pale green tables, on screen, in print and in the downloaded file. Open one to read it in your language; **Print or save as PDF** gives a printable copy, and **Download the file** gives a copy to keep or email. Review packs are for programme staff only.
 
 In part 2 (Review), the **Exceptions** section lists what needs a decision rather than a report: open items with no named owner, items beyond tolerance with who decides, planned dates changed since the last review with why and who approved, and the stage gate checks for each stage under way.
 
@@ -367,9 +377,9 @@ Beside **EN | FR** there is a round button with a moon. Select it to turn the wh
 
 - Until you use the switch, the site follows your device: dark if your phone or computer is set to dark, light otherwise.
 - Once you use the switch, your choice is remembered on that device for a year and wins over the device's setting. It is not part of your profile, so another device stays as you left it.
-- Printed pages are always light.
+- Printed pages are always light, except review packs, which print in the green of the user guides.
 - On a phone the switch is under your initials, with the language switch.
-- Emails, review packs and exported files are always light.
+- Emails and review packs keep the green of the user guides whatever the switch says. Exported files are always light.
 
 ## About the dashboard
 

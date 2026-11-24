@@ -5,6 +5,7 @@
 // Nothing personal is kept: no request bodies, cookies or query strings, and emails, tokens and
 // keys are removed from messages.
 import { randomBytes } from 'node:crypto';
+import { alertEmail } from './email/alert';
 import type { Mailer } from './email/mailer';
 import { env } from './env';
 import { inServerTransaction } from './server-db';
@@ -100,8 +101,9 @@ async function maybeAlert(always: boolean, mailer: Mailer | null): Promise<void>
   if (!mailer) return;
   for (const r of recipients) {
     const link = `${env.appBaseUrl}/admin/errors`;
-    const text = `${t(r.lang, 'errors.alert_body', { n: r.n })}\n\n${link}`;
-    await mailer.send({ to: r.email, subject: t(r.lang, 'errors.alert_subject'), text, html: `<p>${t(r.lang, 'errors.alert_body', { n: r.n })}</p><p><a href="${link}">${link}</a></p>` }).catch(() => undefined);
+    await mailer
+      .send({ to: r.email, ...alertEmail(r.lang, { subject: t(r.lang, 'errors.alert_subject'), body: t(r.lang, 'errors.alert_body', { n: r.n }), href: link, label: t(r.lang, 'nav.errors') }) })
+      .catch(() => undefined);
   }
 }
 

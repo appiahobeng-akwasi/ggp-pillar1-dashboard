@@ -3,6 +3,7 @@
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { itemPath, reminderText } from '../lib/jobs/messages';
+import { taggedPath, taggedText } from '../lib/notices/tagged';
 import { asUser } from '../lib/server-db';
 
 const { lang, user } = Astro.locals;
@@ -12,12 +13,14 @@ type Notice = { kind: string; sent_at: string; read_at: string | null; object_ty
 const notices = await asUser(user.claims, async (db) => {
   const { rows } = await db.query<Notice>(
     `select n.kind, n.sent_at::text, n.read_at::text, n.object_type, n.object_id, n.detail, s.route, s.review_note,
-            coalesce(i.name, k.description, ps.label_en) as name, ps.label_fr as name_fr, coalesce(i.reform_id, st.reform_id) as reform_id,
+            coalesce(i.name, k.description, a.description, d.summary, ps.label_en) as name, ps.label_fr as name_fr, coalesce(i.reform_id, st.reform_id) as reform_id,
             s.payload -> 'rows' -> 0 ->> 'entity' as first_entity, s.payload -> 'rows' -> 0 ->> 'id' as first_id
        from notification_log n
        left join submissions s on n.object_type = 'submission' and s.submission_id::text = n.object_id
        left join v_delivery_items i on i.object_type = n.object_type and i.object_id = n.object_id
        left join risks k on n.object_type = 'risk' and k.risk_id = n.object_id
+       left join actions a on n.object_type = 'action' and a.action_id = n.object_id
+       left join decisions d on n.object_type = 'decision' and d.decision_id = n.object_id
        left join reform_stages st on n.object_type = 'reform_stage' and st.stage_record_id = n.object_id
        left join pathway_stages ps on ps.code = st.stage
       where n.person_id = (me()).person_id and n.channel = 'in_app'
@@ -38,6 +41,8 @@ const JOB_KINDS = ['due_soon', 'overdue', 'escalation', 'stale_item', 'risk_revi
 const text = (n: Notice) =>
   JOB_KINDS.includes(n.kind)
     ? reminderText(lang, { kind: n.kind, objectType: n.object_type ?? '', objectId: n.object_id ?? '', name: n.name, nameFr: n.name_fr, detail: n.detail })
+    : n.kind === 'assigned'
+      ? taggedText(lang, { kind: 'assigned', objectType: n.object_type, objectId: n.object_id, name: n.name, reviewNote: null })
     : n.kind === 'weekly_digest'
       ? t(lang, 'notices.weekly_digest')
       : n.kind === 'error_alert'
@@ -56,6 +61,7 @@ const text = (n: Notice) =>
           ? t(lang, 'notices.entered_on_behalf')
           : t(lang, 'notices.other');
 const link = (n: Notice): string | null => {
+  if (n.kind === 'assigned') return taggedPath({ kind: 'assigned', objectType: n.object_type, objectId: n.object_id, name: null, reviewNote: null });
   if (n.kind === 'training_suggested') return '/my-data-quality';
   if (n.kind === 'follow_up_list') return '/on-behalf';
   if (n.kind === 'weekly_digest') return '/my-items';

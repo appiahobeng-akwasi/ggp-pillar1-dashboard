@@ -7,7 +7,8 @@ import type { Mailer } from '../email/mailer';
 import { env } from '../env';
 import { inServerTransaction } from '../server-db';
 import { logError } from '../errors';
-import { escape } from './messages';
+import { alertEmail } from '../email/alert';
+import { deliverTaggedEmails } from '../notices/tagged-send';
 import { isDue, type Frequency, type Schedule, type ScheduleState } from './schedule';
 import { JOBS, runJob, type JobName, type JobResult } from './run';
 
@@ -63,6 +64,8 @@ export async function runDueJobs(now: Date, mailer: Mailer | null): Promise<JobR
   for (const run of stuck) await logError({ source: 'job', error: new Error('A scheduled job did not finish: the host stopped it.'), detail: { job: run.job, runFor: run.run_for } }, mailer);
   const results: JobResult[] = [];
   for (const job of due) results.push(await runJob(job, { triggeredBy: 'schedule', mailer }));
+  // Any notice that named someone and was not emailed straight away goes now (decision 171).
+  await deliverTaggedEmails(mailer).catch((error) => logError({ source: 'email', error, detail: { kind: 'tagged' } }));
   return results;
 }
 
@@ -83,7 +86,7 @@ export async function alertJobStopped(job: JobName, reason: string, by: string, 
     // The reason is what an administrator typed: plain text only, never markup in the email.
     const body = t(lang, 'jobs.stopped_alert_body', { job: name, by, reason: reason.slice(0, 300) });
     await mailer
-      .send({ to: r.email, subject: t(lang, 'jobs.stopped_alert_subject', { job: name }), text: `${body}\n\n${link}`, html: `<p>${escape(body)}</p><p><a href="${escape(link)}">${escape(link)}</a></p>` })
+      .send({ to: r.email, ...alertEmail(lang, { subject: t(lang, 'jobs.stopped_alert_subject', { job: name }), body, href: link, label: t(lang, 'nav.jobs') }) })
       .catch(() => undefined);
   }
 }

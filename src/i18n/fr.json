@@ -941,7 +941,14 @@
     "heading": "Connexion au tableau de bord des réformes du Pilier 1",
     "body": "Utilisez le bouton ci-dessous pour vous connecter. Le lien ne fonctionne qu'une fois et expire au bout d'une heure.",
     "button": "Se connecter",
-    "ignore": "Si vous n'avez pas demandé cet e-mail, vous pouvez l'ignorer."
+    "ignore": "Si vous n'avez pas demandé cet e-mail, vous pouvez l'ignorer.",
+    "kicker_daily": "Rappels du jour",
+    "kicker_weekly": "Synthèse de la semaine",
+    "kicker_invite": "Invitation",
+    "kicker_alert": "Alerte pour les administrateurs",
+    "kicker_sign_in": "Connexion",
+    "kicker_tagged": "Pour votre attention",
+    "footer_alert": "Programme de croissance verte, RDC. Tableau de bord des réformes du Pilier 1. Envoyé aux super-administrateurs uniquement."
   },
   "errors": {
     "not_found_title": "Page introuvable",
@@ -1090,7 +1097,8 @@
     "step_link": "Ouvrez l'e-mail « Votre lien de connexion » que vous recevez et choisissez Se connecter.",
     "deadline": "Connectez-vous une première fois endéans {hours} heures, avant le {until} (heure de Kinshasa). Passé ce délai, demandez à la personne qui vous a ajouté(e) de renvoyer l'invitation.",
     "no_password": "Il n'y a pas de mot de passe.",
-    "footer": "Programme de croissance verte, RDC. Tableau de bord des réformes du Pilier 1. Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer."
+    "footer": "Programme de croissance verte, RDC. Tableau de bord des réformes du Pilier 1. Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer.",
+    "button": "Ouvrir le tableau de bord"
   },
   "approver": {
     "label": "Envoyer à",
@@ -1588,7 +1596,8 @@
     "exc_gates_none": "Aucune étape n'est en cours.",
     "exc_stage": "Étape",
     "exc_checks_met": "Points remplis",
-    "exc_gate_decision": "Décision de passage"
+    "exc_gate_decision": "Décision de passage",
+    "pack_kicker": "Dossier de revue"
   },
   "portfolio": {
     "title": "Portefeuille",
@@ -2228,5 +2237,18 @@
     "stuck_title": "Si vous êtes bloqué(e)",
     "stuck_rules": "{help} (?), en haut, puis {rules_link}, explique chaque contrôle.",
     "stuck_quality": "{my_data_quality}, sous vos initiales, montre quels contrôles ont arrêté vos propres mises à jour."
+  },
+  "tagged": {
+    "assigned_item": "Vous êtes désormais responsable de {item}.",
+    "assigned_risk": "Vous êtes désormais responsable du risque {id} : {name}",
+    "assigned_action": "Vous êtes désormais responsable de l'action {id} : {name}",
+    "assigned_decision": "Vous êtes désormais responsable du suivi de la décision {id} : {name}",
+    "assigned_other": "Vous êtes désormais responsable de {id}.",
+    "subject_one": "Tableau de bord du Pilier 1 : une demande vous concerne",
+    "subject_many": "Tableau de bord du Pilier 1 : {n} demandes vous concernent",
+    "intro_one": "Quelqu'un vous a désigné dans le tableau de bord.",
+    "intro_many": "Vous avez été désigné {n} fois dans le tableau de bord.",
+    "open_notices": "Voir tous vos avis : {url}",
+    "footer": "Programme de croissance verte, RDC. Tableau de bord des réformes du Pilier 1. Vous recevez cet e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour."
   }
 }

@@ -941,7 +941,14 @@
     "heading": "Sign in to the Pillar 1 Policy Reform Dashboard",
     "body": "Use the button below to sign in. The link works once and expires after one hour.",
     "button": "Sign in",
-    "ignore": "If you did not ask for this email, you can ignore it."
+    "ignore": "If you did not ask for this email, you can ignore it.",
+    "kicker_daily": "Daily reminders",
+    "kicker_weekly": "Weekly summary",
+    "kicker_invite": "Invitation",
+    "kicker_alert": "Alert for administrators",
+    "kicker_sign_in": "Sign in",
+    "kicker_tagged": "For your attention",
+    "footer_alert": "Green Growth Programme, DRC. Pillar 1 Policy Reform Dashboard. Sent to super administrators only."
   },
   "errors": {
     "not_found_title": "Page not found",
@@ -1090,7 +1097,8 @@
     "step_link": "Open the email \"Your sign-in link\" that arrives and select Sign in.",
     "deadline": "Sign in for the first time within {hours} hours, by {until} (Kinshasa time). After that, ask the person who added you to send the invitation again.",
     "no_password": "There is no password.",
-    "footer": "Green Growth Programme, DRC. Pillar 1 Policy Reform Dashboard. If you were not expecting this email, you can ignore it."
+    "footer": "Green Growth Programme, DRC. Pillar 1 Policy Reform Dashboard. If you were not expecting this email, you can ignore it.",
+    "button": "Open the dashboard"
   },
   "approver": {
     "label": "Send to",
@@ -1588,7 +1596,8 @@
     "exc_gates_none": "No stage is under way.",
     "exc_stage": "Stage",
     "exc_checks_met": "Checks met",
-    "exc_gate_decision": "Gate decision"
+    "exc_gate_decision": "Gate decision",
+    "pack_kicker": "Review pack"
   },
   "portfolio": {
     "title": "Portfolio",
@@ -2228,5 +2237,18 @@
     "stuck_title": "If you are stuck",
     "stuck_rules": "{help} (?) at the top, then {rules_link}, explains every check.",
     "stuck_quality": "{my_data_quality}, under your initials, shows which checks stopped your own updates."
+  },
+  "tagged": {
+    "assigned_item": "You are now the owner of {item}.",
+    "assigned_risk": "You are now the owner of risk {id}: {name}",
+    "assigned_action": "You are now the owner of action {id}: {name}",
+    "assigned_decision": "You now own the follow-up of decision {id}: {name}",
+    "assigned_other": "You are now the owner of {id}.",
+    "subject_one": "Pillar 1 dashboard: something needs you",
+    "subject_many": "Pillar 1 dashboard: {n} things need you",
+    "intro_one": "Someone named you on the dashboard.",
+    "intro_many": "You were named {n} times on the dashboard.",
+    "open_notices": "See all your notices: {url}",
+    "footer": "Green Growth Programme, DRC. Pillar 1 Policy Reform Dashboard. You get this email when someone names you: as owner, as approver, or on an update."
   }
 }

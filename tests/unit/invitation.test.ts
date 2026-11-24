@@ -42,7 +42,7 @@ describe('the invitation email', () => {
     expect(email.text).toContain('2. Enter this email address: marie@example.org');
     // 10:00 UTC is 11:00 in Kinshasa.
     expect(email.text).toMatch(/within 48 hours, by 21 Nov 2026,? 11:00 \(Kinshasa time\)/);
-    expect(email.html).toContain('<a href="https://dashboard.example.org/sign-in">');
+    expect(email.html).toContain('<a href="https://dashboard.example.org/sign-in" style=');
   });
 
   it('holds no link that signs anyone in, and no token', () => {

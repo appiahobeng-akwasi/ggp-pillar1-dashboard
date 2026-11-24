@@ -1,5 +1,29 @@
 # Design system: "Growth"
 
+## Update v0.9: what leaves the dashboard looks like the user guides (24 Nov 2026, decision 171)
+
+Everything the dashboard sends or hands out wears the house style of the user guides
+(`deliverables/user`): every email (sign-in link, invitation, daily reminders, the Monday summary,
+the email when someone is named, administrators' alerts) and the review pack on screen, in print
+and as a downloaded file.
+
+- **Palette** (`BRAND` in `src/lib/email/brand.ts`, the same values in `src/styles/pack.css`):
+  page `#28483c`, deep `#1f3d32` (table header rows), card `#345647`, rule `#6f8f80`, text
+  `#e6eee9`, muted `#b9cbc1`, pale sage rows `#e4ece7` and `#d8e4dc` with ink `#1f3d32`.
+- **Parts**, in this order: a running header (a pale dot, the dashboard's name, the "GGP Pillar 1"
+  pill on the right) over a thin rule; a small capitalised kicker; the title in large regular
+  white type; the body; a footer over a thin rule. Section titles are numbered where the guide's
+  are, in regular white type over a thin rule. Lists are rows on alternating pale sage. The line
+  that matters most sits in a rounded card. Buttons are pale pills with deep green text.
+- **Type:** Arial, Helvetica, sans-serif, so nothing is downloaded.
+- **Emails** are tables with inline styles only, no images, web fonts or scripts. Build each one
+  with `brandedEmail()` and its helpers (`para`, `heading2`, `rows`, `callout`, `button`, `link`),
+  which escape everything they are given.
+- **Review pack:** the downloaded file's security policy allows its one style sheet and nothing
+  else, so the pack uses classes only, never style attributes. It prints green to the edge of an
+  A4 page.
+- Neither follows the light or dark switch.
+
 ## Update v0.8: French as written in the DRC (19 Nov 2026, decision 165)
 
 The French catalogue (`src/i18n/fr.json`) follows the French of Congolese public administration
@@ -154,7 +178,8 @@ The tiles and panels of v0.4 stay. What was added follows these rules.
     (as `Ring` does with `track="theme"`).
   - Every pair of text and background is tested at 4.5:1 in both themes
     (`tests/unit/contrast.test.ts`). Add new pairs there.
-  - Emails, review packs and the public export stay light.
+  - Emails and review packs do not follow the switch: they use the green of the user guides
+    (decision 171, below). The public export stays light.
 - **Executive view.** Tiles and panels, as an exception to "no cards on views" for this page only
   (decision 130): white tiles with a tinted icon disc and a light figure; panels with a soft green
   head that folds them; tinted column heads in the delivery table; tinted bands naming each

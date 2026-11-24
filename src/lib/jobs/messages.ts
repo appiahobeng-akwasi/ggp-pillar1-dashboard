@@ -2,6 +2,7 @@
 // runner and the notices page pass in what they found. Emails are plain text plus simple HTML,
 // small enough for a slow connection.
 import { formatDate, t, type Lang, type MessageKey } from '../../i18n';
+import { brandedEmail, button, callout, escapeHtml, heading2, para, rows as list } from '../email/brand';
 
 export const REMINDER_KINDS = ['due_soon', 'overdue', 'escalation', 'stale_item', 'risk_review', 'pathway_stalled'] as const;
 
@@ -70,16 +71,10 @@ export function reminderText(lang: Lang, r: Reminder): string {
   }
 }
 
-export const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const escape = escapeHtml;
 
-function page(lang: Lang, heading: string, body: string): string {
-  return `<!doctype html><html lang="${lang}"><body style="font-family:Arial,sans-serif;line-height:1.5;color:#1a1a1a;max-width:40rem">
-<h1 style="font-size:1.25rem">${escape(heading)}</h1>${body}
-<p style="color:#555;font-size:0.875rem">${escape(t(lang, 'jobs.email_footer'))}</p></body></html>`;
-}
-
-function list(items: { text: string; href: string | null }[]): string {
-  return `<ul>${items.map((i) => `<li>${i.href ? `<a href="${escape(i.href)}">${escape(i.text)}</a>` : escape(i.text)}</li>`).join('')}</ul>`;
+function page(lang: Lang, kicker: string, heading: string, body: string): string {
+  return brandedEmail({ lang, kicker, title: heading, body, footer: t(lang, 'jobs.email_footer') });
 }
 
 /** The one email a day that bundles a person's reminders (decision 48). */
@@ -95,17 +90,17 @@ export function dailyEmail(lang: Lang, input: { name: string; reminders: Reminde
   const myItems = `${input.baseUrl}/my-items`;
   const onBehalf = `${input.baseUrl}/on-behalf`;
   const textParts = [greeting, ''];
-  let html = `<p>${escape(greeting)}</p>`;
+  let html = para(greeting);
   if (mine.length > 0) {
     textParts.push(t(lang, 'jobs.daily_yours'), ...mine.map((m) => `- ${m.text}${m.href ? ` ${m.href}` : ''}`), '', t(lang, 'jobs.open_my_items', { url: myItems }), '');
-    html += `<p>${escape(t(lang, 'jobs.daily_yours'))}</p>${list(mine)}<p><a href="${escape(myItems)}">${escape(t(lang, 'nav.my_items'))}</a></p>`;
+    html += `${heading2(t(lang, 'jobs.daily_yours'))}${list(mine)}${button(myItems, t(lang, 'nav.my_items'))}`;
   }
   if (others.length > 0) {
     textParts.push(t(lang, 'jobs.daily_follow_up'), ...others.map((m) => `- ${m.text}${m.href ? ` ${m.href}` : ''}`), '', t(lang, 'jobs.open_on_behalf', { url: onBehalf }), '');
-    html += `<p>${escape(t(lang, 'jobs.daily_follow_up'))}</p>${list(others)}<p><a href="${escape(onBehalf)}">${escape(t(lang, 'nav.on_behalf'))}</a></p>`;
+    html += `${heading2(t(lang, 'jobs.daily_follow_up'))}${list(others)}${button(onBehalf, t(lang, 'nav.on_behalf'))}`;
   }
   textParts.push(t(lang, 'jobs.email_footer'));
-  return { subject, text: textParts.join('\n'), html: page(lang, subject, html) };
+  return { subject, text: textParts.join('\n'), html: page(lang, t(lang, 'email.kicker_daily'), subject, html) };
 }
 
 export type DigestItem = { objectType: string; objectId: string; name: string; dueDate: string | null; daysOverdue: number; daysSinceUpdate: number };
@@ -132,16 +127,17 @@ export function digestEmail(lang: Lang, input: { name: string; items: DigestItem
     return { text: digestLine(lang, i), href: path ? `${input.baseUrl}${path}` : null };
   });
   const textParts = [greeting, ''];
-  let html = `<p>${escape(greeting)}</p>`;
+  let html = para(greeting);
   if (input.totalItems > 0) {
     const intro = t(lang, 'jobs.digest_items', { n: input.totalItems });
     textParts.push(intro, ...lines.map((l) => `- ${l.text}${l.href ? ` ${l.href}` : ''}`));
-    html += `<p>${escape(intro)}</p>${list(lines)}`;
+    html += `${callout(escape(intro))}${list(lines)}`;
     if (input.totalItems > input.items.length) {
       const more = t(lang, 'jobs.digest_more', { n: input.totalItems - input.items.length });
       textParts.push(more);
-      html += `<p>${escape(more)}</p>`;
+      html += para(more, true);
     }
+    html += button(`${input.baseUrl}/my-items`, t(lang, 'nav.my_items'));
     textParts.push('', t(lang, 'jobs.open_my_items', { url: `${input.baseUrl}/my-items` }), '');
   }
   if (input.portfolio) {
@@ -154,8 +150,8 @@ export function digestEmail(lang: Lang, input: { name: string; items: DigestItem
       t(lang, 'jobs.digest_training', { n: p.trainingSuggested }),
     ];
     textParts.push(heading, ...rows.map((r) => `- ${r}`), ...extra.map((e) => `- ${e}`), '', t(lang, 'jobs.open_executive', { url: `${input.baseUrl}/executive` }), '');
-    html += `<h2 style="font-size:1rem">${escape(heading)}</h2>${list([...rows, ...extra].map((text) => ({ text, href: null })))}<p><a href="${escape(`${input.baseUrl}/executive`)}">${escape(t(lang, 'nav.executive'))}</a></p>`;
+    html += `${heading2(heading)}${list([...rows, ...extra].map((text) => ({ text, href: null })))}${button(`${input.baseUrl}/executive`, t(lang, 'nav.executive'))}`;
   }
   textParts.push(t(lang, 'jobs.email_footer'));
-  return { subject, text: textParts.join('\n'), html: page(lang, subject, html) };
+  return { subject, text: textParts.join('\n'), html: page(lang, t(lang, 'email.kicker_weekly'), subject, html) };
 }

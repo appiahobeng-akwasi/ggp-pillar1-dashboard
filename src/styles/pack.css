@@ -1,15 +1,38 @@
-/* Review pack styles (decision 53): bundled on the pack page, inlined in the printable and
-   downloadable file. Prints on A4. */
-.pack{font-family:Arial,sans-serif;line-height:1.45;color:#1a1a1a}
-.pack h2{font-size:1.2rem;margin:1.6rem 0 .4rem;border-bottom:2px solid #1a1a1a;padding-bottom:.2rem}
-.pack h3{font-size:1rem;margin:1.1rem 0 .3rem}
-.pack h4{font-size:.9rem;margin:.9rem 0 .25rem}
-.pack table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.3rem 0 .8rem}
-.pack th,.pack td{text-align:left;vertical-align:top;padding:.3rem .45rem;border:1px solid #c8c8c8}
-.pack th{background:#f1f1f1}.pack .number{text-align:right}
-.pack .muted,.pack .meta{color:#555;font-size:.85rem}
-.pack .notice{background:#fff8e1;border:1px solid #e6c65c;padding:.4rem .6rem}
-.pack .badge{display:inline-block;padding:0 .3rem;font-size:.7rem;font-weight:bold;text-transform:uppercase;border:1px solid #999;border-radius:3px}
-.pack .badge.red{border-color:#b3261e;color:#b3261e}
-@page{size:A4;margin:15mm}
-@media print{.pack h2{break-after:avoid}.pack tr{break-inside:avoid}}
+/* Review pack styles (decision 53), in the house style of the user guides (decision 171): a deep
+   green page, light text, a running header with a dot and the GGP Pillar 1 pill, a capitalised
+   kicker, numbered section titles over a thin rule, pale sage tables under a deep green header
+   row, and rounded cards. The same colours as the emails (src/lib/email/brand.ts). Bundled on the
+   pack page, inlined in the printable and downloadable file. Prints on A4, green to the edge. */
+.pack{background:#28483c;color:#e6eee9;font-family:Arial,Helvetica,sans-serif;line-height:1.45;padding:1.75rem 2rem 1.5rem;border-radius:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pack-run{display:flex;align-items:center;gap:.5rem;padding-bottom:.4rem;border-bottom:1px solid #6f8f80;font-size:.75rem;color:#b9cbc1}
+.pack-run .dot{flex:none;width:.75rem;height:.75rem;border-radius:50%;background:#e4ece7}
+.pack-run .who{margin-left:auto}
+.pack-pill{background:#e4ece7;color:#1f3d32;font-weight:bold;border-radius:999px;padding:.15rem .7rem;white-space:nowrap}
+.pack .pack-kicker{margin:1.6rem 0 0;letter-spacing:.12em;text-transform:uppercase;font-size:.75rem;color:#b9cbc1}
+.pack h1{font-weight:normal;font-size:2rem;line-height:1.15;color:#fff;margin:.25rem 0 .3rem}
+.pack .pack-sub{margin:0 0 1.2rem;font-size:1.05rem;color:#d4e0d8}
+.pack h2{font-weight:normal;font-size:1.4rem;color:#fff;margin:2rem 0 .7rem;padding-bottom:.35rem;border-bottom:1px solid #6f8f80}
+.pack h3{font-size:1.02rem;color:#fff;margin:1.3rem 0 .4rem}
+.pack h4{font-size:.92rem;color:#e6eee9;margin:1rem 0 .3rem}
+.pack p{margin:0 0 .7rem}
+.pack a{color:#fff}
+.pack table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.35rem 0 1rem}
+.pack th{background:#1f3d32;color:#e6eee9;font-weight:normal;text-align:left;vertical-align:top;padding:.45rem .6rem}
+.pack td{color:#1f3d32;text-align:left;vertical-align:top;padding:.45rem .6rem;border-bottom:1px solid #c4d3ca}
+.pack tbody tr:nth-child(odd) td{background:#e4ece7}
+.pack tbody tr:nth-child(even) td{background:#d8e4dc}
+.pack td a{color:#1f3d32}
+.pack .number{text-align:right}
+.pack .muted,.pack .meta{color:#b9cbc1;font-size:.85rem}
+.pack td .muted{color:#3d5a4d}
+.pack .notice{background:#345647;color:#fff;border-radius:10px;padding:.6rem .9rem}
+.pack .badge{display:inline-block;padding:0 .35rem;font-size:.7rem;font-weight:bold;text-transform:uppercase;border:1px solid currentColor;border-radius:4px}
+.pack .badge.red{background:#fde2da;color:#8a1c13;border-color:#8a1c13}
+.pack-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;margin-top:2rem;padding-top:.4rem;border-top:1px solid #6f8f80;font-size:.75rem;color:#b9cbc1}
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#28483c}
+  .pack{border-radius:0;padding:14mm 15mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .pack h2,.pack h3,.pack h4{break-after:avoid}
+  .pack tr{break-inside:avoid}
+}
