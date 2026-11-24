@@ -87,6 +87,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-rag-blue', 'color-canvas'],
     ['color-rag-amber', 'color-canvas'],
     ['color-primary-contrast', 'color-warning'],
+    ['color-primary-contrast', 'color-cta'],
     ['color-primary-contrast', 'color-forest'],
     ['color-accent', 'color-surface'],
     ['color-accent', 'color-canvas'],
@@ -109,6 +110,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
   // Text on a gradient: checked against both ends, since the weaker end decides.
   const ON_GRADIENT: [string, string][] = [
     ['color-primary-contrast', 'gradient-primary'],
+    ['color-primary-contrast', 'gradient-cta'],
     ['color-primary-contrast', 'gradient-danger'],
     ['color-primary-contrast', 'gradient-forest'],
     ['color-forest-text', 'gradient-forest'],

@@ -65,7 +65,7 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
       ) : (
         <div class="card stack">
           <p class="template">
-            <a class="btn btn-secondary" href={template.url} download={template.fileName} data-testid="template-download">
+            <a class="btn btn-cta" href={template.url} download={template.fileName} data-testid="template-download">
               {t(lang, 'bulk.download_template', { version: template.version })}
             </a>
           </p>
