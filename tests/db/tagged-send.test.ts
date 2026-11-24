@@ -13,6 +13,8 @@ const people: string[] = [];
 
 beforeAll(async () => {
   client = await connect(databaseUrl());
+  // The emails link to the dashboard; CI's database job has no app address of its own.
+  process.env['APP_BASE_URL'] ??= 'https://dashboard.example.test';
 });
 
 afterAll(async () => {
@@ -58,12 +60,12 @@ describe('emails to people named on something', () => {
 
     // After a form: newest notices only (the one from an hour ago waits), at most one person here.
     const first = recorder();
-    await deliverTaggedEmails(first, { maxPeople: 1, recentMinutes: 10 });
+    expect((await deliverTaggedEmails(first, { maxPeople: 1, recentMinutes: 10 })).failed).toBe(0);
     expect(first.sent.length).toBeLessThanOrEqual(1);
 
     // The tick: everyone left, including the older notice.
     const tick = recorder();
-    await deliverTaggedEmails(tick);
+    expect((await deliverTaggedEmails(tick)).failed).toBe(0);
     expect([...mine(first), ...mine(tick)].sort()).toEqual([a, b, old].sort());
 
     // Nothing is sent twice.
