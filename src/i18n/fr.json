@@ -1676,7 +1676,18 @@
     "mitigation": "Atténuation",
     "not_found": "Ce risque est introuvable. Il est peut-être clos ou hors de vos réformes.",
     "none_title": "Aucun risque ne correspond",
-    "no_bottlenecks_title": "Rien n'est bloqué ni en retard"
+    "no_bottlenecks_title": "Rien n'est bloqué ni en retard",
+    "defs_title": "Comment lire la carte",
+    "def_likelihood": "La probabilité que le risque se produise, de 1 (la moins probable) à 5 (la plus probable).",
+    "def_impact": "L'ampleur du tort causé à la mise en œuvre s'il se produisait, de 1 (le plus faible) à 5 (le plus fort).",
+    "score": "Score",
+    "def_score": "Probabilité multipliée par impact, de 1 à 25. La couleur d'une case vient de son score.",
+    "def_inherent": "Le score avant toute mesure d'atténuation.",
+    "def_residual": "Le score attendu une fois la mesure d'atténuation en place.",
+    "bands": "Niveaux de couleur",
+    "def_number": "Le nombre dans une case indique combien de risques s'y trouvent. Une case pâle n'en contient aucun.",
+    "def_select": "Sélectionnez une case pour lister ses risques dans le registre. La carte suit les filtres de réforme et de statut ci-dessus. Un risque sans probabilité ni impact n'apparaît pas sur la carte.",
+    "bottlenecks_how": "Un élément est compté ici s'il n'est ni terminé ni annulé et s'il a un blocage indiqué ou a dépassé sa date d'échéance. Les éléments sont regroupés par la personne qui en est responsable et par l'institution de cette personne."
   },
   "merl": {
     "title": "Suivi-évaluation",

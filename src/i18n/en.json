@@ -1676,7 +1676,18 @@
     "mitigation": "Mitigation",
     "not_found": "That risk was not found. It may be closed or outside your reforms.",
     "none_title": "No risks match",
-    "no_bottlenecks_title": "Nothing is blocked or overdue"
+    "no_bottlenecks_title": "Nothing is blocked or overdue",
+    "defs_title": "How to read the heatmap",
+    "def_likelihood": "How likely the risk is to happen, from 1 (least likely) to 5 (most likely).",
+    "def_impact": "How much it would harm delivery if it happened, from 1 (least) to 5 (most).",
+    "score": "Score",
+    "def_score": "Likelihood times impact, from 1 to 25. The colour of a square comes from its score.",
+    "def_inherent": "The score before any mitigation.",
+    "def_residual": "The score expected once the mitigation is in place.",
+    "bands": "Colour bands",
+    "def_number": "The number in a square is how many risks sit there. A pale square has none.",
+    "def_select": "Select a square to list its risks in the register. The map follows the reform and status filters above. A risk with no likelihood or impact yet is not on the map.",
+    "bottlenecks_how": "An item counts here when it is not complete or cancelled and either has a blocker written on it or is past its due date. Items are grouped by the person who owns them and by that person's institution."
   },
   "merl": {
     "title": "MERL",

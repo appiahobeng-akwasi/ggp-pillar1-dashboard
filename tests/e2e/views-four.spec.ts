@@ -73,6 +73,10 @@ test('Risks: level tiles, the register with its side panel, one heatmap at a tim
   await tabs.getByRole('link', { name: /Heatmap/ }).click();
   await expect(page.getByTestId('heatmap-inherent')).toBeVisible();
   await expect(page.getByTestId('heatmap-residual')).toHaveCount(0);
+  // Beside the map, what it means: the two scales, the score, the two maps and the colour bands.
+  const defs = page.getByTestId('heatmap-definitions');
+  await expect(defs.getByRole('heading', { name: 'How to read the heatmap' })).toBeVisible();
+  for (const text of ['Likelihood', 'Impact', 'Score', 'Inherent risk', 'Residual risk', 'High (15 and over)', 'Medium (8 to 14)', 'Low (under 8)']) await expect(defs).toContainText(text);
   await page.getByRole('navigation', { name: 'Which heatmap' }).getByRole('link', { name: 'Residual risk' }).click();
   await expect(page.getByTestId('heatmap-residual')).toBeVisible();
   await page.getByRole('navigation', { name: 'Which heatmap' }).getByRole('link', { name: 'Inherent risk' }).click();
@@ -93,6 +97,7 @@ test('Risks: level tiles, the register with its side panel, one heatmap at a tim
 
   await tabs.getByRole('link', { name: /Bottlenecks/ }).click();
   await expect(page.getByTestId('bottlenecks-owner')).toBeVisible();
+  await expect(page.getByTestId('bottlenecks-how')).toContainText('has a blocker written on it or is past its due date');
   await expect(page.getByTestId('bottlenecks-institution')).toContainText('No institution recorded');
 });
 
