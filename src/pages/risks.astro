@@ -334,17 +334,45 @@ const sentMessage =
               <a href={link({ map: null })} aria-current={map === 'inherent' ? 'page' : undefined}>{t(lang, 'risks.inherent')}</a>
               <a href={link({ map: 'residual' })} aria-current={map === 'residual' ? 'page' : undefined}>{t(lang, 'risks.residual')}</a>
             </nav>
-            <div class="heat-map">
-              <RiskHeatmap
-                counts={matrix(map)}
-                title={t(lang, map === 'inherent' ? 'risks.inherent' : 'risks.residual')}
-                href={(l, i) => link({ tab: 'register', map: null, cell: `${map}-${l}-${i}` })}
-                testId={`heatmap-${map}`}
-              />
+            <div class="heat-body">
+              <div class="heat-map">
+                <RiskHeatmap
+                  counts={matrix(map)}
+                  title={t(lang, map === 'inherent' ? 'risks.inherent' : 'risks.residual')}
+                  href={(l, i) => link({ tab: 'register', map: null, cell: `${map}-${l}-${i}` })}
+                  testId={`heatmap-${map}`}
+                />
+              </div>
+              <aside class="card heat-defs" aria-labelledby="heat-defs-title" data-testid="heatmap-definitions">
+                <h2 id="heat-defs-title">{t(lang, 'risks.defs_title')}</h2>
+                <dl>
+                  <dt>{t(lang, 'risks.likelihood')}</dt>
+                  <dd>{t(lang, 'risks.def_likelihood')}</dd>
+                  <dt>{t(lang, 'risks.impact')}</dt>
+                  <dd>{t(lang, 'risks.def_impact')}</dd>
+                  <dt>{t(lang, 'risks.score')}</dt>
+                  <dd>{t(lang, 'risks.def_score')}</dd>
+                  <dt>{t(lang, 'risks.inherent')}</dt>
+                  <dd>{t(lang, 'risks.def_inherent')}</dd>
+                  <dt>{t(lang, 'risks.residual')}</dt>
+                  <dd>{t(lang, 'risks.def_residual')}</dd>
+                  <dt>{t(lang, 'risks.bands')}</dt>
+                  <dd>
+                    <ul class="bands">
+                      {(['high', 'medium', 'low'] as const).map((b) => (
+                        <li><span class={`swatch swatch-${b}`} aria-hidden="true"></span>{t(lang, `risks.level_${b}`)}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </dl>
+                <p>{t(lang, 'risks.def_number')}</p>
+                <p>{t(lang, 'risks.def_select')}</p>
+              </aside>
             </div>
           </section>
         )}
 
+        {tab === 'bottlenecks' && <p class="bottlenecks-how" data-testid="bottlenecks-how">{t(lang, 'risks.bottlenecks_how')}</p>}
         {tab === 'bottlenecks' && (
           <div class="bottlenecks">
             {(['owner', 'institution'] as const).map((by) => {
@@ -546,8 +574,91 @@ const sentMessage =
     justify-items: start;
     gap: var(--space-4);
   }
+  .heat {
+    justify-items: stretch;
+  }
+  .heat .seg {
+    justify-self: start;
+  }
+  /* The map on the left, what it means on the right; the definitions drop below on narrow screens. */
+  .heat-body {
+    display: grid;
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
   .heat-map {
     width: min(100%, 26rem);
+  }
+  .heat-defs {
+    max-width: 34rem;
+    font-size: var(--text-sm);
+  }
+  .heat-defs h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-base);
+  }
+  .heat-defs dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    margin: 0 0 var(--space-3);
+  }
+  .heat-defs dt {
+    font-weight: var(--weight-bold);
+  }
+  .heat-defs dd {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+  .heat-defs p {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+  }
+  .bands {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-1);
+  }
+  .bands li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .swatch {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 4px;
+  }
+  .swatch-high {
+    background: linear-gradient(135deg, var(--color-heat-high-a), var(--color-heat-high-b));
+  }
+  .swatch-medium {
+    background: linear-gradient(135deg, var(--color-heat-medium-a), var(--color-heat-medium-b));
+  }
+  .swatch-low {
+    background: linear-gradient(135deg, var(--color-heat-low-a), var(--color-heat-low-b));
+  }
+  .bottlenecks-how {
+    margin: 0 0 var(--space-4);
+    max-width: 48rem;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  @media (max-width: 767px) {
+    .heat-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .heat-defs dl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0 0;
+    }
+    .heat-defs dd {
+      margin-bottom: var(--space-2);
+    }
   }
   .seg {
     display: flex;
