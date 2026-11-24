@@ -7,6 +7,7 @@ import { formatDate, formatDateTime, t } from '../../i18n';
 import { ADMIN_ROLES } from '../../lib/admin/users';
 import { isReviewType, listPacks, prepare, REVIEW_TYPES } from '../../lib/reviews/pack';
 import { reviewTypeLabel } from '../../lib/reviews/render';
+import '../../styles/pack.css';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Freviews', 303);
@@ -31,39 +32,54 @@ const today = new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
 ---
 
 <Base title={t(lang, 'reviews.title')}>
-  <h1>{t(lang, 'reviews.title')}</h1>
   {
     !internal ? (
-      <p class="notice">{t(lang, 'reviews.not_allowed')}</p>
-    ) : (
       <>
-        <p>{t(lang, 'reviews.intro')}</p>
+        <h1>{t(lang, 'reviews.title')}</h1>
+        <p class="notice">{t(lang, 'reviews.not_allowed')}</p>
+      </>
+    ) : (
+      // The page wears the user guides' design, like the packs it lists (decision 171).
+      <div class="pack reviews-home">
+        <div class="pack-run">
+          <span class="dot" aria-hidden="true"></span>
+          {t(lang, 'app.name')}
+          <span class="who" aria-hidden="true"></span>
+          <span class="pack-pill">{t(lang, 'app.short_name')}</span>
+        </div>
+        <p class="pack-kicker">{t(lang, 'reviews.home_kicker')}</p>
+        <h1>{t(lang, 'reviews.title')}</h1>
+        <p class="pack-sub">{t(lang, 'reviews.intro')}</p>
         {isAdmin && (
-          <form method="post" class="filters" data-testid="prepare">
-            <div>
-              <label for="review_type">{t(lang, 'reviews.type')}</label>
-              <select id="review_type" name="review_type">
-                {REVIEW_TYPES.map((r) => <option value={r}>{reviewTypeLabel(lang, r)}</option>)}
-              </select>
-            </div>
-            <div>
-              <label for="review_date">{t(lang, 'reviews.review_date')}</label>
-              <input id="review_date" name="review_date" type="date" value={today} required />
-            </div>
-            <button class="button" type="submit">{t(lang, 'reviews.prepare_button')}</button>
-          </form>
+          <section class="pack-card" aria-labelledby="prepare-title">
+            <h2 id="prepare-title">{t(lang, 'reviews.prepare_title')}</h2>
+            <form method="post" class="pack-form" data-testid="prepare">
+              <div>
+                <label for="review_type">{t(lang, 'reviews.type')}</label>
+                <select id="review_type" name="review_type">
+                  {REVIEW_TYPES.map((r) => <option value={r}>{reviewTypeLabel(lang, r)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label for="review_date">{t(lang, 'reviews.review_date')}</label>
+                <input id="review_date" name="review_date" type="date" value={today} required />
+              </div>
+              <button class="pack-button" type="submit">{t(lang, 'reviews.prepare_button')}</button>
+            </form>
+            {problem && (
+              <p class="pack-error" role="alert">
+                {t(lang, problem === 'type' ? 'reviews.problem_type' : 'reviews.problem_date')}
+              </p>
+            )}
+            <p class="muted">{t(lang, 'reviews.prepare_hint')}</p>
+          </section>
         )}
-        {problem && (
-          <p class="error" role="alert">
-            {t(lang, problem === 'type' ? 'reviews.problem_type' : 'reviews.problem_date')}
-          </p>
-        )}
-        {isAdmin && <p class="muted">{t(lang, 'reviews.prepare_hint')}</p>}
+        <h2>{t(lang, 'reviews.list_title')}</h2>
         {packs.length === 0 ? (
-          <p>{t(lang, 'reviews.none_yet')}</p>
+          <p class="muted">{t(lang, 'reviews.none_yet')}</p>
         ) : (
-          <div class="table-wrap">
-            <table class="data-table" data-testid="packs">
+          <div class="table-scroll">
+            <table data-testid="packs">
               <thead>
                 <tr>
                   <th scope="col">{t(lang, 'reviews.review_date')}</th>
@@ -89,15 +105,11 @@ const today = new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
             </table>
           </div>
         )}
-      </>
+        <div class="pack-foot">
+          <span>{t(lang, 'app.name')}</span>
+          <span>{t(lang, 'app.programme')}</span>
+        </div>
+      </div>
     )
   }
 </Base>
-
-<style>
-  input[type='date'] {
-    font: inherit;
-    min-height: 2.75rem;
-    padding: var(--space-2);
-  }
-</style>

@@ -4,8 +4,8 @@
 
 Everything the dashboard sends or hands out wears the house style of the user guides
 (`deliverables/user`): every email (sign-in link, invitation, daily reminders, the Monday summary,
-the email when someone is named, administrators' alerts) and the review pack on screen, in print
-and as a downloaded file.
+the email when someone is named, administrators' alerts), the review pack on screen, in print
+and as a downloaded file, and the Reviews page that lists the packs and prepares them.
 
 - **Palette** (`BRAND` in `src/lib/email/brand.ts`, the same values in `src/styles/pack.css`):
   page `#28483c`, deep `#1f3d32` (table header rows), card `#345647`, rule `#6f8f80`, text
@@ -22,7 +22,11 @@ and as a downloaded file.
 - **Review pack:** the downloaded file's security policy allows its one style sheet and nothing
   else, so the pack uses classes only, never style attributes. It prints green to the edge of an
   A4 page.
-- Neither follows the light or dark switch.
+- **Reviews page:** the same parts as the pack (`src/styles/pack.css`): running header, kicker,
+  title, the form to prepare a pack in a rounded card with pale fields and a pale pill button,
+  and the list of packs as a sage table.
+- None of these follows the light or dark switch: the colours are fixed, so they read the same
+  in both themes.
 
 ## Update v0.8: French as written in the DRC (19 Nov 2026, decision 165)
 

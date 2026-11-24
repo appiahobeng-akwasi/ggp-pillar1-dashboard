@@ -8,6 +8,8 @@ test('prepare a review pack, read it, print it and download it', async ({ browse
   const page = await (await browser.newContext()).newPage();
   await signInAdmin(page, admin);
   await page.getByRole('link', { name: 'Reviews', exact: true }).click();
+  // The Reviews page wears the user guides' design too (decision 171).
+  await expect(page.locator('.reviews-home .pack-run')).toContainText('GGP Pillar 1');
   await page.getByLabel('Review', { exact: true }).selectOption('monthly_pillar_review');
   await page.getByLabel('Review date').fill('2026-11-14');
   await page.getByRole('button', { name: 'Prepare the pack' }).click();

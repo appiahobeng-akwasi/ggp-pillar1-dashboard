@@ -1597,7 +1597,10 @@
     "exc_stage": "Étape",
     "exc_checks_met": "Points remplis",
     "exc_gate_decision": "Décision de passage",
-    "pack_kicker": "Dossier de revue"
+    "pack_kicker": "Dossier de revue",
+    "home_kicker": "Cycle de gouvernance",
+    "prepare_title": "Préparer un dossier",
+    "list_title": "Dossiers préparés"
   },
   "portfolio": {
     "title": "Portefeuille",

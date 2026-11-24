@@ -1597,7 +1597,10 @@
     "exc_stage": "Stage",
     "exc_checks_met": "Checks met",
     "exc_gate_decision": "Gate decision",
-    "pack_kicker": "Review pack"
+    "pack_kicker": "Review pack",
+    "home_kicker": "Governance cycle",
+    "prepare_title": "Prepare a pack",
+    "list_title": "Packs prepared"
   },
   "portfolio": {
     "title": "Portfolio",

@@ -217,7 +217,7 @@ Every email from the dashboard (sign-in link, invitation, reminders, the Monday 
 
 ## Review packs
 
-**Reviews** in the menu lists the packs prepared for the monthly Pillar 1 review and the Quarterly Strategy Review. Each pack is kept exactly as it was prepared. It has the look of the user guides: a deep green page with a running header and the GGP Pillar 1 label, numbered parts and pale green tables, on screen, in print and in the downloaded file. Open one to read it in your language; **Print or save as PDF** gives a printable copy, and **Download the file** gives a copy to keep or email. Review packs are for programme staff only.
+**Reviews** in the menu lists the packs prepared for the monthly Pillar 1 review and the Quarterly Strategy Review. The page, like the packs, has the look of the user guides in both the light and dark themes; administrators prepare a pack from the card at the top. Each pack is kept exactly as it was prepared. It has the look of the user guides: a deep green page with a running header and the GGP Pillar 1 label, numbered parts and pale green tables, on screen, in print and in the downloaded file. Open one to read it in your language; **Print or save as PDF** gives a printable copy, and **Download the file** gives a copy to keep or email. Review packs are for programme staff only.
 
 In part 2 (Review), the **Exceptions** section lists what needs a decision rather than a report: open items with no named owner, items beyond tolerance with who decides, planned dates changed since the last review with why and who approved, and the stage gate checks for each stage under way.
 
