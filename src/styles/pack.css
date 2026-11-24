@@ -1,15 +1,51 @@
-/* Review pack styles (decision 53): bundled on the pack page, inlined in the printable and
-   downloadable file. Prints on A4. */
-.pack{font-family:Arial,sans-serif;line-height:1.45;color:#1a1a1a}
-.pack h2{font-size:1.2rem;margin:1.6rem 0 .4rem;border-bottom:2px solid #1a1a1a;padding-bottom:.2rem}
-.pack h3{font-size:1rem;margin:1.1rem 0 .3rem}
-.pack h4{font-size:.9rem;margin:.9rem 0 .25rem}
-.pack table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.3rem 0 .8rem}
-.pack th,.pack td{text-align:left;vertical-align:top;padding:.3rem .45rem;border:1px solid #c8c8c8}
-.pack th{background:#f1f1f1}.pack .number{text-align:right}
-.pack .muted,.pack .meta{color:#555;font-size:.85rem}
-.pack .notice{background:#fff8e1;border:1px solid #e6c65c;padding:.4rem .6rem}
-.pack .badge{display:inline-block;padding:0 .3rem;font-size:.7rem;font-weight:bold;text-transform:uppercase;border:1px solid #999;border-radius:3px}
-.pack .badge.red{border-color:#b3261e;color:#b3261e}
-@page{size:A4;margin:15mm}
-@media print{.pack h2{break-after:avoid}.pack tr{break-inside:avoid}}
+/* Review pack styles (decision 53), in the house style of the user guides (decision 171): a deep
+   green page, light text, a running header with a dot and the GGP Pillar 1 pill, a capitalised
+   kicker, numbered section titles over a thin rule, pale sage tables under a deep green header
+   row, and rounded cards. The same colours as the emails (src/lib/email/brand.ts). Bundled on the
+   pack page, inlined in the printable and downloadable file. Prints on A4, green to the edge. */
+.pack{background:#28483c;color:#e6eee9;font-family:Arial,Helvetica,sans-serif;line-height:1.45;padding:1.75rem 2rem 1.5rem;border-radius:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pack-run{display:flex;align-items:center;gap:.5rem;padding-bottom:.4rem;border-bottom:1px solid #6f8f80;font-size:.75rem;color:#b9cbc1}
+.pack-run .dot{flex:none;width:.75rem;height:.75rem;border-radius:50%;background:#e4ece7}
+.pack-run .who{margin-left:auto}
+.pack-pill{background:#e4ece7;color:#1f3d32;font-weight:bold;border-radius:999px;padding:.15rem .7rem;white-space:nowrap}
+.pack .pack-kicker{margin:1.6rem 0 0;letter-spacing:.12em;text-transform:uppercase;font-size:.75rem;color:#b9cbc1}
+.pack h1{font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:2rem;line-height:1.15;letter-spacing:normal;color:#fff;margin:.25rem 0 .3rem}
+.pack .pack-sub{margin:0 0 1.2rem;font-size:1.05rem;color:#d4e0d8}
+.pack h2{font-family:Arial,Helvetica,sans-serif;font-weight:normal;letter-spacing:normal;font-size:1.4rem;color:#fff;margin:2rem 0 .7rem;padding-bottom:.35rem;border-bottom:1px solid #6f8f80}
+.pack h3{font-size:1.02rem;font-weight:bold;color:#fff;margin:1.3rem 0 .4rem}
+.pack h4{font-size:.92rem;font-weight:bold;color:#e6eee9;margin:1rem 0 .3rem}
+.pack p{margin:0 0 .7rem}
+.pack a{color:#fff}
+.pack table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.35rem 0 1rem}
+.pack th{background:#1f3d32;color:#e6eee9;font-weight:normal;text-align:left;vertical-align:top;padding:.45rem .6rem;border:0}
+.pack td{color:#1f3d32;text-align:left;vertical-align:top;padding:.45rem .6rem;border:0;border-bottom:1px solid #c4d3ca}
+.pack tbody tr:nth-child(odd) td{background:#e4ece7}
+.pack tbody tr:nth-child(even) td{background:#d8e4dc}
+.pack td a{color:#1f3d32}
+.pack .number{text-align:right}
+.pack .muted,.pack .meta{color:#b9cbc1;font-size:.85rem}
+.pack td .muted{color:#3d5a4d}
+.pack .notice{background:#345647;color:#fff;border:0;border-radius:10px;padding:.6rem .9rem}
+.pack .badge{display:inline-block;background:transparent;color:inherit;padding:0 .35rem;font-size:.7rem;font-weight:bold;text-transform:uppercase;border:1px solid currentColor;border-radius:4px}
+.pack .badge.red{background:#fde2da;color:#8a1c13;border-color:#8a1c13}
+.pack-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;margin-top:2rem;padding-top:.4rem;border-top:1px solid #6f8f80;font-size:.75rem;color:#b9cbc1}
+/* The Reviews page (src/pages/reviews/index.astro) is built from the same parts, plus a card with
+   the form to prepare a pack. Fixed colours, so it reads the same in the light and dark themes. */
+.pack .pack-card{background:#345647;border-radius:12px;padding:1rem 1.2rem .4rem;margin:0 0 1.2rem}
+.pack .pack-card h2{margin-top:0;border-bottom-color:#6f8f80}
+.pack .pack-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem 1rem;margin:0 0 .8rem}
+.pack .pack-form label{display:block;color:#e6eee9;font-size:.85rem;margin-bottom:.25rem}
+.pack .pack-form select,.pack .pack-form input{width:auto;min-height:2.75rem;font:inherit;background:#e4ece7;color:#1f3d32;border:1px solid #6f8f80;border-radius:8px;padding:.4rem .6rem;color-scheme:light}
+.pack .pack-form select:focus-visible,.pack .pack-form input:focus-visible,.pack .pack-button:focus-visible,.pack a:focus-visible{outline:3px solid #ffffff;outline-offset:2px}
+.pack .pack-button{min-height:2.75rem;font:inherit;font-weight:bold;background:#e4ece7;color:#1f3d32;border:0;border-radius:999px;padding:.5rem 1.4rem;cursor:pointer}
+.pack .pack-button:hover{background:#ffffff}
+.pack .pack-error{background:#fde2da;color:#8a1c13;border-radius:8px;padding:.5rem .8rem}
+.pack .table-scroll{overflow-x:auto}
+@media (max-width:600px){.pack{padding:1.1rem 1rem 1rem;border-radius:10px}.pack h1{font-size:1.6rem}.pack .pack-card{padding:.9rem .9rem .3rem}}
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#28483c}
+  .pack{border-radius:0;padding:14mm 15mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .pack h2,.pack h3,.pack h4{break-after:avoid}
+  .pack tr{break-inside:avoid}
+}

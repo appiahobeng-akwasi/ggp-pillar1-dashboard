@@ -5,12 +5,16 @@ import { createAuth } from './lib/auth';
 import { isAllowedBeforeMfa, isPublicPath, needsMfa, signInPath } from './lib/auth/access';
 import { findProfile } from './lib/server-db';
 import { logError, plainPage } from './lib/errors';
+import { deliverTaggedEmails } from './lib/notices/tagged-send';
 import { createMailer } from './lib/platform/smtp-email';
 import { bodyLimitFor, bodyWithinLimit, checkBody, notAForm } from './lib/security/body-limit';
 import { withSecurityHeaders } from './lib/security/headers';
 import { allow, clientIp, ruleFor } from './lib/security/rate-limit';
 import { t } from './i18n';
 import { env } from './lib/env';
+
+/** How many people's emails one form starts at most; the hourly tick sends the rest. */
+const TAGGED_PER_REQUEST = 5;
 
 // For every request: who is signed in, which language to show, and whether they may open
 // the page. The database still decides what they see (row-level security); this only
@@ -27,6 +31,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
     );
     const lang = context.locals.lang ?? 'en';
     response = plainPage(lang, 500, t(lang, 'errors.server_title'), t(lang, 'errors.server_body', { reference }));
+  }
+  // A form a signed-in person sent may have named someone (an owner, an approver, an update
+  // returned): start emailing them now rather than at the next hourly tick (decision 171). The
+  // response does not wait for it, so a slow or broken mail server never holds up a form. Only
+  // the newest notices of a few people are taken here; the hourly tick is the durable route and
+  // sends the rest, including any send the host cut off (its claim lapses after 15 minutes).
+  if (context.request.method === 'POST' && context.locals.user && response.status < 500) {
+    void deliverTaggedEmails(createMailer(), { maxPeople: TAGGED_PER_REQUEST, recentMinutes: 10 }).catch((error) =>
+      logError({ source: 'email', error, detail: { kind: 'tagged' } }),
+    );
   }
   return withSecurityHeaders(response, { https: context.url.protocol === 'https:', personal: context.locals.user != null });
 });

@@ -8,11 +8,17 @@ test('prepare a review pack, read it, print it and download it', async ({ browse
   const page = await (await browser.newContext()).newPage();
   await signInAdmin(page, admin);
   await page.getByRole('link', { name: 'Reviews', exact: true }).click();
+  // The Reviews page wears the user guides' design too (decision 171).
+  await expect(page.locator('.reviews-home .pack-run')).toContainText('GGP Pillar 1');
   await page.getByLabel('Review', { exact: true }).selectOption('monthly_pillar_review');
   await page.getByLabel('Review date').fill('2026-11-14');
   await page.getByRole('button', { name: 'Prepare the pack' }).click();
   await expect(page.getByTestId('prepared')).toContainText('Pack prepared and saved as version');
   for (const heading of ['1. Prepare', '2. Review', '3. Decide', '4. Track']) await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+  // The pack opens on the cover of the user guides (decision 171): running header, kicker, title.
+  await expect(page.locator('.pack-run')).toContainText('GGP Pillar 1');
+  await expect(page.locator('.pack-kicker')).toHaveText('Review pack');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Escalations on the agenda (levels 2 and 3)' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Programme-wide milestones' })).toBeVisible();
   const packUrl = page.url().replace(/\?.*$/, '');

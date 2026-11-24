@@ -21,7 +21,6 @@ const prepared = Astro.url.searchParams.get('prepared') === '1';
 
 <Base title={title}>
   <p class="no-print"><a href="/reviews">{t(lang, 'reviews.back')}</a></p>
-  <h1>{title}</h1>
   {prepared && <p class="notice no-print" role="status" data-testid="prepared">{t(lang, 'reviews.prepared_notice', { version: pack.version })}</p>}
   <p class="actions no-print">
     <a class="button" href={`/reviews/${id}/print`} data-testid="print">{t(lang, 'reviews.print')}</a>

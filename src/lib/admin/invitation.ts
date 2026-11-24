@@ -4,6 +4,7 @@
 // that is not used within INVITE_HOURS lapses (migration 0040) until an administrator sends it
 // again. Pure: the page that adds the user sends the email.
 import { formatDateTime, t, type Lang, type MessageKey } from '../../i18n';
+import { brandedEmail, button, callout, escapeHtml as escape, link, para } from '../email/brand';
 import type { Email } from '../email/mailer';
 import type { Role } from './access-choice';
 
@@ -23,8 +24,6 @@ export function accountStatus(account: { isActive: boolean; lastSignInAt: string
   return new Date(account.inviteExpiresAt).getTime() > now.getTime() ? 'invited' : 'lapsed';
 }
 
-const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 /** The invitation, in the person's language. `until` is when it lapses. */
 export function invitationEmail(lang: Lang, input: { name: string; email: string; role: Role; inviter: string; baseUrl: string; until: Date }): Email {
   const signIn = `${input.baseUrl}/sign-in`;
@@ -37,11 +36,14 @@ export function invitationEmail(lang: Lang, input: { name: string; email: string
   const noPassword = t(lang, 'invite.no_password');
   const footer = t(lang, 'invite.footer');
   const text = [greeting, '', intro, role, '', ...steps.map((s, i) => `${i + 1}. ${s}`), '', deadline, noPassword, '', footer].join('\n');
-  const html = `<!doctype html><html lang="${lang}"><body style="font-family:Arial,sans-serif;line-height:1.5;color:#1a1a1a;max-width:40rem">
-<h1 style="font-size:1.25rem">${escape(subject)}</h1>
-<p>${escape(greeting)}</p><p>${escape(intro)} ${escape(role)}</p>
-<ol><li>${escape(t(lang, 'invite.step_open_html'))} <a href="${escape(signIn)}">${escape(signIn)}</a></li><li>${escape(steps[1]!)}</li><li>${escape(steps[2]!)}</li></ol>
-<p>${escape(deadline)} ${escape(noPassword)}</p>
-<p style="color:#555;font-size:0.875rem">${escape(footer)}</p></body></html>`;
+  const li = (html: string) => `<li style="margin:0 0 8px">${html}</li>`;
+  const body = [
+    para(greeting),
+    para(`${intro} ${role}`),
+    `<ol style="margin:0 0 16px;padding-left:22px;color:#e6eee9">${li(`${escape(t(lang, 'invite.step_open_html'))} ${link(signIn, signIn)}`)}${li(escape(steps[1]!))}${li(escape(steps[2]!))}</ol>`,
+    button(signIn, t(lang, 'invite.button')),
+    callout(`${escape(deadline)} ${escape(noPassword)}`),
+  ].join('');
+  const html = brandedEmail({ lang, kicker: t(lang, 'email.kicker_invite'), title: subject, body, footer });
   return { to: input.email, subject, text, html };
 }

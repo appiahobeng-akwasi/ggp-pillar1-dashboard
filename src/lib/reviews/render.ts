@@ -122,6 +122,13 @@ export function renderPackBody(lang: Lang, pack: PackData, meta: { version: numb
   const r = pack.review;
   const parts: string[] = [];
 
+  // The cover, as on the user guides: running header, kicker, title, programme.
+  parts.push(
+    `<div class="pack-run"><span class="dot" aria-hidden="true"></span>${escape(t(lang, 'app.name'))}<span class="who">${escape(meta.generatedBy)}</span><span class="pack-pill">${escape(t(lang, 'app.short_name'))}</span></div>`,
+    `<p class="pack-kicker">${escape(t(lang, 'reviews.pack_kicker'))}</p>`,
+    `<h1>${escape(packTitle(lang, pack.reviewType, pack.reviewDate, meta.version))}</h1>`,
+    `<p class="pack-sub">${escape(t(lang, 'app.programme'))}</p>`,
+  );
   parts.push(`<p class="meta">${escape(
     t(lang, 'reviews.prepared_by', { name: meta.generatedBy, date: formatDateTime(meta.generatedAt, lang), since: formatDate(pack.windowStart.slice(0, 10), lang) }),
   )}</p>`);
@@ -281,6 +288,7 @@ export function renderPackBody(lang: Lang, pack: PackData, meta: { version: numb
           ]),
         ),
   );
+  parts.push(`<div class="pack-foot"><span>${escape(`${meta.generatedBy} | ${formatDate(meta.generatedAt.slice(0, 10), lang)}`)}</span><span>${escape(t(lang, 'app.programme'))}</span></div>`);
   return `<div class="pack">${parts.join('\n')}</div>`;
 }
 
@@ -292,9 +300,8 @@ export function renderPackDocument(lang: Lang, pack: PackData, meta: { version: 
   const title = packTitle(lang, pack.reviewType, pack.reviewDate, meta.version);
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)}</title><style>body{max-width:60rem;margin:1.5rem auto;padding:0 1rem}${PACK_CSS}.print-note{font-family:Arial,sans-serif;color:#555}@media print{.print-note{display:none}}</style></head>
-<body>${note ? `<p class="print-note">${escape(note)}</p>` : ''}<h1 style="font-family:Arial,sans-serif;font-size:1.5rem">${escape(title)}</h1>
-<p style="font-family:Arial,sans-serif">${escape(t(lang, 'app.programme'))}</p>
+<title>${escape(title)}</title><style>html,body{background:#28483c}body{max-width:62rem;margin:0 auto;padding:1.5rem 1rem}${PACK_CSS}.print-note{font-family:Arial,Helvetica,sans-serif;color:#e6eee9}@media print{body{max-width:none;padding:0}.print-note{display:none}}</style></head>
+<body>${note ? `<p class="print-note">${escape(note)}</p>` : ''}
 ${renderPackBody(lang, pack, meta)}</body></html>`;
 }
 
