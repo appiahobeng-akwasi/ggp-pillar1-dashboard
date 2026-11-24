@@ -1,6 +1,6 @@
-// Emails the notices that named someone (tagged.ts), soon after they happen: after any form a
-// signed-in person sends (middleware) and on every hourly tick, which catches anything the first
-// missed. Each notice is emailed at most once: a claim row in notification_log (kind email_sent,
+// Emails the notices that named someone (tagged.ts), soon after they happen: started after any
+// form a signed-in person sends (middleware; the response never waits for it), and on every
+// hourly tick, which is the durable route and catches anything the first missed or was cut off. Each notice is emailed at most once: a claim row in notification_log (kind email_sent,
 // object type 'notice') holds it, and a failed send is tried again up to MAX_EMAIL_ATTEMPTS
 // times, as for the daily email (decision 92). One email per person, whatever the count.
 import type { Lang } from '../../i18n';
@@ -24,20 +24,27 @@ type Row = {
   lang: Lang;
 };
 
-export async function deliverTaggedEmails(mailer: Mailer | null): Promise<{ sent: number; failed: number }> {
+/**
+ * `maxPeople` and `recentMinutes` keep a call small: the call made after a form takes only the
+ * newest notices of a few people, and the hourly tick takes everything else.
+ */
+export async function deliverTaggedEmails(mailer: Mailer | null, options: { maxPeople?: number; recentMinutes?: number } = {}): Promise<{ sent: number; failed: number }> {
   if (!mailer) return { sent: 0, failed: 0 };
   // Claim every notice waiting for an email, in one statement, so two requests never both send it.
   const claimed = await inServerTransaction(async (db) => {
     const { rows } = await db.query<Row>(
-      `with waiting as (
+      `with candidates as (
          select n.notification_id, n.person_id, n.kind, n.object_type, n.object_id, (n.sent_at at time zone 'UTC')::date as for_date
            from notification_log n
            join app_users u on u.person_id = n.person_id and u.is_active
           where n.kind = any ($1) and n.sent_at > now() - make_interval(hours => $2)
+            and ($5::int is null or n.sent_at > now() - make_interval(mins => $5))
             and not exists (select 1 from notification_log e
                              where e.kind = 'email_sent' and e.object_type = 'notice' and e.object_id = n.notification_id::text
                                and (e.status = 'sent' or e.attempts >= $3
                                     or (e.status = 'queued' and e.sent_at >= now() - make_interval(mins => $4))))),
+       people_now as (select distinct person_id from candidates order by person_id limit $6),
+       waiting as (select c.* from candidates c join people_now p using (person_id)),
        claimed as (
          insert into notification_log (kind, person_id, channel, object_type, object_id, status, for_date)
          select 'email_sent', w.person_id, 'email', 'notice', w.notification_id::text, 'queued', w.for_date from waiting w
@@ -60,7 +67,7 @@ export async function deliverTaggedEmails(mailer: Mailer | null): Promise<{ sent
          left join actions a on w.object_type = 'action' and a.action_id = w.object_id
          left join decisions d on w.object_type = 'decision' and d.decision_id = w.object_id
         order by w.person_id, w.notification_id`,
-      [TAGGED_KINDS, TAGGED_WINDOW_HOURS, MAX_EMAIL_ATTEMPTS, STALE_CLAIM_MINUTES],
+      [TAGGED_KINDS, TAGGED_WINDOW_HOURS, MAX_EMAIL_ATTEMPTS, STALE_CLAIM_MINUTES, options.recentMinutes ?? null, options.maxPeople ?? null],
     );
     return rows;
   });

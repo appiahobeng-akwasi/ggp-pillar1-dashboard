@@ -13,6 +13,9 @@ import { allow, clientIp, ruleFor } from './lib/security/rate-limit';
 import { t } from './i18n';
 import { env } from './lib/env';
 
+/** How many people's emails one form starts at most; the hourly tick sends the rest. */
+const TAGGED_PER_REQUEST = 5;
+
 // For every request: who is signed in, which language to show, and whether they may open
 // the page. The database still decides what they see (row-level security); this only
 // sends people to the right page.
@@ -30,10 +33,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response = plainPage(lang, 500, t(lang, 'errors.server_title'), t(lang, 'errors.server_body', { reference }));
   }
   // A form a signed-in person sent may have named someone (an owner, an approver, an update
-  // returned): email them now rather than at the next hourly tick (decision 171). Never fails
-  // the request: a mail server that is down only delays the email to the tick.
+  // returned): start emailing them now rather than at the next hourly tick (decision 171). The
+  // response does not wait for it, so a slow or broken mail server never holds up a form. Only
+  // the newest notices of a few people are taken here; the hourly tick is the durable route and
+  // sends the rest, including any send the host cut off (its claim lapses after 15 minutes).
   if (context.request.method === 'POST' && context.locals.user && response.status < 500) {
-    await deliverTaggedEmails(createMailer()).catch((error) => logError({ source: 'email', error, detail: { kind: 'tagged' } }));
+    void deliverTaggedEmails(createMailer(), { maxPeople: TAGGED_PER_REQUEST, recentMinutes: 10 }).catch((error) =>
+      logError({ source: 'email', error, detail: { kind: 'tagged' } }),
+    );
   }
   return withSecurityHeaders(response, { https: context.url.protocol === 'https:', personal: context.locals.user != null });
 });
