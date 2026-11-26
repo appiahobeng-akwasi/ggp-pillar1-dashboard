@@ -30,6 +30,15 @@ export async function approverCandidates(user: User, rows: object[], onBehalfPer
   });
 }
 
+/**
+ * The rows the bulk upload's "Send to" list is worked out from (decision 181): a new workstream in
+ * each reform, and an indicator value. Whoever may approve one of them may approve something an
+ * upload can carry; the file itself decides, once read, who may approve it.
+ */
+export function bulkApproverProbes(reformIds: string[]): object[][] {
+  return [...reformIds.map((reformId) => [{ entity: 'workstream', op: 'create', fields: { reform_id: reformId } }]), [{ entity: 'indicator_value', op: 'create', fields: {} }]];
+}
+
 /** Everyone who may approve any of these sets of rows, once each: for a form whose reform is chosen on the form. */
 export async function approverCandidatesForAny(user: User, rowSets: object[][]): Promise<ApproverCandidate[]> {
   const seen = new Map<string, ApproverCandidate>();

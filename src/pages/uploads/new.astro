@@ -7,6 +7,8 @@ import { BULK_ROLES, MAX_UPLOAD_BYTES, processUpload } from '../../lib/bulk/proc
 import { templateDownload } from '../../lib/bulk/template-download';
 import { asUser } from '../../lib/server-db';
 import { mayPropose } from '../../lib/single-record-server';
+import ApproverPicker from '../../components/ApproverPicker.astro';
+import { approverCandidatesForAny, bulkApproverProbes, readApproverChoice, type ApproverCandidate } from '../../lib/approvers';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fuploads%2Fnew', 303);
@@ -29,12 +31,25 @@ if (Astro.request.method === 'POST' && allowed) {
     if (file.size > MAX_UPLOAD_BYTES) {
       tooBig = true;
     } else {
-      const { submissionId } = await processUpload(user, { bytes: new Uint8Array(await file.arrayBuffer()), fileName: file.name }, await ownPrevious(form.get('previous')));
-      return Astro.redirect(`/uploads/${submissionId}`, 303);
+      const { submissionId, approverProblem } = await processUpload(
+        user,
+        { bytes: new Uint8Array(await file.arrayBuffer()), fileName: file.name },
+        await ownPrevious(form.get('previous')),
+        readApproverChoice(form) ?? null,
+      );
+      return Astro.redirect(`/uploads/${submissionId}${approverProblem ? `?problem=${approverProblem}` : ''}`, 303);
     }
   }
 }
 const template = templateDownload();
+// "Send to" (decision 181): everyone who may approve something here, for one reform or another,
+// or indicator values. Which of them may approve this file is known once it is read.
+const approvers: ApproverCandidate[] = allowed
+  ? await approverCandidatesForAny(
+      user,
+      bulkApproverProbes((await asUser(user.claims, (db) => db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id'))).rows.map((r) => r.reform_id)),
+    )
+  : [];
 const previous = await ownPrevious(Astro.url.searchParams.get('previous'));
 const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'evidence.uploading'), paused: t(lang, 'evidence.paused'), failed: t(lang, 'evidence.failed') };
 ---
@@ -88,6 +103,7 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
               <label for="file">{t(lang, 'bulk.choose_file')}</label>
               <input id="file" name="file" type="file" accept=".xlsx,.csv" required />
             </div>
+            <ApproverPicker candidates={approvers} optional />
             <button class="btn" type="submit">
               {t(lang, 'bulk.upload')}
             </button>

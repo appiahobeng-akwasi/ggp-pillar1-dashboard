@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
+import { bulkApproverProbes } from '../../src/lib/approvers';
 import { actAs, actAsServer, APPROVE, expectFailure, passGate, RETURN, submitDraft, withUsers, type PayloadRow, type TestUser, type Users } from './harness';
 
 let client: pg.Client;
@@ -47,6 +48,20 @@ const queue = async (who: TestUser) => {
 };
 
 describe('the list of people to send to', () => {
+  it('on a bulk upload, lists everyone who may approve something: each reform\'s leads, MERL, administrators (decision 181)', async () => {
+    await withUsers(client, async (users) => {
+      await actAs(client, users.lead_ra1);
+      const seen = new Set<string>();
+      for (const rows of bulkApproverProbes(['RA1', 'RA2'])) {
+        const { rows: found } = await client.query<{ user_id: string }>('select user_id from approver_candidates($1)', [JSON.stringify(rows)]);
+        for (const r of found) seen.add(r.user_id);
+      }
+      for (const who of [users.lead_ra2, users.merl, users.programme_admin, users.programme_admin_2]) expect(seen.has(who.userId), who.key).toBe(true);
+      // Never the uploader, nor anyone who may approve nothing.
+      for (const who of [users.lead_ra1, users.contributor_ra1, users.viewer, users.counterpart_ra1]) expect(seen.has(who.userId), who.key).toBe(false);
+    });
+  });
+
   it('offers everyone who may approve the rows, and never the sender', async () => {
     await withUsers(client, async (users) => {
       const second = await secondLead();

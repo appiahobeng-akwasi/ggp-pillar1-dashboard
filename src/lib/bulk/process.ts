@@ -3,6 +3,7 @@
 // cells in the preview, each fix being a new attempt.
 import { createHash } from 'node:crypto';
 import type pg from 'pg';
+import { approverCandidates } from '../approvers';
 import { notifyEnteredFor, runGateForSubmission } from '../gate-server/run';
 import type { Finding, GateResult, GateRow, WorkbookInfo } from '../gate/types';
 import { isIsoDate } from '../gate/dates';
@@ -167,11 +168,26 @@ export function unchangedRow(row: GateRow): boolean {
   );
 }
 
+/** The chosen person cannot approve every row in the file (decision 181). */
+export type BulkApproverProblem = 'approver_not_allowed';
+
+/** True when this person may approve every one of these rows (they are on the "Send to" list for them). */
+async function mayApproveAll(user: User, rows: GateRow[], approverId: string): Promise<boolean> {
+  return (await approverCandidates(user, rows)).some((c) => c.userId === approverId);
+}
+
+/**
+ * Reads, saves and checks an uploaded workbook. `approverChoice` is the person picked under
+ * "Send to" (decision 181), or null for anyone who may approve it. When the chosen person cannot
+ * approve every row in the file, the upload is saved but not checked or sent: its page asks for
+ * someone who can, so the file need not be chosen again.
+ */
 export async function processUpload(
   user: User,
   file: { bytes: Uint8Array; fileName: string },
   previousSubmissionId: string | null = null,
-): Promise<{ submissionId: string; result: GateResult }> {
+  approverChoice: string | null = null,
+): Promise<{ submissionId: string; result: GateResult | null; approverProblem: BulkApproverProblem | null }> {
   const sha256 = createHash('sha256').update(file.bytes).digest('hex');
   const ext = (file.fileName.split('.').pop() ?? 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
   const key = `uploads/${new Date().getUTCFullYear()}/${sha256}.${ext}`;
@@ -188,6 +204,9 @@ export async function processUpload(
     ? mapped.map((r) => againstBaseline(r, r.ref?.sheet && r.id ? read.baseline?.[`${r.ref.sheet}:${String(r.id).trim()}`] : undefined)).filter((r) => !unchangedRow(r))
     : mapped;
   if (read.workbook.prefilled && rows.length === 0) for (const sheet of read.workbook.sheets) sheet.dataRows = 0;
+  // A file with no rows (or one nobody may approve) is checked as usual: the checks say what is wrong.
+  const approverProblem: BulkApproverProblem | null =
+    approverChoice !== null && rows.length > 0 && !(await mayApproveAll(user, rows, approverChoice)) ? 'approver_not_allowed' : null;
   const reportedBy = [...new Set(Object.values(read.sheets).flatMap((r) => r.map((s) => s.cells['reported_by_email'])).filter((v): v is string => typeof v === 'string').map((v) => v.trim().toLowerCase()))];
 
   const submissionId = await inServerTransaction(async (db) => {
@@ -203,13 +222,47 @@ export async function processUpload(
       [file.fileName.slice(0, 200), key, sha256, file.bytes.length, read.workbook.templateVersion, read.workbook.sheets.map((s) => s.name), user.userId, reportedBy, JSON.stringify(read.workbook)],
     );
     const created = await db.query<{ submission_id: string }>(
-      `insert into submissions (route, batch_id, submitted_by, payload, previous_submission_id) values ('bulk_upload', $1, $2, $3, $4) returning submission_id`,
-      [batch.rows[0]!.batch_id, user.userId, JSON.stringify({ rows }), previousSubmissionId],
+      `insert into submissions (route, batch_id, submitted_by, payload, previous_submission_id, assigned_approver)
+       values ('bulk_upload', $1, $2, $3, $4, $5) returning submission_id`,
+      [batch.rows[0]!.batch_id, user.userId, JSON.stringify({ rows }), previousSubmissionId, approverProblem ? null : approverChoice],
     );
     return created.rows[0]!.submission_id;
   });
+  if (approverProblem) return { submissionId, result: null, approverProblem };
   const { result } = await gate(user, submissionId, read.workbook);
-  return { submissionId, result };
+  return { submissionId, result, approverProblem: null };
+}
+
+/**
+ * An upload saved without being sent, because the person chosen could not approve every row:
+ * choose again (someone who can, or null for anyone who may approve it), then check and send it.
+ * Returns null when the upload is not the person's own or not waiting for this choice.
+ */
+export async function chooseApproverAndSend(user: User, submissionId: string, approverChoice: string | null): Promise<'sent' | BulkApproverProblem | null> {
+  const waiting = await asUser(user.claims, async (db) => {
+    const { rows: found } = await db.query<{ payload: { rows: GateRow[] }; workbook_info: WorkbookInfo }>(
+      `select s.payload, b.workbook_info
+         from submissions s join upload_batches b on b.batch_id = s.batch_id and b.uploaded_by = s.submitted_by
+        where s.submission_id = $1 and s.submitted_by = $2 and s.route = 'bulk_upload' and s.status = 'draft'
+          and b.workbook_info is not null and not exists (select 1 from dq_runs r where r.submission_id = s.submission_id)`,
+      [submissionId, user.userId],
+    );
+    return found[0] ?? null;
+  });
+  if (waiting === null) return null;
+  if (approverChoice !== null && !(await mayApproveAll(user, waiting.payload.rows, approverChoice))) return 'approver_not_allowed';
+  // On the server's own connection, as every change to a bulk upload's submission (migration 0033);
+  // ownership and state were read as the uploader just above, and are checked again here.
+  const updated = await inServerTransaction((db) =>
+    db.query(
+      `update submissions set assigned_approver = $1
+        where submission_id = $2 and submitted_by = $3 and route = 'bulk_upload' and status = 'draft'`,
+      [approverChoice, submissionId, user.userId],
+    ),
+  );
+  if (!updated.rowCount) return null;
+  await gate(user, submissionId, waiting.workbook_info);
+  return 'sent';
 }
 
 export type CellEdit = { rowIndex: number; column: string; value: string };
@@ -217,8 +270,8 @@ export type CellEdit = { rowIndex: number; column: string; value: string };
 /** Fixes made in the preview: change the cells, map the rows again, and run the gate as the next attempt. */
 export async function applyPreviewEdits(user: User, submissionId: string, edits: CellEdit[]): Promise<GateResult | null> {
   const submission = await asUser(user.claims, async (db) => {
-    const { rows: found } = await db.query<{ payload: { rows: GateRow[] }; workbook_info: WorkbookInfo }>(
-      `select s.payload, b.workbook_info
+    const { rows: found } = await db.query<{ payload: { rows: GateRow[] }; workbook_info: WorkbookInfo; assigned_approver: string | null }>(
+      `select s.payload, b.workbook_info, s.assigned_approver
          from submissions s join upload_batches b on b.batch_id = s.batch_id and b.uploaded_by = s.submitted_by
         where s.submission_id = $1 and s.submitted_by = $2 and s.route = 'bulk_upload'
           and s.status in ('draft', 'rejected_by_gate', 'returned') and b.workbook_info is not null
@@ -256,15 +309,19 @@ export async function applyPreviewEdits(user: User, submissionId: string, edits:
       rows[i] = againstBaseline(mapped, row.baseline);
     }
   }
+  // The person chosen under "Send to" stays chosen while they may still approve every row; a fix
+  // that moves a row to a reform they do not approve for sends the upload to anyone who may.
+  const assigned =
+    submission.assigned_approver !== null && touched.size > 0 && !(await mayApproveAll(user, rows, submission.assigned_approver)) ? null : submission.assigned_approver;
   // Saved on the server's own connection: the database lets nobody rewrite a bulk upload's rows
   // directly (migration 0033), so the only way in is this one, which re-maps the edited rows from
   // the checked file's cells. Ownership and state were read as the uploader just above, and are
   // checked again here.
   const updated = await inServerTransaction((db) =>
     db.query(
-      `update submissions set payload = $1, status = 'draft' where submission_id = $2 and submitted_by = $3
+      `update submissions set payload = $1, status = 'draft', assigned_approver = $5 where submission_id = $2 and submitted_by = $3
         and route = 'bulk_upload' and status in ('draft', 'rejected_by_gate', 'returned') and payload = $4::jsonb`,
-      [JSON.stringify({ rows }), submissionId, user.userId, previousPayload],
+      [JSON.stringify({ rows }), submissionId, user.userId, previousPayload, assigned],
     ),
   );
   if (!updated.rowCount) return null;
