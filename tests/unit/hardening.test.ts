@@ -46,6 +46,8 @@ describe('rate limits (decision 63)', () => {
     expect(ruleFor('POST', '/auth/confirm')).toMatchObject({ limit: LIMITS.verify, by: 'ip' });
     expect(ruleFor('POST', '/api/lang')).toMatchObject({ limit: LIMITS.lang, by: 'ip' });
     expect(ruleFor('POST', '/records/decision/new')).toMatchObject({ limit: LIMITS.submit, by: 'user' });
+    // Typing a risk or decision has its own count, apart from sending (decision 180).
+    expect(ruleFor('POST', '/api/similar')).toMatchObject({ limit: LIMITS.similar, by: 'user' });
     expect(ruleFor('POST', '/records/risk/RK-001')?.limit).toBe(LIMITS.submit);
     expect(ruleFor('POST', '/pathway')?.limit).toBe(LIMITS.submit);
     expect(ruleFor('POST', '/api/uploads')?.limit).toBe(LIMITS.upload);

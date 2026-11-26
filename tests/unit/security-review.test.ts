@@ -74,6 +74,8 @@ describe('page forms take form posts only', () => {
     expect(notAForm('PATCH', '/api/uploads/abc', 'application/offset+octet-stream')).toBe(false);
     expect(notAForm('POST', '/api/uploads', null)).toBe(false);
     expect(notAForm('POST', '/api/jobs/tick', null)).toBe(false);
+    expect(notAForm('POST', '/api/similar', 'application/json')).toBe(false);
+    expect(notAForm('POST', '/api/similarity', 'application/json')).toBe(true);
     expect(notAForm('POST', '/auth/sign-out', null)).toBe(false);
   });
 });

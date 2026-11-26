@@ -25,7 +25,8 @@ export function bodyLimitFor(method: string, pathname: string): number | null {
 }
 
 /** Addresses that take JSON or raw bytes; every other address that takes a body takes a form. */
-const NOT_FORMS = ['/api/uploads', '/api/evidence/', '/api/bulk/', '/api/jobs/', '/api/test/'];
+// /api/similar: possible duplicates for the risk and decision forms (decision 180).
+const NOT_FORMS = ['/api/uploads', '/api/evidence/', '/api/bulk/', '/api/jobs/', '/api/test/', '/api/similar'];
 /** Posts that carry nothing and never read a body. */
 const NO_BODY = new Set(['/auth/sign-out']);
 
