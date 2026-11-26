@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import type { ExecutiveData } from '../../src/lib/executive-data';
 import { buildExecutiveReport } from '../../src/lib/reports/executive';
-import { buildReportPptx, ROWS_PER_SLIDE, slideCount } from '../../src/lib/reports/pptx';
+import { buildReportPptx, fitCell, ROWS_PER_SLIDE, slideCount } from '../../src/lib/reports/pptx';
 import { renderReportBody, renderReportDocument, reportFileName, reportTitle } from '../../src/lib/reports/render';
 
 const ms = (over: Partial<ExecutiveData['milestones'][number]>): ExecutiveData['milestones'][number] => ({
@@ -187,5 +187,26 @@ describe('the executive report as PowerPoint', () => {
     const actions = await zip.file(`ppt/slides/slide${slideCount(many)}.xml`)!.async('string');
     expect(actions).toContain('Et 3 de plus');
     expect(actions).not.toContain(`AC-${ROWS_PER_SLIDE}<`);
+  });
+});
+
+describe('slide table cells', () => {
+  it('keep short text as it is, on one line', () => {
+    expect(fitCell('Send the draft decree', 4.6, 10, 1)).toBe('Send the draft decree');
+    expect(fitCell('Two\nlines  here', 4.6, 10, 2)).toBe('Two lines here');
+  });
+
+  it('cut long or multi-line text to what fits, ending in an ellipsis', () => {
+    const long = `${'A long description of an action '.repeat(20)}\nwith a second line`;
+    const oneLine = fitCell(long, 4.6, 10, 1);
+    const twoLines = fitCell(long, 4.6, 10, 2);
+    // 4.6 inches less padding, at 10 point: about 58 characters a line.
+    expect(oneLine.length).toBeLessThanOrEqual(58);
+    expect(twoLines.length).toBeLessThanOrEqual(117);
+    expect(twoLines.length).toBeGreaterThan(oneLine.length);
+    for (const text of [oneLine, twoLines]) {
+      expect(text.endsWith('…')).toBe(true);
+      expect(text).not.toContain('\n');
+    }
   });
 });

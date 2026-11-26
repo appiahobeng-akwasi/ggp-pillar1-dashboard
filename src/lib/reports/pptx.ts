@@ -37,6 +37,25 @@ const ROWS_HALF = 4;
 // eslint-disable-next-line no-control-regex
 const clean = (text: string): string => text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 
+/** Cell padding in inches, each side. */
+const CELL_MARGIN = 0.06;
+
+/**
+ * A cell's text cut to what fits in `lines` lines of a column `width` inches wide: one line of
+ * text, ending in an ellipsis when cut. A slide table cannot grow, so a long name or a description
+ * with line breaks would otherwise run off the slide or over the block below it. The full text is
+ * on the report page and in the PDF. Characters are counted at 0.55 of the font size, wider than
+ * Arial's average, so the estimate errs on the short side.
+ */
+export function fitCell(text: string, width: number, fontSize: number, lines: number): string {
+  const flat = clean(text).replace(/\s+/g, ' ').trim();
+  const max = Math.max(4, Math.floor((lines * (width - 2 * CELL_MARGIN) * 72) / (fontSize * 0.55)));
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
 type Slide = PptxGenJS.Slide;
 type Cell = PptxGenJS.TableCell;
 
@@ -105,12 +124,19 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
     s.addText(clean(label), { x: x + 0.15, y: y + h * 0.55, w: w - 0.3, h: h * 0.4, fontFace: FONT, fontSize: 11, color: C.sub, margin: 0, valign: 'top', fit: 'shrink' });
   };
   const tone = (n: number, which: 'red' | 'amber') => (n > 0 ? which : null);
-  /** A table in the pack's style: a deep green header row over pale sage rows. */
-  const grid = (s: Slide, headings: string[], rows: string[][], opts: { x: number; y: number; w: number; colW: number[]; fontSize?: number }) => {
+  /**
+   * A table in the pack's style: a deep green header row over pale sage rows. Each cell is cut to
+   * `lines` lines (two unless given), so the table's height is bounded by its row count and the
+   * space each slide leaves for it holds.
+   */
+  const grid = (s: Slide, headings: string[], rows: string[][], opts: { x: number; y: number; w: number; colW: number[]; fontSize?: number; lines?: number }) => {
     const size = opts.fontSize ?? 11;
-    const head: Cell[] = headings.map((h) => ({ text: clean(h), options: { fill: { color: C.deep }, color: C.text, bold: false, fontSize: size } }));
-    const body: Cell[][] = rows.map((r, i) => r.map((c) => ({ text: clean(c), options: { fill: { color: i % 2 === 0 ? C.pale : C.pale2 }, color: C.deep, fontSize: size } })));
-    s.addTable([head, ...body], { x: opts.x, y: opts.y, w: opts.w, colW: opts.colW, fontFace: FONT, valign: 'top', margin: 0.06, border: { type: 'solid', pt: 0.5, color: 'C4D3CA' }, autoPage: false });
+    const lines = opts.lines ?? 2;
+    const head: Cell[] = headings.map((h, c) => ({ text: fitCell(h, opts.colW[c] ?? opts.w, size, 1), options: { fill: { color: C.deep }, color: C.text, bold: false, fontSize: size } }));
+    const body: Cell[][] = rows.map((r, i) =>
+      r.map((c, j) => ({ text: fitCell(c, opts.colW[j] ?? opts.w, size, lines), options: { fill: { color: i % 2 === 0 ? C.pale : C.pale2 }, color: C.deep, fontSize: size } })),
+    );
+    s.addTable([head, ...body], { x: opts.x, y: opts.y, w: opts.w, colW: opts.colW, fontFace: FONT, valign: 'top', margin: CELL_MARGIN, border: { type: 'solid', pt: 0.5, color: 'C4D3CA' }, autoPage: false });
   };
   const more = (s: Slide, y: number, n: number) => {
     if (n > 0) s.addText(clean(t(lang, 'xreport.more_slide', { n })), { x: MARGIN, y, w: INNER, h: 0.3, fontFace: FONT, fontSize: 10, italic: true, color: C.soft, margin: 0 });
@@ -228,7 +254,7 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
       s.addText(clean(title), { x: MARGIN, y, w: INNER, h: 0.35, fontFace: FONT, fontSize: 14, bold: true, color: C.white, margin: 0 });
       if (list.length === 0) muted(s, y + 0.4, none);
       else {
-        grid(s, head, rowsOf(list), { x: MARGIN, y: y + 0.4, w: INNER, colW, fontSize: 10 });
+        grid(s, head, rowsOf(list), { x: MARGIN, y: y + 0.4, w: INNER, colW, fontSize: 10, lines: 1 });
         more(s, y + 2.1, list.length - ROWS_HALF);
       }
     };
