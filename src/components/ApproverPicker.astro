@@ -13,10 +13,15 @@ interface Props {
   problem?: ApproverProblem | null;
   /** Unique on the page when a page has more than one send form. */
   id?: string;
+  /**
+   * Bulk upload (decision 181): choosing is optional and "Anyone who may approve it" comes first,
+   * as the list holds everyone who may approve something and the file decides who may approve it.
+   */
+  optional?: boolean;
 }
-const { candidates, value = null, problem = null, id = 'approver' } = Astro.props;
+const { candidates, value = null, problem = null, id = 'approver', optional = false } = Astro.props;
 const { lang } = Astro.locals;
-const only = candidates.length === 1 ? candidates[0]!.userId : null;
+const only = !optional && candidates.length === 1 ? candidates[0]!.userId : null;
 const chosen = value ?? only;
 const label = (c: ApproverCandidate) =>
   [c.name, [t(lang, `roles.${c.role}` as MessageKey), c.institution].filter(Boolean).join(', ')].join(' · ');
@@ -30,10 +35,10 @@ const label = (c: ApproverCandidate) =>
   ) : (
     <div class="approver" data-testid="approver-picker">
       <label for={id}>{t(lang, 'approver.label')}</label>
-      <select id={id} name={APPROVER_FIELD} required aria-describedby={`${id}-hint`} aria-invalid={problem ? 'true' : undefined}>
+      <select id={id} name={APPROVER_FIELD} required={!optional} aria-describedby={`${id}-hint`} aria-invalid={problem ? 'true' : undefined}>
         {only === null && (
           <option value="" selected={chosen === null}>
-            {t(lang, 'approver.choose')}
+            {t(lang, optional ? 'approver.anyone' : 'approver.choose')}
           </option>
         )}
         {candidates.map((c) => (
@@ -43,7 +48,7 @@ const label = (c: ApproverCandidate) =>
         ))}
       </select>
       <p class="muted" id={`${id}-hint`}>
-        {t(lang, 'approver.hint')}
+        {t(lang, optional ? 'approver.hint_optional' : 'approver.hint')}
       </p>
       {problem && (
         <p class="hint-error" role="alert" data-testid="approver-problem">

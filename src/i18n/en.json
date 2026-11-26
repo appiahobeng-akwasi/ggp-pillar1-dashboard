@@ -689,7 +689,11 @@
     "single_note_search": "Search for it",
     "single_note_add": "Add a record",
     "download_prefilled": "Download your template (version {version})",
-    "prefilled_note": "It lists your items. Their ID, reform, parent and name are locked, so a row always updates the item it shows. For a new item, add a row at the bottom with an ID from its New_IDs sheet. A row you leave as it is is not sent."
+    "prefilled_note": "It lists your items. Their ID, reform, parent and name are locked, so a row always updates the item it shows. For a new item, add a row at the bottom with an ID from its New_IDs sheet. A row you leave as it is is not sent.",
+    "approver_cannot": "The person you chose cannot approve every row in this file ({rows} rows). Nothing has been checked or sent yet. Choose someone who can, or anyone who may approve it.",
+    "check_and_send": "Check and send",
+    "sent_to": "Sent to {name} for approval. You will be notified when it is approved.",
+    "sent_to_anyone": "Sent to everyone who may approve it. The first to act on it decides."
   },
   "approvals": {
     "title": "Approvals",
@@ -1113,7 +1117,9 @@
     "approver_missing": "Choose who should approve this update.",
     "approver_not_allowed": "That person cannot approve this update. Choose someone from the list.",
     "sent_to": "Sent to {name} for approval. You will be notified when it is approved.",
-    "sent_to_for": "Sent to {name} for approval, entered for {for}. They will be told."
+    "sent_to_for": "Sent to {name} for approval, entered for {for}. They will be told.",
+    "anyone": "Anyone who may approve it",
+    "hint_optional": "Leave it as anyone, or choose one person. If they cannot approve every row in the file, you will be asked to choose again; you will not need to choose the file again."
   },
   "install": {
     "description": "Track the Component 1 policy reforms of the Green Growth Programme, DRC.",

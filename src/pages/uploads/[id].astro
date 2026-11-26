@@ -8,7 +8,9 @@ import Icon from '../../components/Icon.astro';
 import Base from '../../layouts/Base.astro';
 import { t, type MessageKey } from '../../i18n';
 import { columnForField } from '../../lib/bulk/map';
-import { applyPreviewEdits, BULK_ROLES, type CellEdit } from '../../lib/bulk/process';
+import { applyPreviewEdits, BULK_ROLES, chooseApproverAndSend, type CellEdit } from '../../lib/bulk/process';
+import ApproverPicker from '../../components/ApproverPicker.astro';
+import { approverCandidatesForRows, readApproverChoice, type ApproverCandidate } from '../../lib/approvers';
 import { withoutRowPrefix } from '../../lib/gate/messages';
 import { TEMPLATE_SHEETS } from '../../lib/gate/template';
 import type { GateRow } from '../../lib/gate/types';
@@ -24,6 +26,11 @@ const EDITABLE = ['draft', 'rejected_by_gate', 'returned'];
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
+  // "Send to" chosen again for an upload the first choice could not approve (decision 181).
+  if (form.get('action') === 'send_to') {
+    const outcome = await chooseApproverAndSend(user, id, readApproverChoice(form) ?? null);
+    return Astro.redirect(`/uploads/${id}${outcome === 'approver_not_allowed' ? '?problem=approver_not_allowed' : ''}`, 303);
+  }
   const edits: CellEdit[] = [];
   for (const [name, value] of form.entries()) {
     const match = /^c\|(\d+)\|(.+)$/.exec(name);
@@ -36,8 +43,17 @@ if (Astro.request.method === 'POST') {
 
 type Found = { rule_id: string; tier: string; severity: string; sheet: string | null; row_ref: number | null; field: string | null; cell: string | null; message_en: string; message_fr: string };
 const data = await asUser(user.claims, async (db) => {
-  const { rows } = await db.query<{ status: string; payload: { rows: GateRow[] }; file_name: string; review_note: string | null; reported_by_emails: string[]; verified: boolean }>(
-    `select s.status, s.payload, b.file_name, s.review_note, b.reported_by_emails, b.workbook_info is not null as verified
+  const { rows } = await db.query<{
+    status: string;
+    payload: { rows: GateRow[] };
+    file_name: string;
+    review_note: string | null;
+    reported_by_emails: string[];
+    verified: boolean;
+    sent_to: string | null;
+  }>(
+    `select s.status, s.payload, b.file_name, s.review_note, b.reported_by_emails, b.workbook_info is not null as verified,
+            case when s.assigned_approver is not null then user_display_name(s.assigned_approver) end as sent_to
        from submissions s join upload_batches b on b.batch_id = s.batch_id and b.uploaded_by = s.submitted_by
       where s.submission_id = $1 and s.submitted_by = (me()).user_id and s.route = 'bulk_upload'`,
     [id],
@@ -106,6 +122,11 @@ const link = (params: Record<string, string | null>) => {
   for (const [k, v] of Object.entries(all)) if (v) query.set(k, v);
   return `/uploads/${id}?${query}`;
 };
+// An upload saved but not yet checked or sent, because the person chosen under "Send to" could
+// not approve every row (decision 181): choose again from those who can, or anyone who may.
+const waitingForApprover = submission.status === 'draft' && run === null && submission.verified;
+const approvers: ApproverCandidate[] = waitingForApprover ? await approverCandidatesForRows(user, rows) : [];
+const approverProblem = Astro.url.searchParams.get('problem') === 'approver_not_allowed';
 const cellText = (value: unknown) => (value === null || value === undefined ? '' : typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value));
 ---
 
@@ -115,6 +136,19 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
     <h1>{submission.file_name}</h1>
   </div>
 
+  {
+    waitingForApprover && (
+      <form method="post" class="card stack send-to" data-testid="choose-approver">
+        <input type="hidden" name="action" value="send_to" />
+        <p class="error" role="alert">{t(lang, 'bulk.approver_cannot', { rows: rows.length })}</p>
+        <ApproverPicker candidates={approvers} optional problem={approverProblem ? 'approver_not_allowed' : null} />
+        <button class="btn" type="submit">{t(lang, 'bulk.check_and_send')}</button>
+      </form>
+    )
+  }
+
+  {
+    !waitingForApprover && (
   <div class:list={['summary', run?.outcome === 'pass' ? 'notice passed' : 'error']} role="status" data-testid="summary">
     <p class="summary-head">
       <Icon name={run?.outcome === 'pass' ? 'check_circle' : 'warning'} />
@@ -137,10 +171,15 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
     )}
     {submission.review_note && <p>{t(lang, 'card.returned', { note: submission.review_note })}</p>}
     {!submission.verified && EDITABLE.includes(submission.status) && <p>{t(lang, 'bulk.file_recheck_required')}</p>}
+    {submission.status === 'proposed' && (
+      <p data-testid="sent-to">{submission.sent_to ? t(lang, 'bulk.sent_to', { name: submission.sent_to }) : t(lang, 'bulk.sent_to_anyone')}</p>
+    )}
   </div>
+    )
+  }
 
   {
-    fileFindings.length === 0 && (
+    fileFindings.length === 0 && !waitingForApprover && (
       <ul class="stats" aria-label={t(lang, 'items.stats_label')}>
         <StatCard label={t(lang, 'bulk.stat_rows')} value={rows.length} />
         <StatCard label={t(lang, 'bulk.stat_red')} value={red} tone={red > 0 ? 'red' : 'default'} context={t(lang, 'bulk.stat_red_context')} />
