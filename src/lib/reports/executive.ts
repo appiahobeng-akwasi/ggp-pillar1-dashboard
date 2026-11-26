@@ -1,4 +1,4 @@
-// The executive report (decision 175; action A12 of the alignment meeting of 24 Nov 2026): the
+// The executive report (decision 178; action A12 of the alignment meeting of 24 Nov 2026): the
 // Executive view's figures for the whole programme, gathered once so the page, the print view,
 // the downloaded file and the PowerPoint pack all say the same. Built from the Executive page's
 // own loader (src/lib/executive-data.ts) and figures (src/lib/executive.ts), with no filters.

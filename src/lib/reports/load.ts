@@ -1,4 +1,4 @@
-// Reads the executive report for the signed-in person (decision 175): the Executive page's own
+// Reads the executive report for the signed-in person (decision 178): the Executive page's own
 // loader, read through row-level security as them, then the report's figures. Programme staff
 // only, through the same rule as Reviews (src/lib/shell.ts): counterparts get nothing.
 import { loadExecutiveData } from '../executive-data';

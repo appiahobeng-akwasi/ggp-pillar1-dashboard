@@ -1,4 +1,4 @@
-// The executive report (decision 175): an internal viewer opens it from the menu and from
+// The executive report (decision 178): an internal viewer opens it from the menu and from
 // Executive, prints it, downloads it as a file and as PowerPoint; a government counterpart cannot.
 import { expect, test } from '@playwright/test';
 import { createAccount, signIn } from './helpers';

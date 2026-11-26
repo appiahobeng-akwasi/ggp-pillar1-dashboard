@@ -44,7 +44,7 @@ export function navLinks(access: Access): NavGroups {
     ],
     views: [
       { href: '/executive', key: 'nav.executive', icon: 'executive' },
-      // The executive report to print, save as PDF or download as PowerPoint (decision 175): programme staff only.
+      // The executive report to print, save as PDF or download as PowerPoint (decision 178): programme staff only.
       ...when(access.internal, { href: '/reports/executive', key: 'nav.executive_report', icon: 'reviews' }),
       // Portfolio and MERL are for programme staff only (decision 103). Institutional viewers also
       // get Risks and Governance, for their own reforms (proposed, decision 149).
