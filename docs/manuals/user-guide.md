@@ -227,6 +227,24 @@ Every email from the dashboard (sign-in link, invitation, reminders, the Monday 
 
 In part 2 (Review), the **Exceptions** section lists what needs a decision rather than a report: open items with no named owner, items beyond tolerance with who decides, planned dates changed since the last review with why and who approved, and the stage gate checks for each stage under way.
 
+## Executive report
+
+**Executive report** in the menu, under Views, and the button at the top of **Executive** open one report on the whole programme for the programme's leadership (programme staff only). It is in your language and has the look of the user guides and the review packs: a deep green page with a running header and the GGP Component 1 label, numbered sections and pale green tables. It covers, in order:
+
+1. **Overview**: how many milestones are completed out of all milestones, the headline figures (reforms tracked, open high risks, decisions pending, milestones due in the next 30 days, overdue and stalled), the open milestones by status, the reforms by rating and the reforms not started, ongoing and completed.
+2. **Each reform**: its stage, its rating, its milestones completed, and how many milestones are overdue, due in the next 30 days and stalled, with its open high risks and pending decisions. Programme-wide milestones come after the reforms, under their own heading.
+3. **Requires management attention**: the Programme Director's list, as on Executive.
+4. **Milestones overdue and due in the next 30 days.**
+5. **Key management actions**: the open actions with their owner and due date, the most overdue first.
+
+The report always covers the whole programme: the filters on Executive do not apply to it. The figures are read when you open it, so open it again for the latest. Three buttons sit above it:
+
+- **Print or save as PDF** opens a copy laid out for A4. Choose Print, then Save as PDF. Turn on background graphics so the green pages print.
+- **Download the file** gives one file to keep or email. It opens in any browser, even offline.
+- **Download as PowerPoint** gives the same report as slides in the same green: a cover, the overview, one slide per reform, management attention, milestones and actions. A long list shows its first rows and says how many more there are; the full lists are in the report.
+
+Records marked **Sample** are sample data, and the report says so on its cover.
+
 ## My data quality
 
 **My data quality**, under your initials at the top right, shows how your own updates did in the checks. Four tiles give your average score against the pass mark of 80, how often your updates passed first time, your attempts and how many the checks stopped. Below, your trend sits beside bars of the checks that stopped you most, with an example of each, and then the list of your attempts. Select a check to read it in plain words. Use it to see what to put right next time. Only you and the administrators can see these figures.
@@ -383,9 +401,9 @@ Beside **EN | FR** there is a round button with a moon. Select it to turn the wh
 
 - Until you use the switch, the site follows your device: dark if your phone or computer is set to dark, light otherwise.
 - Once you use the switch, your choice is remembered on that device for a year and wins over the device's setting. It is not part of your profile, so another device stays as you left it.
-- Printed pages are always light, except review packs, which print in the green of the user guides.
+- Printed pages are always light, except review packs and the executive report, which print in the green of the user guides.
 - On a phone the switch is under your initials, with the language switch.
-- Emails and review packs keep the green of the user guides whatever the switch says. Exported files are always light.
+- Emails, review packs and the executive report keep the green of the user guides whatever the switch says. Exported files are always light.
 
 ## About the dashboard
 
