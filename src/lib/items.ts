@@ -2,6 +2,7 @@
 // card. Reads run as the signed-in user (row-level security); writes go through a submission,
 // the gate and approval (CLAUDE.md rule 2).
 import type pg from 'pg';
+import { safeExternalUrl } from './evidence/url';
 import { ENTITY_SPECS } from './gate/entities';
 import type { GateRow } from './gate/types';
 import { DELIVERY_ENTITIES, type DeliveryEntity } from './item-rows';
@@ -75,18 +76,40 @@ export async function loadChoices(db: pg.PoolClient) {
   return { lists: lists.rows, people: people.rows };
 }
 
-export type Evidence = { evidenceId: string; title: string; validationStatus: string; hasFile: boolean };
+export type Evidence = {
+  evidenceId: string;
+  title: string;
+  validationStatus: string;
+  hasFile: boolean;
+  externalUrl: string | null;
+  rejectionReason: string | null;
+};
 
 export async function loadEvidence(db: pg.PoolClient, entity: DeliveryEntity, id: string): Promise<Evidence[]> {
-  const { rows } = await db.query<{ evidence_id: string; title: string; validation_status: string; has_file: boolean }>(
-    // The register as the reader may read it (migration 0038): an institutional viewer gets the
-    // entry of restricted evidence in their reforms, and a file only where they may open it.
-    `select e.evidence_id, e.title, e.validation_status, e.has_file
+  const { rows } = await db.query<{
+    evidence_id: string;
+    title: string;
+    validation_status: string;
+    has_file: boolean;
+    external_url: string | null;
+    rejection_reason: string | null;
+  }>(
+    // The register as the reader may read it (migrations 0038 and 0044): an institutional viewer
+    // gets the entry of restricted evidence in their reforms, and a file or link only where they
+    // may open it.
+    `select e.evidence_id, e.title, e.validation_status, e.has_file, e.external_url, e.rejection_reason
        from evidence_links l join v_evidence_register e on e.evidence_id = l.evidence_id
       where l.object_type = $1 and l.object_id = $2 order by e.evidence_id`,
     [entity, id],
   );
-  return rows.map((r) => ({ evidenceId: r.evidence_id, title: r.title, validationStatus: r.validation_status, hasFile: r.has_file }));
+  return rows.map((r) => ({
+    evidenceId: r.evidence_id,
+    title: r.title,
+    validationStatus: r.validation_status,
+    hasFile: r.has_file,
+    externalUrl: safeExternalUrl(r.external_url),
+    rejectionReason: r.rejection_reason,
+  }));
 }
 
 export type LatestSubmission = {

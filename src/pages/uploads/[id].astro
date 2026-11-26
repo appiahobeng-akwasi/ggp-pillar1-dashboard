@@ -15,6 +15,7 @@ import { withoutRowPrefix } from '../../lib/gate/messages';
 import { TEMPLATE_SHEETS } from '../../lib/gate/template';
 import type { GateRow } from '../../lib/gate/types';
 import { asUser } from '../../lib/server-db';
+import { isWithdrawable, withdrawSubmission } from '../../lib/submissions';
 
 const PAGE_SIZE = 50;
 const { lang, user } = Astro.locals;
@@ -30,6 +31,10 @@ if (Astro.request.method === 'POST') {
   if (form.get('action') === 'send_to') {
     const outcome = await chooseApproverAndSend(user, id, readApproverChoice(form) ?? null);
     return Astro.redirect(`/uploads/${id}${outcome === 'approver_not_allowed' ? '?problem=approver_not_allowed' : ''}`, 303);
+  }
+  if (form.get('action') === 'withdraw') {
+    const ok = await withdrawSubmission(user, id);
+    if (ok) return Astro.redirect('/uploads?withdrawn=1', 303);
   }
   const edits: CellEdit[] = [];
   for (const [name, value] of form.entries()) {
@@ -173,6 +178,14 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
     {!submission.verified && EDITABLE.includes(submission.status) && <p>{t(lang, 'bulk.file_recheck_required')}</p>}
     {submission.status === 'proposed' && (
       <p data-testid="sent-to">{submission.sent_to ? t(lang, 'bulk.sent_to', { name: submission.sent_to }) : t(lang, 'bulk.sent_to_anyone')}</p>
+    )}
+    {isWithdrawable(submission.status) && (
+      <form method="post" class="withdraw-form">
+        <input type="hidden" name="action" value="withdraw" />
+        <button class="btn btn-secondary" type="submit" data-testid="withdraw-button">
+          {t(lang, 'submissions.withdraw')}
+        </button>
+      </form>
     )}
   </div>
     )

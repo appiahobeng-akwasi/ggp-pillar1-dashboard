@@ -99,12 +99,15 @@ test('search finds items and risks by ID or name; Ctrl/Cmd + K goes to it', asyn
   await expect(page.getByTestId('empty-state')).toContainText('Nothing matches');
 });
 
-test('counterparts find only their reform in search, and no risks', async ({ page }) => {
+test('counterparts find only their reform in search, including its risks, and not other reforms', async ({ page }) => {
   await signIn(page, await createAccount('cpsearch', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
   await page.goto('/search?q=MS-');
   const ids = await page.locator('[data-hit]').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-hit')));
   expect(ids.length).toBeGreaterThan(0);
+  // Decision 149 (migration 0038): counterparts see risks of their own reform (RA1: RK-001) and not others (RA2: RK-003).
   await page.goto('/search?q=RK-001');
+  await expect(page.locator('[data-hit="RK-001"]')).toBeVisible();
+  await page.goto('/search?q=RK-003');
   await expect(page.getByTestId('empty-state')).toBeVisible();
 });
 

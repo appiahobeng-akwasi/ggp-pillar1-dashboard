@@ -2,6 +2,7 @@
 // Your bulk uploads and where each one stands.
 import EmptyState from '../../components/EmptyState.astro';
 import StatusPill from '../../components/StatusPill.astro';
+import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
 import { BULK_ROLES } from '../../lib/bulk/process';
@@ -30,6 +31,7 @@ const uploads = allowed
     <h1>{t(lang, 'bulk.title')}</h1>
     {allowed && <p>{t(lang, 'bulk.intro')}</p>}
   </div>
+  {Astro.url.searchParams.get('withdrawn') === '1' && <Toast message={t(lang, 'submissions.withdrawn_toast')} testId="withdrawn" />}
   {
     !allowed ? (
       <p class="notice">{t(lang, 'bulk.not_allowed')}</p>

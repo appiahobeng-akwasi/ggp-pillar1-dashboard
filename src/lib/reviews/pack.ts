@@ -117,7 +117,7 @@ export async function windowStart(db: pg.ClientBase, type: ReviewType, reviewDat
   return rows[0]!.start;
 }
 
-const ITEM_SELECT = `select f.object_type, f.object_id, f.name, f.reform_id, p.full_name as owner, f.due_date, f.days_overdue::int, f.is_stale, f.rag, f.is_sample
+const ITEM_SELECT = `select f.object_type, f.object_id, f.name, f.reform_id, coalesce(nullif(btrim(f.institution), ''), p.full_name) as owner, f.due_date, f.days_overdue::int, f.is_stale, f.rag, f.is_sample
   from v_delivery_flags f left join people p on p.person_id = f.owner_person_id`;
 type ItemRow = { object_type: string; object_id: string; name: string; reform_id: string | null; owner: string | null; due_date: string | null; days_overdue: number; is_stale: boolean; rag: string; is_sample: boolean };
 const toItem = (r: ItemRow): PackItem => ({
@@ -212,7 +212,7 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
     `${ITEM_SELECT} where f.owner_person_id is null and f.status not in ('complete', 'cancelled') order by f.reform_id nulls last, f.due_date nulls last, f.object_id`,
   );
   const beyond = await db.query<ItemRow & { slip_days: number; tolerance: 'director' }>(
-    `select f.object_type, f.object_id, f.name, f.reform_id, p.full_name as owner, f.due_date, f.days_overdue::int, f.is_stale, f.rag, f.is_sample, f.slip_days, f.tolerance
+    `select f.object_type, f.object_id, f.name, f.reform_id, coalesce(nullif(btrim(f.institution), ''), p.full_name) as owner, f.due_date, f.days_overdue::int, f.is_stale, f.rag, f.is_sample, f.slip_days, f.tolerance
        from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
       where f.tolerance = 'director' order by f.slip_days desc, f.object_id`,
   );
@@ -255,7 +255,7 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
   }>(
     `select e.level, e.reason, e.object_type, e.object_id,
             coalesce(i.name, ps.label_en) as name, ps.label_fr as name_fr, coalesce(i.reform_id, s.reform_id) as reform_id,
-            coalesce(po.full_name, ps2.full_name) as owner, e.raised_at::text
+            coalesce(nullif(btrim(i.institution), ''), po.full_name, ps2.full_name) as owner, e.raised_at::text
        from escalations e
        left join v_delivery_items i on i.object_type = e.object_type and i.object_id = e.object_id
        left join people po on po.person_id = i.owner_person_id
@@ -337,7 +337,7 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
     [reviewDate, start],
   );
   const actions = await db.query<{ action_id: string; description: string; owner: string | null; due_date: string | null; status: string; overdue: boolean }>(
-    `select a.action_id, a.description, p.full_name as owner, a.due_date, a.status, a.status = 'open' and a.due_date < $1::date as overdue
+    `select a.action_id, a.description, coalesce(nullif(btrim(a.owner_institution), ''), p.full_name) as owner, a.due_date, a.status, a.status = 'open' and a.due_date < $1::date as overdue
        from actions a left join people p on p.person_id = a.owner_person_id
       where a.status = 'open' or a.completed_at >= $2::timestamptz
       order by a.status, a.due_date nulls last, a.action_id`,

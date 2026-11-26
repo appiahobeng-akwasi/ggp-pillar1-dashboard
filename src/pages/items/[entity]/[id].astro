@@ -25,7 +25,9 @@ import { loadActivity, loadChoices, loadEvidence, loadItem, loadLatestSubmission
 import { asUser } from '../../../lib/server-db';
 import { loadUploads, newFormToken, ON_BEHALF_CHANNELS, receiveFormFile, sendUpdate, type OnBehalf } from '../../../lib/updates';
 import { approverCandidates, approverName, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
+import { mayValidateEvidence, setEvidenceValidation, type ValidationStatus } from '../../../lib/evidence/validate';
 import { isUuid } from '../../../lib/http';
+import { isWithdrawable, withdrawSubmission } from '../../../lib/submissions';
 import { parseDbTime } from '../../../lib/time';
 
 const { lang, user } = Astro.locals;
@@ -69,6 +71,7 @@ const isAdmin = user.role === 'super_admin' || user.role === 'programme_admin';
 const inScope = item.reformId !== null && myReforms.includes(item.reformId);
 const canSubmit = isAdmin || ((user.role === 'reform_lead' || user.role === 'contributor') && inScope);
 const canAssignOwner = isAdmin || (user.role === 'reform_lead' && inScope);
+const canValidateEvidence = mayValidateEvidence(user.role);
 const fields = cardFields(entity, canAssignOwner);
 
 // Entering for someone else (spec 01 section 5.3): programme admins only (decision 30).
@@ -107,8 +110,31 @@ const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('applicat
 // form finds the first update instead of making a second (security review I2).
 let formToken = newFormToken();
 
-if (Astro.request.method === 'POST' && canSubmit) {
+let evidenceError: string | null = null;
+if (Astro.request.method === 'POST') {
+  const peek = await Astro.request.clone().formData();
+  const postAction = peek.get('action');
+  if (postAction === 'withdraw') {
+    const subId = peek.get('submission_id');
+    if (isUuid(subId) && (await withdrawSubmission(user, subId))) {
+      return Astro.redirect(`/items/${entity}/${id}?withdrawn=1`, 303);
+    }
+  } else if (postAction === 'validate_evidence') {
+    if (!canValidateEvidence) return new Response(null, { status: 403 });
+    const evId = String(peek.get('evidence_id') ?? '').trim();
+    const decision = String(peek.get('decision') ?? '').trim();
+    const reason = String(peek.get('reason') ?? '').trim();
+    if (evId && (decision === 'validated' || decision === 'rejected' || decision === 'pending')) {
+      const outcome = await setEvidenceValidation(user, evId, decision as ValidationStatus, reason || null);
+      if (outcome.ok) return Astro.redirect(`/items/${entity}/${id}?ev=${decision}`, 303);
+      evidenceError = outcome.code;
+    }
+  }
+}
+
+if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
   const form = await Astro.request.formData();
+  if (form.get('action') !== 'withdraw' && form.get('action') !== 'validate_evidence') {
   const postedToken = form.get('form_token');
   if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
   const confirmOnly = form.get('action') === 'confirm';
@@ -218,6 +244,7 @@ if (Astro.request.method === 'POST' && canSubmit) {
             ? t(lang, `approver.${approverProblem}`)
             : uploadProblem,
     });
+  }
   }
 } else if (latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status)) {
   // Show the last attempt again so the person can fix it.
@@ -552,11 +579,24 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
       />
     )
   }
+  {Astro.url.searchParams.get('withdrawn') === '1' && <Toast message={t(lang, 'submissions.withdrawn_toast')} testId="withdrawn" />}
+  {Astro.url.searchParams.get('ev') === 'validated' && <Toast message={t(lang, 'evidence.toast_validated')} testId="evidence-done" />}
+  {Astro.url.searchParams.get('ev') === 'rejected' && <Toast message={t(lang, 'evidence.toast_rejected')} testId="evidence-done" />}
   {onBehalfProblem && <p class="error" role="alert" data-testid="on-behalf-problem">{t(lang, `onbehalf.${onBehalfProblem}`)}</p>}
   {awaiting && !sent && <p class="notice" role="status">{t(lang, 'card.awaiting')}</p>}
   {latest?.status === 'returned' && latest.reviewNote && <p class="error" role="alert">{t(lang, 'card.returned', { note: latest.reviewNote })}</p>}
+  {latest && isWithdrawable(latest.status) && (
+    <form method="post" class="withdraw-inline">
+      <input type="hidden" name="action" value="withdraw" />
+      <input type="hidden" name="submission_id" value={latest.submissionId} />
+      <button class="btn btn-secondary" type="submit" data-testid="withdraw-button">
+        {t(lang, 'submissions.withdraw')}
+      </button>
+    </form>
+  )}
   {notice === 'no_changes' && <p class="notice" role="status" data-testid="no-changes">{t(lang, 'card.no_changes')}</p>}
   {uploadProblem && <p class="error" role="alert">{uploadProblem}</p>}
+  {evidenceError && <p class="error" role="alert" data-testid="evidence-error">{t(lang, `evidence.error_${evidenceError}` as MessageKey)}</p>}
 
   <section aria-labelledby="evidence-heading" class="evidence">
     <h2 id="evidence-heading">{t(lang, 'evidence.title')}</h2>
@@ -564,11 +604,48 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
       evidence.length === 0 ? (
         <p>{t(lang, 'evidence.none')}</p>
       ) : (
-        <ul>
+        <ul class="evidence-list">
           {evidence.map((e) => (
-            <li>
-              {e.hasFile ? <a href={`/evidence/${e.evidenceId}`}>{e.title}</a> : e.title} ({e.evidenceId},{' '}
-              {t(lang, `evidence.status_${e.validationStatus}` as MessageKey)}){!e.hasFile && user.role !== 'viewer_counterpart' && <> · {t(lang, 'evidence.no_file')}</>}
+            <li data-evidence={e.evidenceId}>
+              <div class="evidence-row">
+                <span>
+                  {e.hasFile ? (
+                    <a href={`/evidence/${e.evidenceId}`}>{e.title}</a>
+                  ) : e.externalUrl ? (
+                    <a href={e.externalUrl} target="_blank" rel="noopener noreferrer">{e.title}</a>
+                  ) : (
+                    e.title
+                  )}{' '}
+                  ({e.evidenceId}, {t(lang, `evidence.status_${e.validationStatus}` as MessageKey)})
+                  {!e.hasFile && !e.externalUrl && user.role !== 'viewer_counterpart' && <> · {t(lang, 'evidence.no_file')}</>}
+                </span>
+                {canValidateEvidence && (
+                  <span class="evidence-controls">
+                    {e.validationStatus !== 'validated' && (
+                      <form method="post">
+                        <input type="hidden" name="action" value="validate_evidence" />
+                        <input type="hidden" name="evidence_id" value={e.evidenceId} />
+                        <input type="hidden" name="decision" value="validated" />
+                        <button class="btn btn-secondary" type="submit">{t(lang, 'evidence.mark_validated')}</button>
+                      </form>
+                    )}
+                    <details class="reject-inline">
+                      <summary class="btn btn-secondary">{t(lang, 'evidence.mark_rejected')}</summary>
+                      <form method="post" class="reject-inline-form">
+                        <input type="hidden" name="action" value="validate_evidence" />
+                        <input type="hidden" name="evidence_id" value={e.evidenceId} />
+                        <input type="hidden" name="decision" value="rejected" />
+                        <label for={`ev-reason-${e.evidenceId}`}>{t(lang, 'evidence.reject_reason_label')}</label>
+                        <input id={`ev-reason-${e.evidenceId}`} name="reason" type="text" maxlength="500" required value={e.rejectionReason ?? ''} />
+                        <button class="btn btn-danger" type="submit">{t(lang, 'evidence.confirm_reject')}</button>
+                      </form>
+                    </details>
+                  </span>
+                )}
+              </div>
+              {e.rejectionReason && (
+                <p class="evidence-reason">{t(lang, 'evidence.rejected_because', { reason: e.rejectionReason })}</p>
+              )}
             </li>
           ))}
         </ul>
@@ -953,6 +1030,51 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
   .evidence ul {
     padding-left: var(--space-4);
     font-size: var(--text-md);
+  }
+  .withdraw-inline {
+    margin: var(--space-2) 0 var(--space-4);
+  }
+  .evidence-list {
+    list-style: none;
+    padding-left: 0;
+    display: grid;
+    gap: var(--space-3);
+  }
+  .evidence-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--space-2);
+  }
+  .evidence-controls {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--space-2);
+  }
+  .evidence-reason {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-danger);
+  }
+  .reject-inline summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .reject-inline summary::-webkit-details-marker {
+    display: none;
+  }
+  .reject-inline-form {
+    margin-top: var(--space-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: end;
+  }
+  .reject-inline-form label {
+    width: 100%;
+    font-size: var(--text-sm);
   }
   #update-card {
     margin-top: var(--space-8);
