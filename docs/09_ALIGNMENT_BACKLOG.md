@@ -1,6 +1,6 @@
 # Configuration backlog after the alignment meeting of 24 November 2026
 
-The consolidated backlog asked for in action A15 of the minutes (Mike Nkongolo, 24 Nov 2026), for the ASI walkthrough on 2 December 2026. One line per action and agreement, with where it stands. Updated 26 November 2026.
+The consolidated backlog asked for in action A15 of the minutes (Mike Nkongolo, 24 Nov 2026), for the ASI walkthrough on 2 December 2026. One line per action and agreement, with where it stands. Updated 26 November 2026, after the release of pull requests 27 and 28.
 
 **Status:** Live = on the hosted dashboard. In review = built, in a pull request. Waiting = needs a decision or data from someone else (named). Later = agreed for after the walkthrough.
 
@@ -15,10 +15,10 @@ The consolidated backlog asked for in action A15 of the minutes (Mike Nkongolo, 
 | A05 | Value-chain naming and its link to fisheries and aquaculture, cassava, rice and coffee | Mike / Akwasi | Waiting: Component 1 | Names come from the revised seed workbook (regenerated, never hand-edited). Send the agreed names, for example "Fisheries and Aquaculture Professionalisation". |
 | A06 | English and French for "stalled" | Mike / Akwasi | Live, French to confirm | "Stale" is now "Stalled"; French used two terms and now uses one, "au point mort". Mike to confirm before user testing. Decision 173. |
 | A07 | Department or unit ownership in the example data | Mike / Akwasi | Waiting: Component 1 | Needs the departments or units per stage and item; they go in through the seed workbook or an update. |
-| A08 | Implementation and institutionalisation wording; stage glossary | Mike / Akwasi | In review | Help, "Stages of a reform", from the programme's pathway feed and tracker; Institutionalised marked not tracked. Decision 176. Mike to confirm the definitions. |
+| A08 | Implementation and institutionalisation wording; stage glossary | Mike / Akwasi | Live, definitions to confirm | Help, "Stages of a reform", from the programme's pathway feed and tracker; Institutionalised marked not tracked. Decision 176. Mike to confirm the definitions. |
 | A09 | Risk heat-map legend | Akwasi | Live | Definitions beside the heatmap, likelihood up and impact across. |
 | A10 | Replace illustrative value-chain and reform data where validated | Component 1 / Akwasi | Waiting: Component 1 | Through the seed workbook (`npm run seed:revised`). |
-| A11 | Bulk upload controls around IDs | Akwasi | In review | A pre-filled template per person: ID, reform, parent and name locked; a New_IDs sheet; untouched rows not sent; the README no longer says a blank ID is allowed. Decision 177. |
+| A11 | Bulk upload controls around IDs | Akwasi | Live | A pre-filled template per person: ID, reform, parent and name locked; a New_IDs sheet; only the cells a person changed are sent, checked against the file as downloaded; the README no longer says a blank ID is allowed. Decision 177. |
 | A12 | Downloadable executive report (PDF and PowerPoint) | Akwasi | Live | Executive report under Views: a page, a PDF, a file and PowerPoint slides. Decision 178. |
 | A13 | Tester profiles and access | Mike / Akwasi | Waiting: Mike | Send names and email addresses; an administrator adds each on People and access and the invitation goes by itself. |
 | A14 | Bilingual user guide, visible in the dashboard | Mike / Akwasi | Live | Help in the menu: Tour (getting-started tour with a narrated video) and User guide (PDF in English and French). Decision 174. |
@@ -28,7 +28,7 @@ The consolidated backlog asked for in action A15 of the minutes (Mike Nkongolo, 
 
 | Point | Status | Notes |
 |---|---|---|
-| Decision statuses Open, In progress, Closed, On hold | In review | In progress and On hold added; Implemented and Cancelled kept. Needs migration 0043 on the hosted database (Akwasi's approval). Decision 175. |
+| Decision statuses Open, In progress, Closed, On hold | Live | In progress and On hold added; Implemented and Cancelled kept. Migration 0043 applied on the hosted database on 26 Nov. Decision 175. |
 | "Governance" renamed "Decisions and actions" | Live | Decision 173. |
 | Bottlenecks from the monthly meeting, with owner, description and follow-up | Waiting: decision | Today the Bottlenecks tab lists blocked and overdue items automatically. Proposal: keep it as a watch list and record agreed bottlenecks as decisions with a follow-up action (no new record type). Needs Mike's agreement. |
 | Amendments as decisions tagged to the earlier decision, not a separate "adaptation" | Waiting: decision | Agreed in principle. Changing the data model needs a firm decision first. |
@@ -60,6 +60,5 @@ Proposed from common usage; **not in the source data**. Nothing changes in the d
 
 ## Waiting on Akwasi
 
-- Approve migrations 0042 (owner-named emails) and 0043 (decision statuses) on the hosted database.
 - Run `npm run hosted:email` so the live sign-in email uses the green design.
 - Decide whether the tour's narration is good enough for the walkthrough, or record a voice over the same script.
