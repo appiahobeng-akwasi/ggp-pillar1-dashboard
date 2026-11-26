@@ -1,4 +1,4 @@
-// Review packs (build step 13, spec 01 sections 8 and 9): the facts for a monthly Pillar 1 review
+// Review packs (build step 13, spec 01 sections 8 and 9): the facts for a monthly Component 1 review
 // or a QSR, in the order the meeting uses them (Prepare, Review, Decide, Track). Built as the
 // signed-in admin, so row-level security still applies, and saved as a fixed version (decision 54).
 // The data holds codes, names and numbers, never sentences: the renderer words it in either language.

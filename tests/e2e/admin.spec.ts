@@ -112,7 +112,7 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   // The person is emailed an invitation and has 48 hours to sign in for the first time.
   await expect(adminPage.getByTestId('admin-added')).toContainText(`An invitation was emailed to ${email}. They have 48 hours`);
   await expect(adminPage.getByTestId('account-state')).toContainText('Invited, until');
-  await expect.poll(() => emailSubjectsTo(email), { timeout: 15_000 }).toEqual(['You have been added to the Pillar 1 Policy Reform Dashboard']);
+  await expect.poll(() => emailSubjectsTo(email), { timeout: 15_000 }).toEqual(['You have been added to the Component 1 Policy Reform Dashboard']);
   const userUrl = adminPage.url();
   await expect(adminPage.getByLabel('Institution', { exact: true }).locator('option:checked')).toHaveText('BCC');
   await expect(adminPage.getByLabel('RA3: Edit', { exact: true })).toBeChecked();

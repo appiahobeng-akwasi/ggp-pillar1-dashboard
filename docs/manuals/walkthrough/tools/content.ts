@@ -36,7 +36,7 @@ export function pages(): Page[] {
         lead('This guide walks you through the whole dashboard, screen by screen. Follow it from the start on your first day, or go straight to the task you need.'),
         h2('What the dashboard is for'),
         p(
-          'The dashboard follows the three reform areas of Pillar 1 of the Green Growth Programme: <b>RA1 Agricultural Finance</b>, <b>RA2 Agricultural Insurance</b> and <b>RA3 Agricultural Value Chain Professionalisation</b>. For each reform it shows the workstreams, the reform instruments being developed (a law, a decree, a ministerial order, a standard, a framework), their activities and milestones, and the risks, decisions, evidence and indicators around them.',
+          'The dashboard follows the three reform areas of Component 1 of the Green Growth Programme: <b>RA1 Agricultural Finance</b>, <b>RA2 Agricultural Insurance</b> and <b>RA3 Agricultural Value Chain Professionalisation</b>. For each reform it shows the workstreams, the reform instruments being developed (a law, a decree, a ministerial order, a standard, a framework), their activities and milestones, and the risks, decisions, evidence and indicators around them.',
         ),
         p('It supports the programme’s reviews. It does not take decisions: programme leaders and the governance bodies do.'),
         h2('How to read a page of this guide'),
@@ -138,7 +138,7 @@ export function pages(): Page[] {
         fig('05-shell', 'The frame of every page, here on My items.', {
           legend: [
             ['Work.', 'What you do: My items, and for some roles Approvals, Bulk upload, For someone else and Reviews.'],
-            ['Views.', 'What you read: Executive, Portfolio, Pathway, Risks, MERL and Governance.'],
+            ['Views.', 'What you read: Executive, Portfolio, Pathway, Risks, MERL and Decisions and actions.'],
             ['Search.', 'Type an ID such as MS-002, or part of a name. Ctrl + K (Cmd + K on a Mac) or / jumps here.'],
             ['EN | FR.', 'Switches language. Your choice is saved to your profile.'],
             ['Light or dark.', 'The moon turns the site dark. The sun turns it light again.'],
@@ -218,8 +218,8 @@ export function pages(): Page[] {
         who(EVERYONE),
         fig('10-my-items', 'My items for a contributor with four open items.', {
           legend: [
-            ['The ring.', 'Your items by state: overdue, stale, waiting for approval and up to date. The number in the middle is how many need you now.'],
-            ['Four boxes.', 'Overdue, due in 30 days, stale and waiting for approval. Select a box to show only those items. Select it again to show all.'],
+            ['The ring.', 'Your items by state: overdue, stalled, waiting for approval and up to date. The number in the middle is how many need you now.'],
+            ['Four boxes.', 'Overdue, due in 30 days, stalled and waiting for approval. Select a box to show only those items. Select it again to show all.'],
             ['An item.', 'Its reform, name and ID, status, due date with a bar for the time left, rating and the date it was last confirmed. Select it to open it.'],
           ],
           one: true,
@@ -228,10 +228,10 @@ export function pages(): Page[] {
           h2('The words') +
             list([
               '<b>Overdue:</b> past its due date and not complete.',
-              '<b>Stale:</b> nobody has confirmed it for over 30 days.',
+              '<b>Stalled:</b> nobody has confirmed it for over 30 days.',
               '<b>Waiting for approval:</b> sent, not yet approved.',
             ]),
-          h2('The order') + p('Overdue items come first, then stale ones, then by due date. The list shows 20 items a page. <b>Next page</b> under the table shows the rest.') + p('Reform leads and administrators also have <b>My reforms</b> and <b>Exceptions</b> tabs.'),
+          h2('The order') + p('Overdue items come first, then stalled ones, then by due date. The list shows 20 items a page. <b>Next page</b> under the table shows the rest.') + p('Reform leads and administrators also have <b>My reforms</b> and <b>Exceptions</b> tabs.'),
         ),
       ],
     },
@@ -544,7 +544,7 @@ export function pages(): Page[] {
         fig('31-executive-lower', 'Further down the Executive view.', {
           w: 88,
           legend: [
-            ['Milestone delivery (by reform).', 'Milestones due, overdue, completed and stale, for each reform. Programme-wide milestones have their own row.'],
+            ['Milestone delivery (by reform).', 'Milestones due, overdue, completed and stalled, for each reform. Programme-wide milestones have their own row.'],
             ['Requires management attention.', 'The open high risks and the pending decisions, up to five of each. Select an ID to open the record.'],
             ['Milestones overdue and next due.', 'The longest overdue first, then the soonest due. Each row names the institution and counts the days.'],
           ],
@@ -609,7 +609,7 @@ export function pages(): Page[] {
           'The gate decision is recorded.',
         ]),
         p('The checks do not block a decision. The decision makers may go ahead with gaps, and the record shows which were open.'),
-        note('Ratings always carry their name', 'Blue is complete, green on track, amber at risk, red off track or stale, grey not started. Colour is never the only signal.'),
+        note('Ratings always carry their name', 'Blue is complete, green on track, amber at risk, red off track or stalled, grey not started. Colour is never the only signal.'),
       ],
     },
     {
@@ -663,10 +663,10 @@ export function pages(): Page[] {
     },
     {
       part: P5,
-      title: 'Governance and Portfolio',
+      title: 'Decisions and actions, and Portfolio',
       blocks: [
-        who(EVERYONE + ' for Governance (a counterpart sees their reforms only)', STAFF + ' for Portfolio'),
-        fig('41-governance', 'Governance: the decision log.', {
+        who(EVERYONE + ' for Decisions and actions (a counterpart sees their reforms only)', STAFF + ' for Portfolio'),
+        fig('41-governance', 'Decisions and actions: the decision log.', {
           w: 70,
           legend: [
             ['Record a decision.', 'For reform leads and administrators.'],
@@ -770,12 +770,12 @@ export function pages(): Page[] {
           }),
         ),
         steps([
-          'On <b>Governance</b>, select <b>Record a decision</b>. Or select <b>+</b> at the top, then <b>Record a decision</b>.',
+          'On <b>Decisions and actions</b>, select <b>Record a decision</b>. Or select <b>+</b> at the top, then <b>Record a decision</b>.',
           'Tick the reforms. Write what was decided, the date and the type of decision.',
           'Under <b>Main follow-up</b>, say who does what, by when. A decision without a follow-up loses quality score.',
           'Select <b>Send for approval</b>.',
         ]),
-        p('Once approved, the decision shows on <b>Governance</b> under <b>Decisions</b>, and its actions under <b>Follow-up actions</b>. A decision cannot be changed on screen once recorded.'),
+        p('Once approved, the decision shows on <b>Decisions and actions</b> under <b>Decisions</b>, and its actions under <b>Follow-up actions</b>. A decision cannot be changed on screen once recorded.'),
       ],
     },
     {
@@ -904,7 +904,7 @@ export function pages(): Page[] {
         fig('65-reviews', 'Preparing a pack.', {
           w: 57,
           legend: [
-            ['Review, and review date.', 'The monthly Pillar 1 review or the Quarterly Strategy Review.'],
+            ['Review, and review date.', 'The monthly Component 1 review or the Quarterly Strategy Review.'],
             ['Prepare the pack.', 'Preparing again makes a new version. Earlier versions stay as they were.'],
           ],
           one: true,
@@ -1073,7 +1073,7 @@ export function pages(): Page[] {
           one: true,
         }),
         cols(
-          h2('The four jobs') + list(['<b>Nightly staleness check:</b> marks items not confirmed for 30 days as stale.', '<b>Daily reminders and escalations.</b>', '<b>Weekly summary</b>, on Monday at 07:00 Kinshasa time.', '<b>Month-end snapshot.</b>']),
+          h2('The four jobs') + list(['<b>Nightly check for stalled items:</b> marks items not confirmed for 30 days as stalled.', '<b>Daily reminders and escalations.</b>', '<b>Weekly summary</b>, on Monday at 07:00 Kinshasa time.', '<b>Month-end snapshot.</b>']),
           h2('Errors') +
             p('When something goes wrong, the person sees a reference such as E-7K2Q9X. Ask them for it, with the page and the time, and search for it on <b>Errors</b>. Never ask for a sign-in link or a screenshot that shows private data.'),
         ),
@@ -1088,7 +1088,7 @@ export function pages(): Page[] {
         lead('An institution’s account reads its own reforms, and changes nothing.'),
         fig('90-counterpart', 'Executive for a counterpart of RA1.', {
           w: 74,
-          legend: [['Your views.', 'Executive, Pathway, Risks and Governance. The Work group has no entries to send or approve.']],
+          legend: [['Your views.', 'Executive, Pathway, Risks and Decisions and actions. The Work group has no entries to send or approve.']],
           one: true,
         }),
         fig('91-counterpart-note', 'The line at the foot of each page.', {
@@ -1101,7 +1101,7 @@ export function pages(): Page[] {
             list([
               '<b>Executive</b> and <b>Pathway:</b> your reforms’ instruments, milestones and stages.',
               '<b>Risks:</b> your reforms’ risks, as a register and a heatmap.',
-              '<b>Governance:</b> your reforms’ decisions and follow-up actions.',
+              '<b>Decisions and actions:</b> your reforms’ decisions and follow-up actions.',
               'An item’s evidence is listed. A file opens only when it has been marked for sharing with you.',
             ]),
           h2('What you do not see') +
@@ -1134,7 +1134,7 @@ export function pages(): Page[] {
           [
             ['See how the programme is doing', '<b>Executive</b>', 'Part 5'],
             ['See where a reform is on its pathway', '<b>Pathway</b>', 'Part 5'],
-            ['See the risks, or decisions and actions', '<b>Risks</b>, <b>Governance</b>', 'Part 5'],
+            ['See the risks, or decisions and actions', '<b>Risks</b>, <b>Decisions and actions</b>', 'Part 5'],
             ['See indicators', '<b>MERL</b>', 'Part 5'],
             ['Find one record', 'Search, at the top', 'Part 2'],
             ['Change one record, or say it is still right', '<b>My items</b>, then the update card', 'Part 3'],
@@ -1165,7 +1165,7 @@ export function pages(): Page[] {
             ['“Not sent yet”', 'Read the message beside each field, fix the red points and send again. Select the rule number to read the check in plain words.'],
             ['Your update is not on the dashboard', 'It is waiting for approval, was returned, or was stopped by the checks. Look at <b>My items</b> and <b>Notices</b>.'],
             ['A button in this guide is not on your screen', 'Your role does not have that task. The role table on the page before says who does.'],
-            ['An item shows as stale', 'Nobody has confirmed it for over 30 days. Update it, or confirm nothing changed.'],
+            ['An item shows as stalled', 'Nobody has confirmed it for over 30 days. Update it, or confirm nothing changed.'],
             ['An error page with a reference', 'Send the reference, the page and the time to the Secretariat. Never send a sign-in link.'],
             ['You see data you should not see', 'Stop, note the page and the time, and tell the Secretariat straight away. Do not download or forward it.'],
           ],
@@ -1177,8 +1177,8 @@ export function pages(): Page[] {
           [
             ['Reform instrument', 'What a reform is developing: a law, a decree, a ministerial order, a standard or a framework. The dashboard also calls it a deliverable.'],
             ['Milestone', 'A dated point on the way to an instrument. A <b>decision gate</b> is a milestone where a decision is taken.'],
-            ['Rating (RAG)', 'Blue complete, green on track, amber at risk, red off track or stale, grey not started. Worked out from the data, not typed.'],
-            ['Stale', 'Not confirmed for over 30 days.'],
+            ['Rating (RAG)', 'Blue complete, green on track, amber at risk, red off track or stalled, grey not started. Worked out from the data, not typed.'],
+            ['Stalled', 'Not confirmed for over 30 days.'],
             ['Tolerance', 'How far an item may slip from its original plan before the Programme Director decides: 30 days.'],
             ['MERL', 'Monitoring, Evaluation, Research and Learning.'],
           ],

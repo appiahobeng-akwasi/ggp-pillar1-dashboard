@@ -21,7 +21,7 @@ export function reviewTypeLabel(lang: Lang, type: ReviewType): string {
   return t(lang, `reviews.type_${type}` as MessageKey);
 }
 
-/** The title a pack is known by: "Monthly Pillar 1 review, 14 Nov 2026 (version 2)". */
+/** The title a pack is known by: "Monthly Component 1 review, 14 Nov 2026 (version 2)". */
 export function packTitle(lang: Lang, type: ReviewType, reviewDate: string, version: number): string {
   return t(lang, 'reviews.pack_title', { type: reviewTypeLabel(lang, type), date: formatDate(reviewDate, lang), version });
 }
@@ -305,7 +305,7 @@ export function renderPackDocument(lang: Lang, pack: PackData, meta: { version: 
 ${renderPackBody(lang, pack, meta)}</body></html>`;
 }
 
-/** A file name that sorts by date: pillar1-monthly-review-2026-11-14-v2-en.html */
+/** A file name that sorts by date: component1-monthly-review-2026-11-14-v2-en.html */
 export function packFileName(type: ReviewType, reviewDate: string, version: number, lang: Lang): string {
-  return `pillar1-${type === 'monthly_pillar_review' ? 'monthly-review' : 'qsr'}-${reviewDate}-v${version}-${lang}.html`;
+  return `component1-${type === 'monthly_pillar_review' ? 'monthly-review' : 'qsr'}-${reviewDate}-v${version}-${lang}.html`;
 }

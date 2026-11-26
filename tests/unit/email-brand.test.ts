@@ -13,7 +13,7 @@ import { renderPackDocument } from '../../src/lib/reviews/render';
 const BASE = 'https://dashboard.example.org';
 
 /** The marks of the house style: the green page, the running header's pill, the guide font. */
-function expectHouseStyle(html: string, pill = 'GGP Pillar 1') {
+function expectHouseStyle(html: string, pill = 'GGP Component 1') {
   expect(html).toContain(`bgcolor="${BRAND.page}"`);
   expect(html).toContain(pill);
   expect(html).toContain('Arial,Helvetica,sans-serif');
@@ -34,7 +34,7 @@ describe('the house style', () => {
     expectHouseStyle(dailyEmail('en', { name: 'Marie', reminders: [reminder], followUps: [], baseUrl: BASE }).html);
     expectHouseStyle(
       digestEmail('fr', { name: 'Mike', items: [], totalItems: 0, portfolio: { reforms: [], newEscalations: 0, waitingApproval: 1, trainingSuggested: 0 }, baseUrl: BASE }).html,
-      'GGP Pilier 1',
+      'GGP Composante 1',
     );
     expectHouseStyle(invitationEmail('en', { name: 'Marie', email: 'marie@example.org', role: 'contributor', inviter: 'Akwasi', baseUrl: BASE, until: new Date('2026-11-26T10:00:00Z') }).html);
     expectHouseStyle(alertEmail('en', { subject: 'Errors', body: 'There were 3 errors.', href: `${BASE}/admin/errors`, label: 'Errors' }).html);
@@ -75,11 +75,11 @@ describe('an email when someone names you (decision 171)', () => {
       notices: [assigned('risk', 'RK-801', '<script>x</script>'), { kind: 'approval_needed', objectType: 'submission', objectId: 'abc', name: null, reviewNote: null }],
       baseUrl: BASE,
     });
-    expect(email.subject).toBe('Pillar 1 dashboard: 2 things need you');
+    expect(email.subject).toBe('Component 1 dashboard: 2 things need you');
     expect(email.text).toContain('- An update is waiting for your approval. https://dashboard.example.org/approvals/abc');
     expect(email.html).not.toContain('<script>');
     expect(email.html).toContain('&lt;script&gt;');
-    expect(taggedEmail('fr', { name: 'Marie', notices: [assigned('risk', 'RK-801', 'x')], baseUrl: BASE }).subject).toBe('Tableau de bord du Pilier 1 : une demande vous concerne');
+    expect(taggedEmail('fr', { name: 'Marie', notices: [assigned('risk', 'RK-801', 'x')], baseUrl: BASE }).subject).toBe('Tableau de bord de la Composante 1 : une demande vous concerne');
   });
 });
 
@@ -100,9 +100,9 @@ describe('the review pack file', () => {
       { version: 2, generatedAt: '2026-11-13T09:00:00Z', generatedBy: 'Akwasi Appiah Obeng' },
     );
     expect(doc).toContain('<div class="pack-run">');
-    expect(doc).toContain('<span class="pack-pill">GGP Pillar 1</span>');
+    expect(doc).toContain('<span class="pack-pill">GGP Component 1</span>');
     expect(doc).toContain('<p class="pack-kicker">Review pack</p>');
-    expect(doc).toContain('<h1>Monthly Pillar 1 review, 14 Nov 2026 (version 2)</h1>');
+    expect(doc).toContain('<h1>Monthly Component 1 review, 14 Nov 2026 (version 2)</h1>');
     expect(doc).toContain('<div class="pack-foot">');
     // The file's security policy allows its style sheet only, so nothing may rely on style attributes.
     expect(doc).not.toMatch(/ style="/);

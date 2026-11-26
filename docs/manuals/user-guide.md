@@ -6,6 +6,12 @@ Short of time? Start with the [quick guide](quick-guide.md): one page on where t
 
 Prefer pictures? The [walkthrough guide](walkthrough/README.md) covers the same ground screen by screen, with numbered callouts on the real pages. It is built as a PDF (`GGP_Dashboard_User_Guide.pdf`) and is in English.
 
+## Getting started: the tour and the user guide
+
+New to the dashboard? Select **Tour** under **Help** in the menu (or **Take the tour of the dashboard** in Getting started). It shows the pages you will use, one step at a time, with a real screen and a link to open each page. Its first step has a short narrated video with captions; the video downloads only when you press play. The steps follow your role: viewers are not shown how to send or approve.
+
+At the end, download the **user guide** in English or French: every task, screen by screen. It is also under **Help**, **User guide**, with the date of its edition. Select **Finish the tour** to stop the reminder; **Not now** puts the tour aside on that device. You can take it again at any time.
+
 ## Signing in
 
 You sign in with a link sent to your email address. There is no password.
@@ -37,27 +43,27 @@ When you sign in you land on the **Executive** view. At the top, beside the titl
 - **Filters.** They come first because they change everything under them. Choose a reform, a workstream, a reform stage, a milestone status, an institutional owner or a reporting period (a calendar quarter), then select **Apply**. **Clear filters** puts everything back. Each workstream is listed with its reform's code; once a reform is chosen, only its workstreams are offered, and choosing a workstream also chooses its reform. **Institutional owner** lists the institutions the milestones name, and **Not set** for milestones that name none. Only the update quality score is not filtered; a line under the filters says so.
 - **Tiles.** Reforms tracked, open high risks, milestones due in the next 30 days, milestones overdue, decisions pending, and overall progress as a ring (the share of milestones completed). Under **Reforms tracked**, three lines say how many reforms have not started, are ongoing and are completed. Select a tile to go to its records further down the page: the reforms, the high risks, the pending decisions, or the milestones overdue or next due. From there, select an ID to open the record itself.
 - **Reform progress.** One row per reform: its rating, a bar for the share of its milestones completed, its pathway as a track of eight steps with the stages under way named underneath, the count (for example "13 / 20"), how many are overdue, and a link to its pathway. A reform with more than one workstream lists them underneath: each workstream's name (select it to open the workstream), its institution, a thin bar, the percentage and its count. A workstream with no milestones says so.
-- **Milestone delivery (by reform).** A table of milestones due, overdue, completed and stale for each reform. While the programme has a programme-wide milestone, those have their own row; they are never counted under a reform.
+- **Milestone delivery (by reform).** A table of milestones due, overdue, completed and stalled for each reform. While the programme has a programme-wide milestone, those have their own row; they are never counted under a reform.
 - **Requires management attention.** The open high risks and the pending decisions, up to five of each. Select an ID to open the record; a link below each list opens the rest.
 - **Milestones overdue and next due.** One table in two parts: the overdue milestones, the longest overdue first, then the next ones due, the soonest first. Each row gives the ID (select it to open the milestone), the milestone, its reform, its institution, its date and how many days late it is or how many days are left. Five of each show; **See every milestone on the pathway** opens the rest.
-- **Key management actions.** The open actions, overdue first: what is to be done, the record it came from (select it to open that record), the institution and the due date, in red when it has passed. Five show; the link under them opens all actions on **Governance**.
+- **Key management actions.** The open actions, overdue first: what is to be done, the record it came from (select it to open that record), the institution and the due date, in red when it has passed. Five show; the link under them opens all actions on **Decisions and actions**.
 - The monthly **update quality score** as a chart and, while there is one, **Programme-wide milestones** on a timeline, with a rating only on those that are not green.
 
 What the words mean here:
 
-- A milestone is *due* when it falls due from today to 30 days ahead, *overdue* when it is past its due date and not complete, and *stale* when nobody has confirmed it for over 30 days. Cancelled milestones are not counted.
+- A milestone is *due* when it falls due from today to 30 days ahead, *overdue* when it is past its due date and not complete, and *stalled* when nobody has confirmed it for over 30 days. Cancelled milestones are not counted.
 - *Progress* is the milestones completed divided by all milestones counted, as a percentage. Every milestone counts the same. It is worked out for the whole programme, for each reform and for each workstream, from the records you can open.
 - A milestone belongs to a workstream through its instrument. A milestone that is not under an instrument counts for its reform only, so a reform's workstreams can add up to fewer milestones than the reform.
 - A reform is *completed* when its last stage, Institutionalised, is complete. It has *not started* while none of its stages is in progress, blocked or complete. Otherwise it is *ongoing*.
 - A *high risk* is a risk that is not closed and scores 15 or more (likelihood times impact). Closed risks are not counted.
 - Risks and decisions belong to reforms, not to workstreams or institutions. So they follow the reform and stage filters only; with a workstream chosen, they are those of its reform. Actions and the Programme Director's list also follow the institutional owner filter, by the institution they name.
 
-Select a panel's green heading to fold it away. A folded panel that holds something needing your attention shows a red number by its arrow, as on a phone's app icon: for example the overdue milestones, the open high risks and pending decisions, or the open actions inside it. Open the panel to see them; the number goes while it is open. On **Pathway**, a closed workstream or instrument shows the same red number for its overdue items. Programme staff also see the Programme Director's list while any item is on it: the items escalated to the Programme Director, usually because they are 14 days or more overdue. Each row gives the ID (select it to open the item), the item, its reform, its owner and how many days late it is, the longest overdue first. The owner is the institution responsible: the item's own, or that of its instrument or workstream. Where no institution is recorded, the row names the person; where there is neither, it says "No owner" and, under it, the owner as the source recorded it. The first five show; select **Show more** for the rest. An item leaves the list once it is completed or given a new date. The list follows the reform, stage and institutional owner filters. Each view dates its own data in the same place: Risks by the last change to an open risk, MERL by the latest approved indicator value, Governance by the last change to a decision or adaptation, and Portfolio by the last readiness assessment. If more than one stage of a reform is in progress, its card names them all.
+Select a panel's green heading to fold it away. A folded panel that holds something needing your attention shows a red number by its arrow, as on a phone's app icon: for example the overdue milestones, the open high risks and pending decisions, or the open actions inside it. Open the panel to see them; the number goes while it is open. On **Pathway**, a closed workstream or instrument shows the same red number for its overdue items. Programme staff also see the Programme Director's list while any item is on it: the items escalated to the Programme Director, usually because they are 14 days or more overdue. Each row gives the ID (select it to open the item), the item, its reform, its owner and how many days late it is, the longest overdue first. The owner is the institution responsible: the item's own, or that of its instrument or workstream. Where no institution is recorded, the row names the person; where there is neither, it says "No owner" and, under it, the owner as the source recorded it. The first five show; select **Show more** for the rest. An item leaves the list once it is completed or given a new date. The list follows the reform, stage and institutional owner filters. Each view dates its own data in the same place: Risks by the last change to an open risk, MERL by the latest approved indicator value, Decisions and actions by the last change to a decision or adaptation, and Portfolio by the last readiness assessment. If more than one stage of a reform is in progress, its card names them all.
 
 **Pathway** answers "where is each reform in its journey?".
 - Each reform has its own row of numbered steps, with dates under each one. The stages in progress get a small card (since when, who is responsible, validation and evidence), and a line names the next stage that needs escalation.
 - Select any dot, step or card to open that stage on the right: its place on the pathway, dates, who is responsible, validation, evidence and escalation. Close it with the cross or Esc. When a panel opens, the keyboard focus moves to its title, and Tab moves through the panel only until you close it.
-- **Stage gate** (programme staff). Below the stage facts, five checks say whether the reform is ready to leave the stage: the stage's evidence is validated, the reform's risks are reviewed (no open risk past its review date), every open item has a named owner, the next stage has a named responsible person, and the gate decision is recorded. Reform leads and administrators can **Record the gate decision**: go, hold or stop, the date, who decided, why, and any follow-up action with its owner and due date. It goes for approval like any change; once approved it shows in the checklist and in the decision log on **Governance**. The checks do not block a decision: the decision makers may go ahead with gaps, and the record shows which were open.
+- **Stage gate** (programme staff). Below the stage facts, five checks say whether the reform is ready to leave the stage: the stage's evidence is validated, the reform's risks are reviewed (no open risk past its review date), every open item has a named owner, the next stage has a named responsible person, and the gate decision is recorded. Reform leads and administrators can **Record the gate decision**: go, hold or stop, the date, who decided, why, and any follow-up action with its owner and due date. It goes for approval like any change; once approved it shows in the checklist and in the decision log on **Decisions and actions**. The checks do not block a decision: the decision makers may go ahead with gaps, and the record shows which were open.
 - **Reform instruments** lists what each reform is developing (a law, a decree, a ministerial order, a standard, a framework), grouped by workstream. Each workstream is named with its institution. Each instrument has one row: its name and kind, the institution that owns it, where it is on the eight stages, how many of its milestones are complete, and its next milestone with its date. Select the name to open the instrument. "Type not set" or "Institution not set" means nobody has recorded it yet; a workstream with no instrument says so.
 - **The stage marks.** Each instrument has eight marks, one per stage, in pathway order: a filled disc for a stage that is done, a ring with a dot for a stage under way, a hollow ring for a stage that is planned, and a dash where the instrument has no milestone. The words beside them name the stage reached, for example "Technical design, under way (3 of 8)". The stage is worked out from the instrument's milestones: a stage is done when all its milestones are complete, under way when at least one is complete or has started, planned when none has started. Nobody types it. It changes when a milestone's update is approved.
 - **Workstreams, deliverables, activities and milestones** lists each reform's items in one table: ID, item, owner, due date (with how many days late) and rating. The owner is the institution responsible; the named person, if there is one, is under it in small text. Overdue items come first. When there are more than six, the first five show; select **Show more** for the rest. Workstreams and deliverables open and close like folders.
@@ -67,7 +73,7 @@ On a phone, the steps run down the screen.
 
 **Not marked done.** If a stage is still recorded as not started while a later stage has begun, its number sits in a dashed amber ring with **Not marked done** under it, and a note under the stages names it. The line still runs through it. Ask the reform lead or the Secretariat to check the stage and update its record. On Executive the same stage is a striped amber segment.
 
-Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stale, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
+Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stalled, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 
 **Portfolio** answers "which reform is ready?" (programme staff only). It shows each reform's readiness score in a ring, with the ring and its label coloured by the score: green and Ready from 75, amber and Getting there from 50, red and Not ready below 50 (proposed cut-offs). Then come its ratings on six dimensions, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so. Below, **What each reform delivers and needs** gives one section per reform: the outcome indicators it contributes to with the latest approved value and Year 1 target, the open financial and delivery-capacity risks that constrain it, and its stakeholders (lead institutions, who is consulted and informed, and open stakeholder risks). Where each reform is on its pathway is on **Executive** (the track in each reform card) and **Pathway**.
 
@@ -81,7 +87,7 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - **Breakdowns**: every measure on the same scale, with marks at 0, 25, 50, 75 and 100%. Climate-smart agriculture adoption is a grid: one row per practice, one bar per province, so you can compare across a row or down a column. By gender, women (filled dot) and men (ring) of the same measure share a line, so the gap shows. Hover a bar for its exact range; **Show the numbers** opens the exact table with its sources.
 - **Learning log**: one row per lesson with its owner and next action date. Select one to read what it means.
 
-**Governance** opens with four tiles: open decisions, follow-ups overdue, adaptations approved and the next review. Below are five tabs:
+**Decisions and actions** opens with four tiles: open decisions, follow-ups overdue, adaptations approved and the next review. Below are five tabs:
 - **Decisions**: one row per decision with its type, date and reforms, who decided, and when the follow-up is due (overdue in red). Select a decision to read why it was taken, the tier, the follow-up and its owner. Choose a decision status and select **Apply** to see implemented, closed or cancelled ones. The list opens on open decisions; when none is open but others are recorded, it says how many and offers **Show all decisions**.
 - **Follow-up actions**: what was agreed, who owns it and when it is due.
 - **Adaptations**: what triggered each change and what was asked for, with its status. Select one to see the original plan, the decision and why.
@@ -91,7 +97,7 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 **If you are a government counterpart** (an institutional viewer), you see your own reforms only. This is proposed and waits for the Project Lead's confirmation.
 - **Executive** and **Pathway** show your reforms: their instruments, milestones and stages, the open high risks, the pending decisions and the open actions.
 - **Risks** shows your reforms' risks, as a register and a heatmap. Select a risk to read its likelihood, impact, trigger and mitigation.
-- **Governance** shows your reforms' decisions and follow-up actions. Select a decision to read why it was taken and what follows.
+- **Decisions and actions** shows your reforms' decisions and follow-up actions. Select a decision to read why it was taken and what follows.
 - An item's page lists its evidence. You can open a file only when it has been marked for sharing with you; otherwise you see what the evidence is, not the file.
 - The pages name institutions, not people. A line on each page says the view is limited to your reforms.
 - You cannot change anything. To correct a record, tell your reform lead or the Secretariat.
@@ -118,7 +124,7 @@ The band at the top shows your items as a ring: overdue (coral), not confirmed f
 
 Each row starts with the reform's icon: orange for RA1 Agricultural Finance, blue for RA2 Agricultural Insurance, green for RA3 Agricultural Value Chain Professionalisation, grey for programme-wide items. Under the due date, a bar shows how late an item is (coral) or how much time is left (green). A full bar means 90 days or more; the text below gives the exact number.
 
-The four boxes at the top count your items that are overdue, due in the next 30 days, stale, and waiting for approval. Select a box to show only those items; select it again, or **Clear filter**, to show them all.
+The four boxes at the top count your items that are overdue, due in the next 30 days, stalled, and waiting for approval. Select a box to show only those items; select it again, or **Clear filter**, to show them all.
 
 Select an item to open it in a panel on the right, without leaving the list. A coloured line at the top says if it needs something (overdue, not confirmed, returned to you, or waiting for approval). Below it are the due date with its bar, the owner, next action, blocker, what is attached and the last update. **Update this item** opens the full update card; **Nothing changed** confirms it is still accurate. **Actions** has the rest: open the full update card, enter an update for someone else (administrators), and see the item on its pathway. Close the panel with the cross or the Esc key.
 
@@ -213,11 +219,11 @@ Reminders also come as notices, and by email if your administrator has turned em
 
 You get at most one reminder email a day. To stop the daily email, open **My account** and untick *Send me a daily email*. The notices, the Monday summary and the emails when someone names you still come. Opening the page marks them read.
 
-Every email from the dashboard (sign-in link, invitation, reminders, the Monday summary, the emails when someone names you and administrators' alerts) has the same look as the user guides: a deep green page with the GGP Pillar 1 label, light text and pale green rows.
+Every email from the dashboard (sign-in link, invitation, reminders, the Monday summary, the emails when someone names you and administrators' alerts) has the same look as the user guides: a deep green page with the GGP Component 1 label, light text and pale green rows.
 
 ## Review packs
 
-**Reviews** in the menu lists the packs prepared for the monthly Pillar 1 review and the Quarterly Strategy Review. The page, like the packs, has the look of the user guides in both the light and dark themes; administrators prepare a pack from the card at the top. Each pack is kept exactly as it was prepared. It has the look of the user guides: a deep green page with a running header and the GGP Pillar 1 label, numbered parts and pale green tables, on screen, in print and in the downloaded file. Open one to read it in your language; **Print or save as PDF** gives a printable copy, and **Download the file** gives a copy to keep or email. Review packs are for programme staff only.
+**Reviews** in the menu lists the packs prepared for the monthly Component 1 review and the Quarterly Strategy Review. The page, like the packs, has the look of the user guides in both the light and dark themes; administrators prepare a pack from the card at the top. Each pack is kept exactly as it was prepared. It has the look of the user guides: a deep green page with a running header and the GGP Component 1 label, numbered parts and pale green tables, on screen, in print and in the downloaded file. Open one to read it in your language; **Print or save as PDF** gives a printable copy, and **Download the file** gives a copy to keep or email. Review packs are for programme staff only.
 
 In part 2 (Review), the **Exceptions** section lists what needs a decision rather than a report: open items with no named owner, items beyond tolerance with who decides, planned dates changed since the last review with why and who approved, and the stage gate checks for each stage under way.
 
@@ -285,7 +291,7 @@ For reform leads (their reforms) and programme administrators. No template is ne
 
 **Update a risk.** On **Risks**, open a risk, then select **Update** in the panel. Change what has changed and send it. Only the changes go to the approver. To change which reforms a risk concerns, ask the Secretariat.
 
-**Record a decision.** On **Governance**, select **Record a decision** (or **+**, then **Record a decision**).
+**Record a decision.** On **Decisions and actions**, select **Record a decision** (or **+**, then **Record a decision**).
 
 1. Tick the reforms it concerns.
 2. Write what was decided, the date, the type of decision and, if you know them, the forum and who decided. Say why.
@@ -295,7 +301,7 @@ For reform leads (their reforms) and programme administrators. No template is ne
 
 As you type, the form shows the same checks as the server, next to each field. Your changes are kept on your phone or computer until they are sent. The form also works without JavaScript.
 
-Like any update, nothing changes on the dashboard until it is approved. Once approved, the decision shows on **Governance**, **Decisions**, and its further actions under **Follow-up actions**.
+Like any update, nothing changes on the dashboard until it is approved. Once approved, the decision shows on **Decisions and actions**, **Decisions**, and its further actions under **Follow-up actions**.
 
 ## Entering an update for someone else
 
@@ -313,7 +319,7 @@ People who do not sign in must first be added to the system (see the administrat
 
 ## Bulk upload
 
-For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card. The template is for large batches: to change or add a single record, see **Changing one record without a workbook**, and for a single risk or decision use the forms on **Risks** and **Governance** (see **Adding a risk or recording a decision**). The upload page says so too, with links.
+For programme administrators, MERL officers and reform leads. Everyone else updates items one by one in the update card. The template is for large batches: to change or add a single record, see **Changing one record without a workbook**, and for a single risk or decision use the forms on **Risks** and **Decisions and actions** (see **Adding a risk or recording a decision**). The upload page says so too, with links.
 
 1. Select **Bulk upload**, then **Upload and check**. Download the template there if you do not have it. The dashboard gives you template 1.1.0. A file in 1.1.0 or 1.2.0 is accepted; older copies are refused, so download it again if yours says 1.0.0 on its README sheet.
 2. Fill only the sheets you need. Do not rename sheets or change the headings. Pick values from the drop-down lists, type dates as dates, and do not use formulas.

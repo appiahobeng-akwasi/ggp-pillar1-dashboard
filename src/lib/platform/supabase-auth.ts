@@ -107,7 +107,7 @@ export function createSupabaseAuth(cookies: AstroCookies, request: Request): Aut
             await supabase.auth.mfa.unenroll({ factorId: factor.id });
           }
         }
-        const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Pillar 1 dashboard' });
+        const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Component 1 dashboard' });
         if (error || !data) return null;
         return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
       },

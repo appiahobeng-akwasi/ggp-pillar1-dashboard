@@ -98,8 +98,8 @@ describe('the review pack in English and French', () => {
     expect(doc.startsWith('<!doctype html>')).toBe(true);
     expect(doc).toContain('<style>');
     expect(doc).not.toMatch(/<script|<link /);
-    expect(doc).toContain('<title>Monthly Pillar 1 review, 14 Nov 2026 (version 2)</title>');
+    expect(doc).toContain('<title>Monthly Component 1 review, 14 Nov 2026 (version 2)</title>');
     expect(packTitle('fr', 'quarterly_strategy_review', '2026-12-15', 1)).toBe('Revue stratégique trimestrielle, 15 déc. 2026 (version 1)');
-    expect(packFileName('quarterly_strategy_review', '2026-12-15', 1, 'fr')).toBe('pillar1-qsr-2026-12-15-v1-fr.html');
+    expect(packFileName('quarterly_strategy_review', '2026-12-15', 1, 'fr')).toBe('component1-qsr-2026-12-15-v1-fr.html');
   });
 });

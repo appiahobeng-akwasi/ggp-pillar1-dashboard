@@ -1,0 +1,75 @@
+// The getting-started tour (decision 174): each role sees the steps for what it can do, every
+// step has its words in English and French, and every picture and file it points to exists.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { t } from '../../src/i18n';
+import { currentStep, GUIDE_FILES, isTourState, TOUR_VIDEO, tourSteps } from '../../src/lib/tour';
+
+const ROOT = join(import.meta.dirname, '..', '..');
+const ids = (role: string) => tourSteps(role).map((s) => s.id);
+
+describe('the steps of the tour', () => {
+  it('starts with the welcome and ends with the user guide, for everyone', () => {
+    for (const role of ['super_admin', 'programme_admin', 'reform_lead', 'contributor', 'merl_officer', 'viewer_internal', 'viewer_counterpart']) {
+      const steps = ids(role);
+      expect(steps[0]).toBe('welcome');
+      expect(steps.at(-1)).toBe('finish');
+    }
+  });
+
+  it('shows sending and approving only to those who can', () => {
+    expect(ids('contributor')).toContain('update');
+    expect(ids('contributor')).not.toContain('approvals');
+    expect(ids('reform_lead')).toEqual(expect.arrayContaining(['update', 'approvals']));
+    expect(ids('viewer_internal')).not.toContain('update');
+    expect(ids('viewer_internal')).not.toContain('approvals');
+    expect(ids('viewer_counterpart')).toEqual(['welcome', 'layout', 'executive', 'pathway', 'risks', 'decisions', 'notices', 'finish']);
+  });
+
+  it('opens the step named in the address, or the first', () => {
+    const steps = tourSteps('contributor');
+    expect(currentStep(steps, 'risks').step.id).toBe('risks');
+    expect(currentStep(steps, 'approvals').step.id).toBe('welcome');
+    expect(currentStep(steps, null).index).toBe(0);
+  });
+
+  it('remembers only "done" or "later"', () => {
+    expect(isTourState('done')).toBe(true);
+    expect(isTourState('later')).toBe(true);
+    expect(isTourState('yes')).toBe(false);
+  });
+});
+
+describe('what the tour shows', () => {
+  it('has every step in English and French', () => {
+    for (const step of tourSteps('programme_admin')) {
+      for (const lang of ['en', 'fr'] as const) {
+        expect(t(lang, step.title).length).toBeGreaterThan(3);
+        expect(t(lang, step.body).length).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it('has a picture for every step that needs one, in both languages', () => {
+    for (const step of tourSteps('programme_admin')) {
+      if (!step.shot) continue;
+      for (const lang of ['en', 'fr']) expect(existsSync(join(ROOT, 'public', 'tour', lang, `${step.shot}.jpg`)), `${lang}/${step.shot}`).toBe(true);
+    }
+  });
+
+  it('has the video, its captions and poster, and the user guide, in both languages', () => {
+    for (const lang of ['en', 'fr'] as const) {
+      for (const file of [TOUR_VIDEO[lang].video, TOUR_VIDEO[lang].captions, TOUR_VIDEO[lang].poster, GUIDE_FILES[lang]]) {
+        expect(existsSync(join(ROOT, 'public', file)), file).toBe(true);
+      }
+      expect(readFileSync(join(ROOT, 'public', TOUR_VIDEO[lang].captions), 'utf8').startsWith('WEBVTT')).toBe(true);
+    }
+  });
+
+  it('records the guide edition with the real file sizes', () => {
+    const edition = JSON.parse(readFileSync(join(ROOT, 'src', 'lib', 'guide-edition.json'), 'utf8')) as { date: string; en: number; fr: number };
+    expect(edition.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const lang of ['en', 'fr'] as const) expect(edition[lang]).toBe(readFileSync(join(ROOT, 'public', GUIDE_FILES[lang])).length);
+  });
+});

@@ -1,0 +1,269 @@
+---
+// Getting started (/start): the tour for a first-time user (decision 174). One step per page, so
+// it works without JavaScript and a slow connection loads one picture at a time. The first step
+// has the narrated video (it downloads only when played); the last offers the user guide to
+// download and finishes the tour. Which steps a person sees comes from src/lib/tour.ts.
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { formatDate, t } from '../i18n';
+import shots from '../../docs/manuals/walkthrough/shots/manifest.json';
+import edition from '../lib/guide-edition.json';
+import { currentStep, GUIDE_FILES, TOUR_VIDEO, tourSteps } from '../lib/tour';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fstart', 303);
+
+const steps = tourSteps(user.role);
+const { step, index } = currentStep(steps, Astro.url.searchParams.get('step'));
+const finished = Astro.url.searchParams.get('finished') === '1';
+const prev = index > 0 ? steps[index - 1] : null;
+const next = index < steps.length - 1 ? steps[index + 1] : null;
+const title = t(lang, step.title);
+const size = (step.shot ? (shots as Record<string, { width: number; height: number }>)[step.shot] : null) ?? { width: 1280, height: 800 };
+const video = TOUR_VIDEO[lang];
+// The guide in the reader's language first.
+const guides = (lang === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const)).map((l) => ({
+  href: GUIDE_FILES[l],
+  label: t(lang, l === 'en' ? 'guide.download_en' : 'guide.download_fr'),
+  size: t(lang, 'guide.size', { size: (edition[l] / 1_048_576).toFixed(1) }),
+}));
+---
+
+<Base title={t(lang, 'tour.title')}>
+  <article class="tour" data-testid="tour" data-step={step.id}>
+    <div class="page-head">
+      <p class="kicker">{t(lang, 'tour.kicker')}</p>
+      <h1>{t(lang, 'tour.title')}</h1>
+      <p data-testid="tour-progress">{t(lang, 'tour.step_of', { n: index + 1, total: steps.length })}</p>
+    </div>
+
+    <nav class="dots" aria-label={t(lang, 'tour.steps_label')}>
+      <ol>
+        {
+          steps.map((s, i) => (
+            <li>
+              <a href={`/start?step=${s.id}`} aria-current={i === index ? 'step' : undefined} class={i < index ? 'seen' : undefined}>
+                <span class="visually-hidden">{t(lang, s.title)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <section class="card step" aria-labelledby="step-title">
+      <h2 id="step-title">{title}</h2>
+      <p class="body">{t(lang, step.body)}</p>
+
+      {
+        step.id === 'welcome' && (
+          <figure class="video" data-testid="tour-video">
+            <figcaption>
+              <Icon name="play" /> {t(lang, 'tour.video_title')}
+            </figcaption>
+            <video controls preload="none" poster={video.poster} width="1280" height="720" playsinline>
+              <source src={video.video} type="video/mp4" />
+              <track kind="captions" src={video.captions} srclang={lang} label={lang === 'fr' ? 'Français' : 'English'} default />
+              <p>
+                {t(lang, 'tour.video_unsupported')} <a href={video.video} download>{t(lang, 'tour.video_download')}</a>
+              </p>
+            </video>
+            <p class="note">{t(lang, 'tour.video_note')}</p>
+          </figure>
+        )
+      }
+
+      {
+        step.shot && (
+          <figure class="shot">
+            <img src={`/tour/${lang}/${step.shot}.jpg`} width={size.width} height={size.height} alt={t(lang, 'tour.shot_alt', { title })} loading="lazy" decoding="async" />
+          </figure>
+        )
+      }
+
+      {
+        step.id === 'finish' && (
+          <div class="finish">
+            {finished && (
+              <p class="notice" role="status" data-testid="tour-finished">
+                {t(lang, 'tour.finished')}
+              </p>
+            )}
+            <p class="edition">{t(lang, 'guide.edition', { date: formatDate(edition.date, lang) })}</p>
+            <ul class="downloads" data-testid="tour-guides">
+              {guides.map((g) => (
+                <li>
+                  <a class="btn" href={g.href} download>
+                    <Icon name="book" /> {g.label}
+                  </a>
+                  <span class="muted">{g.size}</span>
+                </li>
+              ))}
+            </ul>
+            {!finished && (
+              <form method="post" action="/api/tour">
+                <input type="hidden" name="state" value="done" />
+                <input type="hidden" name="return_to" value="/start?step=finish&finished=1" />
+                <button class="btn" type="submit" data-testid="tour-finish">
+                  {t(lang, 'tour.finish_button')}
+                </button>
+              </form>
+            )}
+          </div>
+        )
+      }
+
+      {
+        step.href && (
+          <p class="open">
+            <a href={step.href}>
+              {t(lang, 'tour.open_page')} <Icon name="arrow_right" />
+            </a>
+          </p>
+        )
+      }
+    </section>
+
+    <div class="moves">
+      {
+        prev ? (
+          <a class="btn btn-secondary" href={`/start?step=${prev.id}`} data-testid="tour-back">
+            <Icon name="arrow_left" /> {t(lang, 'tour.back')}
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      <div class="right">
+        {
+          step.id !== 'finish' && (
+            <form method="post" action="/api/tour">
+              <input type="hidden" name="state" value="later" />
+              <input type="hidden" name="return_to" value="/executive" />
+              <button class="btn btn-ghost" type="submit" data-testid="tour-later">
+                {t(lang, 'tour.skip')}
+              </button>
+            </form>
+          )
+        }
+        {
+          next ? (
+            <a class="btn" href={`/start?step=${next.id}`} data-testid="tour-next">
+              {t(lang, 'tour.next')} <Icon name="arrow_right" />
+            </a>
+          ) : (
+            <a class="btn btn-secondary" href="/start" data-testid="tour-restart">
+              {t(lang, 'tour.restart')}
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .tour {
+    max-width: 62rem;
+  }
+  .kicker {
+    margin: 0;
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .dots ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .dots a {
+    display: block;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 50%;
+    border: 2px solid var(--color-border-strong);
+  }
+  .dots a.seen {
+    background: var(--color-accent-line-strong);
+    border-color: var(--color-accent-line-strong);
+  }
+  .dots a[aria-current='step'] {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+  .step h2 {
+    margin: 0 0 var(--space-2);
+  }
+  .body {
+    max-width: 48rem;
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-lg);
+    line-height: 1.5;
+  }
+  figure {
+    margin: 0 0 var(--space-4);
+  }
+  .shot img,
+  .video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+  }
+  .video figcaption {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    font-weight: var(--weight-bold);
+  }
+  .note,
+  .edition {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .downloads {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .downloads li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .open {
+    margin: 0;
+  }
+  .open a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-weight: var(--weight-medium);
+  }
+  .moves {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+  .moves .right {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .moves form {
+    margin: 0;
+  }
+</style>

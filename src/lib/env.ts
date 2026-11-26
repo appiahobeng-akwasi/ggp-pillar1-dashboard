@@ -86,7 +86,7 @@ export const env = {
       secure: optional('SMTP_SECURE') === 'true',
       user: optional('SMTP_USER'),
       pass: optional('SMTP_PASS'),
-      from: optional('EMAIL_FROM') ?? 'Pillar 1 dashboard <no-reply@localhost>',
+      from: optional('EMAIL_FROM') ?? 'Component 1 dashboard <no-reply@localhost>',
     };
   },
   /** A session not used for this many days is closed (SESSION_IDLE_DAYS, default 14). */

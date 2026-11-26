@@ -36,7 +36,7 @@ export function pages(): Page[] {
         lead("Ce guide vous fait parcourir tout le tableau de bord, écran par écran. Suivez-le depuis le début le premier jour, ou allez directement à la tâche qui vous concerne."),
         h2('À quoi sert le tableau de bord'),
         p(
-          "Le tableau de bord suit les trois domaines de réforme du Pilier 1 du Programme de croissance verte : <b>RA1 Finance agricole</b>, <b>RA2 Assurance agricole</b> et <b>RA3 Professionnalisation des chaînes de valeur agricoles</b>. Pour chaque réforme, il montre les axes de travail, les instruments de réforme en préparation (loi, décret, arrêté ministériel, norme, cadre), leurs activités et jalons, ainsi que les risques, décisions, preuves et indicateurs qui les entourent.",
+          "Le tableau de bord suit les trois domaines de réforme de la Composante 1 du Programme de croissance verte : <b>RA1 Finance agricole</b>, <b>RA2 Assurance agricole</b> et <b>RA3 Professionnalisation des chaînes de valeur agricoles</b>. Pour chaque réforme, il montre les axes de travail, les instruments de réforme en préparation (loi, décret, arrêté ministériel, norme, cadre), leurs activités et jalons, ainsi que les risques, décisions, preuves et indicateurs qui les entourent.",
         ),
         p("Il appuie les revues du programme. Il ne prend pas de décisions : ce sont les responsables du programme et les organes de gouvernance qui décident."),
         h2('Comment lire une page de ce guide'),
@@ -134,7 +134,7 @@ export function pages(): Page[] {
         fig('05-shell', 'Le cadre de chaque page, ici sur Mes éléments.', {
           legend: [
             ['Travail.', "Ce que vous faites : Mes éléments et, selon le rôle, Approbations, Importation groupée, Pour quelqu'un d'autre et Revues."],
-            ['Vues.', 'Ce que vous lisez : Synthèse, Portefeuille, Parcours, Risques, Suivi-évaluation et Gouvernance.'],
+            ['Vues.', 'Ce que vous lisez : Synthèse, Portefeuille, Parcours, Risques, Suivi-évaluation et Décisions et actions.'],
             ['Recherche.', "Saisissez un identifiant comme MS-002, ou une partie d'un nom. Ctrl + K (Cmd + K sur Mac) ou / y mène directement."],
             ['EN | FR.', 'Change la langue. Votre choix est enregistré dans votre profil.'],
             ['Clair ou sombre.', 'La lune passe le site en mode sombre. Le soleil le remet en clair.'],
@@ -199,15 +199,15 @@ export function pages(): Page[] {
         who(TOUS),
         fig('10-my-items', 'Mes éléments, pour un point focal avec quatre éléments ouverts.', {
           legend: [
-            ["L'anneau.", "Vos éléments par état : en retard, non confirmés, en attente d'approbation et à jour. Le chiffre au centre indique combien vous attendent maintenant."],
-            ['Quatre cases.', "En retard, échéance endéans 30 jours, non confirmés et en attente d'approbation. Sélectionnez une case pour n'afficher que ces éléments ; sélectionnez-la encore pour tout afficher."],
+            ["L'anneau.", "Vos éléments par état : en retard, au point mort, en attente d'approbation et à jour. Le chiffre au centre indique combien vous attendent maintenant."],
+            ['Quatre cases.', "En retard, échéance endéans 30 jours, au point mort et en attente d'approbation. Sélectionnez une case pour n'afficher que ces éléments ; sélectionnez-la encore pour tout afficher."],
             ['Un élément.', "Sa réforme, son nom et son identifiant, son statut, son échéance avec une barre du temps restant, son évaluation et la date de sa dernière confirmation. Sélectionnez-le pour l'ouvrir."],
           ],
           one: true,
         }),
         cols(
-          h2('Les mots') + list(["<b>En retard :</b> échéance dépassée et pas terminé.", "<b>Non confirmé (non actualisé) :</b> personne ne l'a confirmé depuis plus de 30 jours.", "<b>En attente d'approbation :</b> envoyé, pas encore approuvé."]),
-          h2("L'ordre") + p("Les éléments en retard d'abord, puis les non confirmés, puis par échéance. La liste montre 20 éléments par page ; <b>Page suivante</b>, sous le tableau, montre la suite.") + p("Les responsables de réforme et les administrateurs ont aussi les onglets <b>Mes réformes</b> et <b>Exceptions</b>."),
+          h2('Les mots') + list(["<b>En retard :</b> échéance dépassée et pas terminé.", "<b>Au point mort :</b> personne ne l'a confirmé depuis plus de 30 jours.", "<b>En attente d'approbation :</b> envoyé, pas encore approuvé."]),
+          h2("L'ordre") + p("Les éléments en retard d'abord, puis ceux au point mort, puis par échéance. La liste montre 20 éléments par page ; <b>Page suivante</b>, sous le tableau, montre la suite.") + p("Les responsables de réforme et les administrateurs ont aussi les onglets <b>Mes réformes</b> et <b>Exceptions</b>."),
         ),
       ],
     },
@@ -344,7 +344,7 @@ export function pages(): Page[] {
       part: P3,
       title: "Rien n'a changé ? Confirmez-le",
       blocks: [
-        lead("Si un élément est toujours exact, dites-le. C'est une seule étape, et l'élément ne paraît plus non actualisé."),
+        lead("Si un élément est toujours exact, dites-le. C'est une seule étape, et l'élément ne paraît plus au point mort."),
         row(
           fig('17-nothing-changed', "Après « Rien n'a changé ».", { legend: [['Envoyé pour approbation.', "Une confirmation part chez l'approbateur comme toute mise à jour."]], one: true }),
           h2('Comment') + steps(["Ouvrez l'élément depuis <b>Mes éléments</b>.", "Sélectionnez <b>Rien n'a changé : confirmer que c'est toujours exact</b>, dans le panneau ou sur la fiche."]) + p("N'inventez pas de changement pour qu'un élément paraisse à jour. La confirmation est la mise à jour honnête."),
@@ -465,7 +465,7 @@ export function pages(): Page[] {
         fig('31-executive-lower', 'Plus bas dans la Synthèse.', {
           w: 88,
           legend: [
-            ['Livraison des jalons (par réforme).', "Jalons à échéance, en retard, achevés et non actualisés, pour chaque réforme. Les jalons de l'ensemble du programme ont leur propre ligne."],
+            ['Livraison des jalons (par réforme).', "Jalons à échéance, en retard, achevés et au point mort, pour chaque réforme. Les jalons de l'ensemble du programme ont leur propre ligne."],
             ["À l'attention de la direction.", "Les risques élevés ouverts et les décisions en attente, jusqu'à cinq de chaque. Sélectionnez un identifiant pour ouvrir l'élément."],
             ['Jalons en retard et prochaines échéances.', "Les plus en retard d'abord, puis les plus proches. Chaque ligne nomme l'institution et compte les jours."],
           ],
@@ -507,7 +507,7 @@ export function pages(): Page[] {
         h2("Les cinq contrôles du passage d'étape"),
         list(["Les preuves de l'étape sont validées.", "Les risques de la réforme sont revus : aucun risque ouvert n'a dépassé sa date de revue.", 'Chaque élément ouvert a un responsable nommé.', "L'étape suivante a une personne responsable nommée.", 'La décision de passage est enregistrée.']),
         p("Les contrôles ne bloquent pas la décision. Les décideurs peuvent avancer malgré des manques, et l'enregistrement montre lesquels restaient ouverts."),
-        note('Une évaluation porte toujours son nom', "Bleu terminé, vert dans les délais, orange à risque, rouge hors délai ou non actualisé, gris non démarré. La couleur n'est jamais le seul signal."),
+        note('Une évaluation porte toujours son nom', "Bleu terminé, vert dans les délais, orange à risque, rouge hors délai ou au point mort, gris non démarré. La couleur n'est jamais le seul signal."),
       ],
     },
     {
@@ -550,10 +550,10 @@ export function pages(): Page[] {
     },
     {
       part: P5,
-      title: 'Gouvernance et Portefeuille',
+      title: 'Décisions et actions, et Portefeuille',
       blocks: [
-        who(`${TOUS} pour la Gouvernance (la partie gouvernementale voit ses réformes seulement)`, `${PERSONNEL} pour le Portefeuille`),
-        fig('41-governance', 'Gouvernance : le registre des décisions.', {
+        who(`${TOUS} pour Décisions et actions (la partie gouvernementale voit ses réformes seulement)`, `${PERSONNEL} pour le Portefeuille`),
+        fig('41-governance', 'Décisions et actions : le registre des décisions.', {
           w: 58,
           legend: [['Enregistrer une décision.', 'Pour les responsables de réforme et les administrateurs.'], ['Quatre cases.', 'Décisions ouvertes, suivis en retard, adaptations approuvées et prochaine revue.'], ['Cinq onglets.', 'Décisions, Actions de suivi, Adaptations, Qui fait quoi et Revues.']],
           one: true,
@@ -611,8 +611,8 @@ export function pages(): Page[] {
           fig('54-record-decision', 'La décision.', { legend: [['Réformes concernées.', 'Cochez les réformes.'], ['La décision.', "Ce qui a été décidé, la date et le type. Ajoutez l'instance, qui a décidé et pourquoi, si vous les connaissez."]], one: true }),
           fig('55-record-decision-lower', 'Le suivi.', { legend: [['Suivi principal.', 'Qui fait quoi, pour quand.'], ['Autres actions de suivi.', 'Chacune a besoin d’un responsable.'], ['Ajouter une action.', "Jusqu'à 10."]], one: true }),
         ),
-        steps(["Dans <b>Gouvernance</b>, sélectionnez <b>Enregistrer une décision</b>. Ou sélectionnez <b>+</b> en haut, puis <b>Enregistrer une décision</b>.", 'Cochez les réformes. Écrivez ce qui a été décidé, la date et le type de décision.', "Sous <b>Suivi principal</b>, dites qui fait quoi, pour quand. Une décision sans suivi perd des points de qualité.", 'Sélectionnez <b>Envoyer pour approbation</b>.']),
-        p("Une fois approuvée, la décision apparaît dans <b>Gouvernance</b>, sous <b>Décisions</b>, et ses actions sous <b>Actions de suivi</b>. Une décision ne peut pas être modifiée à l'écran une fois enregistrée."),
+        steps(["Dans <b>Décisions et actions</b>, sélectionnez <b>Enregistrer une décision</b>. Ou sélectionnez <b>+</b> en haut, puis <b>Enregistrer une décision</b>.", 'Cochez les réformes. Écrivez ce qui a été décidé, la date et le type de décision.', "Sous <b>Suivi principal</b>, dites qui fait quoi, pour quand. Une décision sans suivi perd des points de qualité.", 'Sélectionnez <b>Envoyer pour approbation</b>.']),
+        p("Une fois approuvée, la décision apparaît dans <b>Décisions et actions</b>, sous <b>Décisions</b>, et ses actions sous <b>Actions de suivi</b>. Une décision ne peut pas être modifiée à l'écran une fois enregistrée."),
       ],
     },
     {
@@ -703,7 +703,7 @@ export function pages(): Page[] {
       blocks: [
         lead("Un dossier de revue rassemble ce dont une revue a besoin, tel que les données se présentaient le jour de sa préparation."),
         who(`${ADMINS} préparent les dossiers`, `${PERSONNEL} les lit`),
-        fig('65-reviews', 'Préparer un dossier.', { w: 54, legend: [['Revue, et date de la revue.', 'La revue mensuelle du Pilier 1 ou la revue stratégique trimestrielle.'], ['Préparer le dossier.', 'Préparer à nouveau crée une nouvelle version. Les versions précédentes restent telles quelles.']], one: true }),
+        fig('65-reviews', 'Préparer un dossier.', { w: 54, legend: [['Revue, et date de la revue.', 'La revue mensuelle de la Composante 1 ou la revue stratégique trimestrielle.'], ['Préparer le dossier.', 'Préparer à nouveau crée une nouvelle version. Les versions précédentes restent telles quelles.']], one: true }),
         fig('66-review-pack', 'Un dossier préparé.', { w: 54, legend: [['Dossier préparé.', 'Il est enregistré sous un numéro de version.'], ['Imprimer ou enregistrer en PDF, Télécharger le fichier.', 'Une copie à imprimer, ou une copie à garder ou envoyer par e-mail.'], ['Quatre parties.', 'Préparer, Examiner, Décider et Suivre. Lisez-le dans votre langue.']], one: true }),
         p("Préparez le dossier après la date limite mensuelle, deux jours ouvrables avant la revue. Dans la partie 2, <b>Exceptions</b> liste ce qui demande une décision plutôt qu'un compte rendu : les éléments ouverts sans responsable nommé, les éléments hors tolérance, les dates prévues modifiées depuis la dernière revue et les contrôles de passage d'étape."),
       ],
@@ -795,11 +795,11 @@ export function pages(): Page[] {
       blocks: [
         row(
           fig('86-data-quality', 'Qualité des données, pour toutes les mises à jour.'),
-          h2('Qualité des données') + p("Comment les mises à jour passent les contrôles : la note moyenne, la réussite au premier essai, les tentatives et les tentatives rejetées. <b>À surveiller</b> est une liste numérotée de choses à faire, chacune avec son bouton : voir les contrôles qui arrêtent les mises à jour, envoyer une notification de formation, lire un contrôle, ou voir qui est responsable des éléments non actualisés. Les chiffres par personne sont réservés aux administrateurs."),
+          h2('Qualité des données') + p("Comment les mises à jour passent les contrôles : la note moyenne, la réussite au premier essai, les tentatives et les tentatives rejetées. <b>À surveiller</b> est une liste numérotée de choses à faire, chacune avec son bouton : voir les contrôles qui arrêtent les mises à jour, envoyer une notification de formation, lire un contrôle, ou voir qui est responsable des éléments au point mort. Les chiffres par personne sont réservés aux administrateurs."),
         ),
         fig('87-jobs', 'Tâches planifiées.', { w: 70, legend: [["État de l'e-mail.", 'Si les rappels et résumés partent par e-mail en plus des Notifications.'], ['État.', 'Selon le calendrier, en pause ou arrêtée.'], ['Lancer maintenant, Pause, Arrêter, Changer le calendrier.', "Lancer une tâche deux fois le même jour n'envoie rien en double."]], one: true }),
         cols(
-          h2('Les quatre tâches') + list(['<b>Contrôle nocturne :</b> marque comme non actualisés les éléments non confirmés depuis 30 jours.', '<b>Rappels et escalades du jour.</b>', '<b>Résumé hebdomadaire</b>, le lundi à 07:00, heure de Kinshasa.', '<b>Instantané de fin de mois.</b>']),
+          h2('Les quatre tâches') + list(['<b>Contrôle nocturne :</b> marque comme au point mort les éléments non confirmés depuis 30 jours.', '<b>Rappels et escalades du jour.</b>', '<b>Résumé hebdomadaire</b>, le lundi à 07:00, heure de Kinshasa.', '<b>Instantané de fin de mois.</b>']),
           h2('Erreurs') + p("Quand quelque chose ne va pas, la personne voit une référence comme E-7K2Q9X. Demandez-la-lui, avec la page et l'heure, et cherchez-la dans <b>Erreurs</b>. Ne demandez jamais un lien de connexion ni une capture d'écran montrant des données privées."),
         ),
       ],
@@ -811,10 +811,10 @@ export function pages(): Page[] {
       title: 'Si vous représentez la partie gouvernementale',
       blocks: [
         lead("Le compte d'une institution lit ses propres réformes et ne modifie rien."),
-        fig('90-counterpart', 'La Synthèse pour la partie gouvernementale de RA1.', { w: 74, legend: [['Vos vues.', "Synthèse, Parcours, Risques et Gouvernance. Le groupe Travail ne propose rien à envoyer ni à approuver."]], one: true }),
+        fig('90-counterpart', 'La Synthèse pour la partie gouvernementale de RA1.', { w: 74, legend: [['Vos vues.', "Synthèse, Parcours, Risques et Décisions et actions. Le groupe Travail ne propose rien à envoyer ni à approuver."]], one: true }),
         fig('91-counterpart-note', 'La ligne en bas de chaque page.', { w: 74, legend: [['Limitée à vos réformes.', 'Les pages nomment des institutions, pas des personnes.']], one: true }),
         cols(
-          h2('Ce que vous voyez') + list(["<b>Synthèse</b> et <b>Parcours</b> : les instruments, jalons et étapes de vos réformes.", '<b>Risques</b> : les risques de vos réformes, en registre et en carte de chaleur.', '<b>Gouvernance</b> : les décisions et actions de suivi de vos réformes.', "Les preuves d'un élément sont listées. Un fichier ne s'ouvre que s'il a été marqué comme partagé avec vous."]),
+          h2('Ce que vous voyez') + list(["<b>Synthèse</b> et <b>Parcours</b> : les instruments, jalons et étapes de vos réformes.", '<b>Risques</b> : les risques de vos réformes, en registre et en carte de chaleur.', '<b>Décisions et actions</b> : les décisions et actions de suivi de vos réformes.', "Les preuves d'un élément sont listées. Un fichier ne s'ouvre que s'il a été marqué comme partagé avec vous."]),
           h2('Ce que vous ne voyez pas') + list(['Les autres réformes.', 'Le Portefeuille, le Suivi-évaluation, les adaptations, Qui fait quoi et les dossiers de revue.', 'La qualité des données de quiconque.']) +
             p("Pour corriger un élément, adressez-vous à votre responsable de réforme ou au Secrétariat. Si une page n'affiche aucune réforme, aucune n'a encore été attribuée à votre compte : demandez à l'administrateur du programme."),
         ),
@@ -844,7 +844,7 @@ export function pages(): Page[] {
           [
             ['Voir où en est le programme', '<b>Synthèse</b>', 'Partie 5'],
             ['Voir où en est une réforme dans son parcours', '<b>Parcours</b>', 'Partie 5'],
-            ['Voir les risques, ou les décisions et actions', '<b>Risques</b>, <b>Gouvernance</b>', 'Partie 5'],
+            ['Voir les risques, ou les décisions et actions', '<b>Risques</b>, <b>Décisions et actions</b>', 'Partie 5'],
             ['Voir les indicateurs', '<b>Suivi-évaluation</b>', 'Partie 5'],
             ['Trouver un élément', 'La recherche, en haut', 'Partie 2'],
             ['Modifier un élément, ou confirmer qu’il est exact', '<b>Mes éléments</b>, puis la fiche', 'Partie 3'],
@@ -875,7 +875,7 @@ export function pages(): Page[] {
             ['« Pas encore envoyé »', 'Lisez le message à côté de chaque champ, corrigez les points rouges et renvoyez. Sélectionnez le numéro de la règle pour lire le contrôle en clair.'],
             ["Votre mise à jour n'apparaît pas sur le tableau de bord", "Elle attend l'approbation, a été renvoyée, ou a été arrêtée par les contrôles. Regardez <b>Mes éléments</b> et <b>Notifications</b>."],
             ["Un bouton de ce guide n'est pas sur votre écran", "Votre rôle n'a pas cette tâche. Le tableau des rôles, page précédente, dit qui l'a."],
-            ['Un élément apparaît non actualisé', "Personne ne l'a confirmé depuis plus de 30 jours. Mettez-le à jour, ou confirmez que rien n'a changé."],
+            ['Un élément apparaît au point mort', "Personne ne l'a confirmé depuis plus de 30 jours. Mettez-le à jour, ou confirmez que rien n'a changé."],
             ['Une page d’erreur avec une référence', "Envoyez la référence, la page et l'heure au Secrétariat. N'envoyez jamais un lien de connexion."],
             ['Vous voyez des données que vous ne devriez pas voir', "Arrêtez, notez la page et l'heure, et prévenez aussitôt le Secrétariat. Ne téléchargez rien et ne transférez rien."],
           ],
@@ -887,7 +887,7 @@ export function pages(): Page[] {
           [
             ['Instrument de réforme', 'Ce que prépare une réforme : une loi, un décret, un arrêté ministériel, une norme ou un cadre. Le tableau de bord l’appelle aussi livrable.'],
             ['Jalon', "Un point daté sur le chemin d'un instrument. Une <b>étape de décision</b> est un jalon où une décision est prise."],
-            ['Évaluation (RAG)', 'Bleu terminé, vert dans les délais, orange à risque, rouge hors délai ou non actualisé, gris non démarré. Calculée à partir des données, jamais saisie.'],
+            ['Évaluation (RAG)', 'Bleu terminé, vert dans les délais, orange à risque, rouge hors délai ou au point mort, gris non démarré. Calculée à partir des données, jamais saisie.'],
             ['Non actualisé', 'Non confirmé depuis plus de 30 jours.'],
             ['Tolérance', "Le glissement admis par rapport au plan d'origine avant que le Directeur du programme ne décide : 30 jours."],
             ['Point focal', 'La personne, dans une institution ou une équipe, qui envoie les mises à jour de ses éléments.'],

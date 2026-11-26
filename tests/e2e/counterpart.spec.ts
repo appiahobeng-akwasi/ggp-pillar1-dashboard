@@ -106,12 +106,12 @@ test('Risks: their reform\'s register, read-only, with no owner and no bottlenec
 test('Governance: their reform\'s decisions and actions, with the body that decided and the institution', async ({ page }) => {
   const { mine, theirs } = await addBoth();
   await signInCounterpart(page, 'cpgov');
-  await page.getByTestId('nav-views').getByRole('link', { name: 'Governance' }).click();
-  await expect(page.getByRole('heading', { name: 'Governance and adaptation', level: 1 })).toBeVisible();
+  await page.getByTestId('nav-views').getByRole('link', { name: 'Decisions and actions' }).click();
+  await expect(page.getByRole('heading', { name: 'Decisions and actions', level: 1 })).toBeVisible();
   await expect(page.getByTestId('counterpart-note')).toHaveText(NOTE);
   await expect(page.getByTestId('record-decision')).toHaveCount(0);
 
-  const tabs = page.getByRole('navigation', { name: 'Sections of the governance view' });
+  const tabs = page.getByRole('navigation', { name: 'Sections of the Decisions and actions view' });
   await expect(tabs.getByRole('link')).toHaveCount(2);
   await expect(tabs.getByRole('link', { name: /Decisions/ })).toBeVisible();
   await expect(tabs.getByRole('link', { name: /Follow-up actions/ })).toBeVisible();
@@ -188,7 +188,7 @@ test('the menu and the pages kept for programme staff: the server refuses, whate
   const email = await signInCounterpart(page, 'cpclosed');
   const views = page.getByTestId('nav-views');
   await expect(views.getByRole('link')).toHaveCount(4);
-  for (const name of ['Executive', 'Pathway', 'Risks', 'Governance']) await expect(views.getByRole('link', { name })).toBeVisible();
+  for (const name of ['Executive', 'Pathway', 'Risks', 'Decisions and actions']) await expect(views.getByRole('link', { name })).toBeVisible();
   const work = page.getByTestId('nav-work');
   for (const name of ['Approvals', 'Bulk upload', 'For someone else', 'Reviews']) await expect(work.getByRole('link', { name, exact: true })).toHaveCount(0);
   await expect(page.getByTestId('nav-admin')).toHaveCount(0);

@@ -47,15 +47,20 @@ test('the top bar: New lists what your role can start, Help explains approval, a
   await expect(page.getByTestId('account-menu')).toContainText('Contributor');
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 
-  // Getting started: signed in is done; sending and evidence are next.
-  await expect(page.getByTestId('getting-started')).toContainText('1 of 3 done');
-  await expect(page.getByTestId('getting-started')).toContainText('Send your first update or confirmation');
+  // Getting started: signed in is done; the tour is next (decision 174), then sending and evidence.
+  await expect(page.getByTestId('getting-started')).toContainText('1 of 4 done');
+  await expect(page.getByTestId('getting-started')).toContainText('Take the tour of the dashboard');
 });
 
-test('viewers have nothing to start: no New menu and no Getting started', async ({ page }) => {
+test('viewers have nothing to send: no New menu, and Getting started offers only the tour', async ({ page }) => {
   await signIn(page, await createAccount('wfviewer', { role: 'viewer_internal' }));
   await page.goto('/executive');
   await expect(page.getByTestId('new-menu')).toHaveCount(0);
+  await expect(page.getByTestId('getting-started')).toContainText('1 of 2 done');
+  await expect(page.getByTestId('getting-started')).toContainText('Take the tour of the dashboard');
+  // Putting the tour aside clears the checklist for a viewer.
+  await page.goto('/start');
+  await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page.getByTestId('getting-started')).toHaveCount(0);
 });
 
@@ -67,7 +72,7 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   await addMilestone('MS-881', null, sender, { planned_date: '2027-03-31' });
 
   const senderPage = await adminPage(browser, sender);
-  await expect(senderPage.getByTestId('getting-started')).toContainText('1 of 4 done');
+  await expect(senderPage.getByTestId('getting-started')).toContainText('1 of 5 done');
   // A catch-up with a photo as evidence on MS-881, and "nothing changed" on MS-880.
   await senderPage.goto('/items/milestone/MS-881');
   await senderPage.getByLabel('Status').selectOption('delayed');
@@ -89,7 +94,7 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   await expect(senderPage.getByTestId('sent')).toBeVisible();
   // The update card is a focused page with no sidebar; Getting started shows on My items.
   await senderPage.goto('/my-items');
-  await expect(senderPage.getByTestId('getting-started')).toContainText('3 of 4 done');
+  await expect(senderPage.getByTestId('getting-started')).toContainText('3 of 5 done');
   const update = (await pending('MS-881', sender)).submission_id;
   const confirmation = (await pending('MS-880', sender)).submission_id;
 

@@ -34,7 +34,7 @@ describe('the invitation email', () => {
   it('says who added them, their role, where to go and by when, in Kinshasa time', () => {
     const email = invitationEmail('en', input);
     expect(email.to).toBe('marie@example.org');
-    expect(email.subject).toBe('You have been added to the Pillar 1 Policy Reform Dashboard');
+    expect(email.subject).toBe('You have been added to the Component 1 Policy Reform Dashboard');
     expect(email.text).toContain('Hello Marie Example,');
     expect(email.text).toContain('Sample administrator has added you');
     expect(email.text).toContain('Your role is Contributor.');

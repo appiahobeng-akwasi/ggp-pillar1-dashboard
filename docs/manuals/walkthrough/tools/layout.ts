@@ -4,13 +4,13 @@
 
 import { LANG } from './lib';
 
-export const VERSION = '1.0';
+export const VERSION = '1.1';
 export const AUTHOR = 'Akwasi Appiah Obeng';
 
 /** The words of the guide's own pages (cover, captions, footer), in its language. */
 export const WORDS = {
   en: {
-    date: '19 November 2026',
+    date: '26 November 2026',
     runningTitle: 'Policy Reform Dashboard: User Guide',
     figure: 'Figure',
     who: 'Who can do this:',
@@ -19,15 +19,15 @@ export const WORDS = {
     contentsKicker: 'Contents',
     contentsTitle: 'What is in this guide',
     coverKicker: 'User guide · Step-by-step walkthrough',
-    coverTitle: 'GGP Pillar 1 Policy Reform Dashboard',
+    coverTitle: 'GGP Component 1 Policy Reform Dashboard',
     coverSub: 'Every screen, every task, with the real pages annotated',
-    coverMeta: 'Democratic Republic of the Congo · Green Growth Programme · Pillar 1 · Version {version} · {date}<br>Audience: contributors, reform leads, the Secretariat, MERL officers, programme leadership and government counterparts. Language: English.',
+    coverMeta: 'Democratic Republic of the Congo · Green Growth Programme · Component 1 · Version {version} · {date}<br>Audience: contributors, reform leads, the Secretariat, MERL officers, programme leadership and government counterparts. Language: English.',
     coverCard: 'The dashboard supports programme implementation and review. It is not a policy authority, an official source of legal advice, or a substitute for agreed governance decisions.',
     coverAlt: 'The Executive view of the dashboard',
-    title: 'GGP Pillar 1 Policy Reform Dashboard: user guide',
+    title: 'GGP Component 1 Policy Reform Dashboard: user guide',
   },
   fr: {
-    date: '19 novembre 2026',
+    date: '26 novembre 2026',
     runningTitle: 'Tableau de bord des réformes : Guide de l’utilisateur',
     figure: 'Figure',
     who: 'Qui peut le faire :',
@@ -36,12 +36,12 @@ export const WORDS = {
     contentsKicker: 'Sommaire',
     contentsTitle: 'Ce que contient ce guide',
     coverKicker: 'Guide de l’utilisateur · Parcours pas à pas',
-    coverTitle: 'Tableau de bord des réformes du Pilier 1 (GGP)',
+    coverTitle: 'Tableau de bord des réformes de la Composante 1 (GGP)',
     coverSub: 'Chaque écran, chaque tâche, avec les vraies pages annotées',
-    coverMeta: 'République démocratique du Congo · Programme de croissance verte · Pilier 1 · Version {version} · {date}<br>Public : points focaux, responsables de réforme, Secrétariat, chargés de suivi-évaluation, direction du programme et partie gouvernementale. Langue : français (usage de la RDC).',
+    coverMeta: 'République démocratique du Congo · Programme de croissance verte · Composante 1 · Version {version} · {date}<br>Public : points focaux, responsables de réforme, Secrétariat, chargés de suivi-évaluation, direction du programme et partie gouvernementale. Langue : français (usage de la RDC).',
     coverCard: "Le tableau de bord appuie la mise en œuvre et la revue du programme. Ce n'est ni une autorité en matière de politiques, ni une source officielle de conseil juridique, ni un substitut aux décisions de gouvernance convenues.",
     coverAlt: 'La vue Synthèse du tableau de bord',
-    title: 'Tableau de bord des réformes du Pilier 1 : guide de l’utilisateur',
+    title: 'Tableau de bord des réformes de la Composante 1 : guide de l’utilisateur',
   },
 }[LANG];
 export const DATE = WORDS.date;
