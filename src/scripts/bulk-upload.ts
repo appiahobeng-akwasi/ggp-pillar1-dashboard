@@ -14,6 +14,8 @@ if (form && input && status) {
     if (!file) return;
     event.preventDefault();
     const previous = (form.elements.namedItem('previous') as HTMLInputElement | null)?.value ?? '';
+    // "Send to" (decision 181): empty for anyone who may approve it.
+    const approver = (form.elements.namedItem('approver_id') as HTMLSelectElement | null)?.value ?? '';
     const upload = new tus.Upload(file, {
       endpoint: '/api/uploads',
       chunkSize: 1024 * 1024,
@@ -37,7 +39,7 @@ if (form && input && status) {
         const response = await fetch('/api/bulk/receive', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ uploadUrl: upload.url, fileName: file.name, previous }),
+          body: JSON.stringify({ uploadUrl: upload.url, fileName: file.name, previous, approver }),
         });
         const result = (await response.json().catch(() => ({}))) as { redirect?: string };
         if (result.redirect) window.location.assign(result.redirect);

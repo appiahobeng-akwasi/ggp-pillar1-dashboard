@@ -280,3 +280,35 @@ test('the same rows with neither an institution nor a person are refused, and th
   await expect(page.getByTestId('summary')).toContainText('passed the checks');
   expect(await query('select status from submissions where submission_id = $1', [id])).toEqual([{ status: 'proposed' }]);
 });
+
+test('Send to on a bulk upload: a person who cannot approve every row is caught, and choosing again sends it to them (decision 181)', async ({ page }) => {
+  const uploader = await createAccount('bulksendto', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
+  const ra3Lead = await createAccount('bulksendto3', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
+  const ra1Lead = await createAccount('bulksendto1', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
+  const idOf = async (email: string) => (await query<{ user_id: string }>('select user_id from app_users where email = $1', [email]))[0]!.user_id;
+  await removeWorkstreams('WS-RA3-86');
+  afterTest(() => removeWorkstreams('WS-RA3-86'));
+
+  await signIn(page, uploader);
+  await page.goto('/uploads/new');
+  // Anyone who may approve it is the default; both leads are on the list.
+  await expect(page.locator('#approver')).toHaveValue('');
+  await page.locator('#approver').selectOption(await idOf(ra1Lead));
+  await page.getByLabel(FILE_LABEL).setInputFiles({ name: 'send-to.xlsx', mimeType: 'application/octet-stream', buffer: workbook({ template: '1.2.0', sheets: newInstrument(INSTITUTION) }) });
+  await page.getByRole('button', { name: 'Upload and check' }).click();
+  await page.waitForURL(/\/uploads\/[0-9a-f-]{36}\?problem=approver_not_allowed$/);
+  const id = uploadIdFrom(page.url());
+
+  // The RA1 lead cannot approve RA3 rows: nothing is checked or sent, and the file is not asked for again.
+  const choose = page.getByTestId('choose-approver');
+  await expect(choose).toContainText('cannot approve every row in this file');
+  expect((await query<{ status: string; runs: number }>('select status, (select count(*)::int from dq_runs where submission_id = $1) as runs from submissions where submission_id = $1', [id]))[0]).toEqual({ status: 'draft', runs: 0 });
+  await expect(choose.locator(`#approver option[value="${await idOf(ra1Lead)}"]`)).toHaveCount(0);
+  await choose.locator('#approver').selectOption(await idOf(ra3Lead));
+  await choose.getByRole('button', { name: 'Check and send' }).click();
+
+  await expect(page.getByTestId('summary')).toContainText('passed the checks');
+  await expect(page.getByTestId('sent-to')).toHaveText('Sent to E2E bulksendto3 for approval. You will be notified when it is approved.');
+  const sent = await query<{ status: string; to_chosen: boolean }>('select status, assigned_approver = $2 as to_chosen from submissions where submission_id = $1', [id, await idOf(ra3Lead)]);
+  expect(sent[0]).toEqual({ status: 'proposed', to_chosen: true });
+});

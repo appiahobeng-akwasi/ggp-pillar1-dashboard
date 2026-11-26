@@ -689,7 +689,11 @@
     "single_note_search": "Le rechercher",
     "single_note_add": "Ajouter un élément",
     "download_prefilled": "Télécharger votre modèle (version {version})",
-    "prefilled_note": "Il liste vos éléments. L'identifiant, la réforme, l'élément parent et le nom sont verrouillés : une ligne met toujours à jour l'élément qu'elle montre. Pour un nouvel élément, ajoutez une ligne en bas avec un identifiant de sa feuille New_IDs. Une ligne laissée telle quelle n'est pas envoyée."
+    "prefilled_note": "Il liste vos éléments. L'identifiant, la réforme, l'élément parent et le nom sont verrouillés : une ligne met toujours à jour l'élément qu'elle montre. Pour un nouvel élément, ajoutez une ligne en bas avec un identifiant de sa feuille New_IDs. Une ligne laissée telle quelle n'est pas envoyée.",
+    "approver_cannot": "La personne choisie ne peut pas approuver toutes les lignes de ce fichier ({rows} lignes). Rien n'a encore été vérifié ni envoyé. Choisissez quelqu'un qui le peut, ou toute personne qui peut l'approuver.",
+    "check_and_send": "Vérifier et envoyer",
+    "sent_to": "Envoyé à {name} pour approbation. Vous serez averti(e) quand il sera approuvé.",
+    "sent_to_anyone": "Envoyé à toutes les personnes qui peuvent l'approuver. La première à agir décide."
   },
   "approvals": {
     "title": "Approbations",
@@ -1117,7 +1121,9 @@
     "approver_missing": "Choisissez qui doit approuver cette mise à jour.",
     "approver_not_allowed": "Cette personne ne peut pas approuver cette mise à jour. Choisissez quelqu'un dans la liste.",
     "sent_to": "Envoyé à {name} pour approbation. Vous serez averti(e) quand il sera approuvé.",
-    "sent_to_for": "Envoyé à {name} pour approbation, saisi pour {for}. Cette personne en sera informée."
+    "sent_to_for": "Envoyé à {name} pour approbation, saisi pour {for}. Cette personne en sera informée.",
+    "anyone": "Toute personne qui peut l'approuver",
+    "hint_optional": "Laissez « toute personne », ou choisissez une personne. Si elle ne peut pas approuver toutes les lignes du fichier, il vous sera demandé de choisir à nouveau ; vous n'aurez pas à choisir le fichier à nouveau."
   },
   "install": {
     "description": "Suivre les réformes de la Composante 1 du Programme de croissance verte, RDC.",

@@ -149,7 +149,7 @@ At the top of the form, a chip for each field turns green, amber or red as you t
 
 If nothing has changed, select **Nothing changed: confirm it is still accurate**. This also goes to the person chosen under **Send to**, and keeps the item from showing as out of date. **Nothing changed** in the My items side panel has no **Send to** list: that confirmation goes to everyone who may approve it, as before.
 
-The same **Send to** list is on every form that sends something for approval: a new record, a reform's details, a risk, a decision and a stage gate decision. A bulk upload has none yet: it goes to everyone who may approve it.
+The same **Send to** list is on every form that sends something for approval: a new record, a reform's details, a risk, a decision and a stage gate decision. A bulk upload has one too, where **Anyone who may approve it** is the default (see **Bulk upload**).
 
 Your changes are kept on your phone or computer until they are sent, so a dropped connection or a closed page loses nothing. If the connection fails while sending, the card tries again by itself.
 
@@ -347,7 +347,8 @@ For programme administrators, MERL officers and reform leads. Everyone else upda
 2. Fill only the sheets you need. Do not rename sheets or change the headings. Pick values from the drop-down lists, type dates as dates, and do not use formulas.
 3. To update an item, give its existing ID and only the cells that change. **A blank cell leaves the stored value as it is.** To clear a value, use the update card.
 4. Every open item needs an owner. In template 1.1.0 that is a person, given by email address in **owner_email**; the person must already be in the system. A new activity or milestone under an instrument or workstream that already has an institution on the dashboard needs no person: it takes that institution.
-5. Upload the file (.xlsx or .csv, up to 5 MB). On a poor connection it carries on sending from where it stopped.
+5. Under **Send to**, leave **Anyone who may approve it**, or choose one person. The list shows everyone who may approve something; who may approve your file depends on its rows. If the person you chose cannot approve every row (for example a reform lead for RA1, and your file has RA3 rows), nothing is checked or sent yet: the upload's page asks you to choose again from the people who can, then **Check and send**. You do not choose the file again.
+6. Upload the file (.xlsx or .csv, up to 5 MB). On a poor connection it carries on sending from where it stopped.
 
 The file is checked straight away and you see a preview:
 
@@ -355,7 +356,7 @@ The file is checked straight away and you see a preview:
 - **Red cells must be fixed. Amber cells lower the quality score.** The message for each one is in the Problems column, in your language, with the rule's number; select the number to read that check in plain words.
 - Fix cells right there and select **Save fixes and check again**, or fix your file and select **Upload a corrected file**.
 - **Download the list of problems (CSV)** gives every problem with its sheet, row and cell, to share or work through in Excel.
-- When there are no red cells and the score is 80 or more, the upload goes to the approver as one package. Nothing changes on the dashboard until it is approved.
+- When there are no red cells and the score is 80 or more, the upload goes for approval as one package, to the person you chose or to everyone who may approve it; the summary says which. Nothing changes on the dashboard until it is approved. If a fix in the preview moves a row to a reform the chosen person does not approve for, it goes to everyone who may approve it instead.
 
 Some template columns are not used by the dashboard: validation_status on Stage_Updates (MERL validates evidence), and comments on Evidence_Register. The preview says when it ignored them.
 

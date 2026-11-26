@@ -10,7 +10,7 @@ import { asUser } from '../../../lib/server-db';
 export const POST: APIRoute = async ({ request, locals }) => {
   const user = locals.user;
   if (!user || !BULK_ROLES.includes(user.role)) return Response.json({ ok: false }, { status: 403 });
-  const body = (await request.json().catch(() => null)) as { uploadUrl?: unknown; fileName?: unknown; previous?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { uploadUrl?: unknown; fileName?: unknown; previous?: unknown; approver?: unknown } | null;
   const storageId = typeof body?.uploadUrl === 'string' ? storageIdFromUrl(body.uploadUrl) : null;
   if (!storageId) return Response.json({ ok: false }, { status: 400 });
   const upload = await tusServer().datastore.getUpload(storageId).catch(() => null);
@@ -29,6 +29,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (own.rowCount) previous = body.previous as string;
   }
   const fileName = typeof body?.fileName === 'string' ? body.fileName : (upload.metadata?.['filename'] ?? 'upload.xlsx');
-  const { submissionId } = await processUpload(user, { bytes, fileName }, previous);
-  return Response.json({ ok: true, redirect: `/uploads/${submissionId}` });
+  // "Send to" (decision 181): an account ID, or nothing for anyone who may approve it.
+  const approver = typeof body?.approver === 'string' && isUuid(body.approver) ? body.approver : null;
+  const { submissionId, approverProblem } = await processUpload(user, { bytes, fileName }, previous, approver);
+  return Response.json({ ok: true, redirect: `/uploads/${submissionId}${approverProblem ? `?problem=${approverProblem}` : ''}` });
 };
