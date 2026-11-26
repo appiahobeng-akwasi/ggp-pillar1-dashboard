@@ -26,6 +26,8 @@
   --color-focus: #17634b;
   --color-danger: #b42318;
   --color-warning: #9a5b00; /* a solid amber button; white text passes 4.5:1 */
+  --color-cta: #9a5b00; /* the call-to-action button, the same in both themes */
+  --color-cta-ring: rgb(240 151 28 / 60%); /* its pulsing ring */
   /* Titles and item names. The dark theme (tokens-dark.css) makes this light, while --color-forest
      stays a dark surface for things with white text on them (decision 129). */
   --color-heading: #0e3b30;
@@ -95,6 +97,8 @@
   --gradient-emerald: linear-gradient(135deg, #4fe0ad, #008a63);
   --gradient-leaf: linear-gradient(135deg, #c2ec74, #4fb548);
   --gradient-sun: linear-gradient(135deg, #ffd66e, #f0971c);
+  /* Call to action (decision 172): amber against the green; white text passes 4.5:1 on both stops. */
+  --gradient-cta: linear-gradient(135deg, #9a5b00, #7a4800);
   --gradient-coral: linear-gradient(135deg, #ff9b7a, #e0453a);
   --gradient-sky: linear-gradient(135deg, #8db8ff, #3a68dc);
   --gradient-elapsed: linear-gradient(90deg, #e1e7e2, #c9d3cc);

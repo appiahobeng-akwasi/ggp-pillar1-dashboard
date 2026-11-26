@@ -1,5 +1,14 @@
 # Design system: "Growth"
 
+## Update v0.10: a call-to-action button (24 Nov 2026, decision 172)
+
+`btn-cta` is for the one action a page most wants taken (Download the template, Print or save as
+PDF, Download the file). Solid amber (`--color-cta`, `--gradient-cta`) with white bold text, the
+same in both themes. Its ring (`--color-cta-ring`) pulses three times as the page opens, then
+rests, and pulses once more on hover or keyboard focus. Under five seconds in all (WCAG 2.2.2);
+none with reduced motion. Use it on one or two buttons a page at most, or it stops meaning
+anything.
+
 ## Update v0.9: what leaves the dashboard looks like the user guides (24 Nov 2026, decision 171)
 
 Everything the dashboard sends or hands out wears the house style of the user guides

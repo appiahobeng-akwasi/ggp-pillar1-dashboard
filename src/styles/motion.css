@@ -104,7 +104,42 @@
   }
 }
 
+@keyframes cta-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-cta-ring);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgb(240 151 28 / 0%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(240 151 28 / 0%);
+  }
+}
+
+/* The same ring under its own name: a new name restarts the animation, so hover and keyboard
+   focus pulse again after the opening pulses have finished (the same name would not replay). */
+@keyframes cta-pulse-again {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-cta-ring);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgb(240 151 28 / 0%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(240 151 28 / 0%);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* The call-to-action button pulses three times as the page opens, then rests (decision 172).
+     Pointing at it or reaching it with the keyboard pulses it again. */
+  .btn-cta {
+    animation: cta-pulse 1400ms ease-out 400ms 3;
+  }
+  .btn-cta:hover,
+  .btn-cta:focus-visible {
+    animation: cta-pulse-again 1400ms ease-out 1;
+  }
   /* Content eases in: the page's top-level blocks, one after another. */
   [data-motion='enter'] :is(.content, .focus-main) > * {
     animation: motion-rise var(--motion-enter) var(--ease-out-soft) backwards;

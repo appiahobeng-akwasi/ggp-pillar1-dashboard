@@ -176,6 +176,21 @@ time,
   background: var(--color-danger);
 }
 
+/* A call to action (decision 172): the one button the page wants pressed. Solid amber against the
+   green, white text, bold. Its ring pulses three times as the page opens (motion.css), then
+   stops: under five seconds, so it needs no pause control (WCAG 2.2.2). */
+.btn-cta {
+  background: var(--color-cta) var(--gradient-cta);
+  color: var(--color-primary-contrast);
+  border-color: transparent;
+  font-weight: var(--weight-bold);
+}
+
+.btn-cta:hover {
+  background: var(--color-cta) var(--gradient-cta);
+  filter: brightness(1.1);
+}
+
 .button:disabled,
 .btn:disabled {
   opacity: 0.5;
