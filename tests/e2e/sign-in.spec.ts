@@ -194,7 +194,7 @@ test('the sign-in page shows the programme brand beside the form, in both langua
   const brand = page.locator('.auth-brand');
   await expect(brand).toContainText('Green Growth Programme');
   await expect(brand).toContainText('Democratic Republic of the Congo');
-  await expect(brand).toContainText('Pillar 1 · Policy and institutional reform');
+  await expect(brand).toContainText('Component 1 · Policy and institutional reform');
   // The three reform areas of the revised scope (decisions 138 and 146), each with its icon.
   const areas = brand.getByRole('list', { name: 'Reform areas' }).getByRole('listitem');
   await expect(areas).toHaveText(['Agricultural finance', 'Agricultural insurance', 'Agricultural value chains']);

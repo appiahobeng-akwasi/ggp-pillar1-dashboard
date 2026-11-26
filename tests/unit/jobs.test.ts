@@ -33,7 +33,7 @@ describe('the daily email', () => {
   });
 
   it('bundles everything into one email with links', () => {
-    expect(email.subject).toBe('Pillar 1 dashboard: items that need your attention');
+    expect(email.subject).toBe('Component 1 dashboard: items that need your attention');
     expect(email.text).toContain('Hello Marie,');
     expect(email.text).toContain('https://dash.example/items/milestone/MS-104');
     expect(email.text).toContain('For Jean Focal: Milestone MS-102: Decree has not been confirmed for 40 days.');
@@ -56,11 +56,11 @@ describe('the Monday digest', () => {
       portfolio: { reforms: [{ reformId: 'RA1', overdue: 4, stale: 6, rag: 'red' }], newEscalations: 2, waitingApproval: 1, trainingSuggested: 0 },
       baseUrl: 'https://dash.example',
     });
-    expect(email.subject).toBe('Tableau de bord du Pilier 1 : votre résumé de la semaine');
+    expect(email.subject).toBe('Tableau de bord de la Composante 1 : votre résumé de la semaine');
     expect(email.text).toContain('Jalon MS-100 : Item 0 : en retard de 5 jours');
     expect(email.text).toContain('Jalon MS-101 : Item 1 : non confirmé depuis 40 jours');
     expect(email.text).toContain('Autres éléments dans Mes éléments : 1.');
-    expect(email.text).toContain('RA1 : 4 en retard, 6 non confirmés');
+    expect(email.text).toContain('RA1 : 4 en retard, 6 au point mort');
   });
 });
 

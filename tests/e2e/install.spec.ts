@@ -9,7 +9,7 @@ test('every page links the app manifest, and the manifest, icons, offline page a
   const manifest = await request.get('/manifest.webmanifest');
   expect(manifest.status()).toBe(200);
   const body = (await manifest.json()) as { name: string; display: string; start_url: string; icons: { src: string }[] };
-  expect(body).toMatchObject({ name: 'Pillar 1 Policy Reform Dashboard', display: 'standalone', start_url: '/' });
+  expect(body).toMatchObject({ name: 'Component 1 Policy Reform Dashboard', display: 'standalone', start_url: '/' });
   for (const icon of body.icons) {
     const file = await request.get(icon.src);
     expect(file.status(), icon.src).toBe(200);

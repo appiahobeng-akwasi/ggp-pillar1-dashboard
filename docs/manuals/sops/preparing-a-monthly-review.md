@@ -5,14 +5,14 @@ Who does it: the Technical Secretariat (a programme administrator). Takes 30 min
 ## A week before the review
 
 1. Check the reminders are going out: **Jobs** shows the daily job *Finished* each day.
-2. Open **Executive** and **Pathway**. Note the reforms with many stale or overdue items.
+2. Open **Executive** and **Pathway**. Note the reforms with many stalled or overdue items.
 3. Ask owners to update their items or confirm nothing changed. For owners without an account, use the follow-up list in **Notices** and enter their updates under **For someone else**.
 
 ## Two working days before (the cut-off)
 
 1. Approve or return everything waiting under **Approvals**, so the pack shows approved data.
 2. Check that the month's indicator values are in (they are due by the 5th).
-3. Open **Reviews**, choose *Monthly Pillar 1 review* and the review date, and select **Prepare the pack**.
+3. Open **Reviews**, choose *Monthly Component 1 review* and the review date, and select **Prepare the pack**.
 4. Read it through:
    - **Prepare:** does each reform's rating and stage look right? Sample data is labelled; it must not be presented as real.
    - **Review:** the escalations at levels 2 and 3 are the agenda. Stalled stages are listed with them.

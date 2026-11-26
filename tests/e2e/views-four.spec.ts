@@ -182,7 +182,7 @@ test('Governance: tiles, one tab at a time, a decision and an adaptation in the 
 test('counterparts see Executive, Pathway, Risks and Governance for their reforms; Portfolio and MERL are closed to them (decisions 103 and 149)', async ({ page }) => {
   await signIn(page, await createAccount('cpviews', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
   const views = page.getByTestId('nav-views');
-  for (const name of ['Executive', 'Pathway', 'Risks', 'Governance']) await expect(views.getByRole('link', { name })).toBeVisible();
+  for (const name of ['Executive', 'Pathway', 'Risks', 'Decisions and actions']) await expect(views.getByRole('link', { name })).toBeVisible();
   for (const name of ['Portfolio', 'MERL']) await expect(views.getByRole('link', { name })).toHaveCount(0);
   await page.goto('/portfolio');
   await expect(page.getByTestId('readiness')).toHaveCount(0);
@@ -192,7 +192,7 @@ test('counterparts see Executive, Pathway, Risks and Governance for their reform
   // Proposed (decision 149): Risks and Governance open for their own reforms, and say so.
   for (const [path, heading] of [
     ['/risks', 'Risks and bottlenecks'],
-    ['/governance', 'Governance and adaptation'],
+    ['/governance', 'Decisions and actions'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();

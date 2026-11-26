@@ -19,7 +19,7 @@ There is no password. The link works once and lasts one hour. Only people an adm
 ## 2. Find your way
 
 - **Left menu, Work:** My items, Approvals, Bulk upload, Reviews.
-- **Left menu, Views:** Executive, Portfolio, Pathway, Risks, MERL, Governance.
+- **Left menu, Views:** Executive, Portfolio, Pathway, Risks, MERL, Decisions and actions.
 - **Left menu, Admin:** administrators only.
 - **Top bar:** search, **EN | FR**, light or dark, the bell for notices, **+** to start something, **?** for help, and your initials for your account and **Sign out**.
 
@@ -30,7 +30,7 @@ There is no password. The link works once and lasts one hour. Only people an adm
 | See how the programme is doing | **Executive** | Everyone |
 | See where a reform is on its pathway | **Pathway** | Everyone |
 | See the risks | **Risks** | Everyone. A counterpart sees their reforms only |
-| See decisions and follow-up actions | **Governance** | Everyone. A counterpart sees their reforms only |
+| See decisions and follow-up actions | **Decisions and actions** | Everyone. A counterpart sees their reforms only |
 | See indicators | **MERL** | Programme staff |
 | Find one record | Search at the top. Type an ID such as MS-002, or part of a name | Everyone |
 | Change one record | Open it from **Pathway** or search. Under **Update this item**, change what has changed. **Send for approval** | Administrators; reform leads and contributors for their reforms |
@@ -39,7 +39,7 @@ There is no password. The link works once and lasts one hour. Only people an adm
 | Attach evidence | On the record's update card, **Attach a file** | The same people |
 | Approve a change | **Approvals**. Open the update, read **What would change**, then **Approve** or **Return for changes** | Programme administrators; reform leads where *Approves for* is ticked. Never your own change |
 | Add a risk | **Risks**, then **Add a risk** | Reform leads and administrators |
-| Record a decision | **Governance**, then **Record a decision** | Reform leads and administrators |
+| Record a decision | **Decisions and actions**, then **Record a decision** | Reform leads and administrators |
 | Change many records at once | **Bulk upload**, with the Excel template | Administrators, MERL officers and reform leads |
 | Enter an update someone gave you by phone or letter | **For someone else** | Programme administrators |
 | Read a review pack | **Reviews** | Programme staff |

@@ -30,7 +30,7 @@ test('Run now sends a due-soon reminder by notice and by one email', async ({ br
   await expect.poll(() => countEmailsTo(owner), { timeout: 15_000 }).toBe(1);
   const search = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${owner}"`)}`);
   const { messages } = (await search.json()) as { messages: { ID: string; Subject: string }[] };
-  expect(messages[0]!.Subject).toBe('Pillar 1 dashboard: items that need your attention');
+  expect(messages[0]!.Subject).toBe('Component 1 dashboard: items that need your attention');
   const message = (await (await fetch(`${MAILPIT}/api/v1/message/${messages[0]!.ID}`)).json()) as { Text: string };
   expect(message.Text).toContain('Milestone MS-830');
   expect(message.Text).toContain('/items/milestone/MS-830');

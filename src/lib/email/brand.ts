@@ -1,6 +1,6 @@
 // The house style of everything the dashboard sends: the same muted green and white as the user
 // guides (deliverables/user): a deep green page, light text, a running header with a dot and the
-// "GGP Pillar 1" pill, a small capitalised kicker, rules under headings, pale sage rows and
+// "GGP Component 1" pill, a small capitalised kicker, rules under headings, pale sage rows and
 // rounded cards. Email clients ignore style sheets, so it is all tables and inline styles, with
 // no images, web fonts or scripts, which keeps each email small for a slow connection. Pure.
 import { t, type Lang } from '../../i18n';

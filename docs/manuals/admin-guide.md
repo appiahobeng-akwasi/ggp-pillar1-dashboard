@@ -85,7 +85,7 @@ People sign in with a one-time link sent to their email address. Any email servi
 
 The sign-in email is sent by Supabase in both languages. Its text comes from `src/i18n`; after changing an `email.*` string, run `npm run build:email-templates` and restart Supabase. On the hosted project, run `npm run hosted:email` again (it uploads the template); until then the hosted sign-in email keeps its old look.
 
-**How emails look (decision 171).** Every email the dashboard sends uses one layout, `src/lib/email/brand.ts`: the user guides' deep green page, running header with the GGP Pillar 1 pill, a capitalised kicker, rules under headings, pale sage rows and rounded cards. It is tables and inline styles only (email clients ignore style sheets), with no images or web fonts, so each email stays small. Build any new email with it. The review pack uses the same colours in `src/styles/pack.css`.
+**How emails look (decision 171).** Every email the dashboard sends uses one layout, `src/lib/email/brand.ts`: the user guides' deep green page, running header with the GGP Component 1 pill, a capitalised kicker, rules under headings, pale sage rows and rounded cards. It is tables and inline styles only (email clients ignore style sheets), with no images or web fonts, so each email stays small. Build any new email with it. The review pack uses the same colours in `src/styles/pack.css`.
 
 **Emails when someone is named (decision 171).** Notices that name a person (made owner, chosen approver, update approved or returned, update entered for them, training suggested) are emailed by `src/lib/notices/tagged-send.ts`. After any form a signed-in person sends, sending starts for the newest notices of up to five people; the response does not wait for it, so a slow mail server never holds up a form. The hourly tick is the durable route: it sends everything else, including any send the host cut off (its claim lapses after 15 minutes). One email per person, at most once per notice, tried again up to three times if the mail server refuses it. Only notices from the last 24 hours are sent, and only to active accounts. Owner notices come from triggers added in migration 0042; changes with no actor (seed files, scripts) and people naming themselves give none.
 
@@ -349,7 +349,7 @@ Owners without an account cannot read notices, so their reminders go on the Secr
 
 ## 13. Review packs
 
-**Reviews** in the menu. A pack is what the Secretariat gives the monthly Pillar 1 review or the Quarterly Strategy Review (spec 01 section 8, decisions 53 to 57). Follow the SOP [Preparing a monthly review](sops/preparing-a-monthly-review.md).
+**Reviews** in the menu. A pack is what the Secretariat gives the monthly Component 1 review or the Quarterly Strategy Review (spec 01 section 8, decisions 53 to 57). Follow the SOP [Preparing a monthly review](sops/preparing-a-monthly-review.md).
 
 - **Prepare:** choose the review and its date, then **Prepare the pack**. The pack is built from the dashboard at that moment and saved as version 1. Preparing again (after late updates, say) saves version 2; version 1 stays as it was. Nobody can change or delete a pack.
 - **The four parts:** Prepare (each reform, programme-wide milestones, data as of, data quality); Review (escalations, overdue items, risk changes, high risks, indicator movements); Decide (open decisions with their tier and follow-up, and blank rows for the meeting); Track (decisions implemented and follow-up actions).

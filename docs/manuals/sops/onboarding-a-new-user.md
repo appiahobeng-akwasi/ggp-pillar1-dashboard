@@ -34,7 +34,7 @@ Who does it: a programme administrator or the super_admin. Takes 5 minutes.
 5. Select **Send invitation**. Check the page says "Account added. An invitation was emailed to ...".
 6. Open **Users and access** and check the row: institution, role, reforms and the status **Invited, until** with a date.
 
-**What the person gets.** An email in their language, "You have been added to the Pillar 1 Policy Reform Dashboard". It says who added them, their role, the address of the sign-in page and the time by which to sign in. It has no link that signs them in. They:
+**What the person gets.** An email in their language, "You have been added to the Component 1 Policy Reform Dashboard". It says who added them, their role, the address of the sign-in page and the time by which to sign in. It has no link that signs them in. They:
 
 - open the dashboard and enter their email address;
 - open the email "Your sign-in link", select "Sign in", then "Sign in" again on the page that opens (this link works once and lasts one hour);
