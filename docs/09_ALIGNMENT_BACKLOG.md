@@ -19,7 +19,7 @@ The consolidated backlog asked for in action A15 of the minutes (Mike Nkongolo, 
 | A09 | Risk heat-map legend | Akwasi | Live | Definitions beside the heatmap, likelihood up and impact across. |
 | A10 | Replace illustrative value-chain and reform data where validated | Component 1 / Akwasi | Waiting: Component 1 | Through the seed workbook (`npm run seed:revised`). |
 | A11 | Bulk upload controls around IDs | Akwasi | In review | A pre-filled template per person: ID, reform, parent and name locked; a New_IDs sheet; untouched rows not sent; the README no longer says a blank ID is allowed. Decision 177. |
-| A12 | Downloadable executive report (PDF and PowerPoint) | Akwasi | In progress | Being built in its own session; pull request to follow. |
+| A12 | Downloadable executive report (PDF and PowerPoint) | Akwasi | Live | Executive report under Views: a page, a PDF, a file and PowerPoint slides. Decision 178. |
 | A13 | Tester profiles and access | Mike / Akwasi | Waiting: Mike | Send names and email addresses; an administrator adds each on People and access and the invitation goes by itself. |
 | A14 | Bilingual user guide, visible in the dashboard | Mike / Akwasi | Live | Help in the menu: Tour (getting-started tour with a narrated video) and User guide (PDF in English and French). Decision 174. |
 | A15 | Backlog and a stable build for the walkthrough | Mike / Akwasi | This document | Proposed: freeze main on 1 December after the last merge; demonstrate from the hosted site. |

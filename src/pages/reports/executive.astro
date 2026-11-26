@@ -1,0 +1,55 @@
+---
+// The executive report (decision 178): the Executive view's figures for the whole programme as one
+// report in the user guides' house style, to print, save as PDF, download as a file or as
+// PowerPoint slides. Programme staff only. Server-rendered, no page JavaScript.
+import Base from '../../layouts/Base.astro';
+import { t } from '../../i18n';
+import { loadReport, mayReadReport } from '../../lib/reports/load';
+import { renderReportBody, reportTitle } from '../../lib/reports/render';
+import '../../styles/pack.css';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Freports%2Fexecutive', 303);
+const loaded = mayReadReport(user.role) ? await loadReport(user) : null;
+---
+
+<Base title={loaded ? reportTitle(lang, loaded.meta.generatedAt) : t(lang, 'xreport.title')}>
+  <p class="no-print"><a href="/executive">{t(lang, 'xreport.back')}</a></p>
+  {
+    !loaded ? (
+      <>
+        <h1>{t(lang, 'xreport.title')}</h1>
+        <p class="notice" data-testid="report-not-allowed">{t(lang, 'xreport.not_allowed')}</p>
+      </>
+    ) : (
+      <>
+        <p class="no-print intro">{t(lang, 'xreport.intro')}</p>
+        <p class="actions no-print">
+          <a class="btn btn-cta" href="/reports/executive/print" data-testid="report-print">{t(lang, 'xreport.print')}</a>
+          <a class="btn btn-cta" href="/reports/executive/download" data-testid="report-download">{t(lang, 'xreport.download')}</a>
+          <a class="btn btn-cta" href="/reports/executive/pptx" data-testid="report-pptx">{t(lang, 'xreport.download_pptx')}</a>
+        </p>
+        <Fragment set:html={renderReportBody(lang, loaded.report, loaded.meta)} />
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .intro {
+    max-width: 48rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .actions .btn {
+    white-space: normal;
+  }
+  @media print {
+    .no-print {
+      display: none;
+    }
+  }
+</style>

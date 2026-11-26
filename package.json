@@ -49,6 +49,7 @@
     "astro": "^7.4.12",
     "nodemailer": "^10.5.0",
     "pg": "^8.23.1",
+    "pptxgenjs": "^4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tus-js-client": "^4.3.1",
@@ -57,6 +58,9 @@
   "overrides": {
     "@vercel/routing-utils": {
       "path-to-regexp": "6.3.0"
+    },
+    "pptxgenjs": {
+      "image-size": "^2.0.4"
     }
   },
   "devDependencies": {
@@ -74,6 +78,7 @@
     "eslint": "^10.14.0",
     "eslint-plugin-astro": "^3.2.1",
     "globals": "^17.14.0",
+    "jszip": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.2",

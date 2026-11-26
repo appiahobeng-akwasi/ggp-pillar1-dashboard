@@ -42,10 +42,36 @@
 .pack .pack-error{background:#fde2da;color:#8a1c13;border-radius:8px;padding:.5rem .8rem}
 .pack .table-scroll{overflow-x:auto}
 @media (max-width:600px){.pack{padding:1.1rem 1rem 1rem;border-radius:10px}.pack h1{font-size:1.6rem}.pack .pack-card{padding:.9rem .9rem .3rem}}
+/* The executive report (decision 178) is built from the same parts, plus figure cards, progress
+   bars drawn at 5% steps (classes, not inline styles, under the download's security policy), and
+   rating dots. Fixed colours, so it reads the same in the light and dark themes. */
+.pack .xr-overall{background:#345647;border-radius:12px;padding:1rem 1.2rem .5rem;margin:0 0 1rem}
+.pack .xr-big{font-size:1.5rem;color:#fff;margin:0 0 .5rem}
+.pack .xr-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.6rem;margin:0 0 1rem}
+.pack .xr-fig{display:flex;flex-direction:column;gap:.15rem;background:#345647;border-radius:10px;padding:.7rem .85rem;break-inside:avoid}
+.pack .xr-fig-n{font-size:1.7rem;line-height:1.1;color:#fff;font-weight:bold}
+.pack .xr-fig-l{font-size:.8rem;color:#d4e0d8}
+.pack .xr-fig.red .xr-fig-n{color:#ffc4b8}
+.pack .xr-fig.amber .xr-fig-n{color:#ffdf9e}
+.pack .xr-figs.small .xr-fig-n{font-size:1.35rem}
+.pack .xr-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:0 1.5rem}
+.pack .xr-reform{border-top:1px solid #6f8f80;padding-top:.2rem;margin-top:.8rem;break-inside:avoid}
+.pack .xr-line{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;color:#d4e0d8}
+.pack .xr-line strong{color:#fff}
+.pack .xr-progress{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;color:#fff}
+.pack .xr-bar{display:block;flex:1 1 12rem;height:.7rem;background:#1f3d32;border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
+.pack .xr-fill{display:block;height:100%;background:#a9d8b8;border-radius:999px}
+.pack .xr-fill.w-0{width:0%}.pack .xr-fill.w-5{width:5%}.pack .xr-fill.w-10{width:10%}.pack .xr-fill.w-15{width:15%}.pack .xr-fill.w-20{width:20%}.pack .xr-fill.w-25{width:25%}.pack .xr-fill.w-30{width:30%}.pack .xr-fill.w-35{width:35%}.pack .xr-fill.w-40{width:40%}.pack .xr-fill.w-45{width:45%}.pack .xr-fill.w-50{width:50%}.pack .xr-fill.w-55{width:55%}.pack .xr-fill.w-60{width:60%}.pack .xr-fill.w-65{width:65%}.pack .xr-fill.w-70{width:70%}.pack .xr-fill.w-75{width:75%}.pack .xr-fill.w-80{width:80%}.pack .xr-fill.w-85{width:85%}.pack .xr-fill.w-90{width:90%}.pack .xr-fill.w-95{width:95%}.pack .xr-fill.w-100{width:100%}
+.pack.xreport td:first-child{white-space:nowrap}
+.pack .xr-rag{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.4rem;vertical-align:-.05rem;background:#9aa8a1;border:1px solid #1f3d32}
+.pack .xr-rag.rag-red{background:#d9442f}
+.pack .xr-rag.rag-amber{background:#f0a830}
+.pack .xr-rag.rag-green{background:#4caf6a}
+.pack .xr-rag.rag-blue{background:#4f8fd1}
 @page{size:A4;margin:0}
 @media print{
   html,body{background:#28483c}
   .pack{border-radius:0;padding:14mm 15mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   .pack h2,.pack h3,.pack h4{break-after:avoid}
-  .pack tr{break-inside:avoid}
+  .pack tr,.pack .xr-fig,.pack .xr-reform{break-inside:avoid}
 }
