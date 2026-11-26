@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ROOT } from '../../scripts/lib/db';
 import en from '../../src/i18n/en.json';
 import fr from '../../src/i18n/fr.json';
-import { checkApproverChoice, readApproverChoice, sentLink, type ApproverCandidate } from '../../src/lib/approvers';
+import { bulkApproverProbes, checkApproverChoice, readApproverChoice, rowReporters, sentLink, type ApproverCandidate } from '../../src/lib/approvers';
 import { MANIFEST_PATH, manifestJson, OFFLINE_PATH, offlineHtml, SERVICE_WORKER_PATH, serviceWorkerJs } from '../../src/lib/install/app-files';
 
 const pngSize = (file: string) => {
@@ -90,5 +90,22 @@ describe('choosing who approves', () => {
     expect(Object.keys(fr.approver).sort()).toEqual(Object.keys(en.approver).sort());
     expect(en.approver.sent_to).toContain('{name}');
     expect(fr.approver.sent_to).toContain('{name}');
+  });
+});
+
+describe('Send to on a bulk upload (decision 181)', () => {
+  it('lists the people the rows were reported by, once each, so they are not offered as approver', () => {
+    const a = '11111111-2222-3333-4444-555555555555';
+    const b = '66666666-7777-8888-9999-000000000000';
+    expect(rowReporters([{ on_behalf_of_person_id: a }, { on_behalf_of_person_id: a }, { on_behalf_of_person_id: b }, {}, { on_behalf_of_person_id: 'not-a-person' }])).toEqual([a, b]);
+    expect(rowReporters([{ entity: 'workstream' }])).toEqual([]);
+  });
+
+  it('asks who may approve something for each reform, and indicator values', () => {
+    expect(bulkApproverProbes(['RA1', 'RA2'])).toEqual([
+      [{ entity: 'workstream', op: 'create', fields: { reform_id: 'RA1' } }],
+      [{ entity: 'workstream', op: 'create', fields: { reform_id: 'RA2' } }],
+      [{ entity: 'indicator_value', op: 'create', fields: {} }],
+    ]);
   });
 });

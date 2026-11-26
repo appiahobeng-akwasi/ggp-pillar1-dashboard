@@ -10,7 +10,7 @@ import { t, type MessageKey } from '../../i18n';
 import { columnForField } from '../../lib/bulk/map';
 import { applyPreviewEdits, BULK_ROLES, chooseApproverAndSend, type CellEdit } from '../../lib/bulk/process';
 import ApproverPicker from '../../components/ApproverPicker.astro';
-import { approverCandidates, readApproverChoice, type ApproverCandidate } from '../../lib/approvers';
+import { approverCandidatesForRows, readApproverChoice, type ApproverCandidate } from '../../lib/approvers';
 import { withoutRowPrefix } from '../../lib/gate/messages';
 import { TEMPLATE_SHEETS } from '../../lib/gate/template';
 import type { GateRow } from '../../lib/gate/types';
@@ -125,7 +125,7 @@ const link = (params: Record<string, string | null>) => {
 // An upload saved but not yet checked or sent, because the person chosen under "Send to" could
 // not approve every row (decision 181): choose again from those who can, or anyone who may.
 const waitingForApprover = submission.status === 'draft' && run === null && submission.verified;
-const approvers: ApproverCandidate[] = waitingForApprover ? await approverCandidates(user, rows) : [];
+const approvers: ApproverCandidate[] = waitingForApprover ? await approverCandidatesForRows(user, rows) : [];
 const approverProblem = Astro.url.searchParams.get('problem') === 'approver_not_allowed';
 const cellText = (value: unknown) => (value === null || value === undefined ? '' : typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value));
 ---

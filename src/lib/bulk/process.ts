@@ -3,7 +3,7 @@
 // cells in the preview, each fix being a new attempt.
 import { createHash } from 'node:crypto';
 import type pg from 'pg';
-import { approverCandidates } from '../approvers';
+import { approverCandidatesForRows } from '../approvers';
 import { notifyEnteredFor, runGateForSubmission } from '../gate-server/run';
 import type { Finding, GateResult, GateRow, WorkbookInfo } from '../gate/types';
 import { isIsoDate } from '../gate/dates';
@@ -171,9 +171,9 @@ export function unchangedRow(row: GateRow): boolean {
 /** The chosen person cannot approve every row in the file (decision 181). */
 export type BulkApproverProblem = 'approver_not_allowed';
 
-/** True when this person may approve every one of these rows (they are on the "Send to" list for them). */
+/** True when this person may approve every one of these rows, and reported none of them (they are on the "Send to" list for them). */
 async function mayApproveAll(user: User, rows: GateRow[], approverId: string): Promise<boolean> {
-  return (await approverCandidates(user, rows)).some((c) => c.userId === approverId);
+  return (await approverCandidatesForRows(user, rows)).some((c) => c.userId === approverId);
 }
 
 /**
