@@ -5,6 +5,7 @@
 //   - at most 2,001 data rows per sheet are read, enough to show rule F07's limit is passed.
 // The result holds what the file rules need (WorkbookInfo) and each data row's cells by column.
 import * as XLSX from 'xlsx';
+import { PREFILLED_MARK } from './personal-template';
 import { expectedColumns, sheetWithHeadings, TEMPLATE_SHEETS } from '../gate/template';
 import type { WorkbookInfo } from '../gate/types';
 import { workbookZip } from './zip';
@@ -13,7 +14,8 @@ export type Cell = string | number | boolean | null;
 export type SourceRow = { row: number; cells: Record<string, Cell> };
 export type ReadResult = { workbook: WorkbookInfo; sheets: Record<string, SourceRow[]> };
 
-const NOT_DATA = new Set(['README', 'Lists']);
+// New_IDs is the pre-filled template's list of free IDs (decision 177), not data.
+const NOT_DATA = new Set(['README', 'Lists', 'New_IDs']);
 const MAX_ROWS_READ = 2001;
 const MAX_TEMPLATE_COLUMNS = Math.max(...Object.values(TEMPLATE_SHEETS).map((columns) => columns.length));
 const MAX_HEADING_LENGTH = Math.max(...Object.values(TEMPLATE_SHEETS).flat().map((column) => column.length));
@@ -67,6 +69,7 @@ export function readUpload(bytes: Uint8Array, fileName: string, sha256: string):
   if (readme) {
     const version = cellValue(readme['!data']?.[1]?.[1]);
     workbook.templateVersion = version === null ? null : String(version).trim();
+    if (cellValue(readme['!data']?.[3]?.[0]) === PREFILLED_MARK) workbook.prefilled = true;
   }
 
   for (const sheetName of book.SheetNames) {

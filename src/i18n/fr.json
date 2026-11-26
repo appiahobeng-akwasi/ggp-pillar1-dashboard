@@ -627,7 +627,7 @@
   "bulk": {
     "title": "Importation groupée",
     "intro": "Utilisez le modèle Excel pour ajouter ou mettre à jour de nombreux éléments à la fois. Remplissez seulement les feuilles nécessaires. Le fichier est vérifié tout de suite ; vous pouvez corriger les cellules ici et vérifier à nouveau.",
-    "download_template": "Télécharger le modèle (version {version})",
+    "download_template": "Ou le modèle vierge (version {version})",
     "choose_file": "Fichier Excel (.xlsx) ou CSV, 5 Mo maximum",
     "upload": "Importer et vérifier",
     "checking": "Lecture et vérification du fichier…",
@@ -687,7 +687,9 @@
     "single_note": "Un seul élément à modifier ou à ajouter ? Vous n'avez pas besoin d'un classeur. Ouvrez l'élément et utilisez Mettre à jour, ou utilisez Nouveau (+) en haut de la page. Les importations servent à traiter beaucoup d'éléments à la fois.",
     "single_note_pathway": "Le trouver dans le Parcours",
     "single_note_search": "Le rechercher",
-    "single_note_add": "Ajouter un élément"
+    "single_note_add": "Ajouter un élément",
+    "download_prefilled": "Télécharger votre modèle (version {version})",
+    "prefilled_note": "Il liste vos éléments. L'identifiant, la réforme, l'élément parent et le nom sont verrouillés : une ligne met toujours à jour l'élément qu'elle montre. Pour un nouvel élément, ajoutez une ligne en bas avec un identifiant de sa feuille New_IDs. Une ligne laissée telle quelle n'est pas envoyée."
   },
   "approvals": {
     "title": "Approbations",

@@ -627,7 +627,7 @@
   "bulk": {
     "title": "Bulk upload",
     "intro": "Use the Excel template to add or update many items at once. Fill only the sheets you need. The file is checked straight away; you can fix cells here and check again.",
-    "download_template": "Download the template (version {version})",
+    "download_template": "Or the blank template (version {version})",
     "choose_file": "Excel file (.xlsx) or CSV, up to 5 MB",
     "upload": "Upload and check",
     "checking": "Reading and checking the file…",
@@ -687,7 +687,9 @@
     "single_note": "Only one record to change or add? You do not need a workbook. Open the record and use Update, or use New (+) at the top of the page. Uploads are for many records at once.",
     "single_note_pathway": "Find it on Pathway",
     "single_note_search": "Search for it",
-    "single_note_add": "Add a record"
+    "single_note_add": "Add a record",
+    "download_prefilled": "Download your template (version {version})",
+    "prefilled_note": "It lists your items. Their ID, reform, parent and name are locked, so a row always updates the item it shows. For a new item, add a row at the bottom with an ID from its New_IDs sheet. A row you leave as it is is not sent."
   },
   "approvals": {
     "title": "Approvals",

@@ -119,6 +119,17 @@ const gate = (user: User, submissionId: string, workbook?: Parameters<typeof run
   });
 
 /** Keeps the original file, reads it and sends it through the gate. Every attempt is logged, even an unreadable file. */
+/** An update that changes nothing: no field, link, evidence or dependency (decision 177). */
+export function unchangedRow(row: GateRow): boolean {
+  return (
+    row.op === 'update' &&
+    Object.keys(row.fields ?? {}).length === 0 &&
+    (row.links ?? []).length === 0 &&
+    (row.evidence_ids ?? []).length === 0 &&
+    (row.depends_on ?? []).length === 0
+  );
+}
+
 export async function processUpload(
   user: User,
   file: { bytes: Uint8Array; fileName: string },
@@ -131,7 +142,12 @@ export async function processUpload(
 
   const read = readUpload(file.bytes, file.fileName, sha256);
   const lookups = await loadLookups(user, read.sheets);
-  const rows = mapSheets(read.sheets, lookups, mapOptionsFor(user));
+  const mapped = mapSheets(read.sheets, lookups, mapOptionsFor(user));
+  // In a pre-filled template (decision 177) a row left exactly as it was is not sent: uploading
+  // the file to change one item must not confirm every other item in it. If nothing changed at
+  // all, the file has no data rows for rule F07.
+  const rows = read.workbook.prefilled ? mapped.filter((r) => !unchangedRow(r)) : mapped;
+  if (read.workbook.prefilled && rows.length === 0) for (const sheet of read.workbook.sheets) sheet.dataRows = 0;
   const reportedBy = [...new Set(Object.values(read.sheets).flatMap((r) => r.map((s) => s.cells['reported_by_email'])).filter((v): v is string => typeof v === 'string').map((v) => v.trim().toLowerCase()))];
 
   const submissionId = await inServerTransaction(async (db) => {

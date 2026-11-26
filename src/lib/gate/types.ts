@@ -53,6 +53,8 @@ export type WorkbookInfo = {
   readable?: boolean;
   /** README!B2, or null if missing. */
   templateVersion: string | null;
+  /** The template was pre-filled for someone (README!A4, decision 177): rows left as they were are not sent. */
+  prefilled?: boolean;
   sheets: { name: string; headers: string[]; dataRows: number; formulaCells: string[] }[];
 };
 
