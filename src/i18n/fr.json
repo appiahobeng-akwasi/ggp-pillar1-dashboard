@@ -161,7 +161,6 @@
   "views": {
     "executive_title": "Vue de synthèse",
     "report_title": "Tableau de bord de la réforme des politiques",
-    "report_subtitle": "Programme de réforme · Mise en œuvre, risques et qualité des mises à jour",
     "exec_trend": "Note de qualité des mises à jour, par mois",
     "freshness_label": "Fraîcheur des données",
     "latest_confirmed": "Dernière mise à jour confirmée",

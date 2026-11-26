@@ -161,7 +161,6 @@
   "views": {
     "executive_title": "Executive view",
     "report_title": "Policy Reform Dashboard",
-    "report_subtitle": "Reform programme · Delivery, risks and update quality",
     "exec_trend": "Update quality score, by month",
     "freshness_label": "Data freshness",
     "latest_confirmed": "Latest confirmed update",
