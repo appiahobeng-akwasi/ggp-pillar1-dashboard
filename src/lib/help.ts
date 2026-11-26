@@ -104,17 +104,18 @@ export function helpNames(lang: Lang): Record<string, Name> {
 
 // ---- Sections ---------------------------------------------------------------------------------
 
-export type HelpSection = 'signin' | 'way' | 'tasks' | 'how' | 'roles' | 'users' | 'stuck';
+export type HelpSection = 'signin' | 'way' | 'tasks' | 'stages' | 'how' | 'roles' | 'users' | 'stuck';
 
 /** The sections this person gets, in page order. */
 export function helpSections(access: HelpAccess): HelpSection[] {
-  return ['signin', 'way', 'tasks', ...(access.sends ? (['how'] as const) : []), 'roles', ...(access.admin ? (['users'] as const) : []), 'stuck'];
+  return ['signin', 'way', 'tasks', 'stages', ...(access.sends ? (['how'] as const) : []), 'roles', ...(access.admin ? (['users'] as const) : []), 'stuck'];
 }
 
 export const SECTION_TITLES: Record<HelpSection, MessageKey> = {
   signin: 'help_page.signin_title',
   way: 'help_page.way_title',
   tasks: 'help_page.tasks_title',
+  stages: 'help_page.stages_title',
   how: 'help_page.how_title',
   roles: 'help_page.roles_title',
   users: 'help_page.users_title',
@@ -131,6 +132,9 @@ export function helpMenu(access: HelpAccess): { group: MessageKey; links: NavLin
     { group: 'nav.help_label' as MessageKey, links: nav.help },
   ].filter((g) => g.links.length > 0);
 }
+
+/** The pathway stages in order (decision 176), for the glossary on the Help page. */
+export const PATHWAY_STAGES = ['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation', 'institutionalised'] as const;
 
 // ---- "What do you want to do?" ----------------------------------------------------------------
 
