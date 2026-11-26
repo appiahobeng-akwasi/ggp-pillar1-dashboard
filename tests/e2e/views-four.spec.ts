@@ -145,7 +145,7 @@ test('Governance: tiles, one tab at a time, a decision and an adaptation in the 
   );
   await signIn(page, await createAccount('gvviewer', { role: 'viewer_internal' }));
   await page.goto('/governance');
-  const tabs = page.getByRole('navigation', { name: 'Sections of the governance view' });
+  const tabs = page.getByRole('navigation', { name: 'Sections of the Decisions and actions view' });
   // Open decisions only at first, each counted once however many reforms it is linked to.
   expect(n!.open).toBeGreaterThanOrEqual(2);
   await expect(tabs.getByRole('link', { name: /Decisions/ }).locator('.tab-pill')).toHaveText(String(n!.open));

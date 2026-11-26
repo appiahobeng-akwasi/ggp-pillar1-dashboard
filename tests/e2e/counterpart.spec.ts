@@ -111,7 +111,7 @@ test('Governance: their reform\'s decisions and actions, with the body that deci
   await expect(page.getByTestId('counterpart-note')).toHaveText(NOTE);
   await expect(page.getByTestId('record-decision')).toHaveCount(0);
 
-  const tabs = page.getByRole('navigation', { name: 'Sections of the governance view' });
+  const tabs = page.getByRole('navigation', { name: 'Sections of the Decisions and actions view' });
   await expect(tabs.getByRole('link')).toHaveCount(2);
   await expect(tabs.getByRole('link', { name: /Decisions/ })).toBeVisible();
   await expect(tabs.getByRole('link', { name: /Follow-up actions/ })).toBeVisible();
