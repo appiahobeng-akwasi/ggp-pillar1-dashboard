@@ -119,6 +119,43 @@ const gate = (user: User, submissionId: string, workbook?: Parameters<typeof run
   });
 
 /** Keeps the original file, reads it and sends it through the gate. Every attempt is logged, even an unreadable file. */
+/** A cell as text, for comparing a pre-filled row with the row as downloaded. */
+const asText = (value: unknown): string => (value === null || value === undefined ? '' : String(value).trim());
+
+/**
+ * A pre-filled row against the row as downloaded (decision 177). Only fields whose cells differ
+ * from what was downloaded stay: a value someone else changed since the download is not sent
+ * back. The row carries the downloaded version, so approval refuses it if the item has changed
+ * since (rule W10). A row with no baseline (a new row, or the blank template) is left as it is.
+ */
+export function againstBaseline(row: GateRow, baseline: GateRow['baseline'] | undefined): GateRow {
+  if (!baseline || row.op !== 'update') return row;
+  const sheet = row.ref?.sheet ? SHEETS[row.ref.sheet] : undefined;
+  if (!sheet) return row;
+  const edited = Object.keys(sheet.columns).filter((column) => asText(row.source?.[column]) !== asText(baseline.cells[column]));
+  const keepFields = new Set<string>();
+  let keepLinks = false;
+  const keepLists = new Set<string>();
+  for (const column of edited) {
+    const map = sheet.columns[column]!;
+    if ('field' in map) keepFields.add(map.field);
+    else if ('person' in map) keepFields.add(map.person);
+    else if ('yesNo' in map) keepFields.add(map.yesNo);
+    else if ('links' in map) keepLinks = true;
+    else if ('list' in map) keepLists.add(map.list);
+  }
+  const next: GateRow = {
+    ...row,
+    fields: Object.fromEntries(Object.entries(row.fields ?? {}).filter(([field]) => keepFields.has(field))),
+    baseline,
+    ...(baseline.version ? { base_updated_at: baseline.version } : {}),
+  };
+  if (!keepLinks) delete next.links;
+  if (!keepLists.has('evidence_ids')) delete next.evidence_ids;
+  if (!keepLists.has('depends_on')) delete next.depends_on;
+  return next;
+}
+
 /** An update that changes nothing: no field, link, evidence or dependency (decision 177). */
 export function unchangedRow(row: GateRow): boolean {
   return (
@@ -143,10 +180,13 @@ export async function processUpload(
   const read = readUpload(file.bytes, file.fileName, sha256);
   const lookups = await loadLookups(user, read.sheets);
   const mapped = mapSheets(read.sheets, lookups, mapOptionsFor(user));
-  // In a pre-filled template (decision 177) a row left exactly as it was is not sent: uploading
-  // the file to change one item must not confirm every other item in it. If nothing changed at
-  // all, the file has no data rows for rule F07.
-  const rows = read.workbook.prefilled ? mapped.filter((r) => !unchangedRow(r)) : mapped;
+  // In a pre-filled template (decision 177) each row is compared with the row as downloaded, not
+  // with the database as it is by now, and carries the version it was downloaded at; a row left
+  // exactly as it was is not sent, so uploading the file to change one item neither confirms nor
+  // undoes anything else. If nothing changed at all, the file has no data rows for rule F07.
+  const rows = read.workbook.prefilled
+    ? mapped.map((r) => againstBaseline(r, r.ref?.sheet && r.id ? read.baseline?.[`${r.ref.sheet}:${String(r.id).trim()}`] : undefined)).filter((r) => !unchangedRow(r))
+    : mapped;
   if (read.workbook.prefilled && rows.length === 0) for (const sheet of read.workbook.sheets) sheet.dataRows = 0;
   const reportedBy = [...new Set(Object.values(read.sheets).flatMap((r) => r.map((s) => s.cells['reported_by_email'])).filter((v): v is string => typeof v === 'string').map((v) => v.trim().toLowerCase()))];
 
@@ -212,7 +252,8 @@ export async function applyPreviewEdits(user: User, submissionId: string, edits:
       const row = rows[i]!;
       const mapped = mapRow(row.ref!.sheet!, { row: row.ref!.row!, cells: row.source ?? {} }, lookups, mapOptionsFor(user));
       if (mapped.base_updated_at === '') delete mapped.base_updated_at;
-      rows[i] = mapped;
+      // A pre-filled row keeps being compared with the row as downloaded (decision 177).
+      rows[i] = againstBaseline(mapped, row.baseline);
     }
   }
   // Saved on the server's own connection: the database lets nobody rewrite a bulk upload's rows

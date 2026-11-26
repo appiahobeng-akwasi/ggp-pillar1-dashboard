@@ -41,6 +41,8 @@ export type GateRow = {
   upload_id?: string;
   /** Where the row came from in an upload, for messages and findings. */
   ref?: { sheet?: string; row?: number };
+  /** Pre-filled template (decision 177): the row as downloaded, to tell real edits from other people's later changes. */
+  baseline?: { version: string; cells: Record<string, string | number | boolean | null> };
 };
 
 /** What the server read from an uploaded workbook, for the file rules (F01 to F08). */

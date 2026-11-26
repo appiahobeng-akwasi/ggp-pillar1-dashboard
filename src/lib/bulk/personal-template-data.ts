@@ -13,20 +13,20 @@ const HOW_MANY = 5;
 type Row = Record<string, PrefillValue>;
 
 const QUERIES: Record<PrefilledSheet, string> = {
-  Workstreams: `select to_jsonb(w) || jsonb_build_object('owner_email', p.email) as r
+  Workstreams: `select to_jsonb(w) || jsonb_build_object('owner_email', p.email, '__version', coalesce(w.updated_at::text, '')) as r
                   from workstreams w left join people p on p.person_id = w.owner_person_id
                  where w.archived_at is null and w.status <> 'cancelled' and ($1::text[] is null or w.reform_id = any ($1))
                  order by w.workstream_id`,
-  Deliverables: `select to_jsonb(d) || jsonb_build_object('owner_email', p.email) as r
+  Deliverables: `select to_jsonb(d) || jsonb_build_object('owner_email', p.email, '__version', coalesce(d.updated_at::text, '')) as r
                    from deliverables d join workstreams w using (workstream_id) left join people p on p.person_id = d.owner_person_id
                   where d.archived_at is null and d.status <> 'cancelled' and ($1::text[] is null or w.reform_id = any ($1))
                   order by d.deliverable_id`,
-  Activities: `select to_jsonb(a) || jsonb_build_object('owner_email', p.email) as r
+  Activities: `select to_jsonb(a) || jsonb_build_object('owner_email', p.email, '__version', coalesce(a.updated_at::text, '')) as r
                  from activities a join deliverables d using (deliverable_id) join workstreams w using (workstream_id)
                  left join people p on p.person_id = a.owner_person_id
                 where a.archived_at is null and a.status <> 'cancelled' and ($1::text[] is null or w.reform_id = any ($1))
                 order by a.activity_id`,
-  Milestones: `select to_jsonb(m) || jsonb_build_object('owner_email', p.email) as r
+  Milestones: `select to_jsonb(m) || jsonb_build_object('owner_email', p.email, '__version', coalesce(m.updated_at::text, '')) as r
                  from milestones m left join people p on p.person_id = m.owner_person_id
                 where m.archived_at is null and m.status <> 'cancelled' and ($1::text[] is null or m.reform_id = any ($1))
                 order by m.milestone_id`,

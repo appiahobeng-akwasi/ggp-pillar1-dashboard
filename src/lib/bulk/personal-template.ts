@@ -30,8 +30,25 @@ const DATE_COLUMNS = new Set(['start_date', 'due_date', 'forecast_date', 'actual
 /** The mark in README!A4 that the upload looks for (bulk/read.ts). */
 export const PREFILLED_MARK = 'Pre-filled for';
 export const NEW_IDS_SHEET = 'New_IDs';
+/**
+ * A hidden sheet with each pre-filled row as it was downloaded: its sheet, ID, version and values.
+ * The upload compares rows with it, not with the database as it is by then, so a row left as it
+ * was never undoes someone else's change, and an edited row carries the version it was based on
+ * (approval refuses it if the item changed since, rule W10).
+ */
+export const BASELINE_SHEET = 'Baseline';
+/** The key of a row's version in the pre-filled values (not a column). */
+export const VERSION_KEY = '__version';
 
-export type PrefillValue = string | number | null;
+/** The ID column of each pre-filled sheet. */
+export const ID_COLUMNS: Record<PrefilledSheet, string> = {
+  Workstreams: 'workstream_id',
+  Deliverables: 'deliverable_id',
+  Activities: 'activity_id',
+  Milestones: 'milestone_id',
+};
+
+export type PrefillValue = string | number | boolean | null;
 export type PersonalTemplateInput = {
   template: Uint8Array;
   rows: Partial<Record<PrefilledSheet, Record<string, PrefillValue>[]>>;
@@ -155,7 +172,7 @@ function fillSheet(sheet: string, name: PrefilledSheet, rows: Record<string, Pre
       if (value === null || value === undefined || value === '') return emptyCell(ref, locked.has(column) ? s.locked : isDate ? s.openDate : s.open);
       if (isDate && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) return numberCell(ref, excelDate(value), s.openDate);
       if (typeof value === 'number') return numberCell(ref, value, locked.has(column) ? s.locked : s.open);
-      return textCell(ref, String(value), locked.has(column) ? s.locked : s.open);
+      return textCell(ref, asCellText(value), locked.has(column) ? s.locked : s.open);
     });
     const rowXml = `<row r="${r}">${cells.join('')}</row>`;
     const existing = new RegExp(`<row r="${r}"[^>]*?(?:/>|>[\\s\\S]*?</row>)`);
@@ -178,6 +195,42 @@ function newIdsSheet(input: PersonalTemplateInput, headerStyle: number): string 
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="3" width="70" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData>${PROTECT}</worksheet>`;
 }
 
+/** A value as the sheet shows it: yes and no as the template's list has them. */
+function asCellText(value: PrefillValue): string {
+  return typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value);
+}
+
+/** The hidden Baseline sheet: one row per pre-filled item, with its values as JSON. */
+function baselineSheet(input: PersonalTemplateInput, headingsBySheet: Map<PrefilledSheet, string[]>): string {
+  const rows: string[] = [`<row r="1">${textCell('A1', 'sheet', 0)}${textCell('B1', 'id', 0)}${textCell('C1', 'version', 0)}${textCell('D1', 'cells', 0)}</row>`];
+  let r = 2;
+  for (const sheet of PREFILLED_SHEETS) {
+    const columns = headingsBySheet.get(sheet) ?? [];
+    for (const values of input.rows[sheet] ?? []) {
+      const id = values[ID_COLUMNS[sheet]];
+      if (id === null || id === undefined) continue;
+      const cells = Object.fromEntries(columns.filter((c) => values[c] !== null && values[c] !== undefined && values[c] !== '').map((c) => [c, typeof values[c] === 'boolean' ? asCellText(values[c]) : values[c]]));
+      rows.push(`<row r="${r}">${textCell(`A${r}`, sheet, 0)}${textCell(`B${r}`, String(id), 0)}${textCell(`C${r}`, String(values[VERSION_KEY] ?? ''), 0)}${textCell(`D${r}`, JSON.stringify(cells), 0)}</row>`);
+      r += 1;
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.join('')}</sheetData>${PROTECT}</worksheet>`;
+}
+
+/** Adds a sheet at the end of the workbook. */
+function addSheet(files: Map<string, Buffer>, name: string, xml: string, relId: string, hidden: boolean): void {
+  const text = (path: string) => files.get(path)!.toString('utf8');
+  const put = (path: string, content: string) => files.set(path, Buffer.from(content, 'utf8'));
+  const workbook = text('xl/workbook.xml');
+  const next = Math.max(...[...workbook.matchAll(/sheetId="(\d+)"/g)].map((m) => Number(m[1]))) + 1;
+  const path = `xl/worksheets/sheet${next}.xml`;
+  put(path, xml);
+  put('xl/workbook.xml', workbook.replace('</sheets>', `<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="${name}" sheetId="${next}" state="${hidden ? 'hidden' : 'visible'}" r:id="${relId}"/></sheets>`));
+  put('xl/_rels/workbook.xml.rels', text('xl/_rels/workbook.xml.rels').replace('</Relationships>', `<Relationship Id="${relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="/${path}"/></Relationships>`));
+  put('[Content_Types].xml', text('[Content_Types].xml').replace('</Types>', `<Override PartName="/${path}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`));
+}
+
 export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
   const files = readZip(input.template);
   const paths = sheetPaths(files);
@@ -187,9 +240,12 @@ export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
   const styles = addStyles(text('xl/styles.xml'));
   put('xl/styles.xml', styles.xml);
 
+  const headingsBySheet = new Map<PrefilledSheet, string[]>();
   for (const name of PREFILLED_SHEETS) {
     const path = paths.get(name);
-    if (path) put(path, fillSheet(text(path), name, input.rows[name] ?? [], styles));
+    if (!path) continue;
+    headingsBySheet.set(name, headings(text(path)).map((h) => h.name));
+    put(path, fillSheet(text(path), name, input.rows[name] ?? [], styles));
   }
 
   // README: the title, how IDs work in this file, and the mark the upload reads.
@@ -224,14 +280,10 @@ export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
     workbook = workbook.replace(statusRange[0], `<definedName name="L_decision_status">Lists!$${col}$2:$${col}$${end}</definedName>`);
   }
 
-  // The New_IDs sheet, last, so no other sheet moves.
-  const sheetIds = [...workbook.matchAll(/sheetId="(\d+)"/g)].map((m) => Number(m[1]));
-  const newPath = `xl/worksheets/sheet${Math.max(...sheetIds) + 1}.xml`;
-  put(newPath, newIdsSheet(input, 3));
-  workbook = workbook.replace('</sheets>', `<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="${NEW_IDS_SHEET}" sheetId="${Math.max(...sheetIds) + 1}" state="visible" r:id="rIdNewIds"/></sheets>`);
   put('xl/workbook.xml', workbook);
-  put('xl/_rels/workbook.xml.rels', text('xl/_rels/workbook.xml.rels').replace('</Relationships>', `<Relationship Id="rIdNewIds" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="/${newPath}"/></Relationships>`));
-  put('[Content_Types].xml', text('[Content_Types].xml').replace('</Types>', `<Override PartName="/${newPath}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`));
+  // New_IDs and the hidden Baseline, last, so no other sheet moves.
+  addSheet(files, NEW_IDS_SHEET, newIdsSheet(input, 3), 'rIdNewIds', false);
+  addSheet(files, BASELINE_SHEET, baselineSheet(input, headingsBySheet), 'rIdBaseline', true);
 
   return writeZip(files);
 }
