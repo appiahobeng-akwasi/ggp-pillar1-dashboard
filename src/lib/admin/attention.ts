@@ -63,5 +63,5 @@ export function attentionItems(report: Pick<Report, 'headline' | 'training' | 'r
  * than at how an update was written. The link takes the administrator to those records.
  */
 export const FIX_PLACES: Record<string, { href: string; label: 'no_owner' }> = {
-  B08: { href: '/my-items?tab=exceptions', label: 'no_owner' },
+  B08: { href: '/my-items?tab=reforms&no_owner=1', label: 'no_owner' },
 };

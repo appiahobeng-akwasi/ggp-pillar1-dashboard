@@ -26,15 +26,23 @@ const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fdata-quality', 303);
 const allowed = ADMIN_ROLES.includes(user.role);
 
-let sent: 'yes' | 'already' | null = null;
+// Sending a training notice comes back to the same view, on the card it was sent from, with what
+// happened said there (the page reloads at its top otherwise, far from the card).
 if (allowed && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const target = String(form.get('user_id') ?? '');
   const rules = String(form.get('rules') ?? '').split(',').filter(Boolean);
   if (isUuid(target) && rules.length > 0) {
-    sent = (await sendTrainingNotice(user.claims, target, rules)) ? 'yes' : 'already';
+    const result = (await sendTrainingNotice(user.claims, target, rules)) ? 'yes' : 'already';
+    const back = new URLSearchParams(Astro.url.searchParams);
+    back.set('sent', result);
+    back.set('to', target);
+    return Astro.redirect(`/admin/data-quality?${back.toString()}#todo-${target}`, 303);
   }
 }
+const sentParam = Astro.url.searchParams.get('sent');
+const sent: 'yes' | 'already' | null = sentParam === 'yes' || sentParam === 'already' ? sentParam : null;
+const sentTo = isUuid(Astro.url.searchParams.get('to') ?? '') ? Astro.url.searchParams.get('to') : null;
 
 const lists = allowed
   ? await asUser(user.claims, async (db) => {
@@ -87,8 +95,13 @@ const query = (changes: Record<string, string | null>) => {
     if (v === null) params.delete(k);
     else params.set(k, v);
   }
+  params.delete('sent');
+  params.delete('to');
   return `?${params.toString()}`;
 };
+/** A link that opens a tab lands on the tabs, where the opened section starts. */
+const SECTIONS = 'dq-sections';
+const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#${SECTIONS}`;
 ---
 
 <Base title={t(lang, 'dq.admin_title')}>
@@ -101,8 +114,11 @@ const query = (changes: Record<string, string | null>) => {
       <p class="notice">{t(lang, 'admin.not_allowed')}</p>
     ) : (
       <>
-        {sent === 'yes' && <p class="notice" role="status">{t(lang, 'dq.training_sent')}</p>}
-        {sent === 'already' && <p class="notice" role="status">{t(lang, 'dq.training_already')}</p>}
+        {sent && !todo.some((i) => i.kind === 'coach' && i.userId === sentTo) && (
+          <p class="notice" role="status" data-testid="training-result">
+            {t(lang, sent === 'yes' ? 'dq.training_sent' : 'dq.training_already')}
+          </p>
+        )}
 
         <form method="get" class="filters">
           <input type="hidden" name="tab" value={tab} />
@@ -161,7 +177,12 @@ const query = (changes: Record<string, string | null>) => {
                 <p class="todo-intro">{t(lang, 'dq.todo_intro')}</p>
                 <ol class="todo">
                   {todo.map((item) => (
-                    <li class={`todo-item tone-${TODO_TONES[item.kind]}`} data-kind={item.kind} data-testid={item.kind === 'coach' ? 'training-flag' : 'attention-item'}>
+                    <li
+                      class={`todo-item tone-${TODO_TONES[item.kind]}`}
+                      id={item.kind === 'coach' ? `todo-${item.userId}` : undefined}
+                      data-kind={item.kind}
+                      data-testid={item.kind === 'coach' ? 'training-flag' : 'attention-item'}
+                    >
                       <span class="todo-ico" aria-hidden="true">
                         <Icon name={TODO_ICONS[item.kind]} />
                       </span>
@@ -171,8 +192,8 @@ const query = (changes: Record<string, string | null>) => {
                             <p class="todo-title">{t(lang, 'dq.act_below_title', { score: formatNumber(item.score, lang), pass: item.pass })}</p>
                             <p class="todo-why">{t(lang, 'dq.act_below_why', { rejects: item.rejects, attempts: item.attempts })}</p>
                             <p class="todo-actions">
-                              <a class="btn btn-small" href={query({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_checks')}</a>
-                              <a href={query({ tab: 'attempts', page: null })}>{t(lang, 'dq.act_see_attempts')}</a>
+                              <a class="btn btn-small" href={tabLink({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_checks')}</a>
+                              <a href={tabLink({ tab: 'attempts', page: null })}>{t(lang, 'dq.act_see_attempts')}</a>
                             </p>
                           </>
                         )}
@@ -185,6 +206,11 @@ const query = (changes: Record<string, string | null>) => {
                                 : t(lang, 'dq.act_coach_why_none')}
                               {item.lastNoticeAt && <> {t(lang, 'dq.training_last', { date: formatDate(item.lastNoticeAt, lang) })}</>}
                             </p>
+                            {sent && sentTo === item.userId && (
+                              <p class="todo-done" role="status" data-testid="training-result">
+                                {t(lang, sent === 'yes' ? 'dq.training_sent' : 'dq.training_already')}
+                              </p>
+                            )}
                             <div class="todo-actions">
                               {item.rules.length > 0 && (
                                 <form method="post" action={query({})} class="inline-form">
@@ -193,7 +219,7 @@ const query = (changes: Record<string, string | null>) => {
                                   <button class="btn btn-small" type="submit">{t(lang, item.lastNoticeAt ? 'dq.act_send_again' : 'dq.training_send')}</button>
                                 </form>
                               )}
-                              <a href={query({ user: item.userId, tab: 'attempts', page: null })}>{t(lang, 'dq.act_their_attempts')}</a>
+                              <a href={tabLink({ user: item.userId, tab: 'attempts', page: null })}>{t(lang, 'dq.act_their_attempts')}</a>
                               {item.rules[0] && <a href={`/rules?open=${encodeURIComponent(item.rules[0])}`}>{t(lang, 'dq.act_read_check', { rule: item.rules[0] })}</a>}
                             </div>
                           </>
@@ -214,7 +240,7 @@ const query = (changes: Record<string, string | null>) => {
                                 <a class="btn btn-small" href={`/rules?open=${encodeURIComponent(item.ruleId)}`}>{t(lang, 'dq.act_read_check', { rule: item.ruleId })}</a>
                               )}
                               {FIX_PLACES[item.ruleId] && <a href={`/rules?open=${encodeURIComponent(item.ruleId)}`}>{t(lang, 'dq.act_read_check', { rule: item.ruleId })}</a>}
-                              <a href={query({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_examples')}</a>
+                              <a href={tabLink({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_examples')}</a>
                             </p>
                           </>
                         )}
@@ -223,7 +249,7 @@ const query = (changes: Record<string, string | null>) => {
                             <p class="todo-title">{t(lang, 'dq.act_stale_title', { n: item.items })}</p>
                             <p class="todo-why">{t(lang, 'dq.act_stale_why', { owners: item.owners, days: item.oldestDays })}</p>
                             <p class="todo-actions">
-                              <a class="btn btn-small" href={query({ tab: 'stale', page: null })}>{t(lang, 'dq.act_see_stale')}</a>
+                              <a class="btn btn-small" href={tabLink({ tab: 'stale', page: null })}>{t(lang, 'dq.act_see_stale')}</a>
                             </p>
                           </>
                         )}
@@ -238,14 +264,15 @@ const query = (changes: Record<string, string | null>) => {
         </div>
 
         <LinkTabs
+          id={SECTIONS}
           label={t(lang, 'dq.tabs_label')}
           current={tab}
           tabs={[
-            { key: 'people', label: t(lang, 'dq.tab_people'), count: report.people.length, href: query({ tab: 'people', page: null }) },
-            { key: 'checks', label: t(lang, 'dq.tab_checks'), count: ruleTotals.length, href: query({ tab: 'checks', page: null }) },
-            { key: 'fix', label: t(lang, 'dq.fix_title'), href: query({ tab: 'fix', page: null }) },
-            { key: 'stale', label: t(lang, 'dq.tab_stale'), count: report.stale.reduce((n, x) => n + x.items, 0), href: query({ tab: 'stale', page: null }) },
-            { key: 'attempts', label: t(lang, 'dq.tab_attempts'), count: report.attempts.total, href: query({ tab: 'attempts' }) },
+            { key: 'people', label: t(lang, 'dq.tab_people'), count: report.people.length, href: tabLink({ tab: 'people', page: null }) },
+            { key: 'checks', label: t(lang, 'dq.tab_checks'), count: ruleTotals.length, href: tabLink({ tab: 'checks', page: null }) },
+            { key: 'fix', label: t(lang, 'dq.fix_title'), href: tabLink({ tab: 'fix', page: null }) },
+            { key: 'stale', label: t(lang, 'dq.tab_stale'), count: report.stale.reduce((n, x) => n + x.items, 0), href: tabLink({ tab: 'stale', page: null }) },
+            { key: 'attempts', label: t(lang, 'dq.tab_attempts'), count: report.attempts.total, href: tabLink({ tab: 'attempts' }) },
           ]}
         />
 
@@ -270,7 +297,7 @@ const query = (changes: Record<string, string | null>) => {
                     <tbody>
                       {report.people.map((p) => (
                         <tr>
-                          <th scope="row"><a href={query({ user: p.userId, page: null })}>{p.name}</a></th>
+                          <th scope="row"><a href={tabLink({ user: p.userId, page: null })}>{p.name}</a></th>
                           <td class="number">{p.attempts}</td>
                           <td class="number">{pct(p.firstTimePassRate)}</td>
                           <td class="number">{score(p.averageScore)}</td>
@@ -424,9 +451,9 @@ const query = (changes: Record<string, string | null>) => {
             )}
             {pages > 1 && (
               <nav class="pager">
-                {page > 1 && <a href={query({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
+                {page > 1 && <a href={tabLink({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
                 <span>{t(lang, 'items.page', { n: page })}</span>
-                {page < pages && <a href={query({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
+                {page < pages && <a href={tabLink({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
               </nav>
             )}
           </section>
@@ -529,6 +556,20 @@ const query = (changes: Record<string, string | null>) => {
   }
   .inline-form {
     margin: 0;
+  }
+  /* What happened when a training notice was sent, on the card it was sent from. */
+  .todo-done {
+    margin: var(--space-2) 0 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .todo-item:target {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
   }
   .btn-small {
     min-height: 2rem;

@@ -62,6 +62,11 @@ test('a rejected upload and its fixed retry both appear on the data quality page
   const b04 = adminPage.getByTestId('attention').locator('[data-kind="rule"]', { hasText: 'B04' });
   await expect(b04.getByRole('link', { name: 'Read B04 in plain words' })).toHaveAttribute('href', '/rules?open=B04');
   await expect(adminPage.getByTestId('todo-count')).toHaveText(/^\d+ to do$/);
+  // A to-do link that opens a tab lands on that tab, not back at the top of the page.
+  await b04.getByRole('link', { name: 'See examples' }).click();
+  await expect(adminPage).toHaveURL(/tab=checks.*#dq-sections$/);
+  await expect(adminPage.getByTestId('rules')).toBeInViewport();
+  await expect(adminPage.getByRole('navigation', { name: 'Sections of the data quality page' })).toBeInViewport();
   const tabs = adminPage.getByRole('navigation', { name: 'Sections of the data quality page' });
   await tabs.getByRole('link', { name: /All attempts/ }).click();
   await expect(adminPage).toHaveURL(/user=/);

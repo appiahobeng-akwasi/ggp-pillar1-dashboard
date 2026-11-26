@@ -15,11 +15,13 @@ interface Props {
   label: string;
   /** Folder tabs, each in its own shade of soft green, the open one raised (decision 106). */
   shaded?: boolean;
+  /** An anchor for links that open a tab, so the page lands on the tab and not at its top. */
+  id?: string;
 }
-const { tabs, current, label, shaded = false } = Astro.props;
+const { tabs, current, label, shaded = false, id } = Astro.props;
 ---
 
-<nav class:list={['tabs', 'link-tabs', { shaded }]} aria-label={label}>
+<nav class:list={['tabs', 'link-tabs', { shaded }]} aria-label={label} id={id}>
   {
     tabs.map((tab) => (
       <a href={tab.href} aria-current={tab.key === current ? 'page' : undefined} data-tab={tab.key}>
@@ -32,6 +34,7 @@ const { tabs, current, label, shaded = false } = Astro.props;
 
 <style>
   .link-tabs {
+    scroll-margin-top: var(--space-6);
     overflow-x: auto;
     scrollbar-width: none;
     margin: var(--space-6) 0 var(--space-4);

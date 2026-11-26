@@ -72,4 +72,8 @@ describe('FIX_PLACES', () => {
     const ids = new Set(RULE_SET_V1.rules.map((r) => r.id));
     for (const id of Object.keys(FIX_PLACES)) expect(ids.has(id)).toBe(true);
   });
+
+  it('sends B08 to the items with no named owner, not to the whole exception list', () => {
+    expect(FIX_PLACES['B08']?.href).toBe('/my-items?tab=reforms&no_owner=1');
+  });
 });
