@@ -15,6 +15,8 @@ import { formatDate, t, type MessageKey } from '../../i18n';
 import { approve, loadQueue, loadReview, PARENT_FIELDS, returnForChanges, type Change } from '../../lib/approvals';
 import { ENTITY_SPECS } from '../../lib/gate/entities';
 import { withoutRowPrefix } from '../../lib/gate/messages';
+import { asUser } from '../../lib/server-db';
+import { findSimilar, isSimilarKind, TEXT_FIELD, type SimilarRecord } from '../../lib/similar';
 
 const PAGE_SIZE = 50;
 const { lang, user } = Astro.locals;
@@ -52,6 +54,23 @@ if (Astro.request.method === 'POST') {
 const page = pageNumber(Astro.url.searchParams.get('page'));
 const review = await loadReview(user, id, page, PAGE_SIZE);
 const pages = review ? Math.max(1, Math.ceil(review.totalRows / PAGE_SIZE)) : 1;
+// A new risk or decision worded like one already recorded (decision 180): shown to the approver,
+// read as the approver, so only records they may read are suggested.
+const similarByRow = new Map<number, SimilarRecord[]>();
+const newRecords = review?.rows.filter((r) => r.op === 'create' && isSimilarKind(r.entity)) ?? [];
+if (newRecords.length > 0) {
+  // Only a help to the approver: if the suggestions cannot be read, the update is shown without them.
+  await asUser(user.claims, async (db) => {
+    for (const row of newRecords) {
+      const kind = row.entity;
+      if (!isSimilarKind(kind)) continue;
+      const text = row.changes.find((c) => c.field === TEXT_FIELD[kind])?.proposed;
+      if (typeof text !== 'string') continue;
+      const found = await findSimilar(db, kind, text, lang, row.id);
+      if (found.length > 0) similarByRow.set(row.index, found);
+    }
+  }).catch(() => similarByRow.clear());
+}
 
 const show = (entity: string, change: Change, which: 'current' | 'proposed'): string => {
   const value = change[which];
@@ -227,6 +246,21 @@ const title = !review
                 {row.links.length > 0 && <p class="extra">{t(lang, 'approvals.adds_links', { items: row.links.join(', ') })}</p>}
                 {row.evidenceIds.length > 0 && <p class="extra">{t(lang, 'approvals.adds_evidence', { items: row.evidenceIds.join(', ') })}</p>}
                 {row.dependsOn.length > 0 && <p class="extra">{t(lang, 'approvals.adds_depends', { items: row.dependsOn.join(', ') })}</p>}
+                {similarByRow.has(row.index) && (
+                  <div class="similar" data-testid="similar-records">
+                    <p class="similar-title">{t(lang, 'approvals.similar_title')}</p>
+                    <p class="similar-intro">{t(lang, 'approvals.similar_intro', { kind: t(lang, row.entity === 'risk' ? 'approvals.similar_kind_risk' : 'approvals.similar_kind_decision') })}</p>
+                    <ul>
+                      {similarByRow.get(row.index)!.map((m) => (
+                        <li>
+                          <a href={m.href} target="_blank" rel="noopener">{m.id}</a> <span class="similar-meta">({m.status}{m.reforms.length > 0 && <>; {m.reforms.join(', ')}</>})</span>
+                          <br />
+                          <span class="similar-text">{m.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </section>
             ))}
 

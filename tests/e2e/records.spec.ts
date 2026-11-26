@@ -143,6 +143,22 @@ test('without JavaScript a reform lead adds a risk: a reform must be ticked, the
   await withJs.close();
 });
 
+test('a new risk worded like one already recorded shows a warning with a link to it (decision 180)', async ({ page }) => {
+  const [risk] = await query<{ risk_id: string; description: string }>("select risk_id, description from risks where status <> 'closed' order by risk_id limit 1");
+  await signIn(page, await lead('similar'));
+  await page.goto('/records/risk/new');
+  const warning = page.getByTestId('similar-records');
+  await expect(warning).toBeHidden();
+  // The same risk in other case and with a word dropped is still found.
+  await page.locator('#f-description').fill(risk!.description.toUpperCase().replace(/\b(the|may|and)\b /i, ''));
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText('This looks like a risk already recorded');
+  await expect(warning.getByRole('link', { name: `Open ${risk!.risk_id}` })).toHaveAttribute('href', `/records/risk/${risk!.risk_id}`);
+  // Different wording: the warning goes.
+  await page.locator('#f-description').fill('Exchange rate swings raise the cost of imported seed for growers');
+  await expect(warning).toBeHidden();
+});
+
 test('a reform lead updates a risk: only the change is sent', async ({ page }) => {
   const email = await lead('riskedit');
   const [risk] = await query<{ risk_id: string }>(

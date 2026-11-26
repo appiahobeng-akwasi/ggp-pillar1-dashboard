@@ -33,6 +33,7 @@ import { newFormToken, sendUpdate } from '../../../lib/updates';
 import { approverCandidates, approverCandidatesForAny, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
 import ApproverPicker from '../../../components/ApproverPicker.astro';
 import { isUuid } from '../../../lib/http';
+import { TEXT_FIELD } from '../../../lib/similar';
 
 const { lang, user } = Astro.locals;
 const { entity, id } = Astro.params;
@@ -193,8 +194,14 @@ const config = {
     draftDiscard: t(lang, 'card.draft_discard'),
     actionN: t(lang, 'record.action_n'),
     maxActions: t(lang, 'record.max_actions', { max: MAX_ACTIONS }),
+    similarTitle: t(lang, entity === 'risk' ? 'record.similar_title_risk' : 'record.similar_title_decision'),
+    similarAdvice: t(lang, entity === 'risk' ? 'record.similar_advice_risk' : 'record.similar_advice_decision'),
+    similarOpen: t(lang, 'record.similar_open'),
+    similarStatus: t(lang, 'record.similar_status'),
   },
   maxActions: MAX_ACTIONS,
+  // Possible duplicates while the wording is typed (decision 180); a risk being changed is not its own duplicate.
+  similar: { field: TEXT_FIELD[entity], exclude: stored?.id ?? null },
 };
 const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 ---
@@ -295,6 +302,7 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
                         <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
                       ))}
                     </div>
+                    {def.name === TEXT_FIELD[entity] && <div class="similar" data-similar role="status" aria-live="polite" data-testid="similar-records" hidden />}
                   </div>
                 ))}
               </div>

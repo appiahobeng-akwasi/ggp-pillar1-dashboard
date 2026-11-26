@@ -71,6 +71,7 @@ describe('sqlFiles()', () => {
       'migration:0041_chosen_approver.sql',
       'migration:0042_owner_named_notices.sql',
       'migration:0043_decision_statuses.sql',
+      'migration:0044_similar_records.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',

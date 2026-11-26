@@ -9,6 +9,13 @@ grant usage on schema public to authenticated, service_role;
 grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 grant execute on all functions in schema public to authenticated, service_role;
+-- Text matching for possible duplicates (migration 0044) lives in the schema "extensions".
+do $$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'extensions') then
+    grant usage on schema extensions to authenticated, service_role;
+  end if;
+end $$;
 -- Postgres lets everyone (PUBLIC) run a new function, and anon inherits that, so revoking from
 -- anon alone left most functions callable by signed-out visitors through the Data API (pen
 -- test PT-04). Take PUBLIC's right away from every function here and from functions made later;
