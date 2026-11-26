@@ -627,7 +627,7 @@
   "bulk": {
     "title": "Importation groupée",
     "intro": "Utilisez le modèle Excel pour ajouter ou mettre à jour de nombreux éléments à la fois. Remplissez seulement les feuilles nécessaires. Le fichier est vérifié tout de suite ; vous pouvez corriger les cellules ici et vérifier à nouveau.",
-    "download_template": "Télécharger le modèle (version {version})",
+    "download_template": "Ou le modèle vierge (version {version})",
     "choose_file": "Fichier Excel (.xlsx) ou CSV, 5 Mo maximum",
     "upload": "Importer et vérifier",
     "checking": "Lecture et vérification du fichier…",
@@ -687,7 +687,9 @@
     "single_note": "Un seul élément à modifier ou à ajouter ? Vous n'avez pas besoin d'un classeur. Ouvrez l'élément et utilisez Mettre à jour, ou utilisez Nouveau (+) en haut de la page. Les importations servent à traiter beaucoup d'éléments à la fois.",
     "single_note_pathway": "Le trouver dans le Parcours",
     "single_note_search": "Le rechercher",
-    "single_note_add": "Ajouter un élément"
+    "single_note_add": "Ajouter un élément",
+    "download_prefilled": "Télécharger votre modèle (version {version})",
+    "prefilled_note": "Il liste vos éléments. L'identifiant, la réforme, l'élément parent et le nom sont verrouillés : une ligne met toujours à jour l'élément qu'elle montre. Pour un nouvel élément, ajoutez une ligne en bas avec un identifiant de sa feuille New_IDs. Une ligne laissée telle quelle n'est pas envoyée."
   },
   "approvals": {
     "title": "Approbations",
@@ -1849,7 +1851,8 @@
     "adaptations_none_title": "Pas encore d'adaptation",
     "raci_none_title": "Aucun rôle enregistré",
     "raci_reform": "Quelle réforme",
-    "calendar_none_title": "Aucune revue planifiée"
+    "calendar_none_title": "Aucune revue planifiée",
+    "status_active": "Toujours ouvertes"
   },
   "search": {
     "label": "Rechercher",
@@ -2243,7 +2246,38 @@
     "users_leave": "Quand quelqu'un part, ouvrez son compte et sélectionnez {turn_off}. Rien de ce que la personne a fait n'est supprimé.",
     "stuck_title": "Si vous êtes bloqué(e)",
     "stuck_rules": "{help} (?), en haut, puis {rules_link}, explique chaque contrôle.",
-    "stuck_quality": "{my_data_quality}, sous vos initiales, montre quels contrôles ont arrêté vos propres mises à jour."
+    "stuck_quality": "{my_data_quality}, sous vos initiales, montre quels contrôles ont arrêté vos propres mises à jour.",
+    "stages_title": "Étapes d'une réforme",
+    "stages_intro": "Chaque réforme passe par ces étapes. Plusieurs étapes peuvent être en cours en même temps : une étape peut commencer avant que la précédente soit validée. Une étape ne compte comme franchie que lorsqu'elle est marquée terminée ; le parcours ne montre donc jamais comme franchie une étape qui ne l'est pas.",
+    "stages_col_stage": "Étape",
+    "stages_col_means": "Ce que cela signifie",
+    "stages_col_evidence": "Preuve qui le montre (exemple de RA1)",
+    "stages_source": "Définitions tirées du suivi du parcours et du tableau de suivi du programme. À confirmer avec le chef de projet avant les tests utilisateurs.",
+    "stage_problem_identified_name": "Problème identifié",
+    "stage_problem_identified_means": "Le diagnostic ou l’énoncé du problème est confirmé.",
+    "stage_problem_identified_evidence": "Rapport de diagnostic et éléments recueillis auprès des parties prenantes.",
+    "stage_reform_agreed_name": "Réforme convenue",
+    "stage_reform_agreed_means": "La partie gouvernementale approuve la priorité et l’orientation.",
+    "stage_reform_agreed_evidence": "Matrice de priorisation et validation par la partie gouvernementale.",
+    "stage_technical_design_name": "Conception technique",
+    "stage_technical_design_means": "Une note technique ou un projet de réforme est préparé.",
+    "stage_technical_design_evidence": "Projet de note conceptuelle et note sur le parcours de la réforme.",
+    "stage_consultation_name": "Consultation",
+    "stage_consultation_means": "La consultation des parties prenantes est menée et documentée.",
+    "stage_consultation_evidence": "Consultations bilatérales et projet de protocole d’accord.",
+    "stage_validation_name": "Validation",
+    "stage_validation_means": "La validation et l’accord du gouvernement sont obtenus.",
+    "stage_validation_evidence": "Procès-verbal de l’atelier de validation et plan de travail convenu.",
+    "stage_approval_name": "Approbation",
+    "stage_approval_means": "L’approbation juridique ou politique est obtenue.",
+    "stage_approval_evidence": "Note d’approbation de niveau 2 ou 3.",
+    "stage_implementation_name": "Mise en œuvre",
+    "stage_implementation_means": "La réforme est mise en œuvre ou rendue opérationnelle. Le parcours suivi s’arrête ici.",
+    "stage_implementation_evidence": "Protocole d’accord signé et plan de travail chiffré.",
+    "stage_institutionalised_name": "Institutionnalisée",
+    "stage_institutionalised_means": "Non suivie. L’équipe a convenu sur le principe, le 24 novembre 2026, que le suivi s’arrête à la mise en œuvre, car l’institutionnalisation ne peut pas être mesurée de façon constante.",
+    "stage_institutionalised_evidence": "Procédures opérationnelles et rapports réguliers.",
+    "stages_link": "Ce que signifient les étapes"
   },
   "tagged": {
     "assigned_item": "Vous êtes désormais responsable de {item}.",

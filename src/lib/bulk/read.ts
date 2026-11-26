@@ -5,15 +5,24 @@
 //   - at most 2,001 data rows per sheet are read, enough to show rule F07's limit is passed.
 // The result holds what the file rules need (WorkbookInfo) and each data row's cells by column.
 import * as XLSX from 'xlsx';
+import { BASELINE_SHEET, PREFILLED_MARK } from './personal-template';
 import { expectedColumns, sheetWithHeadings, TEMPLATE_SHEETS } from '../gate/template';
 import type { WorkbookInfo } from '../gate/types';
 import { workbookZip } from './zip';
 
 export type Cell = string | number | boolean | null;
+/** One pre-filled row as it was downloaded: the item's version and the cells written for it. */
+export type Baseline = { version: string; cells: Record<string, Cell> };
 export type SourceRow = { row: number; cells: Record<string, Cell> };
-export type ReadResult = { workbook: WorkbookInfo; sheets: Record<string, SourceRow[]> };
+export type ReadResult = {
+  workbook: WorkbookInfo;
+  sheets: Record<string, SourceRow[]>;
+  /** A pre-filled template's rows as downloaded (decision 177), by `sheet:id`. */
+  baseline?: Record<string, Baseline>;
+};
 
-const NOT_DATA = new Set(['README', 'Lists']);
+// New_IDs is the pre-filled template's list of free IDs (decision 177), not data.
+const NOT_DATA = new Set(['README', 'Lists', 'New_IDs', 'Baseline']);
 const MAX_ROWS_READ = 2001;
 const MAX_TEMPLATE_COLUMNS = Math.max(...Object.values(TEMPLATE_SHEETS).map((columns) => columns.length));
 const MAX_HEADING_LENGTH = Math.max(...Object.values(TEMPLATE_SHEETS).flat().map((column) => column.length));
@@ -67,7 +76,9 @@ export function readUpload(bytes: Uint8Array, fileName: string, sha256: string):
   if (readme) {
     const version = cellValue(readme['!data']?.[1]?.[1]);
     workbook.templateVersion = version === null ? null : String(version).trim();
+    if (cellValue(readme['!data']?.[3]?.[0]) === PREFILLED_MARK) workbook.prefilled = true;
   }
+  const baseline = workbook.prefilled ? readBaseline(book.Sheets[BASELINE_SHEET]) : undefined;
 
   for (const sheetName of book.SheetNames) {
     if (NOT_DATA.has(sheetName)) continue;
@@ -107,5 +118,22 @@ export function readUpload(bytes: Uint8Array, fileName: string, sha256: string):
     workbook.sheets.push({ name, headers, dataRows: rows.length, formulaCells });
     if (validHeaders) sheets[name] = rows;
   }
-  return { workbook, sheets };
+  return { workbook, sheets, ...(baseline ? { baseline } : {}) };
+}
+
+/** The hidden Baseline sheet of a pre-filled template: sheet, ID, version and the cells as JSON. */
+function readBaseline(sheet: XLSX.WorkSheet | undefined): Record<string, Baseline> | undefined {
+  if (!sheet) return undefined;
+  const out: Record<string, Baseline> = {};
+  for (const row of (sheet['!data'] ?? []).slice(1)) {
+    const [name, id, version, cells] = [0, 1, 2, 3].map((i) => cellValue(row?.[i]));
+    if (typeof name !== 'string' || id === null || typeof cells !== 'string') continue;
+    try {
+      const parsed = JSON.parse(cells) as Record<string, Cell>;
+      if (parsed && typeof parsed === 'object') out[`${name}:${String(id).trim()}`] = { version: version === null ? '' : String(version), cells: parsed };
+    } catch {
+      // A damaged row: that item is compared with the database, as in the blank template.
+    }
+  }
+  return out;
 }

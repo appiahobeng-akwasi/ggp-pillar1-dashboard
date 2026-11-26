@@ -64,11 +64,19 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
         <p class="notice">{t(lang, 'bulk.not_allowed')}</p>
       ) : (
         <div class="card stack">
-          <p class="template">
-            <a class="btn btn-cta" href={template.url} download={template.fileName} data-testid="template-download">
-              {t(lang, 'bulk.download_template', { version: template.version })}
-            </a>
-          </p>
+          <div class="template">
+            <p>
+              <a class="btn btn-cta" href="/uploads/template.xlsx" data-testid="template-prefilled">
+                {t(lang, 'bulk.download_prefilled', { version: template.version })}
+              </a>
+            </p>
+            <p class="hint">{t(lang, 'bulk.prefilled_note')}</p>
+            <p class="hint">
+              <a href={template.url} download={template.fileName} data-testid="template-download">
+                {t(lang, 'bulk.download_template', { version: template.version })}
+              </a>
+            </p>
+          </div>
           {tooBig && (
             <p class="error" role="alert">
               {t(lang, 'evidence.bad_size')}
@@ -96,8 +104,13 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
     font-size: var(--text-sm);
     margin-bottom: var(--space-2);
   }
-  .template {
-    margin: 0;
+  .template p {
+    margin: 0 0 var(--space-2);
+  }
+  .template .hint {
+    max-width: 46rem;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
   /* Decision 155: one record does not need a workbook. */
   .single-note {

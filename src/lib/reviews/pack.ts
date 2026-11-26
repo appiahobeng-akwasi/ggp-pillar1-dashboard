@@ -2,6 +2,7 @@
 // or a QSR, in the order the meeting uses them (Prepare, Review, Decide, Track). Built as the
 // signed-in admin, so row-level security still applies, and saved as a fixed version (decision 54).
 // The data holds codes, names and numbers, never sentences: the renderer words it in either language.
+import { OPEN_DECISION_SQL } from '../decisions';
 import type pg from 'pg';
 import type { AuthClaims } from '../auth';
 import { asUser } from '../server-db';
@@ -159,7 +160,7 @@ const toDecision = (r: DecisionRow): PackDecision => ({
 // One row per decision, however many reforms it links to (CLAUDE.md: count by decision_id).
 const DECISION_SELECT = `select d.decision_id, d.decision_date, d.decision_type, d.governance_tier, d.summary, d.follow_up_action, d.follow_up_due,
        coalesce(p.full_name, d.follow_up_owner_text) as owner,
-       d.status = 'open' and d.follow_up_due < $1::date as overdue,
+       d.status in ${OPEN_DECISION_SQL} and d.follow_up_due < $1::date as overdue,
        coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = d.decision_id and l.object_type = 'reform'), '{}') as reforms
   from decisions d left join people p on p.person_id = d.follow_up_owner_person_id`;
 
@@ -324,7 +325,7 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
       order by p.indicator_code, p.reform_id nulls first`,
     [reviewDate],
   );
-  const open = await db.query<DecisionRow>(`${DECISION_SELECT} where d.status = 'open' order by d.follow_up_due nulls last, d.decision_id`, [reviewDate]);
+  const open = await db.query<DecisionRow>(`${DECISION_SELECT} where d.status in ${OPEN_DECISION_SQL} order by d.follow_up_due nulls last, d.decision_id`, [reviewDate]);
   // Marked implemented through the app since the last review (the audit log has the actor).
   const implemented = await db.query<DecisionRow>(
     `${DECISION_SELECT}

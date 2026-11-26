@@ -2,6 +2,7 @@
 // fix a cell in the preview, pass; file rules on real files; the same file twice; no JavaScript.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import * as XLSX from 'xlsx';
 import { csv, workbook, type BookSpec } from '../support/workbooks';
 import { addMilestone, afterTest, createAccount, query, removeTestRecords, removeWorkstreams, RUN, signIn } from './helpers';
 
@@ -188,12 +189,21 @@ test('the upload page offers template 1.1.0 until the newer one is agreed', asyn
   await signIn(page, await createAccount('bulkoffer', { role: 'merl_officer' }));
   await page.goto('/uploads/new');
   const link = page.getByTestId('template-download');
-  await expect(link).toHaveText('Download the template (version 1.1.0)');
+  await expect(link).toHaveText('Or the blank template (version 1.1.0)');
   await expect(link).toHaveAttribute('download', 'Bulk_Upload_Template_v1.1.0.xlsx');
   // The file behind the link is the 1.1.0 workbook.
   const file = await page.request.get((await link.getAttribute('href'))!);
   expect(file.ok()).toBe(true);
   expect((await file.body()).equals(readFileSync('templates/Bulk_Upload_Template_v1.1.0.xlsx'))).toBe(true);
+
+  // Decision 177: the main button gives the template pre-filled with this person's items.
+  const prefilled = await page.request.get((await page.getByTestId('template-prefilled').getAttribute('href'))!);
+  expect(prefilled.ok()).toBe(true);
+  expect(prefilled.headers()['content-disposition']).toMatch(/Bulk_Upload_Template_v1\.1\.0_\d{4}-\d{2}-\d{2}\.xlsx/);
+  const book = XLSX.read(await prefilled.body(), { type: 'buffer' });
+  expect(book.SheetNames).toContain('New_IDs');
+  expect(book.Sheets['README']!['A4']?.v).toBe('Pre-filled for');
+  expect(XLSX.utils.sheet_to_json(book.Sheets['Milestones']!).length).toBeGreaterThan(0);
 });
 
 test('a 1.2.0 file with an institution and no named person passes, someone else approves it, and Pathway shows the institution and the kind', async ({ page, browser }) => {

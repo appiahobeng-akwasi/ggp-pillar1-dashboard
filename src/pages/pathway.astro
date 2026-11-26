@@ -309,7 +309,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
   {sentMessage && <Toast testId="sent" message={sentMessage} />}
   <div class="page-head">
     <h1>{t(lang, 'views.pathway_title')}</h1>
-    <p>{t(lang, 'views.pathway_question')}</p>
+    <p>{t(lang, 'views.pathway_question')} <a href="/help#help-stages" data-testid="stages-link">{t(lang, 'help_page.stages_link')}</a></p>
   </div>
 
   <div class="pw-toolbar">
