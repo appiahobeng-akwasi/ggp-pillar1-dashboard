@@ -1,0 +1,97 @@
+---
+// User guide (/guide): the walkthrough guide as a PDF to download, in English and French
+// (decision 174), with the edition it is, plus the way to the tour and to Help. The files are
+// built from docs/manuals/walkthrough with each release that changes the screens, so the guide
+// matches the dashboard people are using; guide-edition.json records the date and sizes.
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { formatDate, t } from '../i18n';
+import edition from '../lib/guide-edition.json';
+import { GUIDE_FILES } from '../lib/tour';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fguide', 303);
+
+const guides = (lang === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const)).map((l) => ({
+  lang: l,
+  href: GUIDE_FILES[l],
+  label: t(lang, l === 'en' ? 'guide.download_en' : 'guide.download_fr'),
+  size: t(lang, 'guide.size', { size: (edition[l] / 1_048_576).toFixed(1) }),
+}));
+---
+
+<Base title={t(lang, 'guide.title')}>
+  <article class="guide" data-testid="guide-page">
+    <div class="page-head">
+      <p class="kicker">{t(lang, 'guide.kicker')}</p>
+      <h1>{t(lang, 'guide.title')}</h1>
+      <p>{t(lang, 'guide.intro')}</p>
+      <p class="as-of">{t(lang, 'guide.edition', { date: formatDate(edition.date, lang) })}</p>
+    </div>
+
+    <ul class="downloads" data-testid="guide-downloads">
+      {
+        guides.map((g) => (
+          <li class="card">
+            <Icon name="book" />
+            <a class="btn" href={g.href} download data-testid={`guide-${g.lang}`}>
+              {g.label}
+            </a>
+            <span class="muted">{g.size}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="more">
+      <section class="card">
+        <h2>{t(lang, 'guide.tour_title')}</h2>
+        <p>{t(lang, 'guide.tour_body')}</p>
+        <a class="btn btn-secondary" href="/start"><Icon name="play" /> {t(lang, 'guide.tour_link')}</a>
+      </section>
+      <section class="card">
+        <h2>{t(lang, 'guide.help_title')}</h2>
+        <p>{t(lang, 'guide.help_body')}</p>
+        <a class="btn btn-secondary" href="/help"><Icon name="help" /> {t(lang, 'guide.help_link')}</a>
+      </section>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .guide {
+    max-width: 62rem;
+  }
+  .kicker {
+    margin: 0;
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .downloads {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+  .downloads li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .more {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-4);
+  }
+  .more h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-lg);
+  }
+  .more p {
+    margin: 0 0 var(--space-3);
+  }
+</style>

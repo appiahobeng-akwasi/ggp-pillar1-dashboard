@@ -169,7 +169,7 @@ describe('the left menu', () => {
   it.each(ROLES)('%s: the guide lists the menu the sidebar draws', (role) => {
     const nav = navLinks(accessFor(role));
     const menu = helpMenu(helpAccess(role));
-    expect(menu.flatMap((g) => g.links)).toEqual([...nav.work, ...nav.views, ...nav.admin]);
+    expect(menu.flatMap((g) => g.links)).toEqual([...nav.work, ...nav.views, ...nav.admin, ...nav.help]);
     expect(menu.some((g) => g.group === 'nav.admin')).toBe(nav.admin.length > 0);
   });
 

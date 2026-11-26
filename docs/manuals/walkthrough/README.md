@@ -12,6 +12,26 @@ The user guide people can follow screen by screen: 46 A4 pages, every task with 
 
 The words follow `docs/manuals/user-guide.md`, `quick-guide.md` and `admin-guide.md`. When those change, change `tools/content.ts` too. The guide is in English only. The dashboard's French follows the usage of the DRC (decision 165); a Congolese reader has not yet reviewed it.
 
+## The guide in the dashboard, the tour and its video
+
+The dashboard offers both PDFs under **Help**, **User guide**, and at the end of the getting-started tour (decision 174). After building both editions, put them in the app and record the edition date and sizes:
+
+```bash
+npx tsx docs/manuals/walkthrough/tools/publish.ts
+```
+
+The tour's pictures, its narrated video and captions are made from the same screenshots and the tour's own words (`tour.*` in `src/i18n`). It needs ffmpeg and the Mac's `say` command:
+
+```bash
+npx tsx docs/manuals/walkthrough/tools/tour.ts
+```
+
+```bash
+GUIDE_LANG=fr npx tsx docs/manuals/walkthrough/tools/tour.ts
+```
+
+Do both whenever the screenshots are taken again, so the guide, the tour and the video match the dashboard.
+
 ## Change the words only
 
 Edit `tools/content.ts` or `tools/content-fr.ts`, then build. `GUIDE_LANG=fr` before a command works on the French edition:

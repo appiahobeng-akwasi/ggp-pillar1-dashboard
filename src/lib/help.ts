@@ -128,6 +128,7 @@ export function helpMenu(access: HelpAccess): { group: MessageKey; links: NavLin
     { group: 'nav.work_label' as MessageKey, links: nav.work },
     { group: 'nav.views_label' as MessageKey, links: nav.views },
     { group: 'nav.admin' as MessageKey, links: nav.admin },
+    { group: 'nav.help_label' as MessageKey, links: nav.help },
   ].filter((g) => g.links.length > 0);
 }
 

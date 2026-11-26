@@ -1,5 +1,5 @@
 // My items and sending an update, as a contributor.
-import { go, open, scrollTo, shot, L, X, K, R } from '../lib';
+import { go, open, pickApprover, scrollTo, shot, L, X, K, R } from '../lib';
 
 export default async function update(): Promise<void> {
   const { page, ctx } = await open('contributor', { height: 1000 });
@@ -52,8 +52,9 @@ export default async function update(): Promise<void> {
     { n: 3, on: page.locator('#f-acceptance_criteria'), at: 'tl' },
     { n: 4, on: page.locator('#evidence-file'), at: 'l', pad: 8 },
   ]);
+  await pickApprover(page);
   await page.getByRole('button', { name: L('Send for approval') }).click();
-  const sent = page.getByText(L('Sent for approval. You will get a notice'));
+  const sent = page.getByTestId('sent');
   await sent.waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, '15-update-sent', [{ n: 1, on: sent, at: 'l', pad: 12 }]);
@@ -61,6 +62,7 @@ export default async function update(): Promise<void> {
   // An update the checks stop: complete, with no completion date and no evidence.
   await go(page, '/items/milestone/MS-003');
   await page.locator('#f-status').selectOption('complete');
+  await pickApprover(page);
   await page.getByRole('button', { name: L('Send for approval') }).click();
   await page.waitForTimeout(1500);
   await scrollTo(page, '#update-card', 16);
@@ -73,6 +75,7 @@ export default async function update(): Promise<void> {
   // Nothing changed, from the panel on My items.
   await page.setViewportSize({ width: 1280, height: 800 });
   await go(page, '/my-items?open=activity/AC-RA1-0002');
+  await pickApprover(page.getByTestId('side-panel'));
   await page.getByTestId('side-panel').getByRole('button', { name: L('Nothing changed: confirm it is still accurate') }).click();
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(500);

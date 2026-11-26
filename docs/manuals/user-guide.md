@@ -6,6 +6,12 @@ Short of time? Start with the [quick guide](quick-guide.md): one page on where t
 
 Prefer pictures? The [walkthrough guide](walkthrough/README.md) covers the same ground screen by screen, with numbered callouts on the real pages. It is built as a PDF (`GGP_Dashboard_User_Guide.pdf`) and is in English.
 
+## Getting started: the tour and the user guide
+
+New to the dashboard? Select **Tour** under **Help** in the menu (or **Take the tour of the dashboard** in Getting started). It shows the pages you will use, one step at a time, with a real screen and a link to open each page. Its first step has a short narrated video with captions; the video downloads only when you press play. The steps follow your role: viewers are not shown how to send or approve.
+
+At the end, download the **user guide** in English or French: every task, screen by screen. It is also under **Help**, **User guide**, with the date of its edition. Select **Finish the tour** to stop the reminder; **Not now** puts the tour aside on that device. You can take it again at any time.
+
 ## Signing in
 
 You sign in with a link sent to your email address. There is no password.

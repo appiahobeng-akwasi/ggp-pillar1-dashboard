@@ -24,9 +24,9 @@ export function accessFor(role: string): Access {
 }
 
 /** Icons the left menu uses. Icon.astro checks each name against its own list. */
-type NavIcon = 'items' | 'approvals' | 'upload' | 'someone' | 'reviews' | 'executive' | 'portfolio' | 'pathway' | 'risks' | 'merl' | 'governance' | 'data' | 'people' | 'jobs' | 'errors';
+type NavIcon = 'items' | 'approvals' | 'upload' | 'someone' | 'reviews' | 'executive' | 'portfolio' | 'pathway' | 'risks' | 'merl' | 'governance' | 'data' | 'people' | 'jobs' | 'errors' | 'play' | 'book';
 export type NavLink = { href: string; key: MessageKey; icon: NavIcon };
-export type NavGroups = { work: NavLink[]; views: NavLink[]; admin: NavLink[] };
+export type NavGroups = { work: NavLink[]; views: NavLink[]; admin: NavLink[]; help: NavLink[] };
 
 /**
  * The left menu for this person. The sidebar draws it and the Help page (/help) describes it, so
@@ -60,6 +60,11 @@ export function navLinks(access: Access): NavGroups {
           { href: '/admin/errors', key: 'nav.errors', icon: 'errors' },
         ]
       : [],
+    // Everyone: the getting-started tour and the user guide to download (decision 174).
+    help: [
+      { href: '/start', key: 'nav.tour', icon: 'play' },
+      { href: '/guide', key: 'nav.user_guide', icon: 'book' },
+    ],
   };
 }
 

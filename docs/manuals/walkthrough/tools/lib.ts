@@ -198,3 +198,17 @@ export async function dump(page: Page, label: string): Promise<void> {
   const ids = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-testid]')].filter((e) => (e as HTMLElement).offsetWidth > 0).map((e) => e.getAttribute('data-testid')))].join(' '));
   console.log(`  [${label}] ${page.url().replace(BASE, '')} :: ${ids}`);
 }
+
+/**
+ * Chooses who approves an update (decision 168): the first person on the "Send to" list, which
+ * in the guide database is the demo reform lead. Does nothing where the form has no list.
+ */
+export async function pickApprover(scope: Page | Locator): Promise<void> {
+  const list = scope.getByLabel(K('approver.label'), { exact: true });
+  if ((await list.count()) === 0) return;
+  // The demo reform lead approves in the guide (stages/approve.ts), so send to them when listed.
+  const lead = list.locator('option', { hasText: /Demo Reform Lead|Responsable de réforme \(démo\)/ });
+  const pick = (await lead.count()) > 0 ? lead.first() : list.locator('option:not([value=""])').first();
+  const value = await pick.getAttribute('value');
+  if (value) await list.selectOption(value);
+}
