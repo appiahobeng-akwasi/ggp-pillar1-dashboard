@@ -26,6 +26,12 @@ test('Run now sends a due-soon reminder by notice and by one email', async ({ br
   await run.dblclick();
   await expect(adminPage.getByTestId('ran')).toContainText('Daily reminders and escalations finished.');
   await expect(adminPage.getByTestId('job-runs').locator('tr').nth(1)).toContainText('Finished');
+  // Recent runs (decision 179): counted, and narrowed to the runs that did something.
+  await expect(adminPage.getByTestId('runs-count')).toContainText('Runs 1 to');
+  await adminPage.locator('#show').selectOption('done');
+  await adminPage.getByTestId('run-filters').getByRole('button', { name: 'Apply' }).click();
+  await expect(adminPage).toHaveURL(/show=done/);
+  await expect(adminPage.getByTestId('job-runs').locator('tr').nth(1)).toContainText('due-soon reminders');
 
   await expect.poll(() => countEmailsTo(owner), { timeout: 15_000 }).toBe(1);
   const search = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${owner}"`)}`);

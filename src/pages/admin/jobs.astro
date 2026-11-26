@@ -9,7 +9,8 @@ import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, t, type MessageKey, intlLocale } from '../../i18n';
 import { ADMIN_ROLES } from '../../lib/admin/users';
 import { env } from '../../lib/env';
-import { isJob, runJob, type JobName } from '../../lib/jobs/run';
+import { loadLastRuns, loadRun, loadRuns, RUN_SHOWS, RUNS_PER_PAGE, runFilter, runFilterQuery, type RunFilter } from '../../lib/jobs/history';
+import { isJob, JOBS, runJob } from '../../lib/jobs/run';
 import { effectiveState, FREQUENCIES, isFrequencyFor, nextRun, PAUSE_HOURS, type Frequency } from '../../lib/jobs/schedule';
 import { alertJobStopped, loadSchedules, type ScheduleRow } from '../../lib/jobs/tick';
 import { createMailer } from '../../lib/platform/smtp-email';
@@ -61,20 +62,22 @@ if (allowed && Astro.request.method === 'POST') {
   }
 }
 
-type Run = { job_run_id: string; job: string; run_for: string; started_at: string; status: string; counts: Record<string, number> | null; error: string | null; by: string | null };
-const runs = allowed
-  ? await asUser(user.claims, async (db) => {
-      const { rows } = await db.query<Run>(
-        `select r.job_run_id, r.job, r.run_for, r.started_at::text, r.status, r.counts, r.error, p.full_name as by
-           from job_runs r left join app_users u on u.user_id = r.triggered_by_user left join people p on p.person_id = u.person_id
-          order by r.started_at desc limit 50`,
-      );
-      return rows;
-    })
+// Recent runs, 50 to a page and narrowed by job and by what they did; every run is kept.
+const filter = runFilter(Astro.url.searchParams);
+const history = allowed
+  ? await asUser(user.claims, async (db) => ({
+      page: await loadRuns(db, filter),
+      lastRuns: await loadLastRuns(db),
+      justRan: await loadRun(db, Astro.url.searchParams.get('ran')),
+    }))
   : null;
+const runs = history?.page.rows ?? null;
+const totalRuns = history?.page.total ?? 0;
+const pages = Math.max(1, Math.ceil(totalRuns / RUNS_PER_PAGE));
+const filtered = filter.job !== null || filter.show !== 'all';
+const runsLink = (f: Partial<RunFilter>) => `/admin/jobs${runFilterQuery({ ...filter, ...f })}#runs`;
 const schedules: ScheduleRow[] = allowed ? await asUser(user.claims, (db) => loadSchedules(db)) : [];
-const lastRuns = new Map<JobName, Run>();
-for (const r of runs ?? []) if (!lastRuns.has(r.job as JobName)) lastRuns.set(r.job as JobName, r);
+const lastRuns = history?.lastRuns ?? new Map();
 const now = new Date();
 // Only the values the page itself sends: anything else in the address is ignored, not looked up.
 const oneOf = (value: string | null, allowed: readonly string[]) => (value !== null && allowed.includes(value) ? value : null);
@@ -87,8 +90,7 @@ const timeText = (hour: number) => t(lang, 'jobs.at_time', { time: `${two(hour)}
 const dayName = (weekday: number) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 4 + weekday)));
 const scheduleText = (s: ScheduleRow) => t(lang, `jobs.freq_${s.frequency}` as MessageKey, { time: timeText(s.hour), day: s.weekday ? dayName(s.weekday) : '' });
 const paused = schedules.filter((s) => effectiveState(s, now) !== 'active');
-const ran = Astro.url.searchParams.get('ran');
-const justRan = runs?.find((r) => r.job_run_id === ran) ?? null;
+const justRan = history?.justRan ?? null;
 const emailOn = env.smtp !== null;
 const countText = (key: string, n: number) => {
   try {
@@ -297,9 +299,44 @@ const countsText = (counts: Record<string, number> | null) =>
           })}
         </ul>
 
-        <h2>{t(lang, 'jobs.history')}</h2>
+        <h2 id="runs">{t(lang, 'jobs.history')}</h2>
+        <p class="hint">{t(lang, 'jobs.history_intro')}</p>
+        <form method="get" action="/admin/jobs#runs" class="filters" data-testid="run-filters">
+          <div>
+            <label for="run_job">{t(lang, 'jobs.job')}</label>
+            <select id="run_job" name="run_job">
+              <option value="">{t(lang, 'jobs.all_jobs')}</option>
+              {JOBS.map((j) => (
+                <option value={j} selected={filter.job === j}>
+                  {t(lang, `jobs.job_${j}` as MessageKey)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label for="show">{t(lang, 'jobs.show')}</label>
+            <select id="show" name="show">
+              {RUN_SHOWS.map((v) => (
+                <option value={v} selected={filter.show === v}>
+                  {t(lang, `jobs.show_${v}` as MessageKey)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+          {filtered && <a href="/admin/jobs#runs">{t(lang, 'jobs.show_clear')}</a>}
+        </form>
+        {totalRuns > 0 && (
+          <p class="muted" data-testid="runs-count">
+            {t(lang, 'jobs.runs_range', {
+              from: (filter.page - 1) * RUNS_PER_PAGE + 1,
+              to: (filter.page - 1) * RUNS_PER_PAGE + runs.length,
+              total: totalRuns,
+            })}
+          </p>
+        )}
         {runs.length === 0 ? (
-          <p>{t(lang, 'jobs.history_none')}</p>
+          <p>{t(lang, totalRuns > 0 ? 'jobs.history_past_end' : filtered ? 'jobs.history_none_filtered' : 'jobs.history_none')}</p>
         ) : (
           <div class="table-wrap">
             <table class="data-table" data-testid="job-runs">
@@ -327,6 +364,13 @@ const countsText = (counts: Record<string, number> | null) =>
               </tbody>
             </table>
           </div>
+        )}
+        {pages > 1 && (
+          <nav class="pager" aria-label={t(lang, 'jobs.history')} data-testid="runs-pager">
+            {filter.page > 1 && <a href={runsLink({ page: filter.page - 1 })}>{t(lang, 'jobs.newer_runs')}</a>}
+            <span>{t(lang, 'items.page', { n: filter.page })}</span>
+            {filter.page < pages && <a href={runsLink({ page: filter.page + 1 })}>{t(lang, 'jobs.older_runs')}</a>}
+          </nav>
         )}
       </>
     )
