@@ -8,6 +8,8 @@ try {
 }
 
 export default defineConfig({
+  // As astro.config: the template files are assets (decision 177).
+  assetsInclude: ['**/*.xlsx'],
   test: {
     projects: [
       { test: { name: 'unit', include: ['tests/unit/**/*.test.ts', 'tests/dq/**/*.test.ts'], environment: 'node' } },

@@ -6,7 +6,7 @@
 import RichText from '../components/RichText.astro';
 import Base from '../layouts/Base.astro';
 import { t, type MessageKey } from '../i18n';
-import { HELP_GRANTS, SECTION_TITLES, helpAccess, helpMenu, helpNames, helpRoles, helpSections, helpTasks, richParts, type HelpSection } from '../lib/help';
+import { HELP_GRANTS, PATHWAY_STAGES, SECTION_TITLES, helpAccess, helpMenu, helpNames, helpRoles, helpSections, helpTasks, richParts, type HelpSection } from '../lib/help';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fhelp', 303);
@@ -125,6 +125,32 @@ const choices: [MessageKey, MessageKey][] = [
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section id="help-stages" aria-labelledby="help-stages-title" data-testid="help-stages">
+      <h2 id="help-stages-title">{title('stages')}</h2>
+      <p>{t(lang, 'help_page.stages_intro')}</p>
+      <div class="table-wrap">
+        <table class="data-table stages">
+          <thead>
+            <tr>
+              <th scope="col">{t(lang, 'help_page.stages_col_stage')}</th>
+              <th scope="col">{t(lang, 'help_page.stages_col_means')}</th>
+              <th scope="col">{t(lang, 'help_page.stages_col_evidence')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PATHWAY_STAGES.map((s, i) => (
+              <tr data-stage={s} class={s === 'institutionalised' ? 'untracked' : undefined}>
+                <th scope="row">{i + 1}. {t(lang, `help_page.stage_${s}_name` as MessageKey)}</th>
+                <td>{t(lang, `help_page.stage_${s}_means` as MessageKey)}</td>
+                <td>{t(lang, `help_page.stage_${s}_evidence` as MessageKey)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">{t(lang, 'help_page.stages_source')}</p>
     </section>
 
     {
@@ -260,6 +286,13 @@ const choices: [MessageKey, MessageKey][] = [
     margin-top: var(--space-8);
     /* The top bar is sticky: a link from "On this page" lands with the heading clear of it. */
     scroll-margin-top: 5rem;
+  }
+  .stages .untracked :is(th, td) {
+    color: var(--color-text-muted);
+  }
+  .help .note {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
   .help h2 {
     margin-bottom: var(--space-3);

@@ -2,6 +2,7 @@
 // viewer. One loader for the Executive page and the executive report (decision 182), so the two
 // always count the same records. Pure figures and filters are in ./executive.ts.
 import type pg from 'pg';
+import { OPEN_DECISION_SQL } from './decisions';
 import type { EscalationRow, Milestone, Workstream } from './executive';
 
 export type ExecReform = {
@@ -80,7 +81,7 @@ export async function loadExecutiveData(db: pg.ClientBase) {
             x.follow_up_due::text, coalesce(x.follow_up_due < current_date, false) as overdue,
             coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
        from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id
-      where x.status = 'open'
+      where x.status in ${OPEN_DECISION_SQL}
       order by x.follow_up_due nulls last, x.decision_id`,
   );
   // Open actions (decision 145), from the view of what the reader may read (migration 0038). An

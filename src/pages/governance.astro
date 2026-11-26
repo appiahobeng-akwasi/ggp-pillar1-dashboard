@@ -7,6 +7,7 @@
 // (migration 0038). An institutional viewer sees the decisions and actions of their own reforms,
 // with institutions and no named person; adaptations, who does what and the review calendar stay
 // with programme staff, so those tabs are not offered to them.
+import { DECISION_STATUSES, isDecisionStatus, OPEN_DECISION_SQL, OPEN_DECISION_STATUSES } from '../lib/decisions';
 import { kinshasaToday } from '../lib/gate/dates';
 import DataAsOf from '../components/DataAsOf.astro';
 import EmptyState from '../components/EmptyState.astro';
@@ -33,7 +34,8 @@ const params = Astro.url.searchParams;
 const status = params.get('status');
 const filter = {
   reform: /^RA[0-9]$/.test(params.get('reform') ?? '') ? params.get('reform') : null,
-  status: status === 'open' || status === 'implemented' || status === 'closed' || status === 'cancelled' || status === 'all' ? status : 'open',
+  // Still open (open, in progress or on hold) unless asked otherwise (decision 175).
+  status: isDecisionStatus(status) || status === 'all' ? status : 'active',
 };
 const TABS = ['decisions', 'actions', 'adaptations', 'raci', 'reviews'] as const;
 type Tab = (typeof TABS)[number];
@@ -91,16 +93,16 @@ const data = await asUser(user.claims, async (db) => {
       const decisions = await db.query<Decision>(
         `select x.decision_id, x.decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
                 coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
-                x.status = 'open' and x.follow_up_due < current_date as overdue,
+                x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < current_date as overdue,
                 coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
            from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id
-          where ${reformClause('decision_links', 'decision_id')} and ($2 = 'all' or x.status = $2)
+          where ${reformClause('decision_links', 'decision_id')} and ($2 = 'all' or ($2 = 'active' and x.status in ${OPEN_DECISION_SQL}) or x.status = $2)
           order by x.decision_date desc, x.decision_id`,
         [filter.reform, filter.status],
       );
       // Decisions by status for the ring, whatever the status filter (the reform filter still applies).
       const byStatus = await db.query<{ status: string; n: number; overdue: number }>(
-        `select x.status, count(*)::int as n, count(*) filter (where x.status = 'open' and x.follow_up_due < current_date)::int as overdue
+        `select x.status, count(*)::int as n, count(*) filter (where x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < current_date)::int as overdue
            from v_decision_log x where ${reformClause('decision_links', 'decision_id')} group by x.status`,
         [filter.reform],
       );
@@ -131,7 +133,7 @@ const data = await asUser(user.claims, async (db) => {
         ? await db.query<Decision>(
             `select x.decision_id, x.decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
                     coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
-                    x.status = 'open' and x.follow_up_due < current_date as overdue,
+                    x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < current_date as overdue,
                     coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
                from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id where x.decision_id = $1`,
             [openDecisionId],
@@ -200,7 +202,8 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
           <div>
             <label for="status">{t(lang, 'governance.decision_status')}</label>
             <select id="status" name="status">
-              {['open', 'implemented', 'closed', 'cancelled'].map((s) => <option value={s} selected={filter.status === s}>{data.label('decision_status', s)}</option>)}
+              <option value="active" selected={filter.status === 'active'}>{t(lang, 'governance.status_active')}</option>
+              {DECISION_STATUSES.map((s) => <option value={s} selected={filter.status === s}>{data.label('decision_status', s)}</option>)}
               <option value="all" selected={filter.status === 'all'}>{t(lang, 'views.all')}</option>
             </select>
           </div>
@@ -208,7 +211,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
         </form>
 
         <ul class="stats" aria-label={t(lang, 'governance.summary_label')}>
-          <StatCard label={t(lang, 'governance.open_decisions')} value={statusCount('open')} href={link({ tab: 'decisions', status: null })} testId="open-decisions" />
+          <StatCard label={t(lang, 'governance.open_decisions')} value={OPEN_DECISION_STATUSES.reduce((n, s) => n + statusCount(s), 0)} href={link({ tab: 'decisions', status: null })} testId="open-decisions" />
           <StatCard label={t(lang, 'governance.follow_ups_overdue')} value={followUpsOverdue} tone={followUpsOverdue > 0 ? 'red' : 'default'} testId="follow-ups-overdue" />
           {!institutional && (
             <StatCard

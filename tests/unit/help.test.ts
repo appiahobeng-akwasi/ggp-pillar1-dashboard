@@ -85,14 +85,14 @@ describe('richParts()', () => {
 describe('what each role is shown', () => {
   it('an administrator sees every section and every task', () => {
     for (const role of ['super_admin', 'programme_admin']) {
-      expect(helpSections(helpAccess(role))).toEqual(['signin', 'way', 'tasks', 'how', 'roles', 'users', 'stuck']);
+      expect(helpSections(helpAccess(role))).toEqual(['signin', 'way', 'tasks', 'stages', 'how', 'roles', 'users', 'stuck']);
       expect(taskIds(role)).toHaveLength(18);
       expect(helpRoles(role, helpAccess(role)).map((r) => r.role)).toEqual([...ROLES]);
     }
   });
 
   it('a contributor is shown how to change a record, not how to approve or add a user', () => {
-    expect(helpSections(helpAccess('contributor'))).toEqual(['signin', 'way', 'tasks', 'how', 'roles', 'stuck']);
+    expect(helpSections(helpAccess('contributor'))).toEqual(['signin', 'way', 'tasks', 'stages', 'how', 'roles', 'stuck']);
     const ids = taskIds('contributor');
     expect(ids).toEqual(expect.arrayContaining(['change', 'confirm', 'add', 'evidence', 'merl', 'reviews']));
     for (const id of ['approve', 'users', 'on_behalf', 'bulk', 'risk', 'decision']) expect(ids, id).not.toContain(id);
@@ -112,13 +112,13 @@ describe('what each role is shown', () => {
   });
 
   it('an internal viewer is shown where to read, and nothing about sending or approving', () => {
-    expect(helpSections(helpAccess('viewer_internal'))).toEqual(['signin', 'way', 'tasks', 'roles', 'stuck']);
+    expect(helpSections(helpAccess('viewer_internal'))).toEqual(['signin', 'way', 'tasks', 'stages', 'roles', 'stuck']);
     expect(taskIds('viewer_internal')).toEqual(['programme', 'pathway', 'risks', 'governance', 'merl', 'search', 'reviews', 'language']);
   });
 
   it('a government counterpart is shown their own views and their own role only', () => {
     const access = helpAccess('viewer_counterpart');
-    expect(helpSections(access)).toEqual(['signin', 'way', 'tasks', 'roles', 'stuck']);
+    expect(helpSections(access)).toEqual(['signin', 'way', 'tasks', 'stages', 'roles', 'stuck']);
     expect(taskIds('viewer_counterpart')).toEqual(['programme', 'pathway', 'risks', 'governance', 'search', 'language']);
     expect(helpRoles('viewer_counterpart', access)).toEqual([
       { role: 'viewer_counterpart', label: 'roles.viewer_counterpart', reads: 'help_page.reads_counterpart_own', changes: 'help_page.changes_nothing', yours: true },

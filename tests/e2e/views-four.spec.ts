@@ -141,7 +141,7 @@ test('Governance: tiles, one tab at a time, a decision and an adaptation in the 
     { raci_id: 'E2E-RA2', reform_id: 'RA2', activity: 'Approve the insurance reform note (test)', responsible: 'ARCA' },
   ]);
   const [n] = await query<{ open: number; total: number; adaptations: number }>(
-    "select (select count(*)::int from decisions where status = 'open') as open, (select count(*)::int from decisions) as total, (select count(*)::int from adaptations) as adaptations",
+    "select (select count(*)::int from decisions where status in ('open', 'in_progress', 'on_hold')) as open, (select count(*)::int from decisions) as total, (select count(*)::int from adaptations) as adaptations",
   );
   await signIn(page, await createAccount('gvviewer', { role: 'viewer_internal' }));
   await page.goto('/governance');
