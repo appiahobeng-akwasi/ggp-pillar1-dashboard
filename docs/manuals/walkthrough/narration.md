@@ -11,8 +11,12 @@ The final audio plays at 1.0x. The existing guide frames and subtle zoom treatme
 | English | 177.08 seconds | −16.30 LUFS | −1.16 dBTP |
 | French | 183.44 seconds | −16.05 LUFS | −1.37 dBTP |
 
-The 1280×720, 25 fps H.264/AAC MP4 files include an optional subtitle track. The matching WebVTT files are used by the dashboard player. Full audio/video decode, caption coverage and ordering, chapter boundaries, stream duration, and representative encoded frames were checked. Listening review was not performed in the editing environment, so pronunciation and perceived naturalness still require listening review.
+The videos were subsequently rebuilt at 1920×1080, 25 fps, with larger stationary detail views and a higher-quality H.264 encode. Titles are rendered at the final resolution. The existing guide screenshots are 1300 pixels wide, so closer framing improves readability without restoring detail that is absent from those source images. The accepted AAC narration is copied bit for bit, preserving its voice, speed, and timing. The dashboard's existing visual identity is retained.
+
+The H.264/AAC MP4 files include an optional subtitle track. The matching WebVTT files are used by the dashboard player. Full audio/video decode, caption coverage and ordering, chapter boundaries, stream duration, and representative encoded frames were checked. Listening review was not performed in the editing environment, so pronunciation and perceived naturalness still require listening review.
 
 The local delivery folder `deliverables/tour-and-guide/revised-voiceovers/` contains standalone WAV files and the reproducible Python/FFmpeg project, including original narration, timing, scripts and visual inputs. It is not part of the public site.
+
+The sharper videos and their saved frames, accepted audio, caption files and offline rebuild command are in the local delivery folder `deliverables/tour-and-guide/sharp-hd/`.
 
 The original `tools/tour.ts` command generates Mac system voices. Running it replaces these approved recordings and captions. To retain this narration after rebuilding screenshots, use the saved editing project and its accepted audio rather than synthesizing the Mac voices.
