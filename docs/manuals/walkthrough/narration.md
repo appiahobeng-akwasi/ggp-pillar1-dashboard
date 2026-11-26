@@ -1,0 +1,18 @@
+# Tour narration, 26 November 2026
+
+The published English and French tour videos use existing HeyGen male voices. The English voice is Themba – Warm & Expressive, a South African English voice (`5b80f77e671848498b1bf2ab28bfacf8`). The French voice is Gaston – Warm & Expressive, a France French voice (`010423a487a246789a200c47a8dc27e3`). The existing voices were selected to work within the free plan. No custom voice or subscription upgrade was purchased.
+
+Both scripts were synthesized once, at speed 0.85, with character and word timing enabled. The model was selected by HeyGen and was not reported in its response. The submitted wording follows the tour script, expanding the EN/FR language codes and naming the plus and question-mark symbols aloud.
+
+The final audio plays at 1.0x. The existing guide frames and subtle zoom treatment are timed to the new speech. Captions use the returned character alignment, with phrase groups checked against the complete submitted text.
+
+| Language | Video duration | Loudness | True peak |
+|---|---|---|---|
+| English | 177.08 seconds | −16.30 LUFS | −1.16 dBTP |
+| French | 183.44 seconds | −16.05 LUFS | −1.37 dBTP |
+
+The 1280×720, 25 fps H.264/AAC MP4 files include an optional subtitle track. The matching WebVTT files are used by the dashboard player. Full audio/video decode, caption coverage and ordering, chapter boundaries, stream duration, and representative encoded frames were checked. Listening review was not performed in the editing environment, so pronunciation and perceived naturalness still require listening review.
+
+The local delivery folder `deliverables/tour-and-guide/revised-voiceovers/` contains standalone WAV files and the reproducible Python/FFmpeg project, including original narration, timing, scripts and visual inputs. It is not part of the public site.
+
+The original `tools/tour.ts` command generates Mac system voices. Running it replaces these approved recordings and captions. To retain this narration after rebuilding screenshots, use the saved editing project and its accepted audio rather than synthesizing the Mac voices.

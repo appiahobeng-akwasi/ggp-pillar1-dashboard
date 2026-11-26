@@ -20,7 +20,9 @@ The dashboard offers both PDFs under **Help**, **User guide**, and at the end of
 npx tsx docs/manuals/walkthrough/tools/publish.ts
 ```
 
-The tour's pictures, its narrated video and captions are made from the same screenshots and the tour's own words (`tour.*` in `src/i18n`). It needs ffmpeg and the Mac's `say` command:
+The published tour uses the revised English and French recordings described in [Narration](narration.md). Keep those recordings when updating the visuals. The commands below generate the original Mac system voices and replace the published recordings and captions.
+
+The tour's pictures, its narrated video and captions are made from the same screenshots and the tour's own words (`tour.*` in `src/i18n`). The original generator needs ffmpeg and the Mac's `say` command:
 
 ```bash
 npx tsx docs/manuals/walkthrough/tools/tour.ts
