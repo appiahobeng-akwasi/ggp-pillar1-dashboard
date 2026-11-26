@@ -24,6 +24,9 @@ export const LIMITS = {
   submit: { bucket: 'submit', limit: 120, windowSeconds: 3600 },
   /** Calls to the scheduler address, per network address. */
   jobs: { bucket: 'jobs', limit: 30, windowSeconds: 3600 },
+  /** Looking for possible duplicates while a risk or decision is typed (decision 180), per person.
+   * Its own count, so typing never uses up what is allowed for sending. */
+  similar: { bucket: 'similar', limit: 300, windowSeconds: 3600 },
 } as const satisfies Record<string, Limit>;
 
 type Rule = { method: string; path: RegExp; limit: Limit; by: 'user' | 'ip' };
@@ -44,6 +47,7 @@ export const RULES: Rule[] = [
   { method: 'POST', path: /^\/records\/[a-z_]+\/[^/]+\/?$/, limit: LIMITS.submit, by: 'user' },
   { method: 'POST', path: /^\/pathway\/?$/, limit: LIMITS.submit, by: 'user' },
   { method: 'POST', path: /^\/api\/jobs\/[a-z_]+\/?$/, limit: LIMITS.jobs, by: 'ip' },
+  { method: 'POST', path: /^\/api\/similar\/?$/, limit: LIMITS.similar, by: 'user' },
 ];
 
 export function ruleFor(method: string, path: string): Rule | null {

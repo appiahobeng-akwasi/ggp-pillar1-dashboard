@@ -803,7 +803,11 @@
     "open_file": "Open in a new tab",
     "preview_alt": "Preview of {name}",
     "preview_note": "Previews load only when you ask, to save data.",
-    "position": "{n} of {total}"
+    "position": "{n} of {total}",
+    "similar_title": "Possible duplicates",
+    "similar_intro": "Already recorded with similar wording. Check it is not the same {kind} before approving; return it with a note if it is.",
+    "similar_kind_risk": "risk",
+    "similar_kind_decision": "decision"
   },
   "notices": {
     "title": "Notices",
@@ -2110,7 +2114,13 @@
     "record_decision": "Record a decision",
     "sent_risk": "Risk sent. Waiting for approval.",
     "sent_risk_update": "Risk update sent. Waiting for approval.",
-    "sent_decision": "Decision sent. Waiting for approval."
+    "sent_decision": "Decision sent. Waiting for approval.",
+    "similar_title_risk": "This looks like a risk already recorded:",
+    "similar_title_decision": "This looks like a decision already recorded:",
+    "similar_advice_risk": "If it is the same risk, open it and update it instead of adding a new one. If it is different, carry on: the approver will see this too.",
+    "similar_advice_decision": "If it is the same decision, open it instead of recording it again. If it is different, carry on: the approver will see this too.",
+    "similar_open": "Open {id}",
+    "similar_status": "({status}; reforms: {reforms})"
   },
   "single": {
     "section_reform": "Reform details",

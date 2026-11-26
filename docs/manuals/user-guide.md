@@ -191,6 +191,8 @@ For reform leads (their reforms, where they may approve), MERL officers (indicat
 4. Decide in the bar at the bottom. **Approve** (or Ctrl + Enter); **Add a note** first if you want to. Or **Return for changes**, write what needs fixing and select **Return with this note**. Approvers cannot edit an update; return it instead. The next update opens straight away. **Previous** and **Next** (or the K and J keys) move through the list without deciding.
 5. When you approve, the system checks again that nothing has changed since the update was sent. If something has, it says what and changes nothing; return the update so it can be redone.
 
+For a new risk or decision, a **Possible duplicates** box lists those already recorded in similar words. Open them to check it is not the same; if it is, return it with a note saying which one to update.
+
 Nothing is ever approved automatically: the checks only say what they found.
 
 **Confirmations** ("nothing changed") can be approved together: open **Confirmations**, keep the ones you want ticked and select **Approve the selected confirmations**.
@@ -306,6 +308,8 @@ For reform leads (their reforms) and programme administrators. No template is ne
 3. Score how likely it is and how serious it would be, from 1 to 5, before and after mitigation.
 4. Say what is done about it: mitigation, trigger, treatment and the next review date.
 5. Select **Send for approval**.
+
+**Already recorded?** As you write the description of a new risk, or the summary of a new decision, the form looks for risks or decisions already recorded in similar words. If it finds some, an amber box under the field lists them, with a link to open each. If it is the same risk, update that one instead of adding a new one. If it is different, carry on: nothing is blocked, and the approver sees the same list. The comparison is by wording: the same risk written in the other language is not found yet.
 
 **Update a risk.** On **Risks**, open a risk, then select **Update** in the panel. Change what has changed and send it. Only the changes go to the approver. To change which reforms a risk concerns, ask the Secretariat.
 

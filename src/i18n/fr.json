@@ -803,7 +803,11 @@
     "open_file": "Ouvrir dans un nouvel onglet",
     "preview_alt": "Aperçu de {name}",
     "preview_note": "Les aperçus ne se chargent que si vous le demandez, pour économiser les données.",
-    "position": "{n} sur {total}"
+    "position": "{n} sur {total}",
+    "similar_title": "Doublons possibles",
+    "similar_intro": "Déjà enregistré avec une formulation proche. Vérifiez qu'il ne s'agit pas du même {kind} avant d'approuver ; sinon, renvoyez-le avec une note.",
+    "similar_kind_risk": "risque",
+    "similar_kind_decision": "décision"
   },
   "notices": {
     "title": "Notifications",
@@ -2110,7 +2114,13 @@
     "record_decision": "Enregistrer une décision",
     "sent_risk": "Risque envoyé. En attente d’approbation.",
     "sent_risk_update": "Mise à jour du risque envoyée. En attente d’approbation.",
-    "sent_decision": "Décision envoyée. En attente d’approbation."
+    "sent_decision": "Décision envoyée. En attente d’approbation.",
+    "similar_title_risk": "Ceci ressemble à un risque déjà enregistré :",
+    "similar_title_decision": "Ceci ressemble à une décision déjà enregistrée :",
+    "similar_advice_risk": "S'il s'agit du même risque, ouvrez-le et mettez-le à jour au lieu d'en ajouter un nouveau. S'il est différent, continuez : l'approbateur le verra aussi.",
+    "similar_advice_decision": "S'il s'agit de la même décision, ouvrez-la au lieu de l'enregistrer à nouveau. Si elle est différente, continuez : l'approbateur le verra aussi.",
+    "similar_open": "Ouvrir {id}",
+    "similar_status": "({status} ; réformes : {reforms})"
   },
   "single": {
     "section_reform": "Détails de la réforme",

@@ -4,7 +4,8 @@
 //   - live hints from the same gate engine the server runs (the server still decides),
 //   - unsent changes kept on the device, per person and form (CLAUDE.md rule 9, decision 91),
 //   - another action row without reloading the page,
-//   - sending retries when the connection fails.
+//   - sending retries when the connection fails,
+//   - a warning when a new risk or decision is worded like one already recorded (decision 180).
 import { runGate } from '../lib/gate/engine';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import type { GateContext, GateRow } from '../lib/gate/types';
@@ -23,7 +24,10 @@ type Config = {
   maxActions: number;
   /** A single-record form: which fields it has and where a new record may go. */
   single?: SingleConfig;
+  /** Risk and decision forms: the field whose wording is compared, and the record being changed. */
+  similar?: { field: string; exclude: string | null };
 };
+type SimilarRecord = { id: string; text: string; status: string; reforms: string[]; href: string };
 type Problem = { field: string | null; row: number | null; message: string; severity: string };
 type Draft = { version: string; values: Record<string, string | string[]>; actionCount: number; savedAt: number };
 
@@ -214,12 +218,68 @@ function start(form: HTMLFormElement, config: Config): void {
     }
   }
 
+  // --- Possible duplicates (decision 180) -------------------------------------------------
+  // After a pause in typing, the server lists records already worded like this one. Only a
+  // suggestion: the person decides, and nothing is blocked.
+  const similarBox = form.querySelector<HTMLElement>('[data-similar]');
+  const similarField = config.similar ? (form.elements.namedItem(config.similar.field) as HTMLTextAreaElement | null) : null;
+  let similarTimer: number | undefined;
+  let lastAsked = '';
+  async function checkSimilar(): Promise<void> {
+    if (!similarBox || !similarField || !config.similar) return;
+    const text = similarField.value.replace(/\s+/g, ' ').trim();
+    if (text === lastAsked) return;
+    lastAsked = text;
+    if (text.length < 12) {
+      similarBox.hidden = true;
+      similarBox.replaceChildren();
+      return;
+    }
+    let matches: SimilarRecord[];
+    try {
+      const response = await fetch('/api/similar', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ kind: config.entity, text, exclude: config.similar.exclude }),
+      });
+      if (!response.ok) return;
+      matches = ((await response.json()) as { matches?: SimilarRecord[] }).matches ?? [];
+    } catch {
+      // Offline or the server is busy: no warning, the approver still sees possible duplicates.
+      return;
+    }
+    if (similarField.value.replace(/\s+/g, ' ').trim() !== text) return;
+    similarBox.replaceChildren();
+    similarBox.hidden = matches.length === 0;
+    if (matches.length === 0) return;
+    const title = Object.assign(document.createElement('p'), { className: 'similar-title', textContent: config.strings['similarTitle']! });
+    const list = document.createElement('ul');
+    for (const m of matches) {
+      const item = document.createElement('li');
+      const link = Object.assign(document.createElement('a'), { href: m.href, target: '_blank', rel: 'noopener' });
+      link.textContent = fill(config.strings['similarOpen']!, { id: m.id });
+      const meta = Object.assign(document.createElement('span'), {
+        className: 'similar-meta',
+        textContent: fill(config.strings['similarStatus']!, { status: m.status, reforms: m.reforms.join(', ') || '-' }),
+      });
+      const words = Object.assign(document.createElement('span'), { className: 'similar-text', textContent: m.text });
+      item.append(link, ' ', meta, document.createElement('br'), words);
+      list.append(item);
+    }
+    const advice = Object.assign(document.createElement('p'), { className: 'similar-advice', textContent: config.strings['similarAdvice']! });
+    similarBox.append(title, list, advice);
+  }
+
   // --- Wiring ----------------------------------------------------------------------------
   let checkTimer: number | undefined;
-  const changed = () => {
+  const changed = (event?: Event) => {
     scheduleSave();
     window.clearTimeout(checkTimer);
     checkTimer = window.setTimeout(liveCheck, 300);
+    if (similarField && event?.target === similarField) {
+      window.clearTimeout(similarTimer);
+      similarTimer = window.setTimeout(() => void checkSimilar(), 700);
+    }
   };
   form.addEventListener('input', changed);
   form.addEventListener('change', changed);
@@ -235,7 +295,10 @@ function start(form: HTMLFormElement, config: Config): void {
     }
     void send(submitter);
   });
-  void restoreDraft();
+  // A new record restored from a draft is checked at once; a risk being changed only once its wording changes.
+  void restoreDraft().then(() => {
+    if (!config.similar?.exclude) void checkSimilar();
+  });
 }
 
 const recordForm = document.querySelector<HTMLFormElement>('#record-form');
