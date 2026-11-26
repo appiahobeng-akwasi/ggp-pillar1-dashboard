@@ -629,7 +629,7 @@
     "title": "Enter an update for someone else",
     "intro": "Use this when someone gives you an update by phone, WhatsApp, in a meeting or by letter, and does not enter it themselves. Choose the person, then the item.",
     "choose_person": "Person",
-    "show": "Show items",
+    "show": "Show their items",
     "none": "This person has no open items assigned directly to them.",
     "assigned_heading": "Assigned to this person",
     "other_heading": "Other open items ({n})",

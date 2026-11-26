@@ -629,7 +629,7 @@
     "title": "Saisir une mise à jour pour quelqu'un d'autre",
     "intro": "Utilisez cette page quand quelqu'un vous donne une mise à jour par téléphone, WhatsApp, en réunion ou par courrier, sans la saisir lui-même. Choisissez la personne, puis l'élément.",
     "choose_person": "Personne",
-    "show": "Afficher les éléments",
+    "show": "Afficher ses éléments",
     "none": "Cette personne n'a aucun élément ouvert qui lui est directement attribué.",
     "assigned_heading": "Attribués à cette personne",
     "other_heading": "Autres éléments ouverts ({n})",
