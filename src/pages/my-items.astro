@@ -23,6 +23,7 @@ import Ring from '../components/Ring.astro';
 import SidePanel from '../components/SidePanel.astro';
 import StatCard from '../components/StatCard.astro';
 import StatusPill from '../components/StatusPill.astro';
+import Toast from '../components/Toast.astro';
 import Base from '../layouts/Base.astro';
 import { DISPLAY_TIME_ZONE, formatDate, t, type MessageKey } from '../i18n';
 import { loadQueue } from '../lib/approvals';
@@ -30,6 +31,7 @@ import { accessFor } from '../lib/shell';
 import { BULK_ROLES } from '../lib/bulk/roles';
 import { isDeliveryEntity, loadActivity, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type DeliveryEntity } from '../lib/items';
 import { asUser } from '../lib/server-db';
+import { submissionFixHref } from '../lib/submissions';
 import { dataAsOf } from '../lib/views';
 
 // A row here is heavy (icon, reform, due bar, pills), so a page of 50 broke the 150 KB budget of
@@ -102,7 +104,7 @@ const data = await asUser(user.claims, async (db) => {
        from submissions s
        left join lateral (select e ->> 'entity' as entity, e ->> 'id' as id
                             from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, k)
-                           where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
+                           where e ->> 'entity' <> 'evidence_item'
                            order by k limit 1) r on true
       where s.submitted_by = (select (me()).user_id) and s.status in ('returned', 'rejected_by_gate')
         and not exists (select 1 from submissions n where n.previous_submission_id = s.submission_id)
@@ -155,7 +157,7 @@ const waitingConfirmations = queue.filter((q) => q.isConfirmation);
 const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: DISPLAY_TIME_ZONE }).format(new Date()));
 const greeting = t(lang, hour < 12 ? 'items.greet_morning' : hour < 17 ? 'items.greet_afternoon' : 'items.greet_evening', { name: user.name.split(/\s+/)[0] ?? '' });
 const fixHref = (m: { route: string; submission_id: string; entity: string | null; item_id: string | null }) =>
-  m.route === 'bulk_upload' ? `/uploads/${m.submission_id}` : m.entity && m.item_id ? `/items/${m.entity}/${m.item_id}` : '/my-items';
+  submissionFixHref({ route: m.route, submissionId: m.submission_id, entity: m.entity, itemId: m.item_id });
 type Action = { kind: string; icon: string; title: string; text: string; href: string; button: string; testId: string };
 const actions: Action[] = [
   ...(waitingUpdates.length > 0
@@ -265,6 +267,7 @@ const ragOf = (rag: string) => label('rag', rag);
 ---
 
 <Base title={t(lang, 'items.title')} action={BULK_ROLES.includes(user.role) ? { href: '/uploads/new', label: t(lang, 'items.action_upload') } : undefined}>
+  {params.get('withdrawn') === '1' && <Toast message={t(lang, 'submissions.withdrawn_toast')} testId="withdrawn" />}
   <div class="page-head">
     <p class="greeting" data-testid="greeting">{greeting}</p>
     <h1>{t(lang, 'items.title')}</h1>
@@ -592,8 +595,17 @@ const ragOf = (rag: string) => label('rag', rag);
                 <ul class="evidence">
                   {panel.evidence.map((e) => (
                     <li>
-                      {e.hasFile ? <a href={`/evidence/${e.evidenceId}`}>{e.title}</a> : e.title}{' '}
-                      <span class="pill pill-grey">{label('validation_status', e.validationStatus)}</span>
+                      {e.hasFile ? (
+                        <a href={`/evidence/${e.evidenceId}`}>{e.title}</a>
+                      ) : e.externalUrl ? (
+                        <a href={e.externalUrl} target="_blank" rel="noopener noreferrer">{e.title}</a>
+                      ) : (
+                        e.title
+                      )}{' '}
+                      <span class:list={['pill', e.validationStatus === 'validated' ? 'pill-green' : e.validationStatus === 'rejected' ? 'pill-red' : 'pill-grey']}>
+                        {label('validation_status', e.validationStatus)}
+                      </span>
+                      {e.rejectionReason && <p class="muted">{t(lang, 'evidence.rejected_because', { reason: e.rejectionReason })}</p>}
                     </li>
                   ))}
                 </ul>

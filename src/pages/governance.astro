@@ -110,7 +110,12 @@ const data = await asUser(user.claims, async (db) => {
         `select a.action_id, a.source_type, a.source_id, a.description, p.full_name as owner, nullif(btrim(a.owner_institution), '') as institution,
                 a.due_date, a.status, a.status = 'open' and a.due_date < current_date as overdue
            from v_action_list a left join people p on p.person_id = a.owner_person_id
+          where ($1::text is null
+                 or (a.source_type = 'decision' and exists (select 1 from decision_links l where l.decision_id = a.source_id and l.object_type = 'reform' and l.object_id = $1))
+                 or (a.source_type = 'risk' and exists (select 1 from risk_links l where l.risk_id = a.source_id and l.object_type = 'reform' and l.object_id = $1))
+                 or exists (select 1 from v_delivery_flags f where f.object_id = a.source_id and f.reform_id = $1))
           order by a.status, a.due_date nulls last, a.action_id`,
+        [filter.reform],
       );
       const adaptations = await db.query<Adaptation>(
         `select x.adaptation_id, x.trigger_event, x.trigger_type, x.original_plan, x.change_requested, x.change_approved, x.approval_date, x.approved_by, x.rationale, x.follow_up_action,

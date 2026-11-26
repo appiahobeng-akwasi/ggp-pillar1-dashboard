@@ -21,11 +21,11 @@ const hits =
           `with term as (select lower($1) as t)
            select * from (
              select i.object_type as kind, i.object_id as id, i.name, i.reform_id as reform, i.is_sample
-               from v_delivery_items i, term where position(t in lower(i.object_id || ' ' || i.name)) > 0
+               from v_delivery_items i, term where position(t in lower(i.object_id || ' ' || i.name || ' ' || coalesce(i.institution, ''))) > 0
              union all
-             select 'risk', k.risk_id, k.description, null, false from risks k, term where position(t in lower(k.risk_id || ' ' || k.description)) > 0
+             select 'risk', k.risk_id, k.description, null, false from v_risk_register k, term where position(t in lower(k.risk_id || ' ' || k.description)) > 0
              union all
-             select 'decision', d.decision_id, d.summary, null, false from decisions d, term where position(t in lower(d.decision_id || ' ' || d.summary)) > 0
+             select 'decision', d.decision_id, d.summary, null, false from v_decision_log d, term where position(t in lower(d.decision_id || ' ' || d.summary)) > 0
              union all
              select 'indicator', i.indicator_code, case when $2 = 'fr' and i.name_fr is not null then i.name_fr else i.name_en end, null, false
                from indicators i, term where position(t in lower(i.indicator_code || ' ' || i.name_en || ' ' || coalesce(i.name_fr, ''))) > 0

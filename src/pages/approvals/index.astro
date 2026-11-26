@@ -11,6 +11,8 @@ import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t } from '../../i18n';
 import { firstItemTitle, approveConfirmations, loadQueue } from '../../lib/approvals';
+import { mayValidateEvidence } from '../../lib/evidence/validate';
+import { asUser } from '../../lib/server-db';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fapprovals', 303);
@@ -32,6 +34,13 @@ const approved = Astro.url.searchParams.get('approved');
 const failed = Astro.url.searchParams.get('failed');
 const days = (text: string) => daysSince(text);
 const oldest = updates[0] ? days(updates[0].createdAt) : 0;
+const canValidateEvidence = mayValidateEvidence(user.role);
+const pendingEvidence = canValidateEvidence
+  ? await asUser(user.claims, async (db) => {
+      const res = await db.query<{ n: number }>("select count(*)::int as n from v_evidence_register where validation_status = 'pending'");
+      return res.rows[0]?.n ?? 0;
+    })
+  : 0;
 ---
 
 <Base title={t(lang, 'approvals.title')}>
@@ -49,6 +58,11 @@ const oldest = updates[0] ? days(updates[0].createdAt) : 0;
     <a href="/approvals?show=confirmations" aria-current={onlyConfirmations ? 'page' : undefined}>
       {t(lang, 'approvals.filter_confirmations')} <span class="tab-pill">{confirmations.length}</span>
     </a>
+    {canValidateEvidence && (
+      <a href="/evidence" data-testid="evidence-validation-link">
+        {t(lang, 'evidence.validation_tab')} <span class="tab-pill">{pendingEvidence}</span>
+      </a>
+    )}
   </nav>
   {
     queue.length === 0 ? (

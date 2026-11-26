@@ -100,18 +100,19 @@ const data = await asUser(user.claims, async (db) => {
         [filter.reform, filter.status, filter.overdue, filter.cell?.kind ?? null, filter.cell?.likelihood ?? null, filter.cell?.impact ?? null, (filter.page - 1) * PAGE_SIZE],
       );
       // Bottlenecks: open items with a blocker or past their due date, by owner and by institution.
+      // Use the item's effective institutional owner first (decision 143), falling back to the named person's institution.
       const bottlenecks = async (groupBy: 'owner' | 'institution') =>
         (
           await db.query<Bottleneck>(
             `with stuck as (
-               select f.object_type, f.object_id, f.name, f.blocker, f.days_overdue, f.owner_person_id, p.full_name, p.institution_id,
-                      coalesce(i.acronym, i.name) as institution
+               select f.object_type, f.object_id, f.name, f.blocker, f.days_overdue, f.owner_person_id, p.full_name,
+                      coalesce(nullif(btrim(f.institution), ''), i.acronym, i.name) as institution
                  from v_delivery_flags f
                  left join people p on p.person_id = f.owner_person_id
                  left join institutions i on i.institution_id = p.institution_id
                 where f.status not in ('complete', 'cancelled') and (nullif(trim(f.blocker), '') is not null or f.days_overdue > 0)
                   and ($1::text is null or f.reform_id = $1))
-             select ${groupBy === 'owner' ? 'owner_person_id::text' : 'institution_id::text'} as group_key,
+             select ${groupBy === 'owner' ? 'owner_person_id::text' : 'lower(institution)'} as group_key,
                     ${groupBy === 'owner' ? 'full_name' : 'institution'} as group_name,
                     count(*) filter (where nullif(trim(blocker), '') is not null)::int as blocked,
                     count(*) filter (where days_overdue > 0)::int as overdue,

@@ -1,0 +1,153 @@
+---
+// Self-service view of one of the signed-in person's own submissions (spec 01 section 7.5):
+// shows the status, approver return note, gate findings, proposed fields, a link to send a
+// corrected version, and a Withdraw button for anything not yet approved.
+import Icon from '../../components/Icon.astro';
+import Toast from '../../components/Toast.astro';
+import Base from '../../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../../i18n';
+import { withoutRowPrefix } from '../../lib/gate/messages';
+import { isUuid } from '../../lib/http';
+import { isWithdrawable, loadOwnSubmission, submissionFormHref, withdrawSubmission } from '../../lib/submissions';
+
+const { lang, user } = Astro.locals;
+const id = Astro.params['id'] ?? '';
+if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/submissions/${id}`)}`, 303);
+if (!isUuid(id)) return new Response(null, { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('action') === 'withdraw') {
+    const ok = await withdrawSubmission(user, id);
+    if (ok) return Astro.redirect('/my-items?withdrawn=1', 303);
+  }
+}
+
+const sub = await loadOwnSubmission(user, id);
+if (!sub) return new Response(null, { status: 404 });
+
+const firstRow = sub.rows[0];
+const formHref = sub.route === 'bulk_upload' ? `/uploads/${sub.submissionId}` : submissionFormHref(firstRow);
+const canWithdraw = isWithdrawable(sub.status);
+const shownFindings = sub.findings.filter((f) => f.severity !== 'fixed');
+const fieldLabel = (field: string) => {
+  try {
+    return t(lang, `fields.${field}` as MessageKey);
+  } catch {
+    return field;
+  }
+};
+const entityLabel = (entity: string) => {
+  try {
+    return t(lang, `items.type_${entity}` as MessageKey);
+  } catch {
+    try {
+      return t(lang, `search.kind_${entity}` as MessageKey);
+    } catch {
+      return entity;
+    }
+  }
+};
+---
+
+<Base title={t(lang, 'submissions.title')}>
+  <div class="reading">
+    <p class="crumb"><a href="/my-items"><Icon name="arrow_left" /> {t(lang, 'nav.my_items')}</a></p>
+    <div class="page-head">
+      <h1>{t(lang, 'submissions.title')}</h1>
+      <p>
+        {t(lang, `bulk.status_${sub.status}` as MessageKey)} · {formatDate(sub.createdAt, lang)}
+        {sub.qualityScore !== null && <> · {t(lang, 'approvals.score', { score: sub.qualityScore, threshold: 80 })}</>}
+      </p>
+    </div>
+
+    {sub.status === 'withdrawn' && <Toast message={t(lang, 'submissions.withdrawn_toast')} testId="withdrawn" />}
+    {sub.status === 'returned' && sub.reviewNote && (
+      <p class="error" role="alert" data-testid="return-note">
+        {t(lang, 'card.returned', { note: sub.reviewNote })}
+      </p>
+    )}
+
+    {shownFindings.length > 0 && (
+      <section class="card stack" aria-labelledby="findings-heading" data-testid="submission-findings">
+        <h2 id="findings-heading">{t(lang, 'submissions.findings_title')}</h2>
+        <ul>
+          {shownFindings.map((f) => (
+            <li class={f.severity === 'error' ? 'hint-error' : 'hint-warning'}>
+              <a href={`/rules?rule=${encodeURIComponent(f.ruleId)}`}>{f.ruleId}</a>:{' '}
+              {withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn)}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {sub.rows.length > 0 && (
+      <section class="stack" aria-labelledby="proposed-heading">
+        <h2 id="proposed-heading">{t(lang, 'submissions.proposed_title')}</h2>
+        {sub.rows.map((row) => (
+          <div class="card">
+            <h3>
+              {entityLabel(row.entity)} {row.id ?? t(lang, 'approvals.new_item')}
+            </h3>
+            <dl class="facts">
+              {Object.entries(row.fields ?? {}).map(([k, v]) => (
+                <>
+                  <dt>{fieldLabel(k)}</dt>
+                  <dd>{v === null || v === undefined || v === '' ? t(lang, 'approvals.empty_value') : String(v)}</dd>
+                </>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </section>
+    )}
+
+    <div class="actions-bar">
+      {formHref && sub.status !== 'applied' && (
+        <a class="btn" href={formHref} data-testid="open-form">
+          {t(lang, 'submissions.open_form')}
+        </a>
+      )}
+      {canWithdraw && (
+        <form method="post">
+          <input type="hidden" name="action" value="withdraw" />
+          <button class="btn btn-secondary" type="submit" data-testid="withdraw-button">
+            {t(lang, 'submissions.withdraw')}
+          </button>
+        </form>
+      )}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .crumb {
+    font-size: var(--text-sm);
+    margin: 0 0 var(--space-2);
+  }
+  .crumb a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+  }
+  .facts dt {
+    color: var(--color-text-muted);
+  }
+  .facts dd {
+    margin: 0;
+  }
+  .actions-bar {
+    margin-top: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+</style>
