@@ -3,6 +3,7 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
+import { loadLastRuns, loadRuns, runFilter } from '../../src/lib/jobs/history';
 import { actAs, actAsServer, addMilestone, count, expectFailure, withUsers, type TestUser, type Users } from './harness';
 
 let client: pg.Client;
@@ -277,6 +278,46 @@ describe('who may run jobs and read their log', () => {
       expect(await behaviour(users.contributor_ra1.personId)).toBe('collapsible');
       expect(await behaviour(users.lead_ra1.personId)).toBe('static');
       await expectFailure(client, "update people set sidebar_behavior = 'floating' where person_id = $1", [users.lead_ra1.personId]);
+    });
+  });
+});
+
+describe('the history of runs on Scheduled jobs', () => {
+  it('pages 50 at a time, filters by job and by what a run did, and keeps each job\'s last run however old', async () => {
+    await withUsers(client, async (users) => {
+      await client.query('reset role');
+      await client.query('delete from job_runs');
+      await client.query(
+        `insert into job_runs (job, run_for, triggered_by, started_at, status, counts)
+         select 'daily', d::date, 'schedule', d + interval '7 hours', 'succeeded', '{"due_soon": 0, "emails_sent": 0}'::jsonb
+           from generate_series('2031-02-01'::timestamptz, '2031-04-01'::timestamptz, interval '1 day') d`,
+      );
+      await client.query(`insert into job_runs (job, run_for, triggered_by, started_at, status, counts) values
+        ('month_end', '2031-01-31', 'schedule', '2031-01-31 23:00+00', 'succeeded', '{"snapshots": 3}'),
+        ('daily', '2031-04-02', 'schedule', '2031-04-02 07:00+00', 'succeeded', '{"emails_disabled": 1}'),
+        ('weekly', '2031-04-03', 'schedule', '2031-04-03 07:00+00', 'succeeded', '{"digests": 2, "emails_sent": 2}'),
+        ('nightly', '2031-04-04', 'schedule', '2031-04-04 02:00+00', 'failed', null)`);
+      const filter = (q: string) => runFilter(new URLSearchParams(q));
+
+      await actAs(client, users.programme_admin);
+      const first = await loadRuns(client, filter(''));
+      expect(first.total).toBe(64);
+      expect(first.rows).toHaveLength(50);
+      expect(first.rows[0]!.job).toBe('nightly');
+      expect((await loadRuns(client, filter('page=2'))).rows).toHaveLength(14);
+      expect((await loadRuns(client, filter('page=3'))).rows).toHaveLength(0);
+      // Did something: the failed run, the weekly summary and the month-end snapshot; "email is off" alone is not.
+      expect((await loadRuns(client, filter('show=done'))).rows.map((r) => r.job).sort()).toEqual(['month_end', 'nightly', 'weekly']);
+      expect((await loadRuns(client, filter('show=problems'))).rows.map((r) => r.job)).toEqual(['nightly']);
+      expect((await loadRuns(client, filter('run_job=daily&show=done'))).total).toBe(0);
+      expect((await loadRuns(client, filter('run_job=month_end'))).total).toBe(1);
+      const last = await loadLastRuns(client);
+      expect(last.get('month_end')?.run_for).toBe('2031-01-31');
+      expect(last.get('daily')?.run_for).toBe('2031-04-02');
+
+      await actAs(client, users.lead_ra1);
+      expect((await loadRuns(client, filter(''))).total).toBe(0);
+      expect((await loadLastRuns(client)).size).toBe(0);
     });
   });
 });

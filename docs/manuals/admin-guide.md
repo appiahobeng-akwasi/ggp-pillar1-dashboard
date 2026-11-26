@@ -328,6 +328,8 @@ The defaults, as before:
 
 Running a job twice in a day sends nothing twice, and two copies never run together. A failed run keeps nothing it did and records the error.
 
+**Recent runs (decision 179).** Every run is kept; the list under the jobs shows the newest first, 50 to a page, with **Older runs** and **Newer runs** to move between pages. To find a run, choose a **Job**, and under **Show** choose **Runs that did something** (it sent or raised something, failed or was skipped) or **Failed or skipped runs**, then **Apply**. Most runs do nothing, so these filters keep the list short. Each job's **Last run** is shown on its block whatever the list shows, so a monthly job keeps its last run however many daily runs came after it.
+
 If some emails could not be sent, the run ends as **Partial**: everything else it did is kept, the Jobs page says how many emails failed, and the command and the GitHub run end in failure so someone looks. The daily job tries each failed email again on the next two days, up to three attempts in all, and the Jobs page counts the retries. An email that was sent is never sent again (decision 92).
 
 **Starting them on a server.** The scheduler only needs to call the app once an hour; the app starts what is due on the schedules above. A tick up to 3 hours late still starts a job that was due; later than that, it waits for the next time. Hosting is not decided, so any of these works anywhere:
