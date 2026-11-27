@@ -9,6 +9,7 @@
 // with programme staff, so those tabs are not offered to them.
 import { DECISION_STATUSES, isDecisionStatus, OPEN_DECISION_SQL, OPEN_DECISION_STATUSES } from '../lib/decisions';
 import { kinshasaToday } from '../lib/gate/dates';
+import { pageNumber } from '../lib/http';
 import DataAsOf from '../components/DataAsOf.astro';
 import EmptyState from '../components/EmptyState.astro';
 import Icon from '../components/Icon.astro';
@@ -43,10 +44,13 @@ const offeredTabs: readonly string[] = institutional ? ['decisions', 'actions'] 
 const tab: Tab = offeredTabs.includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'decisions';
 const openDecisionId = /^DC-[\w-]+$/.test(params.get('decision') ?? '') ? params.get('decision') : null;
 const openAdaptationId = /^AD-[\w-]+$/.test(params.get('adaptation') ?? '') ? params.get('adaptation') : null;
+const PAGE_SIZE = 50;
+const page = pageNumber(params.get('page'));
 const link = (changes: Record<string, string | null>) => {
   const p = new URLSearchParams(params);
   if (!('decision' in changes)) p.delete('decision');
   if (!('adaptation' in changes)) p.delete('adaptation');
+  if (!('page' in changes)) p.delete('page');
   for (const [k, v] of Object.entries(changes)) {
     if (v === null) p.delete(k);
     else p.set(k, v);
@@ -93,7 +97,7 @@ const data = await asUser(user.claims, async (db) => {
       const decisions = await db.query<Decision>(
         `select x.decision_id, x.decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
                 coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
-                x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < current_date as overdue,
+                x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < kinshasa_today() as overdue,
                 coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
            from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id
           where ${reformClause('decision_links', 'decision_id')} and ($2 = 'all' or ($2 = 'active' and x.status in ${OPEN_DECISION_SQL}) or x.status = $2)
@@ -102,13 +106,13 @@ const data = await asUser(user.claims, async (db) => {
       );
       // Decisions by status for the ring, whatever the status filter (the reform filter still applies).
       const byStatus = await db.query<{ status: string; n: number; overdue: number }>(
-        `select x.status, count(*)::int as n, count(*) filter (where x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < current_date)::int as overdue
+        `select x.status, count(*)::int as n, count(*) filter (where x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < kinshasa_today())::int as overdue
            from v_decision_log x where ${reformClause('decision_links', 'decision_id')} group by x.status`,
         [filter.reform],
       );
       const actions = await db.query<{ action_id: string; source_type: string; source_id: string | null; description: string; owner: string | null; institution: string | null; due_date: string | null; status: string; overdue: boolean }>(
         `select a.action_id, a.source_type, a.source_id, a.description, p.full_name as owner, nullif(btrim(a.owner_institution), '') as institution,
-                a.due_date, a.status, a.status = 'open' and a.due_date < current_date as overdue
+                a.due_date, a.status, a.status = 'open' and a.due_date < kinshasa_today() as overdue
            from v_action_list a left join people p on p.person_id = a.owner_person_id
           where ($1::text is null
                  or (a.source_type = 'decision' and exists (select 1 from decision_links l where l.decision_id = a.source_id and l.object_type = 'reform' and l.object_id = $1))
@@ -131,14 +135,14 @@ const data = await asUser(user.claims, async (db) => {
         [filter.reform],
       );
       const reviews = await db.query<{ review_type: string; review_date: string; title: string | null; governance_tier: number | null }>(
-        'select review_type, review_date, title, governance_tier from reviews where review_date >= current_date - 31 order by review_date',
+        'select review_type, review_date, title, governance_tier from reviews where review_date >= kinshasa_today() - 31 order by review_date',
       );
       // The decision in the side panel, whatever the status filter.
       const openDecision = openDecisionId
         ? await db.query<Decision>(
             `select x.decision_id, x.decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
                     coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
-                    x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < current_date as overdue,
+                    x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < kinshasa_today() as overdue,
                     coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
                from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id where x.decision_id = $1`,
             [openDecisionId],
@@ -176,11 +180,22 @@ const adaptationState = (a: Adaptation) =>
       ? { tone: 'red', text: t(lang, 'governance.not_approved') }
       : { tone: 'amber', text: t(lang, 'governance.pending') };
 const triggerLabel = (type: string | null) => (type ? t(lang, `governance.trigger_${type}` as MessageKey) : null);
-// On-screen entry (decision 123): administrators and reform leads record decisions here.
+// On-screen entry (decision 123): administrators and reform leads record decisions and actions here.
 const canRecord = mayRecord(user);
-const sentDecision = Astro.url.searchParams.get('sent') === 'decision';
+const sentParam = Astro.url.searchParams.get('sent');
+const sentKinds = ['decision', 'decision_update', 'action', 'action_update'] as const;
+const sentKind = (sentKinds as readonly string[]).includes(sentParam ?? '') ? (sentParam as (typeof sentKinds)[number]) : null;
 // "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
-const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.get('to')) : null;
+const sentTo = sentKind ? await approverName(user, Astro.url.searchParams.get('to')) : null;
+const paginate = <T,>(items: T[]) => ({
+  rows: items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+  pages: Math.max(1, Math.ceil(items.length / PAGE_SIZE)),
+});
+const pagedDecisions = paginate(data.decisions);
+const pagedActions = paginate(data.actions);
+const pagedAdaptations = paginate(data.adaptations);
+const raciForReform = data.raci.filter((r) => r.reform_id === raciReform);
+const pagedRaci = paginate(raciForReform);
 ---
 
 <Base title={t(lang, 'governance.title')}>
@@ -189,9 +204,14 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
       <h1>{t(lang, 'governance.title')}</h1>
       <p>{t(lang, 'governance.question')}</p>
     </div>
-    {canRecord && <a class="btn head-action" href="/records/decision/new" data-testid="record-decision"><Icon name="plus" /> {t(lang, 'record.record_decision')}</a>}
+    {canRecord && (
+      <div class="head-actions">
+        <a class="btn head-action" href="/records/decision/new" data-testid="record-decision"><Icon name="plus" /> {t(lang, 'record.record_decision')}</a>
+        <a class="btn btn-secondary head-action" href="/records/action/new" data-testid="record-action"><Icon name="plus" /> {t(lang, 'record.record_action')}</a>
+      </div>
+    )}
   </div>
-  {sentDecision && <Toast testId="sent" message={sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, 'record.sent_decision')} />}
+  {sentKind && <Toast testId="sent" message={sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, `record.sent_${sentKind}` as MessageKey)} />}
       <>
         <DataAsOf value={data.asOf} />
         {institutional && <p class="notice" data-testid="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
@@ -265,6 +285,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                 />
               )
             ) : (
+              <>
               <div class="table-wrap">
                 <table class="data-table quiet" data-testid="decisions">
                   <thead>
@@ -276,7 +297,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                     </tr>
                   </thead>
                   <tbody>
-                    {data.decisions.map((d) => (
+                    {pagedDecisions.rows.map((d) => (
                       <tr data-decision={d.decision_id} aria-current={openDecisionId === d.decision_id ? 'true' : undefined}>
                         <td class="col-id">{d.decision_id}</td>
                         <th scope="row" class="main-cell">
@@ -305,6 +326,14 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                   </tbody>
                 </table>
               </div>
+              {pagedDecisions.pages > 1 && (
+                <nav class="pager" aria-label={t(lang, 'governance.tab_decisions')}>
+                  {page > 1 && <a href={link({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
+                  <span>{t(lang, 'items.page', { n: page })}</span>
+                  {page < pagedDecisions.pages && <a href={link({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
+                </nav>
+              )}
+              </>
             )}
             <p class="muted small-note">{t(lang, 'reviews.tiers')}</p>
             </Fold>
@@ -317,6 +346,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
             {data.actions.length === 0 ? (
               <EmptyState icon="checklist" title={t(lang, 'governance.actions_none_title')} message={t(lang, 'reviews.actions_none')} />
             ) : (
+              <>
               <div class="table-wrap">
                 <table class="data-table quiet" data-testid="actions">
                   <thead>
@@ -328,11 +358,15 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                     </tr>
                   </thead>
                   <tbody>
-                    {data.actions.map((a) => (
-                      <tr>
+                    {pagedActions.rows.map((a) => (
+                      <tr data-action={a.action_id}>
                         <td class="col-id">{a.action_id}</td>
                         <th scope="row" class="main-cell">
-                          <span class="row-title-text">{a.description}</span>
+                          {canRecord ? (
+                            <a class="row-title" href={`/records/action/${a.action_id}`} data-testid={`edit-action-${a.action_id}`}>{a.description}</a>
+                          ) : (
+                            <span class="row-title-text">{a.description}</span>
+                          )}
                           <span class="row-sub">
                             {data.label('action_source', a.source_type)} {a.source_id} · {data.label('action_status', a.status)}
                           </span>
@@ -347,6 +381,14 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                   </tbody>
                 </table>
               </div>
+              {pagedActions.pages > 1 && (
+                <nav class="pager" aria-label={t(lang, 'reviews.actions')}>
+                  {page > 1 && <a href={link({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
+                  <span>{t(lang, 'items.page', { n: page })}</span>
+                  {page < pagedActions.pages && <a href={link({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
+                </nav>
+              )}
+              </>
             )}
             </Fold>
           </section>
@@ -358,6 +400,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
             {data.adaptations.length === 0 ? (
               <EmptyState icon="returned" title={t(lang, 'governance.adaptations_none_title')} message={t(lang, 'governance.adaptations_none')} />
             ) : (
+              <>
               <div class="table-wrap">
                 <table class="data-table quiet" data-testid="adaptations">
                   <thead>
@@ -369,7 +412,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                     </tr>
                   </thead>
                   <tbody>
-                    {data.adaptations.map((a) => {
+                    {pagedAdaptations.rows.map((a) => {
                       const state = adaptationState(a);
                       return (
                         <tr data-adaptation={a.adaptation_id} aria-current={openAdaptationId === a.adaptation_id ? 'true' : undefined}>
@@ -391,6 +434,14 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                   </tbody>
                 </table>
               </div>
+              {pagedAdaptations.pages > 1 && (
+                <nav class="pager" aria-label={t(lang, 'governance.adaptations')}>
+                  {page > 1 && <a href={link({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
+                  <span>{t(lang, 'items.page', { n: page })}</span>
+                  {page < pagedAdaptations.pages && <a href={link({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
+                </nav>
+              )}
+              </>
             )}
             </Fold>
           </section>
@@ -425,9 +476,7 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                       </tr>
                     </thead>
                     <tbody>
-                      {data.raci
-                        .filter((r) => r.reform_id === raciReform)
-                        .map((r) => (
+                      {pagedRaci.rows.map((r) => (
                           <tr>
                             <th scope="row" class="main-cell">
                               <span class="row-title-text">{r.activity}</span>
@@ -442,6 +491,13 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                     </tbody>
                   </table>
                 </div>
+                {pagedRaci.pages > 1 && (
+                  <nav class="pager" aria-label={t(lang, 'governance.raci')}>
+                    {page > 1 && <a href={link({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
+                    <span>{t(lang, 'items.page', { n: page })}</span>
+                    {page < pagedRaci.pages && <a href={link({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
+                  </nav>
+                )}
               </>
             )}
             </Fold>
@@ -512,6 +568,13 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
                 {data.openDecision.overdue && <span class="late">{t(lang, 'reviews.overdue')}</span>}
               </dd>
             </dl>
+            {canRecord && (
+              <p class="panel-actions">
+                <a class="btn btn-secondary" href={`/records/decision/${data.openDecision.decision_id}`} data-testid="update-decision">
+                  {t(lang, 'record.update_decision')}
+                </a>
+              </p>
+            )}
           </SidePanel>
         )}
         {openAdaptationId && !openAdaptation && (
@@ -554,6 +617,14 @@ const sentTo = sentDecision ? await approverName(user, Astro.url.searchParams.ge
 </Base>
 
 <style>
+  .head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .panel-actions {
+    margin-top: var(--space-4);
+  }
   .quiet .col-id {
     width: 5.5rem;
     font-family: var(--font-mono);

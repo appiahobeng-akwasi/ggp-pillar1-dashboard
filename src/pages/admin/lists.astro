@@ -1,0 +1,181 @@
+---
+// Controlled vocabularies management (section 3.2): view and manage lookup_values in EN and FR.
+// Writes are enforced by Postgres RLS (super_admin only).
+import Base from '../../layouts/Base.astro';
+import { t, type MessageKey } from '../../i18n';
+import { addLookupValue, listLookupValues, updateLookupValue, type ConfigResult } from '../../lib/admin/config';
+import { ADMIN_ROLES } from '../../lib/admin/users';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Flists', 303);
+const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
+const canEdit = user.role === 'super_admin';
+
+let errorCode: Exclude<ConfigResult, { ok: true }>['code'] | null = null;
+if (allowed && canEdit && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const mode = form.get('mode');
+  const listName = String(form.get('list_name') ?? '');
+  const code = String(form.get('code') ?? '');
+  const labelEn = String(form.get('label_en') ?? '');
+  const labelFr = String(form.get('label_fr') ?? '');
+  const sortOrder = Number(form.get('sort_order') ?? 0);
+  const result =
+    mode === 'add'
+      ? await addLookupValue(user.claims, { listName, code, labelEn, labelFr, sortOrder })
+      : await updateLookupValue(user.claims, { listName, code, labelEn, labelFr, sortOrder, isActive: form.get('is_active') === 'on' });
+  if (result.ok) return Astro.redirect(`/admin/lists?list=${encodeURIComponent(listName)}&saved=1`, 303);
+  errorCode = result.code;
+}
+
+const allRows = allowed ? await listLookupValues(user.claims) : [];
+const listNames = [...new Set(allRows.map((r) => r.list_name))];
+const requestedList = Astro.url.searchParams.get('list');
+const selectedList = requestedList && listNames.includes(requestedList) ? requestedList : (listNames[0] ?? '');
+const shown = allRows.filter((r) => r.list_name === selectedList);
+const saved = Astro.url.searchParams.get('saved') === '1';
+---
+
+<Base title={t(lang, 'admin.lists_title')}>
+  <p><a href="/admin">{t(lang, 'admin.back_hub')}</a></p>
+  <div class="page-head">
+    <h1>{t(lang, 'admin.lists_title')}</h1>
+    <p>{t(lang, 'admin.lists_intro')}</p>
+  </div>
+  {
+    !allowed ? (
+      <p class="notice">{t(lang, 'admin.not_allowed')}</p>
+    ) : (
+      <>
+        {!canEdit && <p class="notice">{t(lang, 'admin.super_only_note')}</p>}
+        {saved && <p class="notice" role="status" data-testid="config-saved">{t(lang, 'admin.done_saved')}</p>}
+        {errorCode && <p class="error" role="alert" data-testid="config-error">{t(lang, `admin.config_error_${errorCode}` as MessageKey)}</p>}
+
+        <form method="get" class="filters">
+          <div>
+            <label for="list-select">{t(lang, 'admin.lists_choose')}</label>
+            <select id="list-select" name="list">
+              {listNames.map((name) => (
+                <option value={name} selected={name === selectedList}>{name}</option>
+              ))}
+            </select>
+          </div>
+          <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+        </form>
+
+        {canEdit && selectedList && (
+          <section class="card stack narrow">
+            <h2>{t(lang, 'admin.lists_add_heading', { list: selectedList })}</h2>
+            <form method="post" class="stack" data-testid="list-add-form">
+              <input type="hidden" name="mode" value="add" />
+              <input type="hidden" name="list_name" value={selectedList} />
+              <div class="pair">
+                <div class="field">
+                  <label for="new-code">{t(lang, 'admin.lists_code')}</label>
+                  <input id="new-code" name="code" type="text" required pattern="[a-z][a-z0-9_]{0,63}" maxlength="64" />
+                </div>
+                <div class="field">
+                  <label for="new-order">{t(lang, 'admin.lists_order')}</label>
+                  <input id="new-order" name="sort_order" type="number" min="0" max="9999" value={String(shown.length + 1)} />
+                </div>
+              </div>
+              <div class="pair">
+                <div class="field">
+                  <label for="new-en">{t(lang, 'admin.lists_label_en')}</label>
+                  <input id="new-en" name="label_en" type="text" required maxlength="200" />
+                </div>
+                <div class="field">
+                  <label for="new-fr">{t(lang, 'admin.lists_label_fr')}</label>
+                  <input id="new-fr" name="label_fr" type="text" required maxlength="200" />
+                </div>
+              </div>
+              <button class="button" type="submit">{t(lang, 'admin.lists_add_button')}</button>
+            </form>
+          </section>
+        )}
+
+        <div class="table-wrap">
+          <table class="data-table" data-testid="lists-table">
+            <thead>
+              <tr>
+                <th scope="col">{t(lang, 'admin.lists_code')}</th>
+                <th scope="col">{t(lang, 'admin.lists_label_en')}</th>
+                <th scope="col">{t(lang, 'admin.lists_label_fr')}</th>
+                <th scope="col">{t(lang, 'admin.lists_order')}</th>
+                <th scope="col">{t(lang, 'admin.lists_active')}</th>
+                {canEdit && <th scope="col">{t(lang, 'admin.actions')}</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((row) => (
+                <tr>
+                  <td><code>{row.code}</code></td>
+                  {canEdit ? (
+                    <td colspan="5">
+                      <form method="post" class="inline-row">
+                        <input type="hidden" name="mode" value="update" />
+                        <input type="hidden" name="list_name" value={row.list_name} />
+                        <input type="hidden" name="code" value={row.code} />
+                        <input name="label_en" type="text" required maxlength="200" value={row.label_en} aria-label={`${row.code} EN`} />
+                        <input name="label_fr" type="text" required maxlength="200" value={row.label_fr} aria-label={`${row.code} FR`} />
+                        <input name="sort_order" type="number" min="0" max="9999" value={String(row.sort_order)} class="order-input" aria-label={`${row.code} order`} />
+                        <label class="inline-check">
+                          <input type="checkbox" name="is_active" checked={row.is_active} />
+                          <span>{row.is_active ? t(lang, 'admin.active_yes') : t(lang, 'admin.active_no')}</span>
+                        </label>
+                        <button class="button button-quiet" type="submit">{t(lang, 'admin.save')}</button>
+                      </form>
+                    </td>
+                  ) : (
+                    <>
+                      <td>{row.label_en}</td>
+                      <td>{row.label_fr}</td>
+                      <td>{row.sort_order}</td>
+                      <td>{row.is_active ? t(lang, 'admin.active_yes') : t(lang, 'admin.active_no')}</td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .narrow {
+    max-width: 44rem;
+    margin-bottom: var(--space-6);
+  }
+  .pair {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+  .field label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-weight: var(--weight-medium);
+  }
+  .field :is(input, select) {
+    width: 100%;
+  }
+  .inline-row {
+    display: grid;
+    gap: var(--space-2);
+    grid-template-columns: 1fr 1fr 5rem auto auto;
+    align-items: center;
+  }
+  .order-input {
+    width: 5rem;
+  }
+  .inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+  }
+</style>

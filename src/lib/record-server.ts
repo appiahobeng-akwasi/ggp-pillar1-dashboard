@@ -1,6 +1,6 @@
-// Server side of on-screen entry for risks and decisions (decision 123): who may use it, the
-// choices the form offers, the stored risk being updated, and the decision ID reserved for its
-// actions. Sending goes through sendUpdate, like the update card.
+// Server side of on-screen entry for risks, decisions and actions (decision 123): who may use it,
+// the choices the form offers, the stored record being updated, and the decision ID reserved for
+// its actions. Sending goes through sendUpdate, like the update card.
 import type pg from 'pg';
 import { SCHEMA_LISTS } from './gate/entities';
 import type { RecordEntity } from './records';
@@ -25,7 +25,8 @@ export type RecordChoices = {
 
 const LISTS: Record<RecordEntity, string[]> = {
   risk: ['risk_category', 'risk_status', 'treatment'],
-  decision: ['decision_type', 'pathway_stage'],
+  decision: ['decision_type', 'decision_status', 'pathway_stage'],
+  action: ['action_source', 'action_status'],
 };
 
 export async function loadRecordChoices(db: pg.PoolClient, entity: RecordEntity, admin: boolean): Promise<RecordChoices> {
@@ -50,9 +51,10 @@ export function hintLists(choices: RecordChoices): Record<string, readonly strin
   return { ...Object.fromEntries(Object.entries(choices.lists).map(([name, items]) => [name, items.map((c) => c.code)])), ...SCHEMA_LISTS };
 }
 
-export type StoredRisk = { id: string; record: Record<string, unknown>; version: string; reforms: string[] };
+export type StoredRecord = { id: string; record: Record<string, unknown>; version: string; reforms: string[] };
+export type StoredRisk = StoredRecord;
 
-export async function loadRisk(db: pg.PoolClient, id: string): Promise<StoredRisk | null> {
+export async function loadRisk(db: pg.PoolClient, id: string): Promise<StoredRecord | null> {
   const { rows } = await db.query<{ record: Record<string, unknown>; version: string; reforms: string[] | null }>(
     `select to_jsonb(r) as record, r.updated_at::text as version,
             (select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = r.risk_id and l.object_type = 'reform') as reforms
@@ -61,6 +63,26 @@ export async function loadRisk(db: pg.PoolClient, id: string): Promise<StoredRis
   );
   const row = rows[0];
   return row ? { id, record: row.record, version: row.version, reforms: row.reforms ?? [] } : null;
+}
+
+export async function loadDecision(db: pg.PoolClient, id: string): Promise<StoredRecord | null> {
+  const { rows } = await db.query<{ record: Record<string, unknown>; version: string; reforms: string[] | null }>(
+    `select to_jsonb(d) as record, d.updated_at::text as version,
+            (select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = d.decision_id and l.object_type = 'reform') as reforms
+       from decisions d where d.decision_id = $1`,
+    [id],
+  );
+  const row = rows[0];
+  return row ? { id, record: row.record, version: row.version, reforms: row.reforms ?? [] } : null;
+}
+
+export async function loadAction(db: pg.PoolClient, id: string): Promise<StoredRecord | null> {
+  const { rows } = await db.query<{ record: Record<string, unknown>; version: string }>(
+    `select to_jsonb(a) as record, a.updated_at::text as version from actions a where a.action_id = $1`,
+    [id],
+  );
+  const row = rows[0];
+  return row ? { id, record: row.record, version: row.version, reforms: [] } : null;
 }
 
 /**

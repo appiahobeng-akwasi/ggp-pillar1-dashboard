@@ -32,6 +32,7 @@ import { reformDetailsOpen } from '../lib/single-record-server';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import { isIsoDate, kinshasaToday } from '../lib/gate/dates';
 import { gateChecklist, gateChoiceOf, gateDecisionRow, gateMet, isGateChoice, GATE_DECISIONS, type GateChoice, type StageGate } from '../lib/stage-gate';
+import { isStageStatus, readStageForm, STAGE_STATUSES, stageUpdateRow, type StageStatus, type StageValues } from '../lib/stage-update';
 import { sendUpdate } from '../lib/updates';
 import { approverCandidates, approverName, checkApproverChoice, readApproverChoice, type ApproverProblem } from '../lib/approvers';
 
@@ -84,9 +85,12 @@ type Stage = {
   entry_date: string | null;
   exit_date: string | null;
   responsible: string | null;
+  responsible_person_id: string | null;
   validation_status: string;
   escalation_needed: boolean;
   escalation_to: string | null;
+  comments: string | null;
+  version: string;
   evidence: number;
   stalled: boolean;
 };
@@ -97,7 +101,8 @@ const data = await asUser(user.claims, async (db) => {
   );
   const stages = await db.query<Stage>(
     `select s.stage_record_id, s.reform_id, s.stage, ps.label_en, ps.label_fr, s.status, s.entry_date, s.exit_date,
-            coalesce(p.full_name, s.responsible_text) as responsible, s.validation_status, s.escalation_needed, s.escalation_to,
+            coalesce(p.full_name, s.responsible_text) as responsible, s.responsible_person_id::text, s.validation_status,
+            s.escalation_needed, s.escalation_to, s.comments, s.updated_at::text as version,
             (select count(*)::int from evidence_links l where l.object_type = 'reform_stage' and l.object_id = s.stage_record_id) as evidence,
             exists (select 1 from escalations e where e.object_type = 'reform_stage' and e.object_id = s.stage_record_id
                        and e.reason = 'pathway_stalled' and e.resolved_at is null) as stalled
@@ -242,36 +247,88 @@ const gateRowFor = (stage: NonNullable<typeof openStage>, f: typeof gateForm & {
 const gateApprovers = canRecordGate && openStage ? await approverCandidates(user, [gateRowFor(openStage, { ...gateForm, choice: 'go' })]) : [];
 let gateApproverChoice: string | null | undefined = null;
 let gateApproverProblem: ApproverProblem | null = null;
+
+// --- Updating stage status & dates (section 3.1) ---------------------------------------------
+const stageApprovers = canRecordGate && openStage ? await approverCandidates(user, [{ entity: 'reform_stage', op: 'update', id: openStage.stage_record_id }]) : [];
+let stageForm: StageValues = openStage
+  ? {
+      status: isStageStatus(openStage.status) ? openStage.status : 'not_started',
+      entry_date: openStage.entry_date,
+      exit_date: openStage.exit_date,
+      responsible_person_id: openStage.responsible_person_id,
+      escalation_needed: openStage.escalation_needed,
+      escalation_to: openStage.escalation_to,
+      comments: openStage.comments,
+    }
+  : { status: 'not_started', entry_date: null, exit_date: null, responsible_person_id: null, escalation_needed: false, escalation_to: null, comments: null };
+let stageProblems: { field: string | null; message: string }[] = [];
+let stageNoChanges = false;
+let stageApproverChoice: string | null | undefined = null;
+let stageApproverProblem: ApproverProblem | null = null;
+
 if (Astro.request.method === 'POST' && canRecordGate && openStage) {
   const form = await Astro.request.formData();
-  const text = (name: string) => String(form.get(name) ?? '').trim().slice(0, 4000);
-  const choice = form.get('gate_choice');
-  gateForm = {
-    choice: isGateChoice(choice) ? choice : '',
-    date: text('decision_date'),
-    maker: text('decision_maker'),
-    reason: text('reason'),
-    followUp: text('follow_up_action'),
-    followUpOwner: text('follow_up_owner_person_id'),
-    followUpDue: text('follow_up_due'),
-  };
-  gateApproverChoice = readApproverChoice(form);
-  gateApproverProblem = checkApproverChoice(gateApproverChoice, gateApprovers);
-  if (!gateForm.choice) {
-    gateChoiceMissing = true;
-  } else if (!gateApproverProblem) {
-    const row = gateRowFor(openStage, { ...gateForm, choice: gateForm.choice });
-    const chosenApprover = gateApprovers.length > 0 ? (gateApproverChoice ?? null) : null;
-    const sent = await sendUpdate(user, [row], null, null, null, chosenApprover);
-    if (sent.result.outcome === 'pass') return Astro.redirect(`${pathwayLink(params, { stage: openStage.stage_record_id, gate_sent: '1', to: chosenApprover })}#gate`, 303);
-    gateProblems = sent.result.findings
-      .filter((f) => f.severity !== 'fixed')
-      .map((f) => ({ field: f.field, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+  if (form.get('form_kind') === 'stage_update') {
+    const fallback: StageStatus = isStageStatus(openStage.status) ? openStage.status : 'not_started';
+    stageForm = readStageForm((name) => form.get(name), fallback);
+    stageApproverChoice = readApproverChoice(form);
+    const row = stageUpdateRow(
+      openStage.stage_record_id,
+      {
+        status: fallback,
+        entry_date: openStage.entry_date,
+        exit_date: openStage.exit_date,
+        responsible_person_id: openStage.responsible_person_id,
+        escalation_needed: openStage.escalation_needed,
+        escalation_to: openStage.escalation_to,
+        comments: openStage.comments,
+      },
+      stageForm,
+      String(form.get('base_updated_at') ?? openStage.version),
+    );
+    if (Object.keys(row.fields ?? {}).length === 0) {
+      stageNoChanges = true;
+    } else if (!(stageApproverProblem = checkApproverChoice(stageApproverChoice, stageApprovers))) {
+      const chosenApprover = stageApprovers.length > 0 ? (stageApproverChoice ?? null) : null;
+      const sent = await sendUpdate(user, [row], null, null, null, chosenApprover);
+      if (sent.result.outcome === 'pass') {
+        return Astro.redirect(`${pathwayLink(params, { stage: openStage.stage_record_id, stage_sent: '1', gate_sent: null, to: chosenApprover })}#stage-update`, 303);
+      }
+      stageProblems = sent.result.findings
+        .filter((f) => f.severity !== 'fixed')
+        .map((f) => ({ field: f.field, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+    }
+  } else {
+    const text = (name: string) => String(form.get(name) ?? '').trim().slice(0, 4000);
+    const choice = form.get('gate_choice');
+    gateForm = {
+      choice: isGateChoice(choice) ? choice : '',
+      date: text('decision_date'),
+      maker: text('decision_maker'),
+      reason: text('reason'),
+      followUp: text('follow_up_action'),
+      followUpOwner: text('follow_up_owner_person_id'),
+      followUpDue: text('follow_up_due'),
+    };
+    gateApproverChoice = readApproverChoice(form);
+    gateApproverProblem = checkApproverChoice(gateApproverChoice, gateApprovers);
+    if (!gateForm.choice) {
+      gateChoiceMissing = true;
+    } else if (!gateApproverProblem) {
+      const row = gateRowFor(openStage, { ...gateForm, choice: gateForm.choice });
+      const chosenApprover = gateApprovers.length > 0 ? (gateApproverChoice ?? null) : null;
+      const sent = await sendUpdate(user, [row], null, null, null, chosenApprover);
+      if (sent.result.outcome === 'pass') return Astro.redirect(`${pathwayLink(params, { stage: openStage.stage_record_id, gate_sent: '1', stage_sent: null, to: chosenApprover })}#gate`, 303);
+      gateProblems = sent.result.findings
+        .filter((f) => f.severity !== 'fixed')
+        .map((f) => ({ field: f.field, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+    }
   }
 }
 const gateSent = params.get('gate_sent') === '1';
+const stageSent = params.get('stage_sent') === '1';
 // "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
-const sentTo = gateSent || params.get('sent') ? await approverName(user, params.get('to')) : null;
+const sentTo = gateSent || stageSent || params.get('sent') ? await approverName(user, params.get('to')) : null;
 const gate = data.gate;
 const gateRecorded = gate ? gateChoiceOf(gate.gate_decision_type) : null;
 const gateDetail = (g: StageGate, check: string): string => {
@@ -601,6 +658,69 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
           <dd>{openStage.escalation_needed ? t(lang, 'views.pw_escalation_value', { to: openStage.escalation_to ?? '' }) : t(lang, 'views.pw_none')}</dd>
         </dl>
         {openStage.stalled && <p class="now-warn">{t(lang, 'views.stage_stalled')}</p>}
+        {canRecordGate && (
+          <section class="gate stage-update" id="stage-update" data-testid="stage-update">
+            {stageSent && (
+              <p class="gate-note" role="status" data-testid="stage-sent">
+                {sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, 'views.stage_update_sent')}
+              </p>
+            )}
+            <details class="stage-update-form" open={stageProblems.length > 0 || stageNoChanges || stageApproverProblem !== null}>
+              <summary>{t(lang, 'views.stage_update_open')}</summary>
+              <form method="post" action={`${pathwayLink(params, { stage_sent: null, gate_sent: null })}#stage-update`} data-testid="stage-update-form">
+                <input type="hidden" name="form_kind" value="stage_update" />
+                <input type="hidden" name="base_updated_at" value={openStage.version} />
+                <label>
+                  {t(lang, 'fields.status')}
+                  <select name="stage_status">
+                    {STAGE_STATUSES.map((code) => (
+                      <option value={code} selected={stageForm.status === code}>{label('stage_status', code)}</option>
+                    ))}
+                  </select>
+                </label>
+                <div class="gate-pair">
+                  <label>
+                    {t(lang, 'fields.entry_date')}
+                    <input type="date" name="entry_date" value={(stageForm.entry_date ?? '').slice(0, 10)} />
+                  </label>
+                  <label>
+                    {t(lang, 'fields.exit_date')}
+                    <input type="date" name="exit_date" value={(stageForm.exit_date ?? '').slice(0, 10)} />
+                  </label>
+                </div>
+                <label>
+                  {t(lang, 'views.pw_fact_responsible')}
+                  <select name="responsible_person_id">
+                    <option value="">{t(lang, 'gate.choose')}</option>
+                    {data.people.map((p) => (
+                      <option value={p.person_id} selected={stageForm.responsible_person_id === p.person_id}>{p.full_name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label class="stage-check">
+                  <input type="checkbox" name="escalation_needed" checked={stageForm.escalation_needed} />
+                  {t(lang, 'fields.escalation_needed')}
+                </label>
+                <label>
+                  {t(lang, 'fields.escalation_to')}
+                  <input type="text" name="escalation_to" maxlength="200" value={stageForm.escalation_to ?? ''} />
+                </label>
+                <label>
+                  {t(lang, 'fields.comments')}
+                  <textarea name="stage_comments" rows="2" maxlength="2000">{stageForm.comments ?? ''}</textarea>
+                </label>
+                {stageNoChanges && <p class="gate-error">{t(lang, 'record.no_changes')}</p>}
+                {stageProblems.length > 0 && (
+                  <ul class="gate-problems" role="alert" data-testid="stage-problems">
+                    {stageProblems.map((p) => <li>{p.message}</li>)}
+                  </ul>
+                )}
+                <ApproverPicker candidates={stageApprovers} value={stageApproverChoice ?? null} problem={stageApproverProblem} id="stage-approver" />
+                <button class="btn" type="submit">{t(lang, 'gate.send')}</button>
+              </form>
+            </details>
+          </section>
+        )}
         {
           gate && (
             <section class="gate" id="gate" aria-labelledby="gate-title" data-testid="stage-gate">
@@ -757,14 +877,28 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
     background: var(--color-surface-hover);
     font-size: var(--text-sm);
   }
-  .gate-form summary {
+  .gate-form summary,
+  .stage-update-form summary {
     cursor: pointer;
     font-weight: var(--weight-medium);
   }
-  .gate-form form {
+  .gate-form form,
+  .stage-update-form form {
     display: grid;
     gap: var(--space-3);
     margin-top: var(--space-3);
+  }
+  .stage-update-form label:not(.stage-check) {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .stage-update-form label.stage-check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
   }
   .gate-form fieldset {
     display: grid;
