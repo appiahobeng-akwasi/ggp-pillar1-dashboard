@@ -1,0 +1,233 @@
+{
+  "fps": 25,
+  "units": "seconds and integer frames",
+  "audio_speed": 1,
+  "chapters": [
+    {
+      "old_start": 0.0,
+      "end": 23.528,
+      "sentences": [
+        "Bienvenue dans le tableau de bord des réformes de la Composante 1",
+        "Le tableau de bord suit les réformes de la Composante 1 du Programme de croissance verte : financement agricole, assurance agricole et professionnalisation des chaînes de valeur agricoles.",
+        "Cette visite vous présente, en quelques étapes, les pages que vous utiliserez.",
+        "Vous pouvez l'arrêter à tout moment et la reprendre depuis Aide dans le menu."
+      ],
+      "title": "Bienvenue dans le tableau de bord des réformes de la Composante 1",
+      "text": "Bienvenue dans le tableau de bord des réformes de la Composante 1. Le tableau de bord suit les réformes de la Composante 1 du Programme de croissance verte : financement agricole, assurance agricole et professionnalisation des chaînes de valeur agricoles. Cette visite vous présente, en quelques étapes, les pages que vous utiliserez. Vous pouvez l'arrêter à tout moment et la reprendre depuis Aide dans le menu.",
+      "char_start": 0,
+      "char_end": 412,
+      "spoken_start": 0.351,
+      "spoken_end": 25.403,
+      "start_frame": 0,
+      "end_frame": 642,
+      "sequence_start": 0.0,
+      "sequence_end": 25.68,
+      "asset": "frame-00.png"
+    },
+    {
+      "old_start": 24.228,
+      "end": 40.525,
+      "sentences": [
+        "Vous repérer",
+        "Le menu de gauche présente votre travail en haut et les vues en dessous.",
+        "La barre du haut contient la recherche, le choix de la langue (EN ou FR), le mode clair ou sombre, vos notifications, + pour tout ce que vous pouvez lancer et ?",
+        "pour l'aide."
+      ],
+      "title": "Vous repérer",
+      "text": "Vous repérer. Le menu de gauche présente votre travail en haut et les vues en dessous. La barre du haut contient la recherche, le choix de la langue anglais ou français, le mode clair ou sombre, vos notifications, le bouton plus pour tout ce que vous pouvez lancer et le point d’interrogation pour l'aide.",
+      "char_start": 414,
+      "char_end": 719,
+      "spoken_start": 25.955,
+      "spoken_end": 44.919,
+      "start_frame": 642,
+      "end_frame": 1134,
+      "sequence_start": 25.68,
+      "sequence_end": 45.36,
+      "asset": "frame-01.png"
+    },
+    {
+      "old_start": 41.224999999999994,
+      "end": 54.496,
+      "sentences": [
+        "Mes éléments : votre travail",
+        "Mes éléments liste tout ce dont vous êtes responsable : en retard d'abord, puis au point mort, puis par échéance.",
+        "Ouvrez un élément pour voir son détail et son historique."
+      ],
+      "title": "Mes éléments : votre travail",
+      "text": "Mes éléments : votre travail. Mes éléments liste tout ce dont vous êtes responsable : en retard d'abord, puis au point mort, puis par échéance. Ouvrez un élément pour voir son détail et son historique.",
+      "char_start": 721,
+      "char_end": 922,
+      "spoken_start": 45.766,
+      "spoken_end": 57.161,
+      "start_frame": 1134,
+      "end_frame": 1439,
+      "sequence_start": 45.36,
+      "sequence_end": 57.56,
+      "asset": "frame-02.png"
+    },
+    {
+      "old_start": 55.196,
+      "end": 76.139,
+      "sentences": [
+        "Envoyer une mise à jour",
+        "Sur un élément, sélectionnez Mettre à jour.",
+        "Modifiez le statut, les dates, la prochaine action ou le blocage, joignez une preuve, choisissez qui approuve, puis envoyez.",
+        "Rien ne change dans le tableau de bord tant qu'une autre personne n'a pas approuvé.",
+        "Si rien n'a changé, indiquez-le en un clic."
+      ],
+      "title": "Envoyer une mise à jour",
+      "text": "Envoyer une mise à jour. Sur un élément, sélectionnez Mettre à jour. Modifiez le statut, les dates, la prochaine action ou le blocage, joignez une preuve, choisissez qui approuve, puis envoyez. Rien ne change dans le tableau de bord tant qu'une autre personne n'a pas approuvé. Si rien n'a changé, indiquez-le en un clic.",
+      "char_start": 924,
+      "char_end": 1245,
+      "spoken_start": 57.935,
+      "spoken_end": 79.458,
+      "start_frame": 1439,
+      "end_frame": 1995,
+      "sequence_start": 57.56,
+      "sequence_end": 79.8,
+      "asset": "frame-03.png"
+    },
+    {
+      "old_start": 76.839,
+      "end": 90.586,
+      "sentences": [
+        "Approuver les mises à jour",
+        "Approbations liste les mises à jour qui vous attendent.",
+        "Lisez ce qui a changé et les contrôles passés, puis approuvez ou renvoyez avec une note.",
+        "Vous ne pouvez jamais approuver votre propre mise à jour."
+      ],
+      "title": "Approuver les mises à jour",
+      "text": "Approuver les mises à jour. Approbations liste les mises à jour qui vous attendent. Lisez ce qui a changé et les contrôles passés, puis approuvez ou renvoyez avec une note. Vous ne pouvez jamais approuver votre propre mise à jour.",
+      "char_start": 1247,
+      "char_end": 1477,
+      "spoken_start": 80.16,
+      "spoken_end": 94.158,
+      "start_frame": 1995,
+      "end_frame": 2363,
+      "sequence_start": 79.8,
+      "sequence_end": 94.52,
+      "asset": "frame-04.png"
+    },
+    {
+      "old_start": 91.286,
+      "end": 105.345,
+      "sentences": [
+        "Synthèse : la vue d'ensemble",
+        "La synthèse montre l'étape, l'évaluation et les jalons de chaque réforme, ce qui demande votre attention et les principales actions de gestion.",
+        "Chaque chiffre ouvre les éléments qui le composent."
+      ],
+      "title": "Synthèse : la vue d'ensemble",
+      "text": "Synthèse : la vue d'ensemble. La synthèse montre l'étape, l'évaluation et les jalons de chaque réforme, ce qui demande votre attention et les principales actions de gestion. Chaque chiffre ouvre les éléments qui le composent.",
+      "char_start": 1479,
+      "char_end": 1704,
+      "spoken_start": 94.911,
+      "spoken_end": 109.041,
+      "start_frame": 2363,
+      "end_frame": 2734,
+      "sequence_start": 94.52,
+      "sequence_end": 109.36,
+      "asset": "frame-05.png"
+    },
+    {
+      "old_start": 106.045,
+      "end": 118.97399999999999,
+      "sentences": [
+        "Parcours : où en est chaque réforme",
+        "Chaque réforme avance par étapes, du problème identifié jusqu'à la mise en œuvre.",
+        "Le parcours montre l'étape atteinte, ce qui arrive à échéance et ce qui bloque."
+      ],
+      "title": "Parcours : où en est chaque réforme",
+      "text": "Parcours : où en est chaque réforme. Chaque réforme avance par étapes, du problème identifié jusqu'à la mise en œuvre. Le parcours montre l'étape atteinte, ce qui arrive à échéance et ce qui bloque.",
+      "char_start": 1706,
+      "char_end": 1904,
+      "spoken_start": 109.673,
+      "spoken_end": 121.921,
+      "start_frame": 2734,
+      "end_frame": 3059,
+      "sequence_start": 109.36,
+      "sequence_end": 122.36,
+      "asset": "frame-06.png"
+    },
+    {
+      "old_start": 119.67399999999999,
+      "end": 135.612,
+      "sentences": [
+        "Risques et goulots d'étranglement",
+        "Risques liste chaque risque avec son score, son responsable et sa date de revue.",
+        "La carte de chaleur les présente par probabilité et impact, avec une légende à côté, et Goulots d'étranglement montre ce qui est bloqué ou en retard."
+      ],
+      "title": "Risques et goulots d'étranglement",
+      "text": "Risques et goulots d'étranglement. Risques liste chaque risque avec son score, son responsable et sa date de revue. La carte de chaleur les présente par probabilité et impact, avec une légende à côté, et Goulots d'étranglement montre ce qui est bloqué ou en retard.",
+      "char_start": 1906,
+      "char_end": 2171,
+      "spoken_start": 122.771,
+      "spoken_end": 140.35,
+      "start_frame": 3059,
+      "end_frame": 3518,
+      "sequence_start": 122.36,
+      "sequence_end": 140.72,
+      "asset": "frame-07.png"
+    },
+    {
+      "old_start": 136.312,
+      "end": 149.806,
+      "sentences": [
+        "Décisions et actions",
+        "Décisions et actions enregistre ce qui a été décidé, par qui, et les actions de suivi avec leurs responsables et échéances, pour que rien de ce qui a été convenu en réunion ne se perde."
+      ],
+      "title": "Décisions et actions",
+      "text": "Décisions et actions. Décisions et actions enregistre ce qui a été décidé, par qui, et les actions de suivi avec leurs responsables et échéances, pour que rien de ce qui a été convenu en réunion ne se perde.",
+      "char_start": 2173,
+      "char_end": 2380,
+      "spoken_start": 141.103,
+      "spoken_end": 154.228,
+      "start_frame": 3518,
+      "end_frame": 3864,
+      "sequence_start": 140.72,
+      "sequence_end": 154.56,
+      "asset": "frame-08.png"
+    },
+    {
+      "old_start": 150.506,
+      "end": 164.52,
+      "sentences": [
+        "Notifications et e-mails",
+        "La cloche affiche vos notifications.",
+        "Vous recevez aussi un e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour.",
+        "Les rappels arrivent une fois par jour au plus."
+      ],
+      "title": "Notifications et e-mails",
+      "text": "Notifications et e-mails. La cloche affiche vos notifications. Vous recevez aussi un e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour. Les rappels arrivent une fois par jour au plus.",
+      "char_start": 2382,
+      "char_end": 2613,
+      "spoken_start": 154.931,
+      "spoken_end": 168.722,
+      "start_frame": 3864,
+      "end_frame": 4224,
+      "sequence_start": 154.56,
+      "sequence_end": 168.96,
+      "asset": "frame-09.png"
+    },
+    {
+      "old_start": 165.22000000000003,
+      "end": 178.387,
+      "sentences": [
+        "Vous êtes prêt",
+        "La visite est terminée.",
+        "Gardez le guide de l'utilisateur à portée de main : il présente chaque tâche écran par écran, en français et en anglais.",
+        "Vous pouvez refaire la visite à tout moment depuis Aide dans le menu."
+      ],
+      "title": "Vous êtes prêt",
+      "text": "Vous êtes prêt. La visite est terminée. Gardez le guide de l'utilisateur à portée de main : il présente chaque tâche écran par écran, en français et en anglais. Vous pouvez refaire la visite à tout moment depuis Aide dans le menu.",
+      "char_start": 2615,
+      "char_end": 2845,
+      "spoken_start": 169.224,
+      "spoken_end": 182.817,
+      "start_frame": 4224,
+      "end_frame": 4586,
+      "sequence_start": 168.96,
+      "sequence_end": 183.44,
+      "asset": "frame-10.png"
+    }
+  ]
+}

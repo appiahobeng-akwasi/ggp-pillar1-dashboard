@@ -1,0 +1,12 @@
+{
+  "ST-01": "Pass",
+  "ST-02": "Pass",
+  "ST-03": "Pass",
+  "ST-04": "Pass",
+  "ST-05": "Pass (high risks 3)",
+  "ST-06": "Pass",
+  "ST-07": "Fail: no evidence item has a file or link yet",
+  "ST-10": "Pass (5 navigation links)",
+  "ST-08": "Pass (audit rows for MS-902: -1)",
+  "ST-09": "Pass (admin users page: not-allowed notice, no data, HTTP 200)"
+}

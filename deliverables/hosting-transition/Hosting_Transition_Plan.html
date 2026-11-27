@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Hosting transition plan</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --bg: #28483c; --deep: #1f3d32; --card: #345647; --rule: #6f8f80;
+    --text: #e6eee9; --muted: #b9cbc1; --cell1: #e4ece7; --cell2: #d8e4dc; --ink: #1f3d32;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    width: 210mm; height: 297mm; overflow: hidden; position: relative;
+    padding: 8mm 12mm 8mm;
+    font-family: Arial, Helvetica, sans-serif; color: var(--text);
+    font-size: 7.9pt; line-height: 1.34;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .run { display: flex; align-items: center; gap: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--rule); font-size: 7.4pt; color: var(--muted); }
+  .run .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--cell1); }
+  .run .who { margin-left: auto; }
+  .pill { background: var(--cell1); color: var(--ink); font-weight: bold; border-radius: 999px; padding: 3px 11px; font-size: 7.4pt; }
+  .kicker { margin-top: 8px; letter-spacing: .12em; text-transform: uppercase; font-size: 7.2pt; color: var(--muted); }
+  h1 { font-weight: normal; font-size: 18pt; line-height: 1.15; color: #fff; margin-top: 2px; }
+  .meta { color: var(--muted); font-size: 7.6pt; margin-top: 2px; }
+  .callout { background: var(--card); border-radius: 10px; padding: 7px 12px; margin-top: 7px; color: #fff; }
+  h2 { font-weight: normal; font-size: 11pt; color: #fff; padding-bottom: 3px; border-bottom: 1px solid var(--rule); margin: 8px 0 5px; }
+  h2 small { font-size: 7.6pt; color: var(--muted); margin-left: 6px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 7.4pt; line-height: 1.28; }
+  th { background: var(--deep); color: var(--text); text-align: left; font-weight: normal; padding: 3px 6px; }
+  td { color: var(--ink); padding: 3px 6px; vertical-align: top; border-bottom: 1px solid #c4d3ca; }
+  tr:nth-child(odd) td { background: var(--cell1); }
+  tr:nth-child(even) td { background: var(--cell2); }
+  td:first-child { font-weight: bold; }
+  .req td:first-child { width: 15%; }
+  .req td:nth-child(2) { width: 50%; }
+  .req td:nth-child(3) { color: #3d5a4d; }
+  .small td:first-child { width: 30%; }
+  .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .phase { background: var(--cell1); color: var(--ink); border-radius: 10px; padding: 6px 9px 7px; }
+  .phase .days { display: inline-block; background: var(--deep); color: var(--text); border-radius: 999px; padding: 1px 8px; font-size: 7pt; }
+  .phase h3 { font-size: 8.5pt; margin: 3px 0 2px; }
+  .phase ul { padding-left: 12px; }
+  .phase li { margin-bottom: 1px; }
+  .phase .exit { margin-top: 3px; padding-top: 3px; border-top: 1px solid #b7c8be; font-size: 7.3pt; }
+  ol, .list { padding-left: 14px; }
+  ol li, .list li { margin-bottom: 2px; }
+  .foot { position: absolute; left: 12mm; right: 12mm; bottom: 6mm; display: flex; justify-content: space-between; font-size: 6.9pt; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 3px; }
+</style>
+</head>
+<body>
+  <div class="run"><span class="dot"></span>Policy Reform Dashboard: Hosting Transition<span class="who">Akwasi Appiah Obeng</span><span class="pill">GGP Pillar 1</span></div>
+
+  <div class="kicker">Hosting specification and 90-day transition plan</div>
+  <h1>Hosting the dashboard locally: what the host must provide</h1>
+  <div class="meta">Prepared for Mike Nkongolo, Project Lead · 23 November 2026 · Green Growth Programme, Democratic Republic of the Congo</div>
+
+  <div class="callout"><b>Recommendation.</b> Keep the current hosting as the live service for the first 90 days. Run the local copy alongside it by <b>day 60</b> (dual hosting). Switch over and be <b>fully self-hosted by day 90</b>. The dashboard moves between hosts without code changes, so users keep the same screens, accounts and data.</div>
+
+  <h2>1. What the local host must provide <small>Recommended minimum, to confirm with the chosen host</small></h2>
+  <table class="req">
+    <tr><th>Area</th><th>Requirement</th><th>Why it is needed</th></tr>
+    <tr><td>Server</td><td>One virtual or physical server: 4 vCPU, 8 GB RAM, 100 GB SSD, Ubuntu Server 24.04 LTS (64-bit)</td><td>Runs the app, database, sign-in and file store together, with room to grow</td></tr>
+    <tr><td>Backup storage</td><td>200 GB on a separate machine or site; daily copies kept 30 days</td><td>Recovery if the server or site is lost</td></tr>
+    <tr><td>Network</td><td>Static public IP address; ports 443 and 80 open to the internet; outbound access on 443 and 465; at least 10 Mbps</td><td>Users reach the site; the server sends email and gets updates</td></tr>
+    <tr><td>Admin access</td><td>Administrator (sudo) access for our named administrator, by SSH limited to named addresses or a VPN</td><td>Install, update and support the system</td></tr>
+    <tr><td>Domain</td><td>Permission to point the dashboard's web address at the server and to use a free Let's Encrypt certificate</td><td>Secure HTTPS address for users</td></tr>
+    <tr><td>Facility</td><td>Power around the clock with UPS and generator; cooling; controlled physical access</td><td>Keeps the service up during power cuts</td></tr>
+    <tr><td>Security</td><td>Firewall; monthly operating system security updates; host staff do not open the data without written approval</td><td>Protects restricted programme data</td></tr>
+    <tr><td>Support</td><td>A named contact; response within 4 hours for an outage and one working day otherwise; maintenance announced in advance</td><td>Problems get fixed quickly</td></tr>
+    <tr><td>Monitoring</td><td>Allow an outside check of the site every few minutes; keep server logs 30 days</td><td>Outages are noticed and can be traced</td></tr>
+  </table>
+
+  <div class="cols">
+    <div>
+      <h2>2. What runs today</h2>
+      <table class="small">
+        <tr><td>Application</td><td>Node.js app on Vercel, London</td></tr>
+        <tr><td>Database and sign-in</td><td>PostgreSQL 17 and Supabase Auth, London. 17 MB today</td></tr>
+        <tr><td>Evidence files</td><td>Private S3-compatible storage</td></tr>
+        <tr><td>Email and jobs</td><td>Resend email; hourly scheduled jobs</td></tr>
+        <tr><td>Backups</td><td>Daily, encrypted, kept 30 days</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>3. What we provide</h2>
+      <ul class="list">
+        <li>Install and configure all software: Docker, PostgreSQL 17, sign-in, file store and the app</li>
+        <li>Move the data and evidence files, and test the result</li>
+        <li>Set up backups, scheduled jobs, email and the uptime check</li>
+        <li>Written guides and training for the host's administrator</li>
+        <li>Support throughout the 90 days</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. The 90-day transition</h2>
+  <div class="phases">
+    <div class="phase">
+      <span class="days">Days 0 to 30</span>
+      <h3>Prepare the local host</h3>
+      <ul>
+        <li>Agree the host, owner and cost</li>
+        <li>Host provides the server and network above</li>
+        <li>We install the software and restore a copy of the data</li>
+      </ul>
+      <div class="exit"><b>Done when:</b> the dashboard runs on the local server with a copy of the data.</div>
+    </div>
+    <div class="phase">
+      <span class="days">Days 31 to 60</span>
+      <h3>Dual hosting</h3>
+      <ul>
+        <li>Both hosts run; people keep updating the current one</li>
+        <li>Team tests sign-in, updates, approvals, evidence and email</li>
+        <li>Test a restore from backup; train the administrator</li>
+      </ul>
+      <div class="exit"><b>Done when (day 60):</b> the local copy passes the go-live checklist.</div>
+    </div>
+    <div class="phase">
+      <span class="days">Days 61 to 90</span>
+      <h3>Switch over and settle</h3>
+      <ul>
+        <li>By about day 75: two-hour pause, final backup and restore, point the address to the local server</li>
+        <li>Keep the old host read-only as a fallback, then close it</li>
+      </ul>
+      <div class="exit"><b>Done when (day 90):</b> fully self-hosted; old host closed.</div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h2>5. Decisions needed</h2>
+      <ol>
+        <li><b>Where:</b> DRC data centre, government server or cloud server. Get a legal view on the DRC Digital Code (data localisation) first.</li>
+        <li><b>Who</b> owns the server and runs it after handover, and <b>who pays</b>.</li>
+        <li><b>Recovery targets:</b> for example, lose at most one day of updates and restore within one working day.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>6. Safeguards</h2>
+      <ul class="list">
+        <li><b>One live copy.</b> Only one host takes updates at a time, so records never split.</li>
+        <li><b>Way back.</b> Until day 90 we can return to the current host within a day.</li>
+        <li><b>Same security.</b> Access rules live in the database and move with it.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot"><span>Akwasi Appiah Obeng | 23 November 2026</span><span>Sizes are a recommended starting point, to confirm with the chosen host once user numbers are known.</span></div>
+</body>
+</html>

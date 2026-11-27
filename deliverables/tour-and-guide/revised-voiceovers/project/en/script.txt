@@ -1,0 +1,21 @@
+Welcome to the Component 1 Policy Reform Dashboard. The dashboard tracks the policy reforms of Component 1 of the Green Growth Programme: agricultural finance, agricultural insurance and the professionalisation of agricultural value chains. This tour shows you the pages you will use, in a few short steps. You can stop at any time and come back from Help in the menu.
+
+Find your way. The menu on the left has your work at the top and the views below. The bar at the top has search, the language switch English or French, light or dark, your notices, the plus button for everything you can start, and the question mark for help.
+
+My items: your work. My items lists everything you own: overdue first, then stalled, then by due date. Open an item to see its details and history.
+
+Send an update. On an item, select Update. Change the status, dates, next action or blocker, attach evidence, choose who approves, and send. Nothing changes on the dashboard until someone else approves it. If nothing changed, say so with one click.
+
+Approve updates. Approvals lists the updates waiting for you. Read what changed and the checks it passed, then approve it or return it with a note. You can never approve your own update.
+
+Executive: the whole picture. Executive shows each reform's stage, rating and milestones, what needs attention, and the key management actions. Every number opens the items behind it.
+
+Pathway: where each reform stands. Each reform moves through its stages, from problem identified to implementation. Pathway shows the stage it has reached, what is due, and what blocks it.
+
+Risks and bottlenecks. Risks lists every risk with its score, owner and review date. The heatmap shows them by likelihood and impact, with a legend beside it, and Bottlenecks shows what is blocked or overdue.
+
+Decisions and actions. Decisions and actions records what was decided, by whom, and the follow-up actions with their owners and due dates, so nothing agreed in a meeting is lost.
+
+Notices and emails. The bell shows your notices. You also get an email when someone names you on something: as owner, as approver, or on an update. Reminders come once a day at most.
+
+You are ready. That is the tour. Keep the user guide to hand: it shows every task screen by screen, in English and French. You can take the tour again at any time from Help in the menu.

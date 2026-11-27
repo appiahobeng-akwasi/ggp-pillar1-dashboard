@@ -1,0 +1,21 @@
+Bienvenue dans le tableau de bord des réformes de la Composante 1. Le tableau de bord suit les réformes de la Composante 1 du Programme de croissance verte : financement agricole, assurance agricole et professionnalisation des chaînes de valeur agricoles. Cette visite vous présente, en quelques étapes, les pages que vous utiliserez. Vous pouvez l'arrêter à tout moment et la reprendre depuis Aide dans le menu.
+
+Vous repérer. Le menu de gauche présente votre travail en haut et les vues en dessous. La barre du haut contient la recherche, le choix de la langue anglais ou français, le mode clair ou sombre, vos notifications, le bouton plus pour tout ce que vous pouvez lancer et le point d’interrogation pour l'aide.
+
+Mes éléments : votre travail. Mes éléments liste tout ce dont vous êtes responsable : en retard d'abord, puis au point mort, puis par échéance. Ouvrez un élément pour voir son détail et son historique.
+
+Envoyer une mise à jour. Sur un élément, sélectionnez Mettre à jour. Modifiez le statut, les dates, la prochaine action ou le blocage, joignez une preuve, choisissez qui approuve, puis envoyez. Rien ne change dans le tableau de bord tant qu'une autre personne n'a pas approuvé. Si rien n'a changé, indiquez-le en un clic.
+
+Approuver les mises à jour. Approbations liste les mises à jour qui vous attendent. Lisez ce qui a changé et les contrôles passés, puis approuvez ou renvoyez avec une note. Vous ne pouvez jamais approuver votre propre mise à jour.
+
+Synthèse : la vue d'ensemble. La synthèse montre l'étape, l'évaluation et les jalons de chaque réforme, ce qui demande votre attention et les principales actions de gestion. Chaque chiffre ouvre les éléments qui le composent.
+
+Parcours : où en est chaque réforme. Chaque réforme avance par étapes, du problème identifié jusqu'à la mise en œuvre. Le parcours montre l'étape atteinte, ce qui arrive à échéance et ce qui bloque.
+
+Risques et goulots d'étranglement. Risques liste chaque risque avec son score, son responsable et sa date de revue. La carte de chaleur les présente par probabilité et impact, avec une légende à côté, et Goulots d'étranglement montre ce qui est bloqué ou en retard.
+
+Décisions et actions. Décisions et actions enregistre ce qui a été décidé, par qui, et les actions de suivi avec leurs responsables et échéances, pour que rien de ce qui a été convenu en réunion ne se perde.
+
+Notifications et e-mails. La cloche affiche vos notifications. Vous recevez aussi un e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour. Les rappels arrivent une fois par jour au plus.
+
+Vous êtes prêt. La visite est terminée. Gardez le guide de l'utilisateur à portée de main : il présente chaque tâche écran par écran, en français et en anglais. Vous pouvez refaire la visite à tout moment depuis Aide dans le menu.

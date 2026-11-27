@@ -1,0 +1,272 @@
+1
+00:00:00,351 --> 00:00:03,945
+Bienvenue dans le tableau de bord des
+réformes de la Composante 1.
+
+2
+00:00:04,191 --> 00:00:07,253
+Le tableau de bord suit les réformes de la
+Composante 1
+
+3
+00:00:07,253 --> 00:00:09,140
+du Programme de croissance verte :
+
+4
+00:00:09,412 --> 00:00:12,423
+financement agricole, assurance agricole
+
+5
+00:00:12,423 --> 00:00:15,665
+et professionnalisation des chaînes de
+valeur agricoles.
+
+6
+00:00:16,318 --> 00:00:18,957
+Cette visite vous présente, en quelques
+étapes,
+
+7
+00:00:19,279 --> 00:00:20,915
+les pages que vous utiliserez.
+
+8
+00:00:21,287 --> 00:00:25,583
+Vous pouvez l'arrêter à tout moment et la
+reprendre depuis Aide dans le menu.
+
+9
+00:00:25,955 --> 00:00:26,788
+Vous repérer.
+
+10
+00:00:27,380 --> 00:00:31,525
+Le menu de gauche présente votre travail
+en haut et les vues en dessous.
+
+11
+00:00:31,918 --> 00:00:36,515
+La barre du haut contient la recherche, le
+choix de la langue anglais ou français,
+
+12
+00:00:36,686 --> 00:00:39,828
+le mode clair ou sombre, vos
+notifications,
+
+13
+00:00:40,351 --> 00:00:42,911
+le bouton plus pour tout ce que vous
+pouvez lancer
+
+14
+00:00:42,911 --> 00:00:45,099
+et le point d’interrogation pour l'aide.
+
+15
+00:00:45,766 --> 00:00:47,251
+Mes éléments : votre travail.
+
+16
+00:00:47,674 --> 00:00:50,665
+Mes éléments liste tout ce dont vous êtes
+responsable :
+
+17
+00:00:50,736 --> 00:00:54,178
+en retard d'abord, puis au point mort,
+puis par échéance.
+
+18
+00:00:54,500 --> 00:00:57,341
+Ouvrez un élément pour voir son détail et
+son historique.
+
+19
+00:00:57,935 --> 00:00:59,170
+Envoyer une mise à jour.
+
+20
+00:00:59,592 --> 00:01:02,533
+Sur un élément, sélectionnez Mettre à
+jour.
+
+21
+00:01:03,106 --> 00:01:07,251
+Modifiez le statut, les dates, la
+prochaine action ou le blocage,
+
+22
+00:01:07,473 --> 00:01:10,414
+joignez une preuve, choisissez qui
+approuve,
+
+23
+00:01:10,635 --> 00:01:11,869
+puis envoyez.
+
+24
+00:01:12,280 --> 00:01:14,237
+Rien ne change dans le tableau de bord
+
+25
+00:01:14,237 --> 00:01:16,425
+tant qu'une autre personne n'a pas
+approuvé.
+
+26
+00:01:16,797 --> 00:01:19,638
+Si rien n'a changé, indiquez-le en un
+clic.
+
+27
+00:01:20,160 --> 00:01:21,595
+Approuver les mises à jour.
+
+28
+00:01:22,218 --> 00:01:25,009
+Approbations liste les mises à jour qui
+vous attendent.
+
+29
+00:01:25,474 --> 00:01:28,214
+Lisez ce qui a changé et les contrôles
+passés,
+
+30
+00:01:28,486 --> 00:01:31,025
+puis approuvez ou renvoyez avec une note.
+
+31
+00:01:31,397 --> 00:01:34,338
+Vous ne pouvez jamais approuver votre
+propre mise à jour.
+
+32
+00:01:34,911 --> 00:01:36,948
+Synthèse : la vue d'ensemble.
+
+33
+00:01:37,546 --> 00:01:42,395
+La synthèse montre l'étape, l'évaluation
+et les jalons de chaque réforme,
+
+34
+00:01:42,616 --> 00:01:46,059
+ce qui demande votre attention et les
+principales actions de gestion.
+
+35
+00:01:46,582 --> 00:01:49,221
+Chaque chiffre ouvre les éléments qui le
+composent.
+
+36
+00:01:49,673 --> 00:01:52,162
+Parcours : où en est chaque réforme.
+
+37
+00:01:52,384 --> 00:01:57,031
+Chaque réforme avance par étapes, du
+problème identifié jusqu'à la mise en
+œuvre.
+
+38
+00:01:57,403 --> 00:02:02,101
+Le parcours montre l'étape atteinte, ce
+qui arrive à échéance et ce qui bloque.
+
+39
+00:02:02,771 --> 00:02:04,658
+Risques et goulots d'étranglement.
+
+40
+00:02:05,180 --> 00:02:08,272
+Risques liste chaque risque avec son
+score,
+
+41
+00:02:08,594 --> 00:02:11,083
+son responsable et sa date de revue.
+
+42
+00:02:11,666 --> 00:02:14,858
+La carte de chaleur les présente par
+probabilité et impact,
+
+43
+00:02:15,180 --> 00:02:16,665
+avec une légende à côté,
+
+44
+00:02:16,836 --> 00:02:20,530
+et Goulots d'étranglement montre ce qui
+est bloqué ou en retard.
+
+45
+00:02:21,103 --> 00:02:22,488
+Décisions et actions.
+
+46
+00:02:23,286 --> 00:02:26,578
+Décisions et actions enregistre ce qui a
+été décidé,
+
+47
+00:02:26,699 --> 00:02:30,794
+par qui, et les actions de suivi avec
+leurs responsables et échéances,
+
+48
+00:02:31,116 --> 00:02:34,408
+pour que rien de ce qui a été convenu en
+réunion ne se perde.
+
+49
+00:02:34,931 --> 00:02:36,416
+Notifications et e-mails.
+
+50
+00:02:37,026 --> 00:02:38,863
+La cloche affiche vos notifications.
+
+51
+00:02:39,486 --> 00:02:42,397
+Vous recevez aussi un e-mail quand
+quelqu'un vous désigne :
+
+52
+00:02:42,397 --> 00:02:45,890
+comme responsable, comme approbateur ou
+sur une mise à jour.
+
+53
+00:02:46,212 --> 00:02:48,902
+Les rappels arrivent une fois par jour au
+plus.
+
+54
+00:02:49,224 --> 00:02:50,024
+Vous êtes prêt.
+
+55
+00:02:50,468 --> 00:02:51,753
+La visite est terminée.
+
+56
+00:02:52,275 --> 00:02:54,764
+Gardez le guide de l'utilisateur à portée
+de main :
+
+57
+00:02:54,785 --> 00:02:57,375
+il présente chaque tâche écran par écran,
+
+58
+00:02:57,446 --> 00:02:59,232
+en français et en anglais.
+
+59
+00:02:59,504 --> 00:03:02,997
+Vous pouvez refaire la visite à tout
+moment depuis Aide dans le menu.

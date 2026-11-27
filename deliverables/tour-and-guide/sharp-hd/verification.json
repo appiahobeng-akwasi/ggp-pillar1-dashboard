@@ -1,0 +1,24 @@
+{
+  "en": {
+    "duration": "177.080000",
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "fps": 25,
+    "bytes": 6824346,
+    "audio_bitstream_unchanged": true,
+    "full_decode": "passed"
+  },
+  "fr": {
+    "duration": "183.440000",
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "fps": 25,
+    "bytes": 7174894,
+    "audio_bitstream_unchanged": true,
+    "full_decode": "passed"
+  }
+}

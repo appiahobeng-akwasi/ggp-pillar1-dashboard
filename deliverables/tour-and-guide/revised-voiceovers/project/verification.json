@@ -1,0 +1,34 @@
+{
+  "en": {
+    "runtime_seconds": 177.08,
+    "audio_seconds": 177.043991,
+    "video_seconds": 177.08,
+    "full_decode": "passed",
+    "chapters": 11,
+    "caption_coverage": "all submitted text, exact match",
+    "dimensions": [
+      1280,
+      720
+    ],
+    "fps": 25,
+    "loudness_lufs": -16.3,
+    "true_peak_dbtp": -1.16,
+    "listening_review": "not_performed"
+  },
+  "fr": {
+    "runtime_seconds": 183.44,
+    "audio_seconds": 183.405011,
+    "video_seconds": 183.44,
+    "full_decode": "passed",
+    "chapters": 11,
+    "caption_coverage": "all submitted text, exact match",
+    "dimensions": [
+      1280,
+      720
+    ],
+    "fps": 25,
+    "loudness_lufs": -16.05,
+    "true_peak_dbtp": -1.37,
+    "listening_review": "not_performed"
+  }
+}

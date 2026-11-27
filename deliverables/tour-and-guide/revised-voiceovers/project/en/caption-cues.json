@@ -1,0 +1,292 @@
+[
+  {
+    "start": 0.301,
+    "end": 4.2459999999999996,
+    "text": "Welcome to the Component 1 Policy Reform Dashboard."
+  },
+  {
+    "start": 4.747,
+    "end": 8.461,
+    "text": "The dashboard tracks the policy reforms of Component 1"
+  },
+  {
+    "start": 8.461,
+    "end": 11.953999999999999,
+    "text": "of the Green Growth Programme: agricultural finance,"
+  },
+  {
+    "start": 12.226,
+    "end": 13.861699999999999,
+    "text": "agricultural insurance"
+  },
+  {
+    "start": 13.883,
+    "end": 17.426,
+    "text": "and the professionalisation of agricultural value chains."
+  },
+  {
+    "start": 18.24,
+    "end": 22.586,
+    "text": "This tour shows you the pages you will use, in a few short steps."
+  },
+  {
+    "start": 23.209,
+    "end": 26.701999999999998,
+    "text": "You can stop at any time and come back from Help in the menu."
+  },
+  {
+    "start": 27.024,
+    "end": 27.855999999999998,
+    "text": "Find your way."
+  },
+  {
+    "start": 28.329,
+    "end": 31.721,
+    "text": "The menu on the left has your work at the top and the views below."
+  },
+  {
+    "start": 32.541,
+    "end": 37.138,
+    "text": "The bar at the top has search, the language switch English or French,"
+  },
+  {
+    "start": 37.56,
+    "end": 39.848,
+    "text": "light or dark, your notices,"
+  },
+  {
+    "start": 40.421,
+    "end": 42.71,
+    "text": "the plus button for everything you can start,"
+  },
+  {
+    "start": 42.981,
+    "end": 44.617,
+    "text": "and the question mark for help."
+  },
+  {
+    "start": 45.19,
+    "end": 46.926,
+    "text": "My items: your work."
+  },
+  {
+    "start": 47.655,
+    "end": 50.092999999999996,
+    "text": "My items lists everything you own:"
+  },
+  {
+    "start": 50.265,
+    "end": 52.603,
+    "text": "overdue first, then stalled,"
+  },
+  {
+    "start": 52.925,
+    "end": 54.009,
+    "text": "then by due date."
+  },
+  {
+    "start": 54.381,
+    "end": 57.02,
+    "text": "Open an item to see its details and history."
+  },
+  {
+    "start": 57.543,
+    "end": 58.525999999999996,
+    "text": "Send an update."
+  },
+  {
+    "start": 58.899,
+    "end": 60.886,
+    "text": "On an item, select Update."
+  },
+  {
+    "start": 61.499,
+    "end": 65.34400000000001,
+    "text": "Change the status, dates, next action or blocker,"
+  },
+  {
+    "start": 65.515,
+    "end": 69.159,
+    "text": "attach evidence, choose who approves, and send."
+  },
+  {
+    "start": 69.732,
+    "end": 73.275,
+    "text": "Nothing changes on the dashboard until someone else approves it."
+  },
+  {
+    "start": 73.647,
+    "end": 76.48700000000001,
+    "text": "If nothing changed, say so with one click."
+  },
+  {
+    "start": 76.659,
+    "end": 77.742,
+    "text": "Approve updates."
+  },
+  {
+    "start": 78.379,
+    "end": 81.018,
+    "text": "Approvals lists the updates waiting for you."
+  },
+  {
+    "start": 81.29,
+    "end": 83.82900000000001,
+    "text": "Read what changed and the checks it passed,"
+  },
+  {
+    "start": 84.251,
+    "end": 86.54,
+    "text": "then approve it or return it with a note."
+  },
+  {
+    "start": 86.912,
+    "end": 89.05000000000001,
+    "text": "You can never approve your own update."
+  },
+  {
+    "start": 89.673,
+    "end": 91.81,
+    "text": "Executive: the whole picture."
+  },
+  {
+    "start": 92.425,
+    "end": 95.215,
+    "text": "Executive shows each reform's stage,"
+  },
+  {
+    "start": 95.587,
+    "end": 98.67800000000001,
+    "text": "rating and milestones, what needs attention,"
+  },
+  {
+    "start": 99.101,
+    "end": 100.887,
+    "text": "and the key management actions."
+  },
+  {
+    "start": 101.61,
+    "end": 104.099,
+    "text": "Every number opens the items behind it."
+  },
+  {
+    "start": 104.672,
+    "end": 107.61300000000001,
+    "text": "Pathway: where each reform stands."
+  },
+  {
+    "start": 108.34,
+    "end": 110.628,
+    "text": "Each reform moves through its stages,"
+  },
+  {
+    "start": 111.05,
+    "end": 113.64,
+    "text": "from problem identified to implementation."
+  },
+  {
+    "start": 114.313,
+    "end": 116.551,
+    "text": "Pathway shows the stage it has reached,"
+  },
+  {
+    "start": 116.923,
+    "end": 119.161,
+    "text": "what is due, and what blocks it."
+  },
+  {
+    "start": 119.584,
+    "end": 121.32000000000001,
+    "text": "Risks and bottlenecks."
+  },
+  {
+    "start": 122.088,
+    "end": 124.828,
+    "text": "Risks lists every risk with its score,"
+  },
+  {
+    "start": 125.15,
+    "end": 126.685,
+    "text": "owner and review date."
+  },
+  {
+    "start": 127.258,
+    "end": 129.948,
+    "text": "The heatmap shows them by likelihood and impact,"
+  },
+  {
+    "start": 130.22,
+    "end": 135.068,
+    "text": "with a legend beside it, and Bottlenecks shows what is blocked or overdue."
+  },
+  {
+    "start": 135.641,
+    "end": 137.126,
+    "text": "Decisions and actions."
+  },
+  {
+    "start": 138.162,
+    "end": 141.103,
+    "text": "Decisions and actions records what was decided,"
+  },
+  {
+    "start": 141.525,
+    "end": 145.62,
+    "text": "by whom, and the follow-up actions with their owners and due dates,"
+  },
+  {
+    "start": 146.043,
+    "end": 148.08,
+    "text": "so nothing agreed in a meeting is lost."
+  },
+  {
+    "start": 149.054,
+    "end": 150.439,
+    "text": "Notices and emails."
+  },
+  {
+    "start": 150.912,
+    "end": 152.39700000000002,
+    "text": "The bell shows your notices."
+  },
+  {
+    "start": 153.183,
+    "end": 156.22400000000002,
+    "text": "You also get an email when someone names you on something:"
+  },
+  {
+    "start": 156.596,
+    "end": 159.788,
+    "text": "as owner, as approver, or on an update."
+  },
+  {
+    "start": 160.11,
+    "end": 162.348,
+    "text": "Reminders come once a day at most."
+  },
+  {
+    "start": 162.72,
+    "end": 163.553,
+    "text": "You are ready."
+  },
+  {
+    "start": 164.076,
+    "end": 165.059,
+    "text": "That is the tour."
+  },
+  {
+    "start": 165.677,
+    "end": 170.626,
+    "text": "Keep the user guide to hand: it shows every task screen by screen,"
+  },
+  {
+    "start": 170.898,
+    "end": 172.383,
+    "text": "in English and French."
+  },
+  {
+    "start": 173.006,
+    "end": 176.549,
+    "text": "You can take the tour again at any time from Help in the menu."
+  }
+]

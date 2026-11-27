@@ -1,0 +1,14 @@
+{
+  "voice_name": "Gaston - Warm & Expressive",
+  "voice_id": "010423a487a246789a200c47a8dc27e3",
+  "locale": "fr-FR",
+  "speed_requested": 0.85,
+  "model_requested": null,
+  "model_returned": null,
+  "duration": 183.405283,
+  "source": "HeyGen speech synthesis, stock voice",
+  "source_visuals": "Existing dashboard tour PNG frames, unchanged design",
+  "listening_review": "not_performed",
+  "timing_review": "Returned character alignment matches submitted text. Picture changes follow chapter speech boundaries. Audio plays at 1.0x.",
+  "pronunciation_adaptations": "EN/FR language codes expanded and plus/question-mark symbols named aloud. Meaning and instructions preserved."
+}

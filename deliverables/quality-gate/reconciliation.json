@@ -1,0 +1,117 @@
+{
+  "database": "aws-0-eu-west-2.pooler.supabase.com:5432/postgres",
+  "run_at": "2026-11-06T12:03:57.506Z",
+  "today_kinshasa": "2026-11-06",
+  "checks": [
+    {
+      "id": "DR-01",
+      "metric": "Number of reforms",
+      "source": "3",
+      "dashboard": "3",
+      "page": "Executive / Portfolio",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "RA1 Land Governance and Territorial Planning; RA2 Agricultural Finance and Risk-Sharing; RA3 Professionalisation of Value Chains"
+    },
+    {
+      "id": "DR-02",
+      "metric": "Current stage - RA1",
+      "source": "technical_design + consultation",
+      "dashboard": "technical_design + consultation",
+      "page": "Pathway / Executive",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "Stage records in progress: PT-003, PT-004. Pathway shows both; Executive headline shows the later one (\"consultation\"). The reform sheet's own column says \"technical_design\", so the source disagrees with itself: reform lead to confirm."
+    },
+    {
+      "id": "DR-03",
+      "metric": "Current stage - RA2",
+      "source": "technical_design + consultation",
+      "dashboard": "technical_design + consultation",
+      "page": "Pathway / Executive",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "Stage records in progress: PT-011, PT-012. Pathway shows both; Executive headline shows the later one (\"consultation\"). The reform sheet's own column says \"technical_design\", so the source disagrees with itself: reform lead to confirm."
+    },
+    {
+      "id": "DR-04",
+      "metric": "Current stage - RA3",
+      "source": "technical_design + consultation",
+      "dashboard": "technical_design + consultation",
+      "page": "Pathway / Executive",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "Stage records in progress: PT-019, PT-020. Pathway shows both; Executive headline shows the later one (\"consultation\"). The reform sheet's own column says \"consultation\", so the source disagrees with itself: reform lead to confirm."
+    },
+    {
+      "id": "DR-05",
+      "metric": "Milestones due (30 days) / overdue",
+      "source": "14 due / 14 overdue",
+      "dashboard": "14 due / 14 overdue",
+      "page": "Executive / Risk",
+      "rule": "Exact match based on rule",
+      "result": "Pass",
+      "notes": "Rule: open (not complete or cancelled) and planned date before 2026-11-06 (overdue) or on or before 2026-12-06 (due), Kinshasa date. Reform milestones only. Programme-wide milestones shown separately on Executive: 2 overdue in source, 2 live. "
+    },
+    {
+      "id": "DR-06",
+      "metric": "Active risks",
+      "source": "14",
+      "dashboard": "14",
+      "page": "Risk and bottleneck",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "Active = status not closed. Each risk counted once, however many reforms it links to."
+    },
+    {
+      "id": "DR-07",
+      "metric": "High risks",
+      "source": "3",
+      "dashboard": "3",
+      "page": "Risk and bottleneck",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "High = inherent score (likelihood x impact) 15 or more: RK-001, RK-002, RK-005."
+    },
+    {
+      "id": "DR-08",
+      "metric": "Pending decisions",
+      "source": "4",
+      "dashboard": "4",
+      "page": "Executive / Governance",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "Pending = status open, counted by decision, not by link. Source decisions: DC-001 implemented, DC-002 open, DC-003 open, DC-004 open, DC-005 open, DC-006 implemented."
+    },
+    {
+      "id": "DR-09",
+      "metric": "MERL indicator O1.1",
+      "source": "0 at 2026-06-30 (Y1 target 2)",
+      "dashboard": "0 at 2026-06-30 (Y1 target 2)",
+      "page": "MERL",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "Latest approved value and Year 1 target."
+    },
+    {
+      "id": "DR-10",
+      "metric": "MERL indicator O1.2",
+      "source": "4 at 2026-06-30 (Y1 target 2)",
+      "dashboard": "4 at 2026-06-30 (Y1 target 2)",
+      "page": "MERL",
+      "rule": "Exact match",
+      "result": "Pass",
+      "notes": "Latest approved value and Year 1 target."
+    },
+    {
+      "id": "DR-11",
+      "metric": "Evidence link sample (EV-001)",
+      "source": "reform:RA1",
+      "dashboard": "reform:RA1",
+      "page": "Item and reform detail",
+      "rule": "Correct record and accessible",
+      "result": "Fail",
+      "notes": "Mapped to the right records. File: none; status pending. No file exists yet, so it cannot be opened (source said \"validated\"; seeded as pending by design)."
+    }
+  ]
+}

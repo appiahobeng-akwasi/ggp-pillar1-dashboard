@@ -1,0 +1,266 @@
+{
+  "en": {
+    "chapters": [
+      {
+        "old_start": 0.0,
+        "end": 23.223,
+        "sentences": [
+          "Welcome to the Component 1 Policy Reform Dashboard",
+          "The dashboard tracks the policy reforms of Component 1 of the Green Growth Programme: agricultural finance, agricultural insurance and the professionalisation of agricultural value chains.",
+          "This tour shows you the pages you will use, in a few short steps.",
+          "You can stop at any time and come back from Help in the menu."
+        ],
+        "title": "Welcome to the Component 1 Policy Reform Dashboard",
+        "text": "Welcome to the Component 1 Policy Reform Dashboard. The dashboard tracks the policy reforms of Component 1 of the Green Growth Programme: agricultural finance, agricultural insurance and the professionalisation of agricultural value chains. This tour shows you the pages you will use, in a few short steps. You can stop at any time and come back from Help in the menu."
+      },
+      {
+        "old_start": 23.923000000000002,
+        "end": 39.029,
+        "sentences": [
+          "Find your way",
+          "The menu on the left has your work at the top and the views below.",
+          "The bar at the top has search, the language switch (EN or FR), light or dark, your notices, + for everything you can start, and ?",
+          "for help."
+        ],
+        "title": "Find your way",
+        "text": "Find your way. The menu on the left has your work at the top and the views below. The bar at the top has search, the language switch English or French, light or dark, your notices, the plus button for everything you can start, and the question mark for help."
+      },
+      {
+        "old_start": 39.729,
+        "end": 50.683,
+        "sentences": [
+          "My items: your work",
+          "My items lists everything you own: overdue first, then stalled, then by due date.",
+          "Open an item to see its details and history."
+        ],
+        "title": "My items: your work",
+        "text": "My items: your work. My items lists everything you own: overdue first, then stalled, then by due date. Open an item to see its details and history."
+      },
+      {
+        "old_start": 51.382999999999996,
+        "end": 69.385,
+        "sentences": [
+          "Send an update",
+          "On an item, select Update.",
+          "Change the status, dates, next action or blocker, attach evidence, choose who approves, and send.",
+          "Nothing changes on the dashboard until someone else approves it.",
+          "If nothing changed, say so with one click."
+        ],
+        "title": "Send an update",
+        "text": "Send an update. On an item, select Update. Change the status, dates, next action or blocker, attach evidence, choose who approves, and send. Nothing changes on the dashboard until someone else approves it. If nothing changed, say so with one click."
+      },
+      {
+        "old_start": 70.085,
+        "end": 81.702,
+        "sentences": [
+          "Approve updates",
+          "Approvals lists the updates waiting for you.",
+          "Read what changed and the checks it passed, then approve it or return it with a note.",
+          "You can never approve your own update."
+        ],
+        "title": "Approve updates",
+        "text": "Approve updates. Approvals lists the updates waiting for you. Read what changed and the checks it passed, then approve it or return it with a note. You can never approve your own update."
+      },
+      {
+        "old_start": 82.402,
+        "end": 95.423,
+        "sentences": [
+          "Executive: the whole picture",
+          "Executive shows each reform's stage, rating and milestones, what needs attention, and the key management actions.",
+          "Every number opens the items behind it."
+        ],
+        "title": "Executive: the whole picture",
+        "text": "Executive: the whole picture. Executive shows each reform's stage, rating and milestones, what needs attention, and the key management actions. Every number opens the items behind it."
+      },
+      {
+        "old_start": 96.123,
+        "end": 109.437,
+        "sentences": [
+          "Pathway: where each reform stands",
+          "Each reform moves through its stages, from problem identified to implementation.",
+          "Pathway shows the stage it has reached, what is due, and what blocks it."
+        ],
+        "title": "Pathway: where each reform stands",
+        "text": "Pathway: where each reform stands. Each reform moves through its stages, from problem identified to implementation. Pathway shows the stage it has reached, what is due, and what blocks it."
+      },
+      {
+        "old_start": 110.137,
+        "end": 123.228,
+        "sentences": [
+          "Risks and bottlenecks",
+          "Risks lists every risk with its score, owner and review date.",
+          "The heatmap shows them by likelihood and impact, with a legend beside it, and Bottlenecks shows what is blocked or overdue."
+        ],
+        "title": "Risks and bottlenecks",
+        "text": "Risks and bottlenecks. Risks lists every risk with its score, owner and review date. The heatmap shows them by likelihood and impact, with a legend beside it, and Bottlenecks shows what is blocked or overdue."
+      },
+      {
+        "old_start": 123.928,
+        "end": 135.404,
+        "sentences": [
+          "Decisions and actions",
+          "Decisions and actions records what was decided, by whom, and the follow-up actions with their owners and due dates, so nothing agreed in a meeting is lost."
+        ],
+        "title": "Decisions and actions",
+        "text": "Decisions and actions. Decisions and actions records what was decided, by whom, and the follow-up actions with their owners and due dates, so nothing agreed in a meeting is lost."
+      },
+      {
+        "old_start": 136.104,
+        "end": 148.708,
+        "sentences": [
+          "Notices and emails",
+          "The bell shows your notices.",
+          "You also get an email when someone names you on something: as owner, as approver, or on an update.",
+          "Reminders come once a day at most."
+        ],
+        "title": "Notices and emails",
+        "text": "Notices and emails. The bell shows your notices. You also get an email when someone names you on something: as owner, as approver, or on an update. Reminders come once a day at most."
+      },
+      {
+        "old_start": 149.40800000000002,
+        "end": 161.755,
+        "sentences": [
+          "You are ready",
+          "That is the tour.",
+          "Keep the user guide to hand: it shows every task screen by screen, in English and French.",
+          "You can take the tour again at any time from Help in the menu."
+        ],
+        "title": "You are ready",
+        "text": "You are ready. That is the tour. Keep the user guide to hand: it shows every task screen by screen, in English and French. You can take the tour again at any time from Help in the menu."
+      }
+    ],
+    "text": "Welcome to the Component 1 Policy Reform Dashboard. The dashboard tracks the policy reforms of Component 1 of the Green Growth Programme: agricultural finance, agricultural insurance and the professionalisation of agricultural value chains. This tour shows you the pages you will use, in a few short steps. You can stop at any time and come back from Help in the menu.\n\nFind your way. The menu on the left has your work at the top and the views below. The bar at the top has search, the language switch English or French, light or dark, your notices, the plus button for everything you can start, and the question mark for help.\n\nMy items: your work. My items lists everything you own: overdue first, then stalled, then by due date. Open an item to see its details and history.\n\nSend an update. On an item, select Update. Change the status, dates, next action or blocker, attach evidence, choose who approves, and send. Nothing changes on the dashboard until someone else approves it. If nothing changed, say so with one click.\n\nApprove updates. Approvals lists the updates waiting for you. Read what changed and the checks it passed, then approve it or return it with a note. You can never approve your own update.\n\nExecutive: the whole picture. Executive shows each reform's stage, rating and milestones, what needs attention, and the key management actions. Every number opens the items behind it.\n\nPathway: where each reform stands. Each reform moves through its stages, from problem identified to implementation. Pathway shows the stage it has reached, what is due, and what blocks it.\n\nRisks and bottlenecks. Risks lists every risk with its score, owner and review date. The heatmap shows them by likelihood and impact, with a legend beside it, and Bottlenecks shows what is blocked or overdue.\n\nDecisions and actions. Decisions and actions records what was decided, by whom, and the follow-up actions with their owners and due dates, so nothing agreed in a meeting is lost.\n\nNotices and emails. The bell shows your notices. You also get an email when someone names you on something: as owner, as approver, or on an update. Reminders come once a day at most.\n\nYou are ready. That is the tour. Keep the user guide to hand: it shows every task screen by screen, in English and French. You can take the tour again at any time from Help in the menu."
+  },
+  "fr": {
+    "chapters": [
+      {
+        "old_start": 0.0,
+        "end": 23.528,
+        "sentences": [
+          "Bienvenue dans le tableau de bord des réformes de la Composante 1",
+          "Le tableau de bord suit les réformes de la Composante 1 du Programme de croissance verte : financement agricole, assurance agricole et professionnalisation des chaînes de valeur agricoles.",
+          "Cette visite vous présente, en quelques étapes, les pages que vous utiliserez.",
+          "Vous pouvez l'arrêter à tout moment et la reprendre depuis Aide dans le menu."
+        ],
+        "title": "Bienvenue dans le tableau de bord des réformes de la Composante 1",
+        "text": "Bienvenue dans le tableau de bord des réformes de la Composante 1. Le tableau de bord suit les réformes de la Composante 1 du Programme de croissance verte : financement agricole, assurance agricole et professionnalisation des chaînes de valeur agricoles. Cette visite vous présente, en quelques étapes, les pages que vous utiliserez. Vous pouvez l'arrêter à tout moment et la reprendre depuis Aide dans le menu."
+      },
+      {
+        "old_start": 24.228,
+        "end": 40.525,
+        "sentences": [
+          "Vous repérer",
+          "Le menu de gauche présente votre travail en haut et les vues en dessous.",
+          "La barre du haut contient la recherche, le choix de la langue (EN ou FR), le mode clair ou sombre, vos notifications, + pour tout ce que vous pouvez lancer et ?",
+          "pour l'aide."
+        ],
+        "title": "Vous repérer",
+        "text": "Vous repérer. Le menu de gauche présente votre travail en haut et les vues en dessous. La barre du haut contient la recherche, le choix de la langue anglais ou français, le mode clair ou sombre, vos notifications, le bouton plus pour tout ce que vous pouvez lancer et le point d’interrogation pour l'aide."
+      },
+      {
+        "old_start": 41.224999999999994,
+        "end": 54.496,
+        "sentences": [
+          "Mes éléments : votre travail",
+          "Mes éléments liste tout ce dont vous êtes responsable : en retard d'abord, puis au point mort, puis par échéance.",
+          "Ouvrez un élément pour voir son détail et son historique."
+        ],
+        "title": "Mes éléments : votre travail",
+        "text": "Mes éléments : votre travail. Mes éléments liste tout ce dont vous êtes responsable : en retard d'abord, puis au point mort, puis par échéance. Ouvrez un élément pour voir son détail et son historique."
+      },
+      {
+        "old_start": 55.196,
+        "end": 76.139,
+        "sentences": [
+          "Envoyer une mise à jour",
+          "Sur un élément, sélectionnez Mettre à jour.",
+          "Modifiez le statut, les dates, la prochaine action ou le blocage, joignez une preuve, choisissez qui approuve, puis envoyez.",
+          "Rien ne change dans le tableau de bord tant qu'une autre personne n'a pas approuvé.",
+          "Si rien n'a changé, indiquez-le en un clic."
+        ],
+        "title": "Envoyer une mise à jour",
+        "text": "Envoyer une mise à jour. Sur un élément, sélectionnez Mettre à jour. Modifiez le statut, les dates, la prochaine action ou le blocage, joignez une preuve, choisissez qui approuve, puis envoyez. Rien ne change dans le tableau de bord tant qu'une autre personne n'a pas approuvé. Si rien n'a changé, indiquez-le en un clic."
+      },
+      {
+        "old_start": 76.839,
+        "end": 90.586,
+        "sentences": [
+          "Approuver les mises à jour",
+          "Approbations liste les mises à jour qui vous attendent.",
+          "Lisez ce qui a changé et les contrôles passés, puis approuvez ou renvoyez avec une note.",
+          "Vous ne pouvez jamais approuver votre propre mise à jour."
+        ],
+        "title": "Approuver les mises à jour",
+        "text": "Approuver les mises à jour. Approbations liste les mises à jour qui vous attendent. Lisez ce qui a changé et les contrôles passés, puis approuvez ou renvoyez avec une note. Vous ne pouvez jamais approuver votre propre mise à jour."
+      },
+      {
+        "old_start": 91.286,
+        "end": 105.345,
+        "sentences": [
+          "Synthèse : la vue d'ensemble",
+          "La synthèse montre l'étape, l'évaluation et les jalons de chaque réforme, ce qui demande votre attention et les principales actions de gestion.",
+          "Chaque chiffre ouvre les éléments qui le composent."
+        ],
+        "title": "Synthèse : la vue d'ensemble",
+        "text": "Synthèse : la vue d'ensemble. La synthèse montre l'étape, l'évaluation et les jalons de chaque réforme, ce qui demande votre attention et les principales actions de gestion. Chaque chiffre ouvre les éléments qui le composent."
+      },
+      {
+        "old_start": 106.045,
+        "end": 118.97399999999999,
+        "sentences": [
+          "Parcours : où en est chaque réforme",
+          "Chaque réforme avance par étapes, du problème identifié jusqu'à la mise en œuvre.",
+          "Le parcours montre l'étape atteinte, ce qui arrive à échéance et ce qui bloque."
+        ],
+        "title": "Parcours : où en est chaque réforme",
+        "text": "Parcours : où en est chaque réforme. Chaque réforme avance par étapes, du problème identifié jusqu'à la mise en œuvre. Le parcours montre l'étape atteinte, ce qui arrive à échéance et ce qui bloque."
+      },
+      {
+        "old_start": 119.67399999999999,
+        "end": 135.612,
+        "sentences": [
+          "Risques et goulots d'étranglement",
+          "Risques liste chaque risque avec son score, son responsable et sa date de revue.",
+          "La carte de chaleur les présente par probabilité et impact, avec une légende à côté, et Goulots d'étranglement montre ce qui est bloqué ou en retard."
+        ],
+        "title": "Risques et goulots d'étranglement",
+        "text": "Risques et goulots d'étranglement. Risques liste chaque risque avec son score, son responsable et sa date de revue. La carte de chaleur les présente par probabilité et impact, avec une légende à côté, et Goulots d'étranglement montre ce qui est bloqué ou en retard."
+      },
+      {
+        "old_start": 136.312,
+        "end": 149.806,
+        "sentences": [
+          "Décisions et actions",
+          "Décisions et actions enregistre ce qui a été décidé, par qui, et les actions de suivi avec leurs responsables et échéances, pour que rien de ce qui a été convenu en réunion ne se perde."
+        ],
+        "title": "Décisions et actions",
+        "text": "Décisions et actions. Décisions et actions enregistre ce qui a été décidé, par qui, et les actions de suivi avec leurs responsables et échéances, pour que rien de ce qui a été convenu en réunion ne se perde."
+      },
+      {
+        "old_start": 150.506,
+        "end": 164.52,
+        "sentences": [
+          "Notifications et e-mails",
+          "La cloche affiche vos notifications.",
+          "Vous recevez aussi un e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour.",
+          "Les rappels arrivent une fois par jour au plus."
+        ],
+        "title": "Notifications et e-mails",
+        "text": "Notifications et e-mails. La cloche affiche vos notifications. Vous recevez aussi un e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour. Les rappels arrivent une fois par jour au plus."
+      },
+      {
+        "old_start": 165.22000000000003,
+        "end": 178.387,
+        "sentences": [
+          "Vous êtes prêt",
+          "La visite est terminée.",
+          "Gardez le guide de l'utilisateur à portée de main : il présente chaque tâche écran par écran, en français et en anglais.",
+          "Vous pouvez refaire la visite à tout moment depuis Aide dans le menu."
+        ],
+        "title": "Vous êtes prêt",
+        "text": "Vous êtes prêt. La visite est terminée. Gardez le guide de l'utilisateur à portée de main : il présente chaque tâche écran par écran, en français et en anglais. Vous pouvez refaire la visite à tout moment depuis Aide dans le menu."
+      }
+    ],
+    "text": "Bienvenue dans le tableau de bord des réformes de la Composante 1. Le tableau de bord suit les réformes de la Composante 1 du Programme de croissance verte : financement agricole, assurance agricole et professionnalisation des chaînes de valeur agricoles. Cette visite vous présente, en quelques étapes, les pages que vous utiliserez. Vous pouvez l'arrêter à tout moment et la reprendre depuis Aide dans le menu.\n\nVous repérer. Le menu de gauche présente votre travail en haut et les vues en dessous. La barre du haut contient la recherche, le choix de la langue anglais ou français, le mode clair ou sombre, vos notifications, le bouton plus pour tout ce que vous pouvez lancer et le point d’interrogation pour l'aide.\n\nMes éléments : votre travail. Mes éléments liste tout ce dont vous êtes responsable : en retard d'abord, puis au point mort, puis par échéance. Ouvrez un élément pour voir son détail et son historique.\n\nEnvoyer une mise à jour. Sur un élément, sélectionnez Mettre à jour. Modifiez le statut, les dates, la prochaine action ou le blocage, joignez une preuve, choisissez qui approuve, puis envoyez. Rien ne change dans le tableau de bord tant qu'une autre personne n'a pas approuvé. Si rien n'a changé, indiquez-le en un clic.\n\nApprouver les mises à jour. Approbations liste les mises à jour qui vous attendent. Lisez ce qui a changé et les contrôles passés, puis approuvez ou renvoyez avec une note. Vous ne pouvez jamais approuver votre propre mise à jour.\n\nSynthèse : la vue d'ensemble. La synthèse montre l'étape, l'évaluation et les jalons de chaque réforme, ce qui demande votre attention et les principales actions de gestion. Chaque chiffre ouvre les éléments qui le composent.\n\nParcours : où en est chaque réforme. Chaque réforme avance par étapes, du problème identifié jusqu'à la mise en œuvre. Le parcours montre l'étape atteinte, ce qui arrive à échéance et ce qui bloque.\n\nRisques et goulots d'étranglement. Risques liste chaque risque avec son score, son responsable et sa date de revue. La carte de chaleur les présente par probabilité et impact, avec une légende à côté, et Goulots d'étranglement montre ce qui est bloqué ou en retard.\n\nDécisions et actions. Décisions et actions enregistre ce qui a été décidé, par qui, et les actions de suivi avec leurs responsables et échéances, pour que rien de ce qui a été convenu en réunion ne se perde.\n\nNotifications et e-mails. La cloche affiche vos notifications. Vous recevez aussi un e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour. Les rappels arrivent une fois par jour au plus.\n\nVous êtes prêt. La visite est terminée. Gardez le guide de l'utilisateur à portée de main : il présente chaque tâche écran par écran, en français et en anglais. Vous pouvez refaire la visite à tout moment depuis Aide dans le menu."
+  }
+}

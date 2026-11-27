@@ -1,0 +1,255 @@
+[
+  {
+    "file": "scene-00-0.mp4",
+    "image": "frame-00-0.png",
+    "start_frame": 0,
+    "end_frame": 642,
+    "chapter": "Bienvenue dans le tableau de bord des réformes de la Composante 1",
+    "source": null,
+    "crop": null
+  },
+  {
+    "file": "scene-01-0.mp4",
+    "image": "frame-01-0.png",
+    "start_frame": 642,
+    "end_frame": 1134,
+    "chapter": "Vous repérer",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/05-shell.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-02-0.mp4",
+    "image": "frame-02-0.png",
+    "start_frame": 1134,
+    "end_frame": 1192,
+    "chapter": "Mes éléments : votre travail",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/10-my-items.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-02-1.mp4",
+    "image": "frame-02-1.png",
+    "start_frame": 1192,
+    "end_frame": 1362,
+    "chapter": "Mes éléments : votre travail",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/10-my-items.jpg",
+    "crop": [
+      235,
+      260,
+      1300,
+      840
+    ]
+  },
+  {
+    "file": "scene-02-2.mp4",
+    "image": "frame-02-2.png",
+    "start_frame": 1362,
+    "end_frame": 1439,
+    "chapter": "Mes éléments : votre travail",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/10-my-items.jpg",
+    "crop": [
+      235,
+      675,
+      1300,
+      1016
+    ]
+  },
+  {
+    "file": "scene-03-0.mp4",
+    "image": "frame-03-0.png",
+    "start_frame": 1439,
+    "end_frame": 1490,
+    "chapter": "Envoyer une mise à jour",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/13-update-card-form.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-03-1.mp4",
+    "image": "frame-03-1.png",
+    "start_frame": 1490,
+    "end_frame": 1578,
+    "chapter": "Envoyer une mise à jour",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/13-update-card-form.jpg",
+    "crop": [
+      270,
+      0,
+      1190,
+      480
+    ]
+  },
+  {
+    "file": "scene-03-2.mp4",
+    "image": "frame-03-2.png",
+    "start_frame": 1578,
+    "end_frame": 1995,
+    "chapter": "Envoyer une mise à jour",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/13-update-card-form.jpg",
+    "crop": [
+      270,
+      430,
+      1190,
+      914
+    ]
+  },
+  {
+    "file": "scene-04-0.mp4",
+    "image": "frame-04-0.png",
+    "start_frame": 1995,
+    "end_frame": 2137,
+    "chapter": "Approuver les mises à jour",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/20-approvals.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-04-1.mp4",
+    "image": "frame-04-1.png",
+    "start_frame": 2137,
+    "end_frame": 2363,
+    "chapter": "Approuver les mises à jour",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/20-approvals.jpg",
+    "crop": [
+      215,
+      240,
+      1300,
+      650
+    ]
+  },
+  {
+    "file": "scene-05-0.mp4",
+    "image": "frame-05-0.png",
+    "start_frame": 2363,
+    "end_frame": 2439,
+    "chapter": "Synthèse : la vue d'ensemble",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/30-executive.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-05-1.mp4",
+    "image": "frame-05-1.png",
+    "start_frame": 2439,
+    "end_frame": 2665,
+    "chapter": "Synthèse : la vue d'ensemble",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/30-executive.jpg",
+    "crop": [
+      235,
+      290,
+      1300,
+      800
+    ]
+  },
+  {
+    "file": "scene-05-2.mp4",
+    "image": "frame-05-2.png",
+    "start_frame": 2665,
+    "end_frame": 2734,
+    "chapter": "Synthèse : la vue d'ensemble",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/30-executive.jpg",
+    "crop": [
+      235,
+      650,
+      1300,
+      1016
+    ]
+  },
+  {
+    "file": "scene-06-0.mp4",
+    "image": "frame-06-0.png",
+    "start_frame": 2734,
+    "end_frame": 2810,
+    "chapter": "Parcours : où en est chaque réforme",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/32-pathway.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-06-1.mp4",
+    "image": "frame-06-1.png",
+    "start_frame": 2810,
+    "end_frame": 2935,
+    "chapter": "Parcours : où en est chaque réforme",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/32-pathway.jpg",
+    "crop": [
+      235,
+      260,
+      1300,
+      770
+    ]
+  },
+  {
+    "file": "scene-06-2.mp4",
+    "image": "frame-06-2.png",
+    "start_frame": 2935,
+    "end_frame": 3059,
+    "chapter": "Parcours : où en est chaque réforme",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/32-pathway.jpg",
+    "crop": [
+      235,
+      650,
+      1300,
+      1178
+    ]
+  },
+  {
+    "file": "scene-07-0.mp4",
+    "image": "frame-07-0.png",
+    "start_frame": 3059,
+    "end_frame": 3130,
+    "chapter": "Risques et goulots d'étranglement",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/35-risks.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-07-1.mp4",
+    "image": "frame-07-1.png",
+    "start_frame": 3130,
+    "end_frame": 3518,
+    "chapter": "Risques et goulots d'étranglement",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/35-risks.jpg",
+    "crop": [
+      235,
+      250,
+      1300,
+      914
+    ]
+  },
+  {
+    "file": "scene-08-0.mp4",
+    "image": "frame-08-0.png",
+    "start_frame": 3518,
+    "end_frame": 3582,
+    "chapter": "Décisions et actions",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/41-governance.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-08-1.mp4",
+    "image": "frame-08-1.png",
+    "start_frame": 3582,
+    "end_frame": 3864,
+    "chapter": "Décisions et actions",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/41-governance.jpg",
+    "crop": [
+      235,
+      250,
+      1300,
+      914
+    ]
+  },
+  {
+    "file": "scene-09-0.mp4",
+    "image": "frame-09-0.png",
+    "start_frame": 3864,
+    "end_frame": 4224,
+    "chapter": "Notifications et e-mails",
+    "source": "/private/tmp/ggp-tour-release/docs/manuals/walkthrough/shots-fr/26-notices.jpg",
+    "crop": null
+  },
+  {
+    "file": "scene-10-0.mp4",
+    "image": "frame-10-0.png",
+    "start_frame": 4224,
+    "end_frame": 4586,
+    "chapter": "Vous êtes prêt",
+    "source": null,
+    "crop": null
+  }
+]

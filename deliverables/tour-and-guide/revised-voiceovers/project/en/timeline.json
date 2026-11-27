@@ -1,0 +1,233 @@
+{
+  "fps": 25,
+  "units": "seconds and integer frames",
+  "audio_speed": 1,
+  "chapters": [
+    {
+      "old_start": 0.0,
+      "end": 23.223,
+      "sentences": [
+        "Welcome to the Component 1 Policy Reform Dashboard",
+        "The dashboard tracks the policy reforms of Component 1 of the Green Growth Programme: agricultural finance, agricultural insurance and the professionalisation of agricultural value chains.",
+        "This tour shows you the pages you will use, in a few short steps.",
+        "You can stop at any time and come back from Help in the menu."
+      ],
+      "title": "Welcome to the Component 1 Policy Reform Dashboard",
+      "text": "Welcome to the Component 1 Policy Reform Dashboard. The dashboard tracks the policy reforms of Component 1 of the Green Growth Programme: agricultural finance, agricultural insurance and the professionalisation of agricultural value chains. This tour shows you the pages you will use, in a few short steps. You can stop at any time and come back from Help in the menu.",
+      "char_start": 0,
+      "char_end": 368,
+      "spoken_start": 0.301,
+      "spoken_end": 26.522,
+      "start_frame": 0,
+      "end_frame": 669,
+      "sequence_start": 0.0,
+      "sequence_end": 26.76,
+      "asset": "frame-00.png"
+    },
+    {
+      "old_start": 23.923000000000002,
+      "end": 39.029,
+      "sentences": [
+        "Find your way",
+        "The menu on the left has your work at the top and the views below.",
+        "The bar at the top has search, the language switch (EN or FR), light or dark, your notices, + for everything you can start, and ?",
+        "for help."
+      ],
+      "title": "Find your way",
+      "text": "Find your way. The menu on the left has your work at the top and the views below. The bar at the top has search, the language switch English or French, light or dark, your notices, the plus button for everything you can start, and the question mark for help.",
+      "char_start": 370,
+      "char_end": 628,
+      "spoken_start": 27.024,
+      "spoken_end": 44.437,
+      "start_frame": 669,
+      "end_frame": 1120,
+      "sequence_start": 26.76,
+      "sequence_end": 44.8,
+      "asset": "frame-01.png"
+    },
+    {
+      "old_start": 39.729,
+      "end": 50.683,
+      "sentences": [
+        "My items: your work",
+        "My items lists everything you own: overdue first, then stalled, then by due date.",
+        "Open an item to see its details and history."
+      ],
+      "title": "My items: your work",
+      "text": "My items: your work. My items lists everything you own: overdue first, then stalled, then by due date. Open an item to see its details and history.",
+      "char_start": 630,
+      "char_end": 777,
+      "spoken_start": 45.19,
+      "spoken_end": 56.84,
+      "start_frame": 1120,
+      "end_frame": 1430,
+      "sequence_start": 44.8,
+      "sequence_end": 57.2,
+      "asset": "frame-02.png"
+    },
+    {
+      "old_start": 51.382999999999996,
+      "end": 69.385,
+      "sentences": [
+        "Send an update",
+        "On an item, select Update.",
+        "Change the status, dates, next action or blocker, attach evidence, choose who approves, and send.",
+        "Nothing changes on the dashboard until someone else approves it.",
+        "If nothing changed, say so with one click."
+      ],
+      "title": "Send an update",
+      "text": "Send an update. On an item, select Update. Change the status, dates, next action or blocker, attach evidence, choose who approves, and send. Nothing changes on the dashboard until someone else approves it. If nothing changed, say so with one click.",
+      "char_start": 779,
+      "char_end": 1027,
+      "spoken_start": 57.543,
+      "spoken_end": 76.307,
+      "start_frame": 1430,
+      "end_frame": 1912,
+      "sequence_start": 57.2,
+      "sequence_end": 76.48,
+      "asset": "frame-03.png"
+    },
+    {
+      "old_start": 70.085,
+      "end": 81.702,
+      "sentences": [
+        "Approve updates",
+        "Approvals lists the updates waiting for you.",
+        "Read what changed and the checks it passed, then approve it or return it with a note.",
+        "You can never approve your own update."
+      ],
+      "title": "Approve updates",
+      "text": "Approve updates. Approvals lists the updates waiting for you. Read what changed and the checks it passed, then approve it or return it with a note. You can never approve your own update.",
+      "char_start": 1029,
+      "char_end": 1215,
+      "spoken_start": 76.659,
+      "spoken_end": 88.87,
+      "start_frame": 1912,
+      "end_frame": 2232,
+      "sequence_start": 76.48,
+      "sequence_end": 89.28,
+      "asset": "frame-04.png"
+    },
+    {
+      "old_start": 82.402,
+      "end": 95.423,
+      "sentences": [
+        "Executive: the whole picture",
+        "Executive shows each reform's stage, rating and milestones, what needs attention, and the key management actions.",
+        "Every number opens the items behind it."
+      ],
+      "title": "Executive: the whole picture",
+      "text": "Executive: the whole picture. Executive shows each reform's stage, rating and milestones, what needs attention, and the key management actions. Every number opens the items behind it.",
+      "char_start": 1217,
+      "char_end": 1400,
+      "spoken_start": 89.673,
+      "spoken_end": 103.919,
+      "start_frame": 2232,
+      "end_frame": 2607,
+      "sequence_start": 89.28,
+      "sequence_end": 104.28,
+      "asset": "frame-05.png"
+    },
+    {
+      "old_start": 96.123,
+      "end": 109.437,
+      "sentences": [
+        "Pathway: where each reform stands",
+        "Each reform moves through its stages, from problem identified to implementation.",
+        "Pathway shows the stage it has reached, what is due, and what blocks it."
+      ],
+      "title": "Pathway: where each reform stands",
+      "text": "Pathway: where each reform stands. Each reform moves through its stages, from problem identified to implementation. Pathway shows the stage it has reached, what is due, and what blocks it.",
+      "char_start": 1402,
+      "char_end": 1590,
+      "spoken_start": 104.672,
+      "spoken_end": 118.981,
+      "start_frame": 2607,
+      "end_frame": 2982,
+      "sequence_start": 104.28,
+      "sequence_end": 119.28,
+      "asset": "frame-06.png"
+    },
+    {
+      "old_start": 110.137,
+      "end": 123.228,
+      "sentences": [
+        "Risks and bottlenecks",
+        "Risks lists every risk with its score, owner and review date.",
+        "The heatmap shows them by likelihood and impact, with a legend beside it, and Bottlenecks shows what is blocked or overdue."
+      ],
+      "title": "Risks and bottlenecks",
+      "text": "Risks and bottlenecks. Risks lists every risk with its score, owner and review date. The heatmap shows them by likelihood and impact, with a legend beside it, and Bottlenecks shows what is blocked or overdue.",
+      "char_start": 1592,
+      "char_end": 1800,
+      "spoken_start": 119.584,
+      "spoken_end": 134.888,
+      "start_frame": 2982,
+      "end_frame": 3382,
+      "sequence_start": 119.28,
+      "sequence_end": 135.28,
+      "asset": "frame-07.png"
+    },
+    {
+      "old_start": 123.928,
+      "end": 135.404,
+      "sentences": [
+        "Decisions and actions",
+        "Decisions and actions records what was decided, by whom, and the follow-up actions with their owners and due dates, so nothing agreed in a meeting is lost."
+      ],
+      "title": "Decisions and actions",
+      "text": "Decisions and actions. Decisions and actions records what was decided, by whom, and the follow-up actions with their owners and due dates, so nothing agreed in a meeting is lost.",
+      "char_start": 1802,
+      "char_end": 1980,
+      "spoken_start": 135.641,
+      "spoken_end": 147.9,
+      "start_frame": 3382,
+      "end_frame": 3712,
+      "sequence_start": 135.28,
+      "sequence_end": 148.48,
+      "asset": "frame-08.png"
+    },
+    {
+      "old_start": 136.104,
+      "end": 148.708,
+      "sentences": [
+        "Notices and emails",
+        "The bell shows your notices.",
+        "You also get an email when someone names you on something: as owner, as approver, or on an update.",
+        "Reminders come once a day at most."
+      ],
+      "title": "Notices and emails",
+      "text": "Notices and emails. The bell shows your notices. You also get an email when someone names you on something: as owner, as approver, or on an update. Reminders come once a day at most.",
+      "char_start": 1982,
+      "char_end": 2164,
+      "spoken_start": 149.054,
+      "spoken_end": 162.168,
+      "start_frame": 3712,
+      "end_frame": 4061,
+      "sequence_start": 148.48,
+      "sequence_end": 162.44,
+      "asset": "frame-09.png"
+    },
+    {
+      "old_start": 149.40800000000002,
+      "end": 161.755,
+      "sentences": [
+        "You are ready",
+        "That is the tour.",
+        "Keep the user guide to hand: it shows every task screen by screen, in English and French.",
+        "You can take the tour again at any time from Help in the menu."
+      ],
+      "title": "You are ready",
+      "text": "You are ready. That is the tour. Keep the user guide to hand: it shows every task screen by screen, in English and French. You can take the tour again at any time from Help in the menu.",
+      "char_start": 2166,
+      "char_end": 2351,
+      "spoken_start": 162.72,
+      "spoken_end": 176.369,
+      "start_frame": 4061,
+      "end_frame": 4427,
+      "sequence_start": 162.44,
+      "sequence_end": 177.08,
+      "asset": "frame-10.png"
+    }
+  ]
+}

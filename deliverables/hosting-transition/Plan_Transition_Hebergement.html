@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Plan de transition de l’hébergement</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --bg: #28483c; --deep: #1f3d32; --card: #345647; --rule: #6f8f80;
+    --text: #e6eee9; --muted: #b9cbc1; --cell1: #e4ece7; --cell2: #d8e4dc; --ink: #1f3d32;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    width: 210mm; height: 297mm; overflow: hidden; position: relative;
+    padding: 8mm 12mm 8mm;
+    font-family: Arial, Helvetica, sans-serif; color: var(--text);
+    font-size: 7.9pt; line-height: 1.34;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .run { display: flex; align-items: center; gap: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--rule); font-size: 7.4pt; color: var(--muted); }
+  .run .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--cell1); }
+  .run .who { margin-left: auto; }
+  .pill { background: var(--cell1); color: var(--ink); font-weight: bold; border-radius: 999px; padding: 3px 11px; font-size: 7.4pt; }
+  .kicker { margin-top: 8px; letter-spacing: .12em; text-transform: uppercase; font-size: 7.2pt; color: var(--muted); }
+  h1 { font-weight: normal; font-size: 18pt; line-height: 1.15; color: #fff; margin-top: 2px; }
+  .meta { color: var(--muted); font-size: 7.6pt; margin-top: 2px; }
+  .callout { background: var(--card); border-radius: 10px; padding: 7px 12px; margin-top: 7px; color: #fff; }
+  h2 { font-weight: normal; font-size: 11pt; color: #fff; padding-bottom: 3px; border-bottom: 1px solid var(--rule); margin: 8px 0 5px; }
+  h2 small { font-size: 7.6pt; color: var(--muted); margin-left: 6px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 7.4pt; line-height: 1.28; }
+  th { background: var(--deep); color: var(--text); text-align: left; font-weight: normal; padding: 3px 6px; }
+  td { color: var(--ink); padding: 3px 6px; vertical-align: top; border-bottom: 1px solid #c4d3ca; }
+  tr:nth-child(odd) td { background: var(--cell1); }
+  tr:nth-child(even) td { background: var(--cell2); }
+  td:first-child { font-weight: bold; }
+  .req td:first-child { width: 15%; }
+  .req td:nth-child(2) { width: 50%; }
+  .req td:nth-child(3) { color: #3d5a4d; }
+  .small td:first-child { width: 30%; }
+  .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .phase { background: var(--cell1); color: var(--ink); border-radius: 10px; padding: 6px 9px 7px; }
+  .phase .days { display: inline-block; background: var(--deep); color: var(--text); border-radius: 999px; padding: 1px 8px; font-size: 7pt; }
+  .phase h3 { font-size: 8.5pt; margin: 3px 0 2px; }
+  .phase ul { padding-left: 12px; }
+  .phase li { margin-bottom: 1px; }
+  .phase .exit { margin-top: 3px; padding-top: 3px; border-top: 1px solid #b7c8be; font-size: 7.3pt; }
+  ol, .list { padding-left: 14px; }
+  ol li, .list li { margin-bottom: 2px; }
+  .foot { position: absolute; left: 12mm; right: 12mm; bottom: 6mm; display: flex; justify-content: space-between; font-size: 6.9pt; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 3px; }
+</style>
+<style>/* French runs longer: slightly tighter */ body{font-size:7.7pt;line-height:1.3} table{font-size:7.2pt} .req td:first-child{width:17%} .req td:nth-child(2){width:47%} h2{margin:7px 0 4px} .phase li{margin-bottom:0}</style>
+</head>
+<body>
+  <div class="run"><span class="dot"></span>Tableau de bord des réformes&nbsp;: transition de l’hébergement<span class="who">Akwasi Appiah Obeng</span><span class="pill">GGP Pilier 1</span></div>
+
+  <div class="kicker">Spécifications d’hébergement et plan de transition sur 90 jours</div>
+  <h1>Héberger le tableau de bord localement&nbsp;: ce que l’hébergeur doit fournir</h1>
+  <div class="meta">Préparé pour Mike Nkongolo, chef de projet · 23 novembre 2026 · Programme de croissance verte, République démocratique du Congo</div>
+
+  <div class="callout"><b>Recommandation.</b> Garder l’hébergement actuel comme service en production pendant les 90 premiers jours. Faire tourner la copie locale en parallèle d’ici le <b>jour 60</b> (double hébergement). Basculer et être <b>entièrement auto-hébergé au jour 90</b>. Le tableau de bord change d’hébergeur sans modification du code&nbsp;: les utilisateurs gardent les mêmes écrans, comptes et données.</div>
+
+  <h2>1. Ce que l’hébergeur local doit fournir <small>Minimum recommandé, à confirmer avec l’hébergeur retenu</small></h2>
+  <table class="req">
+    <tr><th>Domaine</th><th>Exigence</th><th>Pourquoi c’est nécessaire</th></tr>
+    <tr><td>Serveur</td><td>Un serveur virtuel ou physique&nbsp;: 4 vCPU, 8 Go de RAM, 100 Go SSD, Ubuntu Server 24.04 LTS (64 bits)</td><td>Fait tourner l’application, la base de données, la connexion et le stockage de fichiers, avec une marge de croissance</td></tr>
+    <tr><td>Stockage des sauvegardes</td><td>200 Go sur une autre machine ou un autre site&nbsp;; copies quotidiennes conservées 30 jours</td><td>Restauration en cas de perte du serveur ou du site</td></tr>
+    <tr><td>Réseau</td><td>Adresse IP publique fixe&nbsp;; ports 443 et 80 ouverts sur Internet&nbsp;; accès sortant sur 443 et 465&nbsp;; au moins 10 Mbit/s</td><td>Les utilisateurs accèdent au site&nbsp;; le serveur envoie les e-mails et reçoit les mises à jour</td></tr>
+    <tr><td>Accès administrateur</td><td>Accès administrateur (sudo) pour notre administrateur désigné, par SSH limité à des adresses connues ou par VPN</td><td>Installer, mettre à jour et assurer le support du système</td></tr>
+    <tr><td>Nom de domaine</td><td>Autorisation de faire pointer l’adresse web du tableau de bord vers le serveur et d’utiliser un certificat Let’s Encrypt gratuit</td><td>Adresse HTTPS sécurisée pour les utilisateurs</td></tr>
+    <tr><td>Site</td><td>Électricité 24 h/24 avec onduleur et groupe électrogène&nbsp;; climatisation&nbsp;; accès physique contrôlé</td><td>Maintient le service pendant les coupures de courant</td></tr>
+    <tr><td>Sécurité</td><td>Pare-feu&nbsp;; mises à jour de sécurité mensuelles du système&nbsp;; le personnel de l’hébergeur n’ouvre pas les données sans accord écrit</td><td>Protège les données restreintes du programme</td></tr>
+    <tr><td>Support</td><td>Un contact désigné&nbsp;; réponse sous 4 heures en cas de panne, sous un jour ouvré sinon&nbsp;; maintenance annoncée à l’avance</td><td>Les problèmes sont réglés rapidement</td></tr>
+    <tr><td>Surveillance</td><td>Autoriser une vérification externe du site toutes les quelques minutes&nbsp;; conserver les journaux du serveur 30 jours</td><td>Les pannes sont repérées et peuvent être analysées</td></tr>
+  </table>
+
+  <div class="cols">
+    <div>
+      <h2>2. Ce qui fonctionne aujourd’hui</h2>
+      <table class="small">
+        <tr><td>Application</td><td>Application Node.js sur Vercel, Londres</td></tr>
+        <tr><td>Base de données et connexion</td><td>PostgreSQL 17 et Supabase Auth, Londres. 17 Mo aujourd’hui</td></tr>
+        <tr><td>Fichiers de preuves</td><td>Stockage privé compatible S3</td></tr>
+        <tr><td>E-mails et tâches</td><td>E-mails par Resend&nbsp;; tâches planifiées toutes les heures</td></tr>
+        <tr><td>Sauvegardes</td><td>Quotidiennes, chiffrées, conservées 30 jours</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>3. Ce que nous fournissons</h2>
+      <ul class="list">
+        <li>Installation et configuration de tous les logiciels&nbsp;: Docker, PostgreSQL 17, connexion, stockage de fichiers et application</li>
+        <li>Transfert des données et des fichiers de preuves, puis tests</li>
+        <li>Mise en place des sauvegardes, des tâches planifiées, des e-mails et de la surveillance</li>
+        <li>Guides écrits et formation de l’administrateur de l’hébergeur</li>
+        <li>Support pendant les 90 jours</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. La transition sur 90 jours</h2>
+  <div class="phases">
+    <div class="phase">
+      <span class="days">Jours 0 à 30</span>
+      <h3>Préparer l’hébergeur local</h3>
+      <ul>
+        <li>Convenir de l’hébergeur, du responsable et du coût</li>
+        <li>L’hébergeur fournit le serveur et le réseau ci-dessus</li>
+        <li>Nous installons les logiciels et restaurons une copie des données</li>
+      </ul>
+      <div class="exit"><b>Terminé quand&nbsp;:</b> le tableau de bord tourne sur le serveur local avec une copie des données.</div>
+    </div>
+    <div class="phase">
+      <span class="days">Jours 31 à 60</span>
+      <h3>Double hébergement</h3>
+      <ul>
+        <li>Les deux hébergements tournent&nbsp;; les mises à jour se font toujours sur l’actuel</li>
+        <li>L’équipe teste la connexion, les mises à jour, les approbations, les preuves et les e-mails</li>
+        <li>Tester une restauration&nbsp;; former l’administrateur</li>
+      </ul>
+      <div class="exit"><b>Terminé quand (jour 60)&nbsp;:</b> la copie locale passe la liste de contrôle de mise en service.</div>
+    </div>
+    <div class="phase">
+      <span class="days">Jours 61 à 90</span>
+      <h3>Basculer et stabiliser</h3>
+      <ul>
+        <li>Vers le jour 75&nbsp;: pause de deux heures, dernière sauvegarde et restauration, puis l’adresse pointe vers le serveur local</li>
+        <li>Garder l’ancien hébergement en lecture seule comme solution de repli, puis le fermer</li>
+      </ul>
+      <div class="exit"><b>Terminé quand (jour 90)&nbsp;:</b> entièrement auto-hébergé&nbsp;; ancien hébergement fermé.</div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h2>5. Décisions à prendre</h2>
+      <ol>
+        <li><b>Où&nbsp;:</b> centre de données en RDC, serveur public ou serveur cloud. Obtenir d’abord un avis juridique sur le Code du numérique (localisation des données).</li>
+        <li><b>Qui</b> possède le serveur et l’exploite après la passation, et <b>qui paie</b>.</li>
+        <li><b>Objectifs de reprise&nbsp;:</b> par exemple, perdre au plus une journée de mises à jour et restaurer en un jour ouvré.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>6. Garanties</h2>
+      <ul class="list">
+        <li><b>Une seule copie active.</b> Un seul hébergement reçoit les mises à jour à la fois, les données ne se séparent donc jamais.</li>
+        <li><b>Retour possible.</b> Jusqu’au jour 90, nous pouvons revenir à l’hébergement actuel en un jour.</li>
+        <li><b>Même sécurité.</b> Les règles d’accès sont dans la base de données et la suivent.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot"><span>Akwasi Appiah Obeng | 23 novembre 2026</span><span>Dimensions recommandées pour démarrer, à confirmer avec l’hébergeur une fois le nombre d’utilisateurs connu.</span></div>
+</body>
+</html>
