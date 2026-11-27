@@ -19,6 +19,7 @@ import { asUser } from '../../lib/server-db';
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fjobs', 303);
 const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
 
 const ACTIONS = ['run', 'schedule', 'pause', 'stop', 'resume'] as const;
 type Action = (typeof ACTIONS)[number];

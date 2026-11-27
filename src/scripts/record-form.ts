@@ -9,7 +9,19 @@
 import { runGate } from '../lib/gate/engine';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import type { GateContext, GateRow } from '../lib/gate/types';
-import { actionInput, decisionRows, newRiskRow, readActions, readReforms, readValues, riskUpdateRow, type RecordEntity } from '../lib/records';
+import {
+  actionInput,
+  actionUpdateRow,
+  decisionRows,
+  decisionUpdateRow,
+  newActionRow,
+  newRiskRow,
+  readActions,
+  readReforms,
+  readValues,
+  riskUpdateRow,
+  type RecordEntity,
+} from '../lib/records';
 import { singleRowFromForm, type SingleConfig } from '../lib/single-record';
 import { draftStore, DRAFT_MAX_AGE_MS } from './draft-store';
 
@@ -49,8 +61,17 @@ function start(form: HTMLFormElement, config: Config): void {
     if (config.single) return [singleRowFromForm(config.single, read, config.id ? (config.context.stored?.[`${config.entity}:${config.id}`] ?? {}) : {}, config.version)];
     if (config.entity === 'risk') {
       const values = readValues('risk', read);
-      const stored = config.id ? (config.context.stored?.[`risk:${config.id}`] ?? {}) : null;
+      const stored = config.id ? (config.context.stored?.[`risk:${config.id}`] ?? null) : null;
       return [stored && config.id ? riskUpdateRow(config.id, stored, values, config.version) : newRiskRow(values, pickedReforms())];
+    }
+    if (config.entity === 'action') {
+      const values = readValues('action', read);
+      const stored = config.id ? (config.context.stored?.[`action:${config.id}`] ?? null) : null;
+      return [stored && config.id ? actionUpdateRow(config.id, stored, values, config.version) : newActionRow(values)];
+    }
+    const storedDecision = config.id ? (config.context.stored?.[`decision:${config.id}`] ?? null) : null;
+    if (storedDecision && config.id) {
+      return [decisionUpdateRow(config.id, storedDecision, readValues('decision', read, false), config.version)];
     }
     const actions = readActions(read, actionCount());
     return decisionRows(readValues('decision', read), pickedReforms(), actions, actions.length > 0 ? HINT_DECISION_ID : null);

@@ -1,0 +1,111 @@
+---
+// Data quality rule set threshold configuration (section 3.2): view rule set versions and update
+// the pass threshold on the active rule set. Enforced by Postgres RLS (super_admin only).
+import Base from '../../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../../i18n';
+import { listRulesets, updateCurrentThreshold, type ConfigResult } from '../../lib/admin/config';
+import { ADMIN_ROLES } from '../../lib/admin/users';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Frules', 303);
+const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
+const canEdit = user.role === 'super_admin';
+
+let errorCode: Exclude<ConfigResult, { ok: true }>['code'] | null = null;
+if (allowed && canEdit && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const threshold = Number(form.get('quality_score_min'));
+  const result = await updateCurrentThreshold(user.claims, threshold);
+  if (result.ok) return Astro.redirect('/admin/rules?saved=1', 303);
+  errorCode = result.code;
+}
+
+const rulesets = allowed ? await listRulesets(user.claims) : [];
+const current = rulesets.find((r) => r.is_current) ?? null;
+const saved = Astro.url.searchParams.get('saved') === '1';
+---
+
+<Base title={t(lang, 'admin.rules_title')}>
+  <p><a href="/admin">{t(lang, 'admin.back_hub')}</a></p>
+  <div class="page-head">
+    <h1>{t(lang, 'admin.rules_title')}</h1>
+    <p>{t(lang, 'admin.rules_intro')}</p>
+  </div>
+  {
+    !allowed ? (
+      <p class="notice">{t(lang, 'admin.not_allowed')}</p>
+    ) : (
+      <>
+        {!canEdit && <p class="notice">{t(lang, 'admin.super_only_note')}</p>}
+        {saved && <p class="notice" role="status" data-testid="config-saved">{t(lang, 'admin.done_saved')}</p>}
+        {errorCode && <p class="error" role="alert" data-testid="config-error">{t(lang, `admin.config_error_${errorCode}` as MessageKey)}</p>}
+
+        {current && (
+          <section class="card stack narrow">
+            <h2>{t(lang, 'admin.rules_current_heading', { version: current.ruleset_version })}</h2>
+            <p class="muted">{t(lang, 'admin.rules_threshold_hint')}</p>
+            {canEdit ? (
+              <form method="post" class="threshold-form" data-testid="threshold-form">
+                <div class="field">
+                  <label for="threshold">{t(lang, 'admin.rules_threshold_label')}</label>
+                  <input id="threshold" name="quality_score_min" type="number" min="0" max="100" step="0.5" required value={String(current.quality_score_min)} />
+                </div>
+                <button class="button" type="submit">{t(lang, 'admin.save')}</button>
+              </form>
+            ) : (
+              <p><strong>{t(lang, 'admin.rules_threshold_label')}:</strong> {current.quality_score_min}</p>
+            )}
+            <p><a href="/rules">{t(lang, 'admin.rules_view_all')}</a></p>
+          </section>
+        )}
+
+        <div class="table-wrap">
+          <table class="data-table" data-testid="rulesets-table">
+            <thead>
+              <tr>
+                <th scope="col">{t(lang, 'admin.rules_version')}</th>
+                <th scope="col">{t(lang, 'admin.rules_effective')}</th>
+                <th scope="col" class="number">{t(lang, 'admin.rules_threshold_label')}</th>
+                <th scope="col">{t(lang, 'admin.rules_approved_by')}</th>
+                <th scope="col">{t(lang, 'admin.rules_status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rulesets.map((r) => (
+                <tr>
+                  <td><code>{r.ruleset_version}</code></td>
+                  <td>{formatDate(r.effective_from, lang)}</td>
+                  <td class="number">{r.quality_score_min}</td>
+                  <td>{r.approved_by ?? ''}</td>
+                  <td>{r.is_current ? <span class="badge">{t(lang, 'admin.rules_active')}</span> : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .narrow {
+    max-width: 44rem;
+    margin-bottom: var(--space-6);
+  }
+  .threshold-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: end;
+  }
+  .field label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-weight: var(--weight-medium);
+  }
+  .field input {
+    width: 8rem;
+  }
+</style>

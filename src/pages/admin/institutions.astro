@@ -1,0 +1,172 @@
+---
+// Institutions management (section 3.2): list institutions, add new ones and edit details.
+// Reads require programme_admin or super_admin; writes are enforced by Postgres RLS (super_admin).
+import Base from '../../layouts/Base.astro';
+import { t, type MessageKey } from '../../i18n';
+import { INSTITUTION_PRIORITIES, INSTITUTION_TYPES, listInstitutionsDetail, saveInstitution, type ConfigResult } from '../../lib/admin/config';
+import { ADMIN_ROLES } from '../../lib/admin/users';
+import { isUuid } from '../../lib/http';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Finstitutions', 303);
+const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
+const canEdit = user.role === 'super_admin';
+
+let errorCode: Exclude<ConfigResult, { ok: true }>['code'] | null = null;
+if (allowed && canEdit && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const rawId = String(form.get('institution_id') ?? '');
+  const result = await saveInstitution(user.claims, {
+    institutionId: rawId && isUuid(rawId) ? rawId : null,
+    name: String(form.get('name') ?? ''),
+    acronym: String(form.get('acronym') ?? ''),
+    institutionType: String(form.get('institution_type') ?? ''),
+    priority: String(form.get('priority') ?? ''),
+    roleInProgramme: String(form.get('role_in_programme') ?? ''),
+    engagementStatus: String(form.get('engagement_status') ?? ''),
+    notes: String(form.get('notes') ?? ''),
+  });
+  if (result.ok) return Astro.redirect('/admin/institutions?saved=1', 303);
+  errorCode = result.code;
+}
+
+const rows = allowed ? await listInstitutionsDetail(user.claims) : [];
+const editId = Astro.url.searchParams.get('edit');
+const editing = editId && isUuid(editId) ? (rows.find((r) => r.institution_id === editId) ?? null) : null;
+const saved = Astro.url.searchParams.get('saved') === '1';
+---
+
+<Base title={t(lang, 'admin.institutions_title')}>
+  <p><a href="/admin">{t(lang, 'admin.back_hub')}</a></p>
+  <div class="page-head">
+    <h1>{t(lang, 'admin.institutions_title')}</h1>
+    <p>{t(lang, 'admin.institutions_intro')}</p>
+  </div>
+  {
+    !allowed ? (
+      <p class="notice">{t(lang, 'admin.not_allowed')}</p>
+    ) : (
+      <>
+        {!canEdit && <p class="notice">{t(lang, 'admin.super_only_note')}</p>}
+        {saved && <p class="notice" role="status" data-testid="config-saved">{t(lang, 'admin.done_saved')}</p>}
+        {errorCode && <p class="error" role="alert" data-testid="config-error">{t(lang, `admin.config_error_${errorCode}` as MessageKey)}</p>}
+
+        {canEdit && (
+          <section class="card stack narrow">
+            <h2>{editing ? t(lang, 'admin.institution_edit') : t(lang, 'admin.institution_add')}</h2>
+            <form method="post" class="stack" data-testid="institution-form">
+              {editing && <input type="hidden" name="institution_id" value={editing.institution_id} />}
+              <div class="field">
+                <label for="inst-name">{t(lang, 'admin.institution_name')}</label>
+                <input id="inst-name" name="name" type="text" required maxlength="200" value={editing?.name ?? ''} />
+              </div>
+              <div class="pair">
+                <div class="field">
+                  <label for="inst-acronym">{t(lang, 'admin.institution_acronym')}</label>
+                  <input id="inst-acronym" name="acronym" type="text" maxlength="40" value={editing?.acronym ?? ''} />
+                </div>
+                <div class="field">
+                  <label for="inst-type">{t(lang, 'admin.institution_type')}</label>
+                  <select id="inst-type" name="institution_type">
+                    <option value="">{t(lang, 'record.choose')}</option>
+                    {INSTITUTION_TYPES.map((code) => (
+                      <option value={code} selected={editing?.institution_type === code}>
+                        {t(lang, `admin.inst_type_${code}` as MessageKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div class="pair">
+                <div class="field">
+                  <label for="inst-priority">{t(lang, 'admin.institution_priority')}</label>
+                  <select id="inst-priority" name="priority">
+                    <option value="">{t(lang, 'record.choose')}</option>
+                    {INSTITUTION_PRIORITIES.map((code) => (
+                      <option value={code} selected={editing?.priority === code}>
+                        {t(lang, `admin.priority_${code}` as MessageKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="inst-engagement">{t(lang, 'admin.institution_engagement')}</label>
+                  <input id="inst-engagement" name="engagement_status" type="text" maxlength="200" value={editing?.engagement_status ?? ''} />
+                </div>
+              </div>
+              <div class="field">
+                <label for="inst-role">{t(lang, 'admin.institution_role')}</label>
+                <input id="inst-role" name="role_in_programme" type="text" maxlength="300" value={editing?.role_in_programme ?? ''} />
+              </div>
+              <div class="field">
+                <label for="inst-notes">{t(lang, 'admin.institution_notes')}</label>
+                <textarea id="inst-notes" name="notes" rows="2" maxlength="2000">{editing?.notes ?? ''}</textarea>
+              </div>
+              <div class="actions">
+                <button class="button" type="submit">{t(lang, 'admin.save')}</button>
+                {editing && <a class="button button-quiet" href="/admin/institutions">{t(lang, 'record.cancel')}</a>}
+              </div>
+            </form>
+          </section>
+        )}
+
+        <div class="table-wrap">
+          <table class="data-table" data-testid="institutions-table">
+            <thead>
+              <tr>
+                <th scope="col">{t(lang, 'admin.institution_name')}</th>
+                <th scope="col">{t(lang, 'admin.institution_acronym')}</th>
+                <th scope="col">{t(lang, 'admin.institution_type')}</th>
+                <th scope="col" class="number">{t(lang, 'admin.institution_people')}</th>
+                {canEdit && <th scope="col">{t(lang, 'admin.actions')}</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr>
+                  <th scope="row">
+                    {r.name}
+                    {r.role_in_programme && <div class="muted">{r.role_in_programme}</div>}
+                  </th>
+                  <td>{r.acronym ?? ''}</td>
+                  <td>{r.institution_type ? t(lang, `admin.inst_type_${r.institution_type}` as MessageKey) : ''}</td>
+                  <td class="number">{r.people_count}</td>
+                  {canEdit && (
+                    <td>
+                      <a href={`/admin/institutions?edit=${r.institution_id}`}>{t(lang, 'admin.edit')}</a>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .narrow {
+    max-width: 44rem;
+    margin-bottom: var(--space-6);
+  }
+  .pair {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+  .field label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-weight: var(--weight-medium);
+  }
+  .field :is(input, select, textarea) {
+    width: 100%;
+  }
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+</style>

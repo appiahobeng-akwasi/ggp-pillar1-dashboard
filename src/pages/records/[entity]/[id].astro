@@ -16,9 +16,12 @@ import type { GateContext, GateRow } from '../../../lib/gate/types';
 import {
   ACTION_FIELDS,
   actionInput,
+  actionUpdateRow,
   decisionRows,
+  decisionUpdateRow,
   isRecordEntity,
   MAX_ACTIONS,
+  newActionRow,
   newRiskRow,
   readActions,
   readReforms,
@@ -27,7 +30,7 @@ import {
   sectionsFor,
   type FieldDef,
 } from '../../../lib/records';
-import { hintLists, isAdminRole, loadRecordChoices, loadRisk, mayRecord, reserveDecisionId, type StoredRisk } from '../../../lib/record-server';
+import { hintLists, isAdminRole, loadAction, loadDecision, loadRecordChoices, loadRisk, mayRecord, reserveDecisionId, type StoredRecord } from '../../../lib/record-server';
 import { asUser } from '../../../lib/server-db';
 import { newFormToken, sendUpdate } from '../../../lib/updates';
 import { approverCandidates, approverCandidatesForAny, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
@@ -38,7 +41,7 @@ import { TEXT_FIELD } from '../../../lib/similar';
 const { lang, user } = Astro.locals;
 const { entity, id } = Astro.params;
 if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(Astro.url.pathname)}`, 303);
-if (!isRecordEntity(entity) || !id || (entity === 'decision' && id !== 'new')) return new Response(null, { status: 404 });
+if (!isRecordEntity(entity) || !id) return new Response(null, { status: 404 });
 const isNew = id === 'new';
 const allowed = mayRecord(user);
 const admin = isAdminRole(user);
@@ -46,16 +49,33 @@ const admin = isAdminRole(user);
 const loaded = allowed
   ? await asUser(user.claims, async (db) => ({
       choices: await loadRecordChoices(db, entity, admin),
-      risk: entity === 'risk' && !isNew ? await loadRisk(db, id) : null,
+      record: isNew
+        ? null
+        : entity === 'risk'
+          ? await loadRisk(db, id)
+          : entity === 'decision'
+            ? await loadDecision(db, id)
+            : await loadAction(db, id),
     }))
   : null;
-if (loaded && entity === 'risk' && !isNew && !loaded.risk) return new Response(null, { status: 404 });
+if (loaded && !isNew && !loaded.record) return new Response(null, { status: 404 });
 const choices = loaded?.choices ?? { lists: {}, people: [], reforms: [] };
-const stored: StoredRisk | null = loaded?.risk ?? null;
+const stored: StoredRecord | null = loaded?.record ?? null;
 
-const backHref = entity === 'risk' ? '/risks' : '/governance?tab=decisions';
-const title = entity === 'decision' ? t(lang, 'record.new_decision_title') : isNew ? t(lang, 'record.new_risk_title') : t(lang, 'record.edit_risk_title', { id });
-const sections = sectionsFor(entity);
+const backHref = entity === 'risk' ? '/risks' : entity === 'action' ? '/governance?tab=actions' : '/governance?tab=decisions';
+const title =
+  entity === 'decision'
+    ? isNew
+      ? t(lang, 'record.new_decision_title')
+      : t(lang, 'record.edit_decision_title', { id })
+    : entity === 'action'
+      ? isNew
+        ? t(lang, 'record.new_action_title')
+        : t(lang, 'record.edit_action_title', { id })
+      : isNew
+        ? t(lang, 'record.new_risk_title')
+        : t(lang, 'record.edit_risk_title', { id });
+const sections = sectionsFor(entity, isNew);
 const fieldNames = sections.flatMap((s) => s.fields.map((f) => f.name));
 
 // --- Sending -------------------------------------------------------------------------------
@@ -63,23 +83,32 @@ type Problem = { field: string | null; row: number | null; message: string; seve
 let problems: Problem[] = [];
 let score: number | null = null;
 let notice: 'no_changes' | 'reforms_needed' | null = null;
-let values: Record<string, unknown> = stored ? { ...stored.record } : entity === 'risk' ? { status: 'open' } : { decision_date: kinshasaToday() };
+let values: Record<string, unknown> = stored
+  ? { ...stored.record }
+  : entity === 'risk'
+    ? { status: 'open' }
+    : entity === 'action'
+      ? { status: 'open', source_type: 'review' }
+      : { decision_date: kinshasaToday() };
 let reforms: string[] = stored?.reforms ?? (choices.reforms.length === 1 ? [choices.reforms[0]!.reform_id] : []);
 let actions: Record<string, unknown>[] = [];
-let actionCount = entity === 'decision' ? 1 : 0;
+let actionCount = entity === 'decision' && isNew ? 1 : 0;
 let submissionId: string | null = null;
 let reservedId: string | null = null;
 const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
 // One token per rendering of the form: a retry or a double click finds the first send (I2).
 let formToken = newFormToken();
-// Who approves (decision 168). A change to a stored risk: those who may approve it. A new risk
-// or decision: those who may approve one for any reform offered; checked again once sent.
-const blankRows = (forReforms: string[]): GateRow[] => (entity === 'risk' ? [newRiskRow({}, forReforms)] : decisionRows({}, forReforms, [], null));
+// Who approves (decision 168). A change to a stored record: those who may approve it. A new
+// record: those who may approve one for any reform offered; checked again once sent.
+const blankRows = (forReforms: string[]): GateRow[] =>
+  entity === 'risk' ? [newRiskRow({}, forReforms)] : entity === 'action' ? [newActionRow({})] : decisionRows({}, forReforms, [], null);
 let approvers = !allowed
   ? []
   : stored
     ? await approverCandidates(user, [{ entity, op: 'update', id: stored.id }])
-    : await approverCandidatesForAny(user, [...choices.reforms.map((r) => blankRows([r.reform_id])), ...(admin ? [blankRows([])] : [])]);
+    : entity === 'action'
+      ? await approverCandidatesForAny(user, [blankRows([])])
+      : await approverCandidatesForAny(user, [...choices.reforms.map((r) => blankRows([r.reform_id])), ...(admin ? [blankRows([])] : [])]);
 let approverChoice: string | null | undefined = null;
 let approverProblem: ApproverProblem | null = null;
 
@@ -88,10 +117,10 @@ if (Astro.request.method === 'POST' && allowed) {
   const postedToken = form.get('form_token');
   if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) formToken = postedToken;
   const read = (name: string) => form.get(name);
-  values = { ...(stored?.record ?? {}), ...readValues(entity, read) };
-  if (isNew) reforms = readReforms(form.getAll('reform'));
-  actionCount = Math.max(0, Math.min(MAX_ACTIONS, Number(form.get('action_count') ?? 0) || 0));
-  actions = entity === 'decision' ? readActions(read, actionCount) : [];
+  values = { ...(stored?.record ?? {}), ...readValues(entity, read, isNew) };
+  if (isNew && entity !== 'action') reforms = readReforms(form.getAll('reform'));
+  actionCount = entity === 'decision' && isNew ? Math.max(0, Math.min(MAX_ACTIONS, Number(form.get('action_count') ?? 0) || 0)) : 0;
+  actions = entity === 'decision' && isNew ? readActions(read, actionCount) : [];
   const kept = form.get('submission_id');
   submissionId = isUuid(kept) ? kept : null;
   reservedId = String(form.get('reserved_id') ?? '') || null;
@@ -101,12 +130,16 @@ if (Astro.request.method === 'POST' && allowed) {
   if (adding) {
     // Without JavaScript: one more blank action row, nothing sent.
     actionCount = Math.min(MAX_ACTIONS, actionCount + 1);
-  } else if (isNew && !admin && reforms.length === 0) {
+  } else if (isNew && entity !== 'action' && !admin && reforms.length === 0) {
     notice = 'reforms_needed';
   } else {
     let rows: GateRow[];
     if (entity === 'risk') {
       rows = stored ? [riskUpdateRow(stored.id, stored.record, readValues('risk', read), String(form.get('base_updated_at') ?? stored.version))] : [newRiskRow(readValues('risk', read), reforms)];
+    } else if (entity === 'action') {
+      rows = stored ? [actionUpdateRow(stored.id, stored.record, readValues('action', read), String(form.get('base_updated_at') ?? stored.version))] : [newActionRow(readValues('action', read))];
+    } else if (stored) {
+      rows = [decisionUpdateRow(stored.id, stored.record, readValues('decision', read, false), String(form.get('base_updated_at') ?? stored.version))];
     } else {
       reservedId = actions.length > 0 ? await reserveDecisionId(reservedId) : null;
       rows = decisionRows(readValues('decision', read), reforms, actions, reservedId);
@@ -122,8 +155,24 @@ if (Astro.request.method === 'POST' && allowed) {
       const sent = await sendUpdate(user, rows, submissionId, null, formToken, chosenApprover);
       submissionId = sent.submissionId;
       if (sent.result.outcome === 'pass') {
-        const kind = entity === 'decision' ? 'decision' : stored ? 'risk_update' : 'risk';
-        const next = sentLink(entity === 'risk' ? '/risks' : '/governance', chosenApprover, kind, entity === 'decision' ? { tab: 'decisions' } : {});
+        const kind =
+          entity === 'decision'
+            ? stored
+              ? 'decision_update'
+              : 'decision'
+            : entity === 'action'
+              ? stored
+                ? 'action_update'
+                : 'action'
+              : stored
+                ? 'risk_update'
+                : 'risk';
+        const next = sentLink(
+          entity === 'risk' ? '/risks' : '/governance',
+          chosenApprover,
+          kind,
+          entity === 'decision' ? { tab: 'decisions' } : entity === 'action' ? { tab: 'actions' } : {},
+        );
         if (wantsJson) return Response.json({ ok: true, redirect: next });
         return Astro.redirect(next, 303);
       }
@@ -172,10 +221,11 @@ const context: GateContext = {
     ...choices.people.map((p) => `person:${p.person_id}`),
     ...choices.reforms.map((r) => `reform:${r.reform_id}`),
     ...(choices.lists['pathway_stage'] ?? []).map((c) => `pathway_stage:${c.code}`),
-    ...(stored ? [`risk:${stored.id}`] : []),
+    ...(stored ? [`${entity}:${stored.id}`] : []),
   ],
-  ...(stored ? { stored: { [`risk:${stored.id}`]: stored.record } } : {}),
+  ...(stored ? { stored: { [`${entity}:${stored.id}`]: stored.record } } : {}),
 };
+const similarField = entity === 'risk' || entity === 'decision' ? TEXT_FIELD[entity] : null;
 const config = {
   entity,
   id: stored?.id ?? null,
@@ -200,8 +250,8 @@ const config = {
     similarStatus: t(lang, 'record.similar_status'),
   },
   maxActions: MAX_ACTIONS,
-  // Possible duplicates while the wording is typed (decision 180); a risk being changed is not its own duplicate.
-  similar: { field: TEXT_FIELD[entity], exclude: stored?.id ?? null },
+  // Possible duplicates while the wording is typed (decision 180); a record being changed is not its own duplicate.
+  ...(similarField ? { similar: { field: similarField, exclude: stored?.id ?? null } } : {}),
 };
 const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 ---
@@ -233,24 +283,26 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
           <input type="hidden" name="form_token" value={formToken} />
           {stored && <input type="hidden" name="base_updated_at" value={stored.version} />}
 
-          <fieldset class="stack reforms" data-testid="record-reforms">
-            <legend>{t(lang, 'record.reforms')}</legend>
-            {isNew ? (
-              <>
-                <p class="hint">{t(lang, admin ? 'record.reforms_hint_admin' : 'record.reforms_hint_lead')}</p>
-                <div class="reform-choices">
-                  {choices.reforms.map((r) => (
-                    <label class="check">
-                      <input type="checkbox" name="reform" value={r.reform_id} checked={reforms.includes(r.reform_id)} />
-                      <span><strong>{r.reform_id}</strong> {reformName(r)}</span>
-                    </label>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p>{reforms.length > 0 ? reforms.join(', ') : t(lang, 'items.programme_wide')} · <span class="hint">{t(lang, 'record.reforms_fixed')}</span></p>
-            )}
-          </fieldset>
+          {entity !== 'action' && (
+            <fieldset class="stack reforms" data-testid="record-reforms">
+              <legend>{t(lang, 'record.reforms')}</legend>
+              {isNew ? (
+                <>
+                  <p class="hint">{t(lang, admin ? 'record.reforms_hint_admin' : 'record.reforms_hint_lead')}</p>
+                  <div class="reform-choices">
+                    {choices.reforms.map((r) => (
+                      <label class="check">
+                        <input type="checkbox" name="reform" value={r.reform_id} checked={reforms.includes(r.reform_id)} />
+                        <span><strong>{r.reform_id}</strong> {reformName(r)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p>{reforms.length > 0 ? reforms.join(', ') : t(lang, 'items.programme_wide')} · <span class="hint">{t(lang, 'record.reforms_fixed')}</span></p>
+              )}
+            </fieldset>
+          )}
 
           {sections.map((sec) => (
             <fieldset class="stack section" data-section={sec.key}>
@@ -302,14 +354,14 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
                         <p class={p.severity === 'error' ? 'hint-error' : 'hint-warning'}>{p.message}</p>
                       ))}
                     </div>
-                    {def.name === TEXT_FIELD[entity] && <div class="similar" data-similar role="status" aria-live="polite" data-testid="similar-records" hidden />}
+                    {similarField === def.name && <div class="similar" data-similar role="status" aria-live="polite" data-testid="similar-records" hidden />}
                   </div>
                 ))}
               </div>
             </fieldset>
           ))}
 
-          {entity === 'decision' && (
+          {entity === 'decision' && isNew && (
             <fieldset class="stack section" data-testid="more-actions">
               <legend>{t(lang, 'record.more_actions')}</legend>
               <p class="hint">{t(lang, 'record.more_actions_hint')}</p>

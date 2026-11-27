@@ -7,10 +7,15 @@ import { ADMIN_ROLES } from '../../lib/admin/users';
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fadmin', 303);
 const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
 const PAGES = [
   { href: '/admin/data-quality', key: 'data_quality' },
   { href: '/admin/users', key: 'users' },
   { href: '/admin/people', key: 'people' },
+  { href: '/admin/institutions', key: 'institutions' },
+  { href: '/admin/lists', key: 'lists' },
+  { href: '/admin/periods', key: 'periods' },
+  { href: '/admin/rules', key: 'rules' },
   { href: '/admin/jobs', key: 'jobs' },
   { href: '/admin/errors', key: 'errors' },
 ] as const;

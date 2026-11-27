@@ -9,6 +9,7 @@ import { ADMIN_ROLES, listPeople, PAGE_SIZE } from '../../../lib/admin/users';
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fpeople', 303);
 const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
 const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
 const page = pageNumber(Astro.url.searchParams.get('page'));
 const result = allowed ? await listPeople(user.claims, q, page) : null;

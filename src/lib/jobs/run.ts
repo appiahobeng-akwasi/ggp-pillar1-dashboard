@@ -9,6 +9,7 @@ import { logError } from '../errors';
 import type { Mailer } from '../email/mailer';
 import { env } from '../env';
 import { inServerTransaction } from '../server-db';
+import { cleanupAbandonedUploads } from './cleanup';
 import { dailyEmail, digestEmail, REMINDER_KINDS, type DigestItem, type FollowUp, type Portfolio, type Reminder } from './messages';
 
 export const JOBS = ['nightly', 'daily', 'weekly', 'month_end'] as const;
@@ -76,10 +77,11 @@ export async function runJob(job: JobName, options: Options): Promise<JobResult>
       await finish('skipped', {}, 'another run of this job was in progress');
       return { jobRunId, job, runFor, status: 'skipped', counts: {} };
     }
+    const cleaned = job === 'nightly' ? await cleanupAbandonedUploads() : {};
     const sent = job === 'daily' ? await sendDailyEmails(runFor, options.mailer) : job === 'weekly' ? await sendDigests(runFor, options.mailer) : {};
     // Each daily run also tries again the emails that failed on the last two days (decision 92).
     const retried = job === 'daily' ? await retryFailedEmails(runFor, options.mailer) : {};
-    const all: Record<string, number> = { ...counts, ...sent, ...retried };
+    const all: Record<string, number> = { ...counts, ...cleaned, ...sent, ...retried };
     // Decision 92: the job's own work is done, but if some emails were not sent it says so.
     const status = (all['emails_failed'] ?? 0) + (all['emails_retry_failed'] ?? 0) > 0 ? 'partial' : 'succeeded';
     await finish(status, all);

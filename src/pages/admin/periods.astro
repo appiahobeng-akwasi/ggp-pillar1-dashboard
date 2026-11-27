@@ -1,0 +1,141 @@
+---
+// Reporting periods management (section 3.2, rule B12): add periods and lock/unlock them.
+// Writes are enforced by Postgres RLS (super_admin only).
+import Base from '../../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../../i18n';
+import { addReportingPeriod, listReportingPeriods, PERIOD_FREQUENCIES, setReportingPeriodLocked, type ConfigResult } from '../../lib/admin/config';
+import { ADMIN_ROLES } from '../../lib/admin/users';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fperiods', 303);
+const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
+const canEdit = user.role === 'super_admin';
+
+let errorCode: Exclude<ConfigResult, { ok: true }>['code'] | null = null;
+if (allowed && canEdit && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const mode = form.get('mode');
+  const periodEnd = String(form.get('period_end') ?? '');
+  const result =
+    mode === 'add'
+      ? await addReportingPeriod(user.claims, {
+          periodEnd,
+          frequency: String(form.get('frequency') ?? ''),
+          label: String(form.get('label') ?? ''),
+        })
+      : await setReportingPeriodLocked(user.claims, periodEnd, mode === 'lock');
+  if (result.ok) return Astro.redirect('/admin/periods?saved=1', 303);
+  errorCode = result.code;
+}
+
+const periods = allowed ? await listReportingPeriods(user.claims) : [];
+const saved = Astro.url.searchParams.get('saved') === '1';
+---
+
+<Base title={t(lang, 'admin.periods_title')}>
+  <p><a href="/admin">{t(lang, 'admin.back_hub')}</a></p>
+  <div class="page-head">
+    <h1>{t(lang, 'admin.periods_title')}</h1>
+    <p>{t(lang, 'admin.periods_intro')}</p>
+  </div>
+  {
+    !allowed ? (
+      <p class="notice">{t(lang, 'admin.not_allowed')}</p>
+    ) : (
+      <>
+        {!canEdit && <p class="notice">{t(lang, 'admin.super_only_note')}</p>}
+        {saved && <p class="notice" role="status" data-testid="config-saved">{t(lang, 'admin.done_saved')}</p>}
+        {errorCode && <p class="error" role="alert" data-testid="config-error">{t(lang, `admin.config_error_${errorCode}` as MessageKey)}</p>}
+
+        {canEdit && (
+          <section class="card stack narrow">
+            <h2>{t(lang, 'admin.periods_add_heading')}</h2>
+            <form method="post" class="stack" data-testid="period-add-form">
+              <input type="hidden" name="mode" value="add" />
+              <div class="pair">
+                <div class="field">
+                  <label for="period-end">{t(lang, 'admin.periods_end')}</label>
+                  <input id="period-end" name="period_end" type="date" required />
+                </div>
+                <div class="field">
+                  <label for="period-freq">{t(lang, 'admin.periods_frequency')}</label>
+                  <select id="period-freq" name="frequency" required>
+                    {PERIOD_FREQUENCIES.map((f) => (
+                      <option value={f}>{t(lang, `admin.freq_${f}` as MessageKey)}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="period-label">{t(lang, 'admin.periods_label')}</label>
+                <input id="period-label" name="label" type="text" maxlength="120" />
+              </div>
+              <button class="button" type="submit">{t(lang, 'admin.periods_add_button')}</button>
+            </form>
+          </section>
+        )}
+
+        <div class="table-wrap">
+          <table class="data-table" data-testid="periods-table">
+            <thead>
+              <tr>
+                <th scope="col">{t(lang, 'admin.periods_end')}</th>
+                <th scope="col">{t(lang, 'admin.periods_frequency')}</th>
+                <th scope="col">{t(lang, 'admin.periods_label')}</th>
+                <th scope="col">{t(lang, 'admin.periods_state')}</th>
+                {canEdit && <th scope="col">{t(lang, 'admin.actions')}</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {periods.map((p) => (
+                <tr>
+                  <td>{formatDate(p.period_end, lang)}</td>
+                  <td>{t(lang, `admin.freq_${p.frequency}` as MessageKey)}</td>
+                  <td>{p.label ?? ''}</td>
+                  <td>
+                    <span class={p.is_locked ? 'badge' : 'muted'}>
+                      {p.is_locked ? t(lang, 'admin.periods_locked') : t(lang, 'admin.periods_open')}
+                    </span>
+                    {p.is_locked && p.locked_by_name && <div class="muted">{p.locked_by_name}</div>}
+                  </td>
+                  {canEdit && (
+                    <td>
+                      <form method="post">
+                        <input type="hidden" name="period_end" value={p.period_end} />
+                        <input type="hidden" name="mode" value={p.is_locked ? 'unlock' : 'lock'} />
+                        <button class="button button-quiet" type="submit">
+                          {p.is_locked ? t(lang, 'admin.periods_unlock') : t(lang, 'admin.periods_lock')}
+                        </button>
+                      </form>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .narrow {
+    max-width: 44rem;
+    margin-bottom: var(--space-6);
+  }
+  .pair {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+  .field label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-weight: var(--weight-medium);
+  }
+  .field :is(input, select) {
+    width: 100%;
+  }
+</style>

@@ -19,13 +19,17 @@ import FoldAll from '../components/FoldAll.astro';
 import { foldId } from '../lib/folds';
 import { formatDate, formatNumber, t, type MessageKey } from '../i18n';
 import { progressToTarget } from '../lib/charts';
+import { pageNumber } from '../lib/http';
 import { asUser } from '../lib/server-db';
 import { dataAsOf, loadLabels } from '../lib/views';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fmerl', 303);
 const internal = user.role !== 'viewer_counterpart';
+if (!internal) Astro.response.status = 403;
 const params = Astro.url.searchParams;
+const PAGE_SIZE = 50;
+const page = pageNumber(params.get('page'));
 const filter = {
   reform: /^RA[0-9]$/.test(params.get('reform') ?? '') ? params.get('reform') : null,
   level: ['output', 'outcome', 'process', 'readiness', 'uptake'].includes(params.get('level') ?? '') ? params.get('level') : null,
@@ -39,6 +43,7 @@ const link = (changes: Record<string, string | null>) => {
   const p = new URLSearchParams(params);
   if (!('indicator' in changes)) p.delete('indicator');
   if (!('learning' in changes)) p.delete('learning');
+  if (!('page' in changes)) p.delete('page');
   for (const [k, v] of Object.entries(changes)) {
     if (v === null) p.delete(k);
     else p.set(k, v);
@@ -465,6 +470,7 @@ const range = (f: Fact) => {
             {data.learning.length === 0 ? (
               <EmptyState icon="reviews" title={t(lang, 'merl.learning_none_title')} message={t(lang, 'merl.learning_none')} />
             ) : (
+              <>
               <div class="table-wrap">
                 <table class="data-table quiet" data-testid="learning">
                   <thead>
@@ -475,7 +481,7 @@ const range = (f: Fact) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.learning.map((l) => (
+                    {data.learning.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((l) => (
                       <tr aria-current={openLearningId === l.learning_id ? 'true' : undefined}>
                         <th scope="row" class="main-cell">
                           <a class="row-title" href={link({ learning: l.learning_id })}>{l.theme}</a>
@@ -488,6 +494,14 @@ const range = (f: Fact) => {
                   </tbody>
                 </table>
               </div>
+              {Math.ceil(data.learning.length / PAGE_SIZE) > 1 && (
+                <nav class="pager" aria-label={t(lang, 'merl.learning')}>
+                  {page > 1 && <a href={link({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
+                  <span>{t(lang, 'items.page', { n: page })}</span>
+                  {page < Math.ceil(data.learning.length / PAGE_SIZE) && <a href={link({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
+                </nav>
+              )}
+              </>
             )}
           </section>
         )}
