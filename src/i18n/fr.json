@@ -2577,5 +2577,10 @@
     "slide_footer": "{app} | {date}",
     "pptx_title": "Rapport de synthèse",
     "file_note": "Rapport de synthèse"
+  },
+  "gov": {
+    "emblem_label": "République démocratique du Congo, le Gouvernement",
+    "title_1": "Programme de",
+    "title_2": "croissance verte"
   }
 }

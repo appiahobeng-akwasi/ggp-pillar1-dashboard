@@ -36,5 +36,5 @@ export function withSecurityHeaders(response: Response, options: HeaderOptions):
 /** A policy for a self-contained HTML document: only its own inline style, nothing else. */
 export function documentPolicy(html: string): string {
   const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
-  return [`default-src 'none'`, `style-src ${styles.join(' ') || "'none'"}`, `img-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`].join('; ');
+  return [`default-src 'none'`, `style-src ${styles.join(' ') || "'none'"}`, `img-src data:`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`].join('; ');
 }

@@ -30,7 +30,9 @@ describe('security headers (decision 62)', () => {
     expect(policy).toContain("default-src 'none'");
     expect(policy).toMatch(/style-src 'sha256-[A-Za-z0-9+/=]+'/);
     expect(policy).not.toContain('unsafe-inline');
-    expect(documentPolicy('<p>no style</p>')).toContain("style-src 'none'");
+    expect(documentPolicy('<p>no style</p>')).toContain("style-src 'none'");    // Images only from inside the file itself (the government's emblem, decision 182), never fetched.
+    expect(policy).toContain('img-src data:;');
+    expect(policy).not.toMatch(/img-src[^;]*(https?:|'self'|\*)/);
   });
 });
 

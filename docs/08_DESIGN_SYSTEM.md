@@ -1,5 +1,27 @@
 # Design system: "Growth"
 
+## Update v0.11: the government's logo (29 Nov 2026, decision 182)
+
+The logo of the government's charte graphique (Feb 2022), sent by the Project Lead as the approved
+design. Use `GovLockup` on a page and `govLockupHtml()` in anything built as a string; never draw it
+by hand.
+
+- **Parts, never changed or reordered:** the emblem on the left; the State line, blue, yellow and
+  red in equal thirds from the top, the emblem's height and 1/30 of it wide (the unit X), with 4X
+  either side; the name in capitals, at most five lines and three emblems wide. Clear space of 4X
+  all round.
+- **Name:** the programme's, in the reader's language (`gov.title_1`, `gov.title_2`).
+- **Size:** the emblem is never under 53 px tall on screen. `size="lg"` (80 px) on the sign-in
+  pages, `md` (64 px) in a page heading, 56 px on the report cover.
+- **Colour:** in colour on a light page; in white on a dark or coloured background (the dark
+  theme, the green report and slides). Never the coloured emblem on dark. The name is black or
+  white, never in a colour.
+- **The tricolour strip** (`GOV_STRIP_HTML`) runs along the foot of printed pages and slides,
+  nowhere on screen pages. Keep the flag colours away from status colours: they are not a rating.
+- **Weight:** the emblem files are 128 px WebP of about 6 to 7 KB, and the logo's styles live in
+  the component, so pages without the logo load nothing extra.
+- **Not on:** emails (no images, v0.9), Excel files, uploaded evidence.
+
 ## Update v0.10: a call-to-action button (24 Nov 2026, decision 172)
 
 `btn-cta` is for the one action a page most wants taken (Download the template, Print or save as

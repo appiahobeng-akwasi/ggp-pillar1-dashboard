@@ -210,3 +210,29 @@ describe('slide table cells', () => {
     }
   });
 });
+
+describe("the government's logo on the report (decision 182)", () => {
+  it('the page and the file carry the logo in white and the tricolour strip; the file carries the emblem inside it', () => {
+    const page = renderReportBody('en', report, meta);
+    expect(page).toContain('class="gov-lockup gov-white"');
+    expect(page).toContain('src="/brand/gov-emblem-white.webp"');
+    expect(page).toContain('class="gov-strip gov-foot"');
+    const file = renderReportDocument('en', report, meta);
+    expect(file).toMatch(/class="gov-emblem" src="data:image\/webp;base64,[A-Za-z0-9+/=]+"/);
+    expect(file).not.toContain('src="/brand/');
+  });
+
+  it('names the programme in the reader\'s language', () => {
+    expect(renderReportBody('en', report, meta)).toContain('<span>Green Growth</span><span>Programme</span>');
+    expect(renderReportBody('fr', report, meta)).toContain('<span>Programme de</span><span>croissance verte</span>');
+  });
+
+  it('the first slide has the emblem and every slide the tricolour strip', async () => {
+    const zip = await JSZip.loadAsync(await buildReportPptx('en', report, meta));
+    expect(Object.keys(zip.files).some((name) => /^ppt\/media\/.+\.png$/.test(name))).toBe(true);
+    const cover = await zip.file('ppt/slides/slide1.xml')!.async('string');
+    expect(cover).toContain('GREEN GROWTH');
+    const master = (await Promise.all(Object.keys(zip.files).filter((n) => /^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(n)).map((n) => zip.file(n)!.async('string')))).join('');
+    for (const colour of ['0095C9', 'FFF24B', 'DB3832']) expect(master.toUpperCase()).toContain(colour);
+  });
+});

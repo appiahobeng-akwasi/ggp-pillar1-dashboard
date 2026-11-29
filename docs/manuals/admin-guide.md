@@ -303,6 +303,15 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
   npm run sample:remove
   ```
 
+### The government's logo
+
+The sign-in pages, Executive, the executive report and its slides show the government's logo
+(decision 182). To change the name beside it, edit `gov.title_1` and `gov.title_2` in
+`src/i18n/en.json` and `src/i18n/fr.json` (one line each, at most five lines). To replace the emblem,
+replace `src/lib/brand/gov-emblem-source.png` (square, transparent outside the circle, 600 px or
+more) and run `npm run build:gov-emblem`, which writes the colour and white files the pages load and
+the white copy carried inside the report file and the slides.
+
 ## 12. Scheduled jobs and email
 
 Four jobs keep reminders, escalations and snapshots going (spec 01 section 10, decisions 47 to 52). **Jobs** in the menu shows each job's state, when it runs, its next and last run, what it did and any failure, with **Run now**.

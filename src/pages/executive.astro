@@ -5,6 +5,7 @@
 // then programme-wide milestones (while there is one) and the quality trend.
 // Server-rendered, no page JavaScript, and read through row-level security as the viewer.
 import RagPill from '../components/RagPill.astro';
+import GovLockup from '../components/GovLockup.astro';
 import ReformChip from '../components/ReformChip.astro';
 import Fold from '../components/Fold.astro';
 import FoldAll from '../components/FoldAll.astro';
@@ -171,6 +172,7 @@ const attention = {
 ---
 
 <Base title={t(lang, 'views.report_title')}>
+  <GovLockup />
   <header class="report-masthead">
     <div class="report-heading">
       <span class="report-leaf" aria-hidden="true">
