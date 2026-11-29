@@ -6,6 +6,8 @@
 import { createRequire } from 'node:module';
 import type PptxGenJSType from 'pptxgenjs';
 import { formatDate, formatDateTime, t, type Lang } from '../../i18n';
+import { EMBLEM_WHITE_PNG } from '../brand/emblem-data';
+import { STATE_LINE, govTitleLines } from '../brand/gov';
 import type { ExecutiveReport, ReportMilestone } from './executive';
 import { daysText, inLang, progressText, reasonText, reportDay, reportTitle, sourceText, typeText, type ReportMeta } from './render';
 
@@ -86,6 +88,8 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
       { line: { x: MARGIN, y: 7.0, w: INNER, h: 0, line: { color: C.rule, width: 0.75 } } },
       { text: { text: footer, options: { x: MARGIN, y: 7.03, w: INNER - 2, h: 0.32, fontFace: FONT, fontSize: 9, color: C.soft, margin: 0 } } },
       { text: { text: clean(t(lang, 'app.programme')), options: { x: W - MARGIN - 4, y: 7.03, w: 4, h: 0.32, fontFace: FONT, fontSize: 9, color: C.soft, align: 'right', margin: 0 } } },
+      // The tricolour strip along the foot of every slide (charte graphique, pp. 45 and 63).
+      ...[STATE_LINE.blue, STATE_LINE.yellow, STATE_LINE.red].map((c, i) => ({ rect: { x: (W / 3) * i, y: 7.42, w: W / 3, h: 0.08, fill: { color: c.slice(1) }, line: { color: c.slice(1), width: 0 } } })),
     ],
   });
   const add = (): Slide => pptx.addSlide({ masterName: 'GGP' });
@@ -156,6 +160,14 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
   {
     const s = add();
     runningHeader(s);
+    // The government's logo in white on the green slide (charte p. 25): emblem, State line, name.
+    const gh = 0.9;
+    const gx = gh / 30;
+    s.addImage({ data: EMBLEM_WHITE_PNG, x: MARGIN, y: 0.95, w: gh, h: gh });
+    [STATE_LINE.blue, STATE_LINE.yellow, STATE_LINE.red].forEach((c, i) =>
+      s.addShape(pptx.ShapeType.rect, { x: MARGIN + gh + 4 * gx, y: 0.95 + (gh / 3) * i, w: Math.max(gx, 0.03), h: gh / 3, fill: { color: c.slice(1) }, line: { color: c.slice(1), width: 0 } }),
+    );
+    s.addText(clean(govTitleLines(lang).join('\n').toUpperCase()), { x: MARGIN + gh + 9 * gx, y: 0.95, w: gh * 3, h: gh, fontFace: FONT, fontSize: 11, bold: true, color: C.white, valign: 'middle', margin: 0 });
     s.addText(clean(t(lang, 'xreport.kicker').toUpperCase()), { x: MARGIN, y: 2.2, w: INNER, h: 0.35, fontFace: FONT, fontSize: 13, color: C.soft, charSpacing: 3, margin: 0 });
     s.addText(clean(reportTitle(lang, meta.generatedAt)), { x: MARGIN, y: 2.6, w: INNER, h: 1.1, fontFace: FONT, fontSize: 40, color: C.white, margin: 0, fit: 'shrink' });
     s.addText(clean(t(lang, 'app.programme')), { x: MARGIN, y: 3.75, w: INNER, h: 0.45, fontFace: FONT, fontSize: 18, color: C.sub, margin: 0 });

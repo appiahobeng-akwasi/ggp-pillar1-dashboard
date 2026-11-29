@@ -1,5 +1,6 @@
 ---
 import Icon from '../components/Icon.astro';
+import GovLockup from '../components/GovLockup.astro';
 import Base from '../layouts/Base.astro';
 import { t } from '../i18n';
 import { rememberNext } from '../lib/auth/next-cookie';
@@ -38,6 +39,7 @@ if (Astro.request.method === 'POST') {
 ---
 
 <Base title={t(lang, 'auth.sign_in_title')} variant="auth">
+  <GovLockup size="lg" />
   <div class="auth-form">
     <p class="auth-eyebrow">{t(lang, 'app.name')}</p>
     <h1>{t(lang, 'auth.sign_in_title')}</h1>

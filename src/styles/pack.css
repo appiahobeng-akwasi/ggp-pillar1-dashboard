@@ -75,3 +75,18 @@
   .pack h2,.pack h3,.pack h4{break-after:avoid}
   .pack tr,.pack .xr-fig,.pack .xr-reform{break-inside:avoid}
 }
+
+/* The government's logo (src/lib/brand/gov.ts, charte graphique du Gouvernement). The emblem's height is --gov-h; the State line is the same height and 1/30 of it wide (the unit X), with 4X either side and 4X of clear space round the whole logo. The name is a fifth of the emblem's height, at most three emblems wide. */
+.gov-lockup{--gov-x:calc(var(--gov-h,4rem)/30);display:inline-flex;align-items:center;padding:calc(var(--gov-x)*4);margin:calc(var(--gov-x)*-4)}
+.gov-emblem{display:block;flex:none;width:var(--gov-h,4rem);height:var(--gov-h,4rem)}
+.gov-line{display:flex;flex:none;flex-direction:column;width:max(2px,var(--gov-x));height:var(--gov-h,4rem);margin:0 calc(var(--gov-x)*4)}
+.gov-line i,.gov-strip i{flex:1}
+.gov-line i:nth-child(1),.gov-strip i:nth-child(1){background:#0095c9}
+.gov-line i:nth-child(2),.gov-strip i:nth-child(2){background:#fff24b}
+.gov-line i:nth-child(3),.gov-strip i:nth-child(3){background:#db3832}
+.gov-title{display:flex;flex-direction:column;max-width:calc(var(--gov-h,4rem)*3);font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:calc(var(--gov-h,4rem)*0.16);line-height:1.08;letter-spacing:.01em;text-transform:uppercase;color:#1a1a1a}
+.gov-white .gov-title{color:#fff}
+.gov-strip{display:flex;height:6px}
+.xr-gov{--gov-h:3.5rem;margin:1.4rem 0 .2rem}
+.gov-foot{margin:1.5rem 0 0}
+@media print{.gov-foot{position:fixed;left:0;right:0;bottom:0;margin:0}}

@@ -2577,5 +2577,10 @@
     "slide_footer": "{app} | {date}",
     "pptx_title": "Executive report",
     "file_note": "Executive report"
+  },
+  "gov": {
+    "emblem_label": "République démocratique du Congo, le Gouvernement",
+    "title_1": "Green Growth",
+    "title_2": "Programme"
   }
 }

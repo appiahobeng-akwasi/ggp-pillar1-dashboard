@@ -2,6 +2,7 @@
 // Second sign-in step for roles that need MFA (super_admin, programme_admin). Until it is
 // done, the database treats the session as nobody (migration 0007).
 import Icon from '../../components/Icon.astro';
+import GovLockup from '../../components/GovLockup.astro';
 import Base from '../../layouts/Base.astro';
 import { t } from '../../i18n';
 import type { TotpEnrolment } from '../../lib/auth';
@@ -38,6 +39,7 @@ const showCodeForm = !settingUp || enrolment !== null || factorId !== null;
 ---
 
 <Base title={t(lang, settingUp ? 'mfa.setup_title' : 'mfa.verify_title')} variant="auth">
+  <GovLockup size="lg" />
   <div class="auth-form">
     <span class="auth-icon" aria-hidden="true"><Icon name="quality" /></span>
     <h1>{t(lang, settingUp ? 'mfa.setup_title' : 'mfa.verify_title')}</h1>
