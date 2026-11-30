@@ -300,7 +300,7 @@ export function renderPackDocument(lang: Lang, pack: PackData, meta: { version: 
   const title = packTitle(lang, pack.reviewType, pack.reviewDate, meta.version);
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)}</title><style>html,body{background:#28483c}body{max-width:62rem;margin:0 auto;padding:1.5rem 1rem}${PACK_CSS}.print-note{font-family:Arial,Helvetica,sans-serif;color:#e6eee9}@media print{body{max-width:none;padding:0}.print-note{display:none}}</style></head>
+<title>${escape(title)}</title><style>html,body{background:#174899}body{max-width:62rem;margin:0 auto;padding:1.5rem 1rem}${PACK_CSS}.print-note{font-family:Arial,Helvetica,sans-serif;color:#eef3fb}@media print{body{max-width:none;padding:0}.print-note{display:none}}</style></head>
 <body>${note ? `<p class="print-note">${escape(note)}</p>` : ''}
 ${renderPackBody(lang, pack, meta)}</body></html>`;
 }

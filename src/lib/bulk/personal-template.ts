@@ -131,6 +131,9 @@ function sheetPaths(files: Map<string, Buffer>): Map<string, string> {
   return out;
 }
 
+/** The template's heading fill (decision 183): the government blue of the charte graphique. */
+export const HEADING_FILL = '174899';
+
 /** Adds the styles the pre-filled file needs; returns their numbers. */
 function addStyles(styles: string): { xml: string; open: number; openDate: number; locked: number } {
   const fills = /<fills count="(\d+)">/.exec(styles);
@@ -143,11 +146,13 @@ function addStyles(styles: string): { xml: string; open: number; openDate: numbe
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyProtection="1"><protection locked="0"/></xf>',
     // Open dates (the template's yyyy-mm-dd).
     '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyProtection="1"><protection locked="0"/></xf>',
-    // Locked, on pale sage, so people see at once what they cannot change.
+    // Locked, on pale blue, so people see at once what they cannot change.
     `<xf numFmtId="0" fontId="0" fillId="${fill}" borderId="0" xfId="0" applyFill="1" applyProtection="1"><protection locked="1"/></xf>`,
   ];
   const xml = styles
-    .replace(/<fills count="\d+">([\s\S]*?)<\/fills>/, (_m, inner: string) => `<fills count="${fill + 1}">${inner}<fill><patternFill patternType="solid"><fgColor rgb="FFE4ECE7"/><bgColor indexed="64"/></patternFill></fill></fills>`)
+    // The heading rows in government blue, not the source workbook's green (decision 183).
+    .replace(/rgb="001F6B4F"/g, `rgb="00${HEADING_FILL}"`)
+    .replace(/<fills count="\d+">([\s\S]*?)<\/fills>/, (_m, inner: string) => `<fills count="${fill + 1}">${inner}<fill><patternFill patternType="solid"><fgColor rgb="FFE6EDF8"/><bgColor indexed="64"/></patternFill></fill></fills>`)
     .replace(/<cellXfs count="\d+">([\s\S]*?)<\/cellXfs>/, (_m, inner: string) => `<cellXfs count="${first + added.length}">${inner}${added.join('')}</cellXfs>`);
   return { xml, open: first, openDate: first + 1, locked: first + 2 };
 }

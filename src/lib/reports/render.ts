@@ -83,7 +83,7 @@ export function renderReportBody(lang: Lang, report: ExecutiveReport, meta: Repo
   // The cover, as on the user guides and the review pack: running header, kicker, title, programme.
   parts.push(
     `<div class="pack-run"><span class="dot" aria-hidden="true"></span>${escape(t(lang, 'app.name'))}<span class="who">${escape(meta.generatedBy)}</span><span class="pack-pill">${escape(t(lang, 'app.short_name'))}</span></div>`,
-    // The government's logo, in white on the green page (charte p. 25).
+    // The government's logo, in white on the blue page (charte p. 25).
     `<div class="xr-gov">${govLockupHtml(lang, emblemSrc, 'white')}</div>`,
     `<p class="pack-kicker">${escape(t(lang, 'xreport.kicker'))}</p>`,
     `<h1>${escape(reportTitle(lang, meta.generatedAt))}</h1>`,
@@ -208,7 +208,7 @@ export function renderReportBody(lang: Lang, report: ExecutiveReport, meta: Repo
 export function renderReportDocument(lang: Lang, report: ExecutiveReport, meta: ReportMeta, note: string | null = null): string {
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(reportTitle(lang, meta.generatedAt))}</title><style>html,body{background:#28483c}body{max-width:62rem;margin:0 auto;padding:1.5rem 1rem}${PACK_CSS}.print-note{font-family:Arial,Helvetica,sans-serif;color:#e6eee9}@media print{body{max-width:none;padding:0}.print-note{display:none}}</style></head>
+<title>${escape(reportTitle(lang, meta.generatedAt))}</title><style>html,body{background:#174899}body{max-width:62rem;margin:0 auto;padding:1.5rem 1rem}${PACK_CSS}.print-note{font-family:Arial,Helvetica,sans-serif;color:#eef3fb}@media print{body{max-width:none;padding:0}.print-note{display:none}}</style></head>
 <body>${note ? `<p class="print-note">${escape(note)}</p>` : ''}
 ${renderReportBody(lang, report, meta, EMBLEM_WHITE_WEBP)}</body></html>`;
 }

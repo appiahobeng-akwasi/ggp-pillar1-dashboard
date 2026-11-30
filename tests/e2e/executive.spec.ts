@@ -592,13 +592,13 @@ test('in the dark theme the tiles, panels and lists keep their colours readable'
   // figure, a link, keeps the tile's colour (red for overdue).
   expect(await colour('[data-tile="overdue"]', 'backgroundColor')).toBe('rgb(42, 26, 24)');
   expect(await colour('[data-tile="overdue"] a', 'color')).toBe('rgb(255, 146, 133)');
-  expect(await colour('[data-tile="reforms"] a', 'color')).toBe('rgb(95, 211, 166)');
-  expect(await colour('[data-testid="reform-split"]', 'color')).toBe('rgb(165, 176, 169)');
+  expect(await colour('[data-tile="reforms"] a', 'color')).toBe('rgb(133, 180, 255)');
+  expect(await colour('[data-testid="reform-split"]', 'color')).toBe('rgb(166, 175, 192)');
   // The new lists: a tinted band with its own text colour, on the dark surface.
   expect(await colour('#xp-overdue .xp-group', 'color')).toBe('rgb(255, 146, 133)');
   expect(await colour('#xp-overdue .xp-group', 'backgroundColor')).not.toBe('rgb(253, 236, 234)');
-  expect(await colour('[data-testid="milestone-lists"]', 'backgroundColor')).toBe('rgb(20, 26, 23)');
-  expect(await colour('[data-testid="actions"]', 'backgroundColor')).toBe('rgb(20, 26, 23)');
+  expect(await colour('[data-testid="milestone-lists"]', 'backgroundColor')).toBe('rgb(18, 23, 35)');
+  expect(await colour('[data-testid="actions"]', 'backgroundColor')).toBe('rgb(18, 23, 35)');
   await expect(page.locator('#xp-overdue [data-milestone="MS-750"]')).toBeVisible();
 });
 

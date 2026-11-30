@@ -241,7 +241,7 @@ In part 2 (Review), the **Exceptions** section lists what needs a decision rathe
 
 The report always covers the whole programme: the filters on Executive do not apply to it. The figures are read when you open it, so open it again for the latest. Three buttons sit above it:
 
-- **Print or save as PDF** opens a copy laid out for A4. Choose Print, then Save as PDF. Turn on background graphics so the green pages print.
+- **Print or save as PDF** opens a copy laid out for A4. Choose Print, then Save as PDF. Turn on background graphics so the blue pages print.
 - **Download the file** gives one file to keep or email. It opens in any browser, even offline.
 - **Download as PowerPoint** gives the same report as slides in the same green: a cover, the overview, one slide per reform, management attention, milestones and actions. A long list shows its first rows and says how many more there are; the full lists are in the report.
 

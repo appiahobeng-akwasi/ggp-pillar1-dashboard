@@ -2506,7 +2506,7 @@
     "print": "Print or save as PDF",
     "download": "Download the file",
     "download_pptx": "Download as PowerPoint",
-    "print_note": "To save as PDF, choose Print, then Save as PDF. Turn on background graphics so the green pages print.",
+    "print_note": "To save as PDF, choose Print, then Save as PDF. Turn on background graphics so the blue pages print.",
     "not_allowed": "The executive report is for programme staff. Ask a programme administrator if you need it.",
     "back": "Back to the Executive view",
     "open_report": "Executive report: print, PDF or PowerPoint",

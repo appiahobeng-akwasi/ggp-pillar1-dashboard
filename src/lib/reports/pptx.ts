@@ -1,6 +1,6 @@
 // The executive report as PowerPoint slides (decision 178), built on the server with pptxgenjs and
-// never sent to the browser. One slide per section of the report, in the user guides' green
-// (decision 171): a cover, the overview, one slide per reform, management attention, milestones
+// never sent to the browser. One slide per section of the report, in the government blue
+// (decisions 171 and 183): a cover, the overview, one slide per reform, management attention, milestones
 // overdue and due soon, and open management actions. Long lists are cut to fit one slide each and
 // say how many more there are; the full lists are in the HTML report.
 import { createRequire } from 'node:module';
@@ -19,17 +19,17 @@ const PptxGenJS = require('pptxgenjs') as typeof PptxGenJSType;
 
 // The house colours (src/styles/pack.css), without the hash pptxgenjs does not want.
 const C = {
-  page: '28483C',
-  card: '345647',
-  deep: '1F3D32',
-  rule: '6F8F80',
-  text: 'E6EEE9',
-  soft: 'B9CBC1',
-  sub: 'D4E0D8',
+  page: '174899',
+  card: '2457a8',
+  deep: '0F2D63',
+  rule: '7D9FD6',
+  text: 'EEF3FB',
+  soft: 'C5D5EF',
+  sub: 'D8E3F6',
   white: 'FFFFFF',
-  pale: 'E4ECE7',
-  pale2: 'D8E4DC',
-  fill: 'A9D8B8',
+  pale: 'E6EDF8',
+  pale2: 'D6E2F4',
+  fill: '8FC1FF',
   red: 'FFC4B8',
   amber: 'FFDF9E',
 };
@@ -136,7 +136,7 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
   };
   const tone = (n: number, which: 'red' | 'amber') => (n > 0 ? which : null);
   /**
-   * A table in the pack's style: a deep green header row over pale sage rows. Each cell is cut to
+   * A table in the pack's style: a deep blue header row over pale blue rows. Each cell is cut to
    * `lines` lines (two unless given), so the table's height is bounded by its row count and the
    * space each slide leaves for it holds.
    */
@@ -147,7 +147,7 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
     const body: Cell[][] = rows.map((r, i) =>
       r.map((c, j) => ({ text: fitCell(c, opts.colW[j] ?? opts.w, size, lines), options: { fill: { color: i % 2 === 0 ? C.pale : C.pale2 }, color: C.deep, fontSize: size } })),
     );
-    s.addTable([head, ...body], { x: opts.x, y: opts.y, w: opts.w, colW: opts.colW, fontFace: FONT, valign: 'top', margin: CELL_MARGIN, border: { type: 'solid', pt: 0.5, color: 'C4D3CA' }, autoPage: false });
+    s.addTable([head, ...body], { x: opts.x, y: opts.y, w: opts.w, colW: opts.colW, fontFace: FONT, valign: 'top', margin: CELL_MARGIN, border: { type: 'solid', pt: 0.5, color: 'C4D0E6' }, autoPage: false });
   };
   const more = (s: Slide, y: number, n: number) => {
     if (n > 0) s.addText(clean(t(lang, 'xreport.more_slide', { n })), { x: MARGIN, y, w: INNER, h: 0.3, fontFace: FONT, fontSize: 10, italic: true, color: C.soft, margin: 0 });
@@ -160,7 +160,7 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
   {
     const s = add();
     runningHeader(s);
-    // The government's logo in white on the green slide (charte p. 25): emblem, State line, name.
+    // The government's logo in white on the blue slide (charte p. 25): emblem, State line, name.
     const gh = 0.9;
     const gx = gh / 30;
     s.addImage({ data: EMBLEM_WHITE_PNG, x: MARGIN, y: 0.95, w: gh, h: gh });
@@ -218,7 +218,7 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
       ],
       { x: MARGIN, y: 2.0, w: 8.2, h: 0.4, fontFace: FONT, fontSize: 14, margin: 0 },
     );
-    s.addShape(pptx.ShapeType.ellipse, { x: MARGIN + 8.4, y: 2.1, w: 0.2, h: 0.2, fill: { color: RAG[r.rating] ?? '9AA8A1' }, line: { color: C.deep, width: 0.5 } });
+    s.addShape(pptx.ShapeType.ellipse, { x: MARGIN + 8.4, y: 2.1, w: 0.2, h: 0.2, fill: { color: RAG[r.rating] ?? '9AA5B8' }, line: { color: C.deep, width: 0.5 } });
     s.addText(
       [
         { text: clean(`${t(lang, 'xreport.rating')}: `), options: { color: C.sub } },

@@ -1,5 +1,26 @@
 # Design system: "Growth"
 
+## Update v0.12: government blue is the main colour (30 Nov 2026, decision 183)
+
+The charte graphique's government blue replaces the green of v0.3 and v0.9, on screen and in every
+output. Where an older section below names a green value, read the blue one here.
+
+| Role | Light | Dark |
+|---|---|---|
+| Primary, accent, link, focus | `#174899` | `#245cb8` (primary), `#85b4ff` (accent, link, focus) |
+| Deep surface (`--color-forest`) and headings | `#0f2d63` | `#163c7d`; headings `#d7e4fb` |
+| Soft accent, rules | `#e6edf8`, `#c4d3ec` | `#162a4d`, `#25406f` |
+| Text, muted, borders | `#222b3a`, `#5e6879`, `#e3e8f0` | `#e7ebf3`, `#a6afc0`, `#242c3c` |
+| Progress and done | `#5ab4ea` to `#174899` | the same |
+
+- **Outputs** (emails, report, review pack, slides): page `#174899`, deep `#0f2d63` (header rows,
+  ink on pale rows), card `#2457a8`, rule `#7d9fd6`, text `#eef3fb`, muted `#c5d5ef`, pale rows
+  `#e6edf8` and `#d6e2f4`. Excel: blue heading rows, locked cells `#e6edf8`.
+- **Unchanged:** status colours (green, amber, red, always with a label), the amber call to action,
+  the reform-area colours and the flag colours of the government's logo (v0.11).
+- Never name a colour in a component: use the tokens. `tests/unit/blue-theme.test.ts` fails if the
+  old green comes back.
+
 ## Update v0.11: the government's logo (29 Nov 2026, decision 182)
 
 The logo of the government's charte graphique (Feb 2022), sent by the Project Lead as the approved

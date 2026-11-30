@@ -15,9 +15,9 @@ test('on a light device the site is white until someone switches to dark; the ch
   await page.getByRole('banner').getByRole('button', { name: 'Switch to dark mode' }).click();
   await expect(page).toHaveURL(/\/executive$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  expect(await background(page)).toBe('rgb(14, 19, 17)');
+  expect(await background(page)).toBe('rgb(13, 17, 27)');
   // Text stays readable: the page's text colour is light on the dark page.
-  expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(231, 236, 232)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(231, 235, 243)');
 
   await page.goto('/risks');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -34,8 +34,8 @@ test.describe('on a device set to dark (decision 134)', () => {
     await signIn(page, await createAccount('theme3', { role: 'viewer_internal' }));
     await page.goto('/executive');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
-    expect(await background(page)).toBe('rgb(14, 19, 17)');
-    expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(231, 236, 232)');
+    expect(await background(page)).toBe('rgb(13, 17, 27)');
+    expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(231, 235, 243)');
     // Only the button for the other theme is shown, and only it is read out.
     const banner = page.getByRole('banner');
     await expect(banner.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
@@ -52,7 +52,7 @@ test.describe('on a device set to dark (decision 134)', () => {
   test('the sign-in page follows the device too, before anyone has signed in', async ({ page }) => {
     await page.goto('/sign-in');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
-    expect(await background(page)).toBe('rgb(14, 19, 17)');
+    expect(await background(page)).toBe('rgb(13, 17, 27)');
   });
 });
 
@@ -60,10 +60,10 @@ test('a page printed from the dark theme prints dark text on white', async ({ pa
   await signIn(page, await createAccount('theme4', { role: 'viewer_internal' }));
   await context.addCookies([{ name: 'theme', value: 'dark', url: page.url() }]);
   await page.goto('/executive');
-  expect(await background(page)).toBe('rgb(14, 19, 17)');
+  expect(await background(page)).toBe('rgb(13, 17, 27)');
   await page.emulateMedia({ media: 'print' });
   expect(await background(page)).toBe('rgb(255, 255, 255)');
-  expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(38, 49, 43)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(34, 43, 58)');
 });
 
 test('the switch speaks French, and keeps the filters of the page it was used on', async ({ page }) => {
