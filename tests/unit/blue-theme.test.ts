@@ -38,6 +38,14 @@ describe('the government blue is the main colour', () => {
     expect(read('src/pages/executive.astro')).not.toContain('background: var(--color-tint-green)');
   });
 
+  it('chart markers follow the theme, so they stay visible on the dark page', () => {
+    for (const file of ['src/components/QualityTrend.astro', 'src/components/Sparkline.astro']) {
+      const text = read(file);
+      expect(text, file).not.toContain('#174899');
+      expect(text, file).toContain('var(--color-accent)');
+    }
+  });
+
   it('in the emails, the report, the review pack and the slides: a blue page', () => {
     expect(BRAND.page).toBe(GOV_BLUE);
     expect(read('src/styles/pack.css')).toContain(`.pack{background:${GOV_BLUE};`);
