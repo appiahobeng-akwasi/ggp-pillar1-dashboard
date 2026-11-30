@@ -25,6 +25,12 @@ test('a new contributor takes the tour, finishes it and downloads the user guide
   await page.goto('/start?step=approvals');
   await expect(page.getByTestId('tour')).toHaveAttribute('data-step', 'welcome');
 
+  // Installing the dashboard as an app has its own step, with the guide's picture of how.
+  await page.goto('/start?step=install');
+  await expect(page.getByTestId('tour')).toHaveAttribute('data-step', 'install');
+  await expect(page.getByTestId('tour')).toContainText('Install it on your phone or computer');
+  expect((await page.request.get('/tour/en/install.jpg')).ok()).toBe(true);
+
   // Finishing clears the reminder, and the guide stays under Help.
   await page.goto('/start?step=finish');
   await page.getByTestId('tour-finish').click();

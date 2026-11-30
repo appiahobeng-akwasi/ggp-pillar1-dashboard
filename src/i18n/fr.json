@@ -2476,6 +2476,8 @@
     "decisions_body": "Décisions et actions enregistre ce qui a été décidé, par qui, et les actions de suivi avec leurs responsables et échéances, pour que rien de ce qui a été convenu en réunion ne se perde.",
     "notices_title": "Notifications et e-mails",
     "notices_body": "La cloche affiche vos notifications. Vous recevez aussi un e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour. Les rappels arrivent une fois par jour au plus.",
+    "install_title": "Installez-le sur votre téléphone ou votre ordinateur",
+    "install_body": "Vous pouvez installer le tableau de bord comme une application, avec sa propre icône. Sur un téléphone Android, ouvrez le menu du navigateur (⋮) et choisissez Installer l'application. Sur un iPhone ou un iPad, sélectionnez Partager, puis Sur l'écran d'accueil. Sur un ordinateur, sélectionnez l'icône d'installation à droite de la barre d'adresse. C'est le même tableau de bord, toujours à jour, et vous vous connectez comme d'habitude.",
     "finish_title": "Vous êtes prêt",
     "finish_body": "La visite est terminée. Gardez le guide de l'utilisateur à portée de main : il présente chaque tâche écran par écran, en français et en anglais. Vous pouvez refaire la visite à tout moment depuis Aide dans le menu.",
     "finish_button": "Terminer la visite",

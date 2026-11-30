@@ -34,6 +34,16 @@ GUIDE_LANG=fr npx tsx docs/manuals/walkthrough/tools/tour.ts
 
 Do both whenever the screenshots are taken again, so the guide, the tour and the video match the dashboard.
 
+The tour's *Install it* step has no dashboard screen, because installing happens in the browser's own menus. Its picture is made from the guide's install page; make it again whenever that page changes:
+
+```bash
+npx tsx docs/manuals/walkthrough/tools/install-picture.ts
+```
+
+```bash
+GUIDE_LANG=fr npx tsx docs/manuals/walkthrough/tools/install-picture.ts
+```
+
 ## Change the words only
 
 Edit `tools/content.ts` or `tools/content-fr.ts`, then build. `GUIDE_LANG=fr` before a command works on the French edition:

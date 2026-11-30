@@ -406,9 +406,9 @@ Beside **EN | FR** there is a round button with a moon. Select it to turn the wh
 
 - Until you use the switch, the site follows your device: dark if your phone or computer is set to dark, light otherwise.
 - Once you use the switch, your choice is remembered on that device for a year and wins over the device's setting. It is not part of your profile, so another device stays as you left it.
-- Printed pages are always light, except review packs and the executive report, which print in the green of the user guides.
+- Printed pages are always light, except review packs and the executive report, which print in the blue of the user guides.
 - On a phone the switch is under your initials, with the language switch.
-- Emails, review packs and the executive report keep the green of the user guides whatever the switch says. Exported files are always light.
+- Emails, review packs and the executive report keep the blue of the user guides whatever the switch says. Exported files are always light.
 
 ## About the dashboard
 

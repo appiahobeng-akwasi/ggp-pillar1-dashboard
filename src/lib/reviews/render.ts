@@ -3,6 +3,8 @@
 // the data is escaped; the file has its styles inline and no scripts, so it works offline.
 import { formatDate, formatDateTime, formatNumber, t, type Lang, type MessageKey } from '../../i18n';
 import packCss from '../../styles/pack.css?raw';
+import { EMBLEM_SRC, GOV_STRIP_HTML, govLockupHtml } from '../brand/gov';
+import { EMBLEM_WHITE_WEBP } from '../brand/emblem-data';
 import type { Names, PackData, PackDecision, PackExceptions, PackItem, PackValue, ReviewType } from './pack';
 
 const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -116,8 +118,11 @@ function renderExceptions(lang: Lang, x: PackExceptions): string {
   return parts.join('');
 }
 
-/** The pack's body: four parts in the order the meeting uses them. */
-export function renderPackBody(lang: Lang, pack: PackData, meta: { version: number; generatedAt: string; generatedBy: string }): string {
+/**
+ * The pack's body: four parts in the order the meeting uses them. `emblemSrc` is the government's
+ * emblem in white: the dashboard's file on the page, carried inside the downloaded file.
+ */
+export function renderPackBody(lang: Lang, pack: PackData, meta: { version: number; generatedAt: string; generatedBy: string }, emblemSrc: string = EMBLEM_SRC.white): string {
   const p = pack.prepare;
   const r = pack.review;
   const parts: string[] = [];
@@ -125,6 +130,8 @@ export function renderPackBody(lang: Lang, pack: PackData, meta: { version: numb
   // The cover, as on the user guides: running header, kicker, title, programme.
   parts.push(
     `<div class="pack-run"><span class="dot" aria-hidden="true"></span>${escape(t(lang, 'app.name'))}<span class="who">${escape(meta.generatedBy)}</span><span class="pack-pill">${escape(t(lang, 'app.short_name'))}</span></div>`,
+    // The government's logo, in white on the blue page (charte p. 25), as on the Executive report.
+    `<div class="xr-gov">${govLockupHtml(lang, emblemSrc, 'white')}</div>`,
     `<p class="pack-kicker">${escape(t(lang, 'reviews.pack_kicker'))}</p>`,
     `<h1>${escape(packTitle(lang, pack.reviewType, pack.reviewDate, meta.version))}</h1>`,
     `<p class="pack-sub">${escape(t(lang, 'app.programme'))}</p>`,
@@ -289,6 +296,8 @@ export function renderPackBody(lang: Lang, pack: PackData, meta: { version: numb
         ),
   );
   parts.push(`<div class="pack-foot"><span>${escape(`${meta.generatedBy} | ${formatDate(meta.generatedAt.slice(0, 10), lang)}`)}</span><span>${escape(t(lang, 'app.programme'))}</span></div>`);
+  // The tricolour strip: at the end on screen, along the foot of every printed page (charte pp. 29 to 41).
+  parts.push(GOV_STRIP_HTML.replace('class="gov-strip"', 'class="gov-strip gov-foot"'));
   return `<div class="pack">${parts.join('\n')}</div>`;
 }
 
@@ -302,7 +311,7 @@ export function renderPackDocument(lang: Lang, pack: PackData, meta: { version: 
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><style>html,body{background:#174899}body{max-width:62rem;margin:0 auto;padding:1.5rem 1rem}${PACK_CSS}.print-note{font-family:Arial,Helvetica,sans-serif;color:#eef3fb}@media print{body{max-width:none;padding:0}.print-note{display:none}}</style></head>
 <body>${note ? `<p class="print-note">${escape(note)}</p>` : ''}
-${renderPackBody(lang, pack, meta)}</body></html>`;
+${renderPackBody(lang, pack, meta, EMBLEM_WHITE_WEBP)}</body></html>`;
 }
 
 /** A file name that sorts by date: component1-monthly-review-2026-11-14-v2-en.html */
