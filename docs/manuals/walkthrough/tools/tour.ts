@@ -47,14 +47,14 @@ function frame(title: string, shot: string | null): string {
     : `<p class="lead">${esc(text('tour.title'))}</p>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     *{box-sizing:border-box;margin:0}
-    body{width:${W}px;height:${H}px;background:#28483c;color:#e6eee9;font-family:Arial,Helvetica,sans-serif;padding:26px 44px;display:flex;flex-direction:column}
-    .run{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid #6f8f80;font-size:15px;color:#b9cbc1}
-    .dot{width:12px;height:12px;border-radius:50%;background:#e4ece7}.step{margin-left:auto}
-    .pill{background:#e4ece7;color:#1f3d32;font-weight:bold;border-radius:999px;padding:3px 12px}
+    body{width:${W}px;height:${H}px;background:#174899;color:#eef3fb;font-family:Arial,Helvetica,sans-serif;padding:26px 44px;display:flex;flex-direction:column}
+    .run{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid #7d9fd6;font-size:15px;color:#c5d5ef}
+    .dot{width:12px;height:12px;border-radius:50%;background:#e6edf8}.step{margin-left:auto}
+    .pill{background:#e6edf8;color:#0f2d63;font-weight:bold;border-radius:999px;padding:3px 12px}
     h1{font-weight:normal;color:#fff;font-size:${shot ? 34 : 52}px;line-height:1.15;margin:${shot ? '16px 0 14px' : '150px 0 18px'}}
-    .lead{font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:#b9cbc1}
+    .lead{font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:#c5d5ef}
     .shot{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start}
-    .shot img{max-width:100%;max-height:100%;border-radius:10px;border:1px solid #6f8f80;box-shadow:0 10px 30px rgb(0 0 0/30%)}
+    .shot img{max-width:100%;max-height:100%;border-radius:10px;border:1px solid #7d9fd6;box-shadow:0 10px 30px rgb(0 0 0/30%)}
   </style></head><body>
     <div class="run"><span class="dot"></span>${esc(appName)}<span class="step">${esc(text('tour.kicker'))}</span><span class="pill">${esc(pill)}</span></div>
     <h1>${esc(title)}</h1>${img}</body></html>`;
