@@ -33,6 +33,11 @@ describe('the government blue is the main colour', () => {
     }
   });
 
+  it('the page heading band and the Executive header are blue, not the green status tint', () => {
+    expect(read('src/styles/global.css')).toMatch(/\.page-head \{[^}]*background: var\(--color-tint-blue\)/);
+    expect(read('src/pages/executive.astro')).not.toContain('background: var(--color-tint-green)');
+  });
+
   it('in the emails, the report, the review pack and the slides: a blue page', () => {
     expect(BRAND.page).toBe(GOV_BLUE);
     expect(read('src/styles/pack.css')).toContain(`.pack{background:${GOV_BLUE};`);
