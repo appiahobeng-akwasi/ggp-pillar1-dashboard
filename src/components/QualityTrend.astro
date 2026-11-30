@@ -39,7 +39,7 @@ const monthLabel = (iso: string) =>
       </linearGradient>
       <linearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stop-color="#5ab4ea"></stop>
-        <stop offset="1" stop-color="#174899"></stop>
+        <stop offset="1" style="stop-color: var(--color-accent)"></stop>
       </linearGradient>
     </defs>
     {
@@ -128,7 +128,8 @@ const monthLabel = (iso: string) =>
   }
   .dot {
     fill: var(--color-bg);
-    stroke: #174899;
+    /* The theme's accent, so the markers keep 3:1 or more against the page in both themes. */
+    stroke: var(--color-accent);
     stroke-width: 3;
   }
   .rate {
@@ -153,7 +154,7 @@ const monthLabel = (iso: string) =>
     display: inline-block;
     width: 1.5rem;
     vertical-align: middle;
-    border-top: 3px solid #174899;
+    border-top: 3px solid var(--color-accent);
   }
   .key-rate {
     margin-left: var(--space-3);
