@@ -20,3 +20,7 @@ The local delivery folder `deliverables/tour-and-guide/revised-voiceovers/` cont
 The sharper videos and their saved frames, accepted audio, caption files and offline rebuild command are in the local delivery folder `deliverables/tour-and-guide/sharp-hd/`.
 
 The original `tools/tour.ts` command generates Mac system voices. Running it replaces these approved recordings and captions. To retain this narration after rebuilding screenshots, use the saved editing project and its accepted audio rather than synthesizing the Mac voices.
+
+## Blue edition, 30 November 2026
+
+After the dashboard moved to the government blue (decision 183) and gained the government's logo (decision 182), both tours were rebuilt from new screenshots with the same project: the same scenes, timings and close-up views (one French close-up of Executive moved down to follow the taller French tiles), on a blue background. The accepted narration and captions are copied unchanged: the audio streams are bit-for-bit those of the accepted videos, and the durations are the same (177.08 seconds in English, 183.44 in French). The build script, frames and scene list are in the local delivery folder `deliverables/tour-and-guide/blue-hd/` (`project/build_blue.py`).
