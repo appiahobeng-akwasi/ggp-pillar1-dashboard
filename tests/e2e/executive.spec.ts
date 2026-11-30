@@ -175,16 +175,16 @@ test('each tile is a link to its records; the pending-decision tile leads to the
 });
 
 test('reforms tracked: how many have not started, are ongoing and are completed, from their stage records', async ({ page }) => {
-  // RA1 with no stage begun and RA2 with its final stage complete; put back afterwards.
+  // RA1 with no stage begun and RA2 with its final stage (implementation and institutionalisation) complete; put back afterwards.
   const stages = await query<{ id: string }>("select stage_record_id as id from reform_stages where reform_id in ('RA1', 'RA2')");
   await keepRows('reform_stages', 'stage_record_id', stages.map((st) => st.id));
   await query("update reform_stages set status = 'not_started', entry_date = null, exit_date = null where reform_id = 'RA1'");
-  await query("update reform_stages set status = 'complete' where reform_id = 'RA2' and stage = 'institutionalised'");
+  await query("update reform_stages set status = 'complete' where reform_id = 'RA2' and stage = 'implementation'");
   // The rule, worked out again from the records (decision 145).
   const [n] = await query<{ not_started: number; ongoing: number; completed: number }>(
     `with r as (
        select x.reform_id,
-              exists (select 1 from reform_stages s where s.reform_id = x.reform_id and s.stage = 'institutionalised' and s.status = 'complete') as done,
+              exists (select 1 from reform_stages s where s.reform_id = x.reform_id and s.stage = 'implementation' and s.status = 'complete') as done,
               exists (select 1 from reform_stages s where s.reform_id = x.reform_id and s.status in ('in_progress', 'blocked', 'complete')) as begun
          from reforms x)
      select (count(*) filter (where not done and not begun))::int as not_started,

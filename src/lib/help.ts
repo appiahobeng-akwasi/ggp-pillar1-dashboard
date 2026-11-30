@@ -133,8 +133,8 @@ export function helpMenu(access: HelpAccess): { group: MessageKey; links: NavLin
   ].filter((g) => g.links.length > 0);
 }
 
-/** The pathway stages in order (decision 176), for the glossary on the Help page. */
-export const PATHWAY_STAGES = ['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation', 'institutionalised'] as const;
+/** The pathway stages in order (decisions 176 and 184), for the glossary on the Help page. */
+export const PATHWAY_STAGES = ['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation'] as const;
 
 // ---- "What do you want to do?" ----------------------------------------------------------------
 

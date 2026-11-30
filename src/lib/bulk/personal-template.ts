@@ -10,6 +10,8 @@
 //   - the README says how, and carries the "pre-filled" mark the upload reads: in such a file a
 //     row left exactly as it was is not sent, so uploading it never confirms items nobody checked;
 //   - the decision status list has In progress and On hold (decision 175).
+//   - the stage list has the seven stages: Institutionalised, merged into stage 7, is left out
+//     (decision 184).
 // Excel's protection has no password: it prevents slips, not determined edits. The upload's checks
 // stay the safety net. Pure: the route that serves it reads the data.
 import { readZip, writeZip } from './xlsx-zip';
@@ -26,6 +28,9 @@ export const LOCKED_COLUMNS: Record<PrefilledSheet, readonly string[]> = {
 };
 
 const DATE_COLUMNS = new Set(['start_date', 'due_date', 'forecast_date', 'actual_date', 'planned_date']);
+
+/** Stage codes the template files still list but the pathway no longer has (decision 184). */
+export const RETIRED_STAGES: readonly string[] = ['institutionalised'];
 
 /** The mark in README!A4 that the upload looks for (bulk/read.ts). */
 export const PREFILLED_MARK = 'Pre-filled for';
@@ -283,6 +288,29 @@ export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
     }
     put(lists, xml);
     workbook = workbook.replace(statusRange[0], `<definedName name="L_decision_status">Lists!$${col}$2:$${col}$${end}</definedName>`);
+  }
+
+  // The seven pathway stages (decision 184): the template files list eight, and the eighth,
+  // institutionalised, is now part of implementation. The drop-down leaves it out.
+  const stageRange = /<definedName name="L_pathway_stage">Lists!\$([A-Z]+)\$2:\$[A-Z]+\$(\d+)<\/definedName>/.exec(workbook);
+  if (lists && stageRange) {
+    const col = stageRange[1]!;
+    const last = Number(stageRange[2]);
+    const cellRe = (row: number) => new RegExp(`<c r="${col}${row}"[^>]*?(?:/>|>[\\s\\S]*?</c>)`);
+    let xml = text(lists);
+    const rows = Array.from({ length: last - 1 }, (_, i) => i + 2);
+    // Only cells written as text in the cell itself, as the offered template has them; anything
+    // else leaves the list as it is.
+    const found = rows.map((row) => /<is><t[^>]*>([^<]*)<\/t><\/is>/.exec(cellRe(row).exec(xml)?.[0] ?? '')?.[1]);
+    if (found.every((code) => code !== undefined) && found.some((code) => RETIRED_STAGES.includes(code!))) {
+      const codes = found.filter((code) => !RETIRED_STAGES.includes(code!)) as string[];
+      for (const row of rows) xml = xml.replace(cellRe(row), '');
+      codes.forEach((code, i) => {
+        xml = setCell(xml, `${col}${i + 2}`, `<c r="${col}${i + 2}" t="inlineStr"><is><t>${code}</t></is></c>`);
+      });
+      put(lists, xml);
+      workbook = workbook.replace(stageRange[0], `<definedName name="L_pathway_stage">Lists!$${col}$2:$${col}$${codes.length + 1}</definedName>`);
+    }
   }
 
   put('xl/workbook.xml', workbook);

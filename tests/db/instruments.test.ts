@@ -18,7 +18,7 @@ afterAll(async () => {
   await client?.end();
 });
 
-const STAGES = ['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation', 'institutionalised'];
+const STAGES = ['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation'];
 const WS = 'WS-RA1-80';
 const DL = 'DL-RA1-800';
 
@@ -109,7 +109,7 @@ describe("an instrument's stage, from its own milestones", () => {
     await inRollback(client, async () => {
       await addInstrument();
       const row = await instrument();
-      expect(row.stage_states).toEqual(Array.from({ length: 8 }, () => 'none'));
+      expect(row.stage_states).toEqual(Array.from({ length: 7 }, () => 'none'));
       expect(row).toMatchObject({ stage: null, stage_state: null, stage_number: null, milestones_total: 0, milestones_complete: 0, next_milestone_id: null, next_milestone_date: null });
     });
   });
@@ -179,16 +179,16 @@ describe("an instrument's stage, from its own milestones", () => {
       await addInstrument();
       await addStageMilestones([null, 'on_track']);
       const row = await instrument();
-      expect(row.stage_states).toEqual(Array.from({ length: 8 }, () => 'none'));
+      expect(row.stage_states).toEqual(Array.from({ length: 7 }, () => 'none'));
       expect(row).toMatchObject({ stage: null, milestones_total: 1, milestones_complete: 0, next_milestone_id: 'MS-800', next_milestone_stage: null });
     });
   });
 
-  it('the eight states come in pathway order', async () => {
+  it('the seven states come in pathway order', async () => {
     await inRollback(client, async () => {
       await addInstrument();
-      await addStageMilestones(['institutionalised', 'not_started'], ['problem_identified', 'complete'], ['technical_design', 'on_track']);
-      expect((await instrument()).stage_states).toEqual(['done', 'none', 'current', 'none', 'none', 'none', 'none', 'planned']);
+      await addStageMilestones(['implementation', 'not_started'], ['problem_identified', 'complete'], ['technical_design', 'on_track']);
+      expect((await instrument()).stage_states).toEqual(['done', 'none', 'current', 'none', 'none', 'none', 'planned']);
       const order = await client.query<{ code: string }>('select code from pathway_stages order by sort_order');
       expect(order.rows.map((r) => r.code)).toEqual(STAGES);
     });
@@ -241,7 +241,7 @@ describe("an instrument's stage, from its own milestones", () => {
       await addInstrument();
       await addDeliverable(client, 'DL-RA1-801', WS);
       await addStageMilestones(['consultation', 'on_track']);
-      expect((await instrument('DL-RA1-801')).stage_states).toEqual(Array.from({ length: 8 }, () => 'none'));
+      expect((await instrument('DL-RA1-801')).stage_states).toEqual(Array.from({ length: 7 }, () => 'none'));
       await client.query('update deliverables set archived_at = now() where deliverable_id = $1', [DL]);
       expect(await count(client, 'select 1 from v_instruments where deliverable_id = $1', [DL])).toBe(0);
     });

@@ -12,8 +12,8 @@ describe('stageState', () => {
 describe('position', () => {
   const s = (...states: StageState[]) => states;
 
-  it('names every stage under way, as today in all three reforms (3 and 4 of 8)', () => {
-    expect(position(s('done', 'done', 'current', 'current', 'todo', 'todo', 'todo', 'todo'))).toEqual({ kind: 'at', numbers: [3, 4], total: 8 });
+  it('names every stage under way, as today in all three reforms (3 and 4 of 7)', () => {
+    expect(position(s('done', 'done', 'current', 'current', 'todo', 'todo', 'todo'))).toEqual({ kind: 'at', numbers: [3, 4], total: 7 });
   });
 
   it('counts a blocked stage as where the reform stands', () => {

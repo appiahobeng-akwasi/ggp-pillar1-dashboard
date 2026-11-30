@@ -38,7 +38,7 @@ describe('seed', () => {
     ['workstreams', 6],
     ['deliverables', 11],
     ['activities', 14],
-    ['reform_stages', 24],
+    ['reform_stages', 21], // seven stages per reform (decision 184)
     ['milestones', 14],
     ['risks', 5],
     ['risk_links', 5],

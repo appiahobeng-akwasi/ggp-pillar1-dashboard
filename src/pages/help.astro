@@ -141,7 +141,7 @@ const choices: [MessageKey, MessageKey][] = [
           </thead>
           <tbody>
             {PATHWAY_STAGES.map((s, i) => (
-              <tr data-stage={s} class={s === 'institutionalised' ? 'untracked' : undefined}>
+              <tr data-stage={s}>
                 <th scope="row">{i + 1}. {t(lang, `help_page.stage_${s}_name` as MessageKey)}</th>
                 <td>{t(lang, `help_page.stage_${s}_means` as MessageKey)}</td>
                 <td>{t(lang, `help_page.stage_${s}_evidence` as MessageKey)}</td>
@@ -286,9 +286,6 @@ const choices: [MessageKey, MessageKey][] = [
     margin-top: var(--space-8);
     /* The top bar is sticky: a link from "On this page" lands with the heading clear of it. */
     scroll-margin-top: 5rem;
-  }
-  .stages .untracked :is(th, td) {
-    color: var(--color-text-muted);
   }
   .help .note {
     font-size: var(--text-sm);
