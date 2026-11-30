@@ -474,7 +474,7 @@ export function pages(): Page[] {
             ['Dernière mise à jour confirmée.', "Le dernier jour où quelqu'un a confirmé un jalon ou fait approuver une mise à jour. Ce n'est pas la date du jour."],
             ['Filtres.', "Réforme, axe de travail, étape de la réforme, statut des jalons, institution responsable et période de rapportage. Sélectionnez <b>Appliquer</b>. Ils changent tout ce qui suit."],
             ['Les cases.', "Réformes suivies, risques élevés ouverts, jalons à échéance endéans 30 jours, jalons en retard, décisions en attente, et l'avancement global en anneau. Sélectionnez une case pour aller à ses éléments."],
-            ['Avancement des réformes.', "Une ligne par réforme : son évaluation, la part des jalons achevés, sa place sur les huit étapes du parcours, et un lien vers son parcours."],
+            ['Avancement des réformes.', "Une ligne par réforme : son évaluation, la part des jalons achevés, sa place sur les sept étapes du parcours, et un lien vers son parcours."],
           ],
         }),
         note("Ce que veulent dire les chiffres", "<p>L'<b>avancement</b> est le nombre de jalons achevés divisé par le nombre de jalons comptés. Chaque jalon compte autant. Un <b>risque élevé</b> a une cotation de 15 ou plus (probabilité fois impact) et n'est pas clos. Une évaluation verte est un signal de gestion tiré des données et des règles. Ce n'est pas la preuve qu'une réforme a réussi.</p>"),
@@ -504,7 +504,7 @@ export function pages(): Page[] {
       part: P5,
       title: 'Parcours : où en est chaque réforme',
       blocks: [
-        lead("Le Parcours montre le cheminement de chaque réforme à travers huit étapes, de <b>Problème identifié</b> à <b>Institutionnalisée</b>, et ce qu'elle prépare."),
+        lead("Le Parcours montre le cheminement de chaque réforme à travers sept étapes, de <b>Problème identifié</b> à <b>Mise en œuvre et institutionnalisation</b>, et ce qu'elle prépare."),
         who(TOUS),
         fig('32-pathway', 'Parcours de RA1, Finance agricole.', {
           w: 78,
@@ -515,7 +515,7 @@ export function pages(): Page[] {
             ['Instruments de réforme.', "Ce que la réforme prépare, par axe de travail : l'institution responsable de chaque instrument, l'étape atteinte, les jalons achevés et le prochain jalon."],
           ],
         }),
-        p("Les huit petites marques à côté d'un instrument sont ses étapes : un disque plein, c'est fait ; un anneau avec un point, c'est en cours ; un anneau vide, c'est prévu ; un tiret, aucun jalon. Personne ne saisit l'étape : elle se déduit des jalons de l'instrument et change quand la mise à jour d'un jalon est approuvée."),
+        p("Les sept petites marques à côté d'un instrument sont ses étapes : un disque plein, c'est fait ; un anneau avec un point, c'est en cours ; un anneau vide, c'est prévu ; un tiret, aucun jalon. Personne ne saisit l'étape : elle se déduit des jalons de l'instrument et change quand la mise à jour d'un jalon est approuvée."),
       ],
     },
     {

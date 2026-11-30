@@ -550,7 +550,7 @@ export function pages(): Page[] {
             ['Latest confirmed update.', 'The last day anyone confirmed a milestone or had an update approved. It is not today\'s date.'],
             ['Filters.', 'Reform, workstream, reform stage, milestone status, institutional owner and reporting period. Select <b>Apply</b>. They change everything below.'],
             ['Tiles.', 'Reforms tracked, open high risks, milestones due in 30 days, milestones overdue, decisions pending, and overall progress as a ring. Select a tile to go to its records.'],
-            ['Reform progress.', 'One row per reform: its rating, the share of milestones completed, where it is on the eight pathway stages, and a link to its pathway.'],
+            ['Reform progress.', 'One row per reform: its rating, the share of milestones completed, where it is on the seven pathway stages, and a link to its pathway.'],
           ],
         }),
         note(
@@ -585,7 +585,7 @@ export function pages(): Page[] {
       part: P5,
       title: 'Pathway: where each reform is',
       blocks: [
-        lead('Pathway shows each reform’s journey through eight stages, from <b>Problem identified</b> to <b>Institutionalised</b>, and what it is developing.'),
+        lead('Pathway shows each reform’s journey through seven stages, from <b>Problem identified</b> to <b>Implementation and institutionalisation</b>, and what it is developing.'),
         who(EVERYONE),
         fig('32-pathway', 'Pathway for RA1, Agricultural Finance.', {
           w: 78,
@@ -597,7 +597,7 @@ export function pages(): Page[] {
           ],
         }),
         p(
-          'The eight small marks beside an instrument are its stages: a filled disc is done, a ring with a dot is under way, a hollow ring is planned, a dash means no milestone. Nobody types the stage. It is worked out from the instrument’s milestones and changes when a milestone’s update is approved.',
+          'The seven small marks beside an instrument are its stages: a filled disc is done, a ring with a dot is under way, a hollow ring is planned, a dash means no milestone. Nobody types the stage. It is worked out from the instrument’s milestones and changes when a milestone’s update is approved.',
         ),
       ],
     },

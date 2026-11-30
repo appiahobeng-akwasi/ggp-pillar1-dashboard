@@ -28,3 +28,7 @@ After the dashboard moved to the government blue (decision 183) and gained the g
 ## Logo edition, 30 November 2026
 
 Both tours were rebuilt with the government's logo (decision 185): the emblem, the State line and the programme's name in every frame's header, large on the opening and closing cards, and the tricolour strip along the foot. A 10-second closing card on installing the dashboard as an app follows the narration. It has no voice and no caption, because its words are on screen; the accepted narration and captions are copied unchanged, so the audio ends at 177.08 seconds (English) and 183.44 seconds (French) and the videos run 10 seconds longer. Speaking the install card needs a new HeyGen recording in the same voices. The build script is in the local delivery folder `deliverables/tour-and-guide/logo-hd/` (`project/build_logo.py`).
+
+## Seven-stage edition, 30 November 2026
+
+After the pathway went to seven stages (decision 184), the screenshots of both guides were taken again and the tours rebuilt with `build_logo.py` from them. The Pathway scene and its close-ups now show seven stages, the last being Implementation and institutionalisation. The narration already said "from problem identified to implementation", so it still holds and is copied unchanged.

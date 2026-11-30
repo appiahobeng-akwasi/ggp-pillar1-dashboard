@@ -24,7 +24,7 @@ export default async function views(): Promise<void> {
   await shot(page, '32-pathway', [
     { n: 1, on: page.getByRole('link', { name: K('views.all'), exact: true }), to: page.getByRole('link', { name: 'RA3', exact: true }), at: 'tl' },
     { n: 2, on: '[data-testid="reform-details"]', at: 'tl' },
-    { n: 3, on: page.locator('a[href*="stage=PT-001"]'), to: page.locator('a[href*="stage=PT-008"]'), at: 'tl' },
+    { n: 3, on: page.locator('a[href*="stage=PT-001"]'), to: page.locator('a[href*="stage=PT-007"]'), at: 'tl' },
     { n: 4, on: '[data-testid="instruments"]', at: 'tl' },
   ]);
   await page.setViewportSize({ width: 1280, height: 900 });
