@@ -90,10 +90,10 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
   await page.goto('/pathway?reform=RA1');
   // No all-reforms board (decision 103): the chosen reform's own stepper, nothing else.
   await expect(page.locator('[data-board-reform]')).toHaveCount(0);
-  await expect(page.locator('[data-reform="RA1"] .stepper [data-stage]')).toHaveCount(8);
+  await expect(page.locator('[data-reform="RA1"] .stepper [data-stage]')).toHaveCount(7);
   await expect(page.locator('[data-reform="RA2"]')).toHaveCount(0);
   await expect(page.locator('[data-reform="programme"]')).toHaveCount(0);
-  await expect(page.locator('[data-reform="RA1"]').getByTestId('position')).toHaveText(/^(Stages? [\d, and]+ of 8|All 8 stages complete|Not started)$/);
+  await expect(page.locator('[data-reform="RA1"]').getByTestId('position')).toHaveText(/^(Stages? [\d, and]+ of 7|All 7 stages complete|Not started)$/);
   // Every dot and step says in words which reform, which stage and its status.
   for (const link of await page.locator('[data-board-reform="RA1"] td[data-stage] a').all()) {
     await expect(link).toHaveAccessibleName(/^RA1, .+: (Complete|In progress|Not started|Blocked)/);
@@ -123,7 +123,7 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
   await expect(page).toHaveURL(/\/pathway\?reform=RA1&stage=[\w-]+$/);
   const panel = page.getByTestId('side-panel');
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText(/^RA1: /);
-  await expect(panel.getByTestId('stage-facts')).toContainText('Stage 5 of 8');
+  await expect(panel.getByTestId('stage-facts')).toContainText('Stage 5 of 7');
   await expect(panel.getByTestId('stage-status')).toHaveText(/^(Complete|In progress|Not started|Blocked)$/);
   await panel.getByRole('link', { name: 'Close' }).click();
   await expect(page).toHaveURL(/\/pathway\?reform=RA1$/);
@@ -177,7 +177,7 @@ test('the Pathway delivery table: overdue first, six rows or fewer all shown, in
   await page.getByRole('button', { name: 'FR', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await page.locator('[data-reform="RA2"] .stepper [data-stage] a.step-link').nth(2).click();
-  await expect(page.getByTestId('stage-facts')).toContainText('Étape 3 sur 8');
+  await expect(page.getByTestId('stage-facts')).toContainText('Étape 3 sur 7');
   await expect(page.getByTestId('side-panel').getByRole('heading', { level: 2 })).toHaveText(/^RA2 : Conception technique/);
 });
 
@@ -401,7 +401,7 @@ test.describe('on a phone over Slow 3G (decision 41)', () => {
       if (path === '/pathway?reform=RA3') {
         const [leaves] = await query<{ n: number }>("select count(*)::int as n from v_delivery_flags where reform_id = 'RA3' and object_type in ('activity', 'milestone')");
         await expect(page.locator('tr[data-item]')).toHaveCount(leaves!.n);
-        await expect(page.locator('tr[data-instrument="DL-RA3-850"] .it-now')).toHaveText('Implementation, under way (7 of 8)');
+        await expect(page.locator('tr[data-instrument="DL-RA3-850"] .it-now')).toHaveText('Implementation and institutionalisation, under way (7 of 7)');
       }
       await context.close();
     });

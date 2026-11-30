@@ -1,10 +1,10 @@
 ---
-// Where one reform instrument is on the eight pathway stages (decision 142). Each stage is one
+// Where one reform instrument is on the seven pathway stages (decision 142). Each stage is one
 // mark, told apart by shape as well as colour: a filled disc (done), a ring with a dot (under
 // way), a hollow ring (planned) and a short dash (no milestone at that stage). The stage the
 // instrument has reached is named in words beside the marks. The states come from the database
 // (v_instruments); this component only draws them.
-//   compact (Pathway): the eight marks as one image with a text alternative, then the headline.
+//   compact (Pathway): the seven marks as one image with a text alternative, then the headline.
 //   detailed (the instrument's own page): a list naming every stage with its state in words.
 // Styles are global, so a row of marks carries no per-component attributes: Pathway shows one
 // track per instrument and every byte is paid for on a slow line (decision 41).
@@ -12,9 +12,9 @@ import { t, type MessageKey } from '../i18n';
 import type { InstrumentStageState, PathwayStageName } from '../lib/instruments';
 
 interface Props {
-  /** The eight states in pathway order. */
+  /** The seven states in pathway order. */
   states: InstrumentStageState[];
-  /** The eight stages in pathway order. */
+  /** The seven stages in pathway order. */
   stages: PathwayStageName[];
   stage: string | null;
   stageState: 'current' | 'reached' | null;
@@ -63,7 +63,7 @@ const markClass = (state: InstrumentStageState) => (state === 'none' ? undefined
 }
 
 <style is:global>
-  /* Eight equal slots, so the marks of one instrument line up under those of the next. */
+  /* Seven equal slots, so the marks of one instrument line up under those of the next. */
   .it-marks {
     display: inline-grid;
     grid-auto-flow: column;

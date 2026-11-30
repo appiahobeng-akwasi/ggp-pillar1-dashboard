@@ -1,4 +1,4 @@
-// Pure helpers for the Pathway view (decision 89): where a reform is on its eight stages, which
+// Pure helpers for the Pathway view (decision 89): where a reform is on its seven stages, which
 // escalation comes next, and the order of the delivery table. No database, no i18n: tested in
 // tests/unit/pathway.test.ts.
 

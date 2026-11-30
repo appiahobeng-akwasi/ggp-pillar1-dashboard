@@ -50,7 +50,7 @@ Spine: **Reform → Workstream → Deliverable → Activity**, with **Milestones
 
 Every delivery object carries: owner (a registered person), start and due dates, forecast date when late, actual date when done, status, progress, dependencies, evidence, risks or blockers, decisions, next action, last confirmed date.
 
-Linked objects: pathway stages per reform (8 stages: problem identified, reform agreed, technical design, consultation, validation, approval, implementation, institutionalised), risks, decisions, actions, adaptations, evidence items, indicators and values, disaggregation facts, readiness assessments, governance RACI, learning log, reviews, escalations, snapshots, publications.
+Linked objects: pathway stages per reform (7 stages: problem identified, reform agreed, technical design, consultation, validation, approval, implementation and institutionalisation; decision 184 merged the former stages 7 and 8), risks, decisions, actions, adaptations, evidence items, indicators and values, disaggregation facts, readiness assessments, governance RACI, learning log, reviews, escalations, snapshots, publications.
 
 Workstream types (deck): policy, technical, stakeholder, implementation.
 

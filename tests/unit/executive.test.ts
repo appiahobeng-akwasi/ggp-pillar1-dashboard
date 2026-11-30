@@ -283,7 +283,7 @@ describe("the Programme Director's list (decision 136)", () => {
 });
 
 describe('the status of a reform (decision 145)', () => {
-  const FINAL = 'institutionalised';
+  const FINAL = 'implementation'; // the last of the seven stages (decision 184)
   const stage = (code: string, status: string) => ({ stage: code, status });
 
   it('has not started while no stage is in progress, blocked or complete', () => {
@@ -304,7 +304,7 @@ describe('the status of a reform (decision 145)', () => {
   it('is completed only when its final stage is complete, whatever the earlier stages say', () => {
     expect(reformStatus([stage('problem_identified', 'complete'), stage(FINAL, 'complete')], FINAL)).toBe('completed');
     expect(reformStatus([stage('problem_identified', 'not_started'), stage(FINAL, 'complete')], FINAL)).toBe('completed');
-    expect(reformStatus([stage('implementation', 'complete')], FINAL)).toBe('ongoing');
+    expect(reformStatus([stage('approval', 'complete')], FINAL)).toBe('ongoing');
   });
 
   it('counts the reforms in each status, and the three add up to the reforms shown', () => {

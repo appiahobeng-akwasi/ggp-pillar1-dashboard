@@ -1,6 +1,6 @@
 ---
 // A reform's instruments, grouped by workstream (Revised Scope of Work; decisions 142 and 143):
-// what is being developed, which institution owns it, where it is on the eight stages and what
+// what is being developed, which institution owns it, where it is on the seven stages and what
 // comes next. One row per instrument; each name opens the instrument's own page. A workstream
 // with no instrument still shows, and says so. One table with a body per workstream, so a screen
 // reader hears the workstream as the group heading. On a phone each row stacks.
@@ -21,7 +21,7 @@ export interface InstrumentGroup {
 interface Props {
   reformId: string;
   groups: InstrumentGroup[];
-  /** The eight stages in pathway order. */
+  /** The seven stages in pathway order. */
   stages: PathwayStageName[];
   /** The kind of instrument in the reader's language. */
   typeLabel: (code: string) => string;

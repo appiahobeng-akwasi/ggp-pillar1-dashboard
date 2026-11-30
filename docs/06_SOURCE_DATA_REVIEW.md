@@ -65,6 +65,8 @@ How it was measured: `tests/db/revised-upload.test.ts` reads each workbook with 
 
 The cleaned records have 18 more rows than the workbook: the stage records step 1 added so each reform has all eight stages. No file rule fails in any run. The score is the same in every run (349 of 430 weighted points) and is above the pass mark of 80, so every refusal is for blocking failures alone.
 
+**Since 30 Nov 2026 (decision 184).** The pathway has seven stages, so the cleaned records' three stage records for the eighth stage, Institutionalised (PT-008, PT-016, PT-024), now fail B04 (a value from its list). Each cleaned-records run above has three more blocking failures on three more rows: 57 instead of 54, and 30 instead of 27. The workbook as issued is unchanged: its stage rows do not name the eighth stage. The tables in this section record the run of 18 Nov 2026; the test holds the current figures.
+
 ### Blocking failures, by rule
 
 | Rule | As issued | Cleaned, 1.1.0 file or rule set 1.3.0 | Cleaned, 1.2.0 file and rule set 1.4.0 | Why |

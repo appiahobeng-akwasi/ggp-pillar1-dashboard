@@ -81,6 +81,16 @@ describe('the pre-filled template', () => {
     expect(statuses).toEqual(expect.arrayContaining(['open', 'implemented', 'closed', 'cancelled', 'in_progress', 'on_hold']));
     expect(workbook.Workbook?.Names?.find((n) => n.Name === 'L_decision_status')?.Ref).toBe('Lists!$K$2:$K$7');
   });
+
+  it('offers the seven pathway stages, without Institutionalised (decision 184)', () => {
+    const workbook = XLSX.read(file, { type: 'buffer' });
+    const lists = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets['Lists']!, { header: 1 });
+    const stages = lists.slice(1).map((r) => r[2]).filter(Boolean);
+    expect(stages).toEqual(['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation']);
+    expect(workbook.Workbook?.Names?.find((n) => n.Name === 'L_pathway_stage')?.Ref).toBe('Lists!$C$2:$C$8');
+    // The other lists on the same rows are untouched.
+    expect(lists[8]?.[6]).toBe('stakeholder');
+  });
 });
 
 describe('an upload of it, against the rows as downloaded', () => {

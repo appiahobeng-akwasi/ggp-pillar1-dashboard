@@ -68,9 +68,9 @@ test('Pathway lists each reform\'s instruments by workstream: institution, kind,
   const marks = row.locator('.it-marks');
   await expect(marks).toHaveAttribute('role', 'img');
   await expect(marks).toHaveAttribute('aria-label', 'Reform agreed: Done. Technical design: Under way. Validation: Planned. Other stages: no milestone');
-  await expect(marks.locator('i')).toHaveCount(8);
-  expect(await marks.locator('i').evaluateAll((all) => all.map((i) => i.className))).toEqual(['', 'is-done', 'is-current', '', 'is-planned', '', '', '']);
-  await expect(row.locator('.it-now')).toHaveText('Technical design, under way (3 of 8)');
+  await expect(marks.locator('i')).toHaveCount(7);
+  expect(await marks.locator('i').evaluateAll((all) => all.map((i) => i.className))).toEqual(['', 'is-done', 'is-current', '', 'is-planned', '', '']);
+  await expect(row.locator('.it-now')).toHaveText('Technical design, under way (3 of 7)');
   await expect(row.locator('.it-now')).toHaveAttribute('data-stage', 'technical_design');
   await expect(row.locator('.ins-ms')).toContainText('1 of 3');
   await expect(row.locator('.ins-next').getByRole('link', { name: s.next.name })).toHaveAttribute('href', `/items/milestone/${s.next.id}`);
@@ -118,7 +118,7 @@ test('Pathway lists each reform\'s instruments by workstream: institution, kind,
   await expect(section.getByRole('heading', { name: 'Instruments de réforme' })).toBeVisible();
   await expect(table.locator('thead th')).toHaveText(['Instrument', 'Institution responsable', 'Étape', 'Jalons terminés', 'Prochain jalon']);
   await expect(row.locator('.ins-name .ins-sub')).toHaveText('Type non renseigné');
-  await expect(row.locator('.it-now')).toHaveText('Conception technique, en cours (3 sur 8)');
+  await expect(row.locator('.it-now')).toHaveText('Conception technique, en cours (3 sur 7)');
   await expect(row.locator('.it-marks')).toHaveAttribute('aria-label', /^Réforme convenue : Terminée\. Conception technique : En cours\. Validation : Prévue\. Autres étapes : aucun jalon$/);
   await expect(row.locator('.ins-ms')).toContainText('1 sur 3');
   await expect(typed.locator('.ins-name .ins-sub')).toHaveText('Décret');
@@ -148,7 +148,7 @@ test('all reforms together show each reform\'s first rows and link to its own vi
   await expect(page.locator('section.reform[data-reform]')).toHaveCount(3);
   await expect(page.getByTestId('instruments')).toHaveCount(3);
   const ra2 = page.locator('[data-reform="RA2"]');
-  await expect(ra2.locator('details[data-fold="ra2-stages"] .stepper [data-stage]')).toHaveCount(8);
+  await expect(ra2.locator('details[data-fold="ra2-stages"] .stepper [data-stage]')).toHaveCount(7);
   await expect(ra2.locator(`tr[data-instrument="${instrument.id}"] .ins-inst`)).toContainText('Test insurer');
   const rows = ra2.locator('details[data-fold="ra2-delivery"] tr[data-item]');
   await expect(rows).toHaveCount(5);
@@ -198,7 +198,7 @@ test('all reforms together show each reform\'s first rows and link to its own vi
   await plain.close();
 });
 
-test('an instrument\'s own page: the institution first, the kind, the eight stages and the next milestone', async ({ page }) => {
+test('an instrument\'s own page: the institution first, the kind, the seven stages and the next milestone', async ({ page }) => {
   const s = await addStructure();
   const loose = await addMilestone('MS-753', 'RA3', null, { owner_text: 'MINAGRI', planned_date: inDays(30) });
   const underTyped = await addMilestone('MS-754', 'RA3', null, { deliverable_id: s.typed.id, planned_date: inDays(30) });
@@ -217,13 +217,13 @@ test('an instrument\'s own page: the institution first, the kind, the eight stag
   expect((await institution.boundingBox())!.y).toBeLessThan((await person.boundingBox())!.y);
   await expect(page.getByTestId('instrument-type').locator('dd')).toHaveText('Not set');
 
-  // The eight stages, each named with its state in words, and the stage reached.
+  // The seven stages, each named with its state in words, and the stage reached.
   const track = page.getByTestId('instrument-track');
   await expect(track.getByRole('heading', { name: 'Where it is in the reform process' })).toBeVisible();
-  await expect(track.getByTestId('instrument-stage')).toHaveText('Technical design, under way (3 of 8)');
+  await expect(track.getByTestId('instrument-stage')).toHaveText('Technical design, under way (3 of 7)');
   const stages = track.locator('ol.it-list > li');
-  await expect(stages).toHaveCount(8);
-  expect(await stages.evaluateAll((all) => all.map((li) => li.getAttribute('data-state')))).toEqual(['none', 'done', 'current', 'none', 'planned', 'none', 'none', 'none']);
+  await expect(stages).toHaveCount(7);
+  expect(await stages.evaluateAll((all) => all.map((li) => li.getAttribute('data-state')))).toEqual(['none', 'done', 'current', 'none', 'planned', 'none', 'none']);
   await expect(stages.nth(1)).toHaveText(/Reform agreed\s*Done/);
   await expect(stages.nth(2)).toHaveText(/Technical design\s*Under way/);
   await expect(stages.nth(2)).toHaveAttribute('aria-current', 'step');
@@ -266,7 +266,7 @@ test('an instrument\'s own page: the institution first, the kind, the eight stag
   await expect(page.getByTestId('institution-from')).toHaveText(`Reprise de son axe de travail (${s.first.id})`);
   await expect(page.getByTestId('updater')).toHaveText(/Personne chargée des mises à jour\s*Aucune personne désignée/);
   await expect(page.getByTestId('instrument-type')).toHaveText(/Type d'instrument\s*Non renseigné/);
-  await expect(page.getByTestId('instrument-track').getByTestId('instrument-stage')).toHaveText('Conception technique, en cours (3 sur 8)');
+  await expect(page.getByTestId('instrument-track').getByTestId('instrument-stage')).toHaveText('Conception technique, en cours (3 sur 7)');
   await expect(page.getByTestId('instrument-track').locator('ol.it-list > li').nth(1)).toHaveText(/Réforme convenue\s*Terminée/);
 });
 
