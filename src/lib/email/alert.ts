@@ -13,6 +13,7 @@ export function alertEmail(lang: Lang, input: { subject: string; body: string; h
       title: input.subject,
       body: `${callout(escapeHtml(input.body))}${button(input.href, input.label)}`,
       footer: t(lang, 'email.footer_alert'),
+      baseUrl: new URL(input.href).origin,
     }),
   };
 }

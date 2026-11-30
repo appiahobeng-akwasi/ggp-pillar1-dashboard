@@ -3,7 +3,7 @@
 // The facts follow docs/manuals/user-guide.md and admin-guide.md; when those change, change this.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cols, fig, flow, h2, lead, list, note, p, row, steps, table, who, type Page } from './layout';
+import { appIcon, cols, fig, flow, h2, installCards, lead, list, note, p, row, steps, table, who, type Page } from './layout';
 import { HERE } from './lib';
 
 // The pass mark comes from the rule set, never from the text (CLAUDE.md rule 3).
@@ -206,6 +206,28 @@ export function pages(): Page[] {
             'Pages are small on purpose, so they open on a slow line. What you type is kept on the phone until it is sent.',
           ]),
         ),
+      ],
+    },
+    {
+      part: P2,
+      title: 'Install the dashboard on your phone or computer',
+      blocks: [
+        who(EVERYONE),
+        lead('You can install the dashboard like an app. It gets its own icon on your phone’s home screen or in your computer’s list of apps, and opens in its own window, without the browser’s address bar.'),
+        installCards([
+          ['Android phone or tablet (Chrome)', ['Open the dashboard in Chrome.', 'Open the menu (⋮) at the top right.', 'Select <b>Install app</b> or <b>Add to home screen</b>, then <b>Install</b>.']],
+          ['iPhone or iPad (Safari)', ['Open the dashboard in Safari.', 'Select the share button: a square with an arrow.', 'Select <b>Add to Home Screen</b>, then <b>Add</b>.']],
+          ['Computer (Chrome or Edge)', ['Open the dashboard.', 'Select the install icon at the right of the address bar: a screen with an arrow.', 'Select <b>Install</b>. The dashboard opens in its own window and is added to your apps.']],
+        ]),
+        appIcon('GGP Component 1', 'This is the icon you will see. Open the dashboard from it as you would any other app. The first time, sign in as usual.'),
+        h2('What stays the same'),
+        list([
+          'It is the same dashboard, at the same address, with the same data. There is nothing to download or update: you always have the latest version.',
+          'You still sign in with your email, and every change still needs approval.',
+          'Nothing you see in the dashboard is kept on the device. With no connection, a short page says you are offline and offers to try again.',
+          'To remove it, remove it as you would any app: hold the icon on a phone, or open the app’s menu on a computer and choose to uninstall.',
+        ]),
+        note('No install option?', 'Use Chrome or Edge on a computer or an Android phone, or Safari on an iPhone or iPad. Some work computers do not allow apps to be installed: keep the dashboard as a bookmark instead.'),
       ],
     },
 

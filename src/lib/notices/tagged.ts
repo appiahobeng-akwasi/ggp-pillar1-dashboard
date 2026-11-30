@@ -93,6 +93,7 @@ export function taggedEmail(lang: Lang, input: { name: string; notices: TaggedNo
     title: subject,
     body: `${para(greeting)}${callout(escapeHtml(intro))}${rows(lines)}${button(notices, t(lang, 'nav.notices'))}`,
     footer,
+    baseUrl: input.baseUrl,
   });
   return { subject, text, html };
 }

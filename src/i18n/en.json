@@ -2473,6 +2473,8 @@
     "decisions_body": "Decisions and actions records what was decided, by whom, and the follow-up actions with their owners and due dates, so nothing agreed in a meeting is lost.",
     "notices_title": "Notices and emails",
     "notices_body": "The bell shows your notices. You also get an email when someone names you on something: as owner, as approver, or on an update. Reminders come once a day at most.",
+    "install_title": "Install it on your phone or computer",
+    "install_body": "You can install the dashboard like an app, with its own icon. On an Android phone, open the browser menu (⋮) and choose Install app. On an iPhone or iPad, select Share, then Add to Home Screen. On a computer, select the install icon at the right of the address bar. It is the same dashboard, always up to date, and you sign in as usual.",
     "finish_title": "You are ready",
     "finish_body": "That is the tour. Keep the user guide to hand: it shows every task screen by screen, in English and French. You can take the tour again at any time from Help in the menu.",
     "finish_button": "Finish the tour",
