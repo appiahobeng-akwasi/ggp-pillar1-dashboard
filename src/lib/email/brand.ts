@@ -1,22 +1,22 @@
-// The house style of everything the dashboard sends: the same muted green and white as the user
-// guides (deliverables/user): a deep green page, light text, a running header with a dot and the
-// "GGP Component 1" pill, a small capitalised kicker, rules under headings, pale sage rows and
+// The house style of everything the dashboard sends, in the government blue of the charte graphique
+// (decision 183; it was the user guides' green, decision 171): a blue page, light text, a running
+// header with a dot and the "GGP Component 1" pill, a small capitalised kicker, rules under headings, pale blue rows and
 // rounded cards. Email clients ignore style sheets, so it is all tables and inline styles, with
 // no images, web fonts or scripts, which keeps each email small for a slow connection. Pure.
 import { t, type Lang } from '../../i18n';
 
 /** The guide palette. The review pack's style sheet (src/styles/pack.css) uses the same values. */
 export const BRAND = {
-  page: '#28483c',
-  deep: '#1f3d32',
-  card: '#345647',
-  rule: '#6f8f80',
-  text: '#e6eee9',
-  muted: '#b9cbc1',
+  page: '#174899',
+  deep: '#0f2d63',
+  card: '#2457a8',
+  rule: '#7d9fd6',
+  text: '#eef3fb',
+  muted: '#c5d5ef',
   white: '#ffffff',
-  cell1: '#e4ece7',
-  cell2: '#d8e4dc',
-  ink: '#1f3d32',
+  cell1: '#e6edf8',
+  cell2: '#d6e2f4',
+  ink: '#0f2d63',
   font: 'Arial,Helvetica,sans-serif',
 } as const;
 
@@ -32,7 +32,7 @@ export function heading2(text: string): string {
   return `<h2 style="margin:22px 0 10px;padding:0 0 6px;font-size:17px;font-weight:normal;color:${BRAND.white};border-bottom:1px solid ${BRAND.rule}">${escapeHtml(text)}</h2>`;
 }
 
-/** A link on the green page. */
+/** A link on the blue page. */
 export function link(href: string, label: string): string {
   return `<a href="${escapeHtml(href)}" style="color:${BRAND.white};text-decoration:underline">${escapeHtml(label)}</a>`;
 }
@@ -47,7 +47,7 @@ export function callout(html: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-collapse:separate"><tr><td bgcolor="${BRAND.card}" style="background:${BRAND.card};border-radius:10px;padding:12px 16px;color:${BRAND.white}">${html}</td></tr></table>`;
 }
 
-/** Rows on pale sage, like the guide's tables: each a line of text, a link where there is one. */
+/** Rows on pale blue, like the guide's tables: each a line of text, a link where there is one. */
 export function rows(items: { text: string; href: string | null }[]): string {
   if (items.length === 0) return '';
   const cells = items
@@ -56,7 +56,7 @@ export function rows(items: { text: string; href: string | null }[]): string {
       const body = item.href
         ? `<a href="${escapeHtml(item.href)}" style="color:${BRAND.ink};text-decoration:underline">${escapeHtml(item.text)}</a>`
         : escapeHtml(item.text);
-      return `<tr><td bgcolor="${bg}" style="background:${bg};color:${BRAND.ink};padding:9px 12px;font-size:14px;line-height:1.4;border-bottom:1px solid #c4d3ca">${body}</td></tr>`;
+      return `<tr><td bgcolor="${bg}" style="background:${bg};color:${BRAND.ink};padding:9px 12px;font-size:14px;line-height:1.4;border-bottom:1px solid #c4d0e6">${body}</td></tr>`;
     })
     .join('');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px;border-collapse:collapse">${cells}</table>`;

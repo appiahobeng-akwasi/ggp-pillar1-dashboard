@@ -2506,7 +2506,7 @@
     "print": "Imprimer ou enregistrer en PDF",
     "download": "Télécharger le fichier",
     "download_pptx": "Télécharger en PowerPoint",
-    "print_note": "Pour enregistrer en PDF, choisissez Imprimer, puis Enregistrer en PDF. Activez les graphiques d'arrière-plan pour imprimer les pages vertes.",
+    "print_note": "Pour enregistrer en PDF, choisissez Imprimer, puis Enregistrer en PDF. Activez les graphiques d'arrière-plan pour imprimer les pages bleues.",
     "not_allowed": "Le rapport de direction est réservé au personnel du programme. Demandez-le à un administrateur du programme si vous en avez besoin.",
     "back": "Retour à la synthèse",
     "open_report": "Rapport de synthèse : impression, PDF ou PowerPoint",

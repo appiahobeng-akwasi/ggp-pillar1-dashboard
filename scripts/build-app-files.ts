@@ -32,3 +32,32 @@ const icon = async (size: number, leafShare: number, file: string) => {
 await icon(192, 0.78, 'icon-192.png');
 await icon(512, 0.78, 'icon-512.png');
 await icon(512, 0.6, 'icon-maskable-512.png');
+
+// The browser-tab and iPhone icons, from the same leaf (decision 183): the ICO holds 16, 32 and
+// 48 px PNGs on a transparent background; the iPhone icon is the leaf on white.
+const tab = await Promise.all([16, 32, 48].map((size) => sharp(leaf, { density: 600 }).resize(size, size).png().toBuffer()));
+const header = Buffer.alloc(6 + 16 * tab.length);
+header.writeUInt16LE(0, 0);
+header.writeUInt16LE(1, 2);
+header.writeUInt16LE(tab.length, 4);
+let offset = header.length;
+tab.forEach((png, i) => {
+  const size = [16, 32, 48][i]!;
+  const at = 6 + 16 * i;
+  header.writeUInt8(size, at);
+  header.writeUInt8(size, at + 1);
+  header.writeUInt16LE(1, at + 4);
+  header.writeUInt16LE(32, at + 6);
+  header.writeUInt32LE(png.length, at + 8);
+  header.writeUInt32LE(offset, at + 12);
+  offset += png.length;
+});
+writeFileSync(join(ROOT, 'public/favicon.ico'), Buffer.concat([header, ...tab]));
+console.log('Wrote public/favicon.ico');
+const apple = await sharp(leaf, { density: 600 }).resize(140, 140).png().toBuffer();
+await sharp({ create: { width: 180, height: 180, channels: 3, background: '#ffffff' } })
+  .composite([{ input: apple, gravity: 'center' }])
+  .flatten({ background: '#ffffff' })
+  .png({ compressionLevel: 9 })
+  .toFile(join(ROOT, 'public/apple-touch-icon.png'));
+console.log('Wrote public/apple-touch-icon.png');

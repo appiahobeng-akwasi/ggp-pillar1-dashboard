@@ -57,17 +57,17 @@ const current = stages.filter((s) => s.state === 'current');
     padding: 0;
     list-style: none;
   }
-  /* Decision 115: done in teal, under way in light green, to come in warm grey; no rings. */
+  /* Decision 115, recoloured by decision 183: done in government blue, under way in light blue, to come in grey; no rings. */
   .stage-track li {
     height: 0.45rem;
     border-radius: var(--radius-round);
     background: var(--color-track);
   }
   .stage-track li.step-done {
-    background: linear-gradient(90deg, #1f9a76, #2fae84);
+    background: linear-gradient(90deg, #174899, #2a62c0);
   }
   .stage-track li.step-current {
-    background: linear-gradient(90deg, #6cc45a, #92d26a);
+    background: linear-gradient(90deg, #5ab4ea, #85c6f0);
   }
   .stage-track li.step-skipped {
     background: repeating-linear-gradient(135deg, var(--color-rag-amber) 0 3px, var(--color-rag-amber-bg) 3px 6px);
