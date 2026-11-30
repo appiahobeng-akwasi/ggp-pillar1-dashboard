@@ -44,6 +44,6 @@ export function invitationEmail(lang: Lang, input: { name: string; email: string
     button(signIn, t(lang, 'invite.button')),
     callout(`${escape(deadline)} ${escape(noPassword)}`),
   ].join('');
-  const html = brandedEmail({ lang, kicker: t(lang, 'email.kicker_invite'), title: subject, body, footer });
+  const html = brandedEmail({ lang, kicker: t(lang, 'email.kicker_invite'), title: subject, body, footer, baseUrl: input.baseUrl });
   return { to: input.email, subject, text, html };
 }

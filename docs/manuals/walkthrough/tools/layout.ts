@@ -1,16 +1,24 @@
 // The look of the walkthrough guide: the government-blue pages, pale blue tables and running header
 // of the dashboard's house style (decision 183; it was the green of the programme's other handbooks in deliverables/user and deliverables/technical), plus the pieces a
-// walkthrough needs: framed screenshots, numbered legends, steps and notes.
+// walkthrough needs: framed screenshots, numbered legends, steps and notes. The government's logo
+// (decision 182) is on the cover and in every page's running header, in white on the blue page as
+// the charte asks (p. 25), with the tricolour strip along the foot of every page (pp. 29 to 41).
 
-import { LANG } from './lib';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { EMBLEM_WHITE_WEBP } from '../../../../src/lib/brand/emblem-data';
+import { STATE_LINE } from '../../../../src/lib/brand/gov';
+import { HERE, LANG } from './lib';
 
-export const VERSION = '1.2';
+export const VERSION = '1.3';
 export const AUTHOR = 'Akwasi Appiah Obeng';
 
 /** The words of the guide's own pages (cover, captions, footer), in its language. */
 export const WORDS = {
   en: {
     date: '30 November 2026',
+    govTitle: ['Green Growth', 'Programme'],
+    emblemAlt: 'République démocratique du Congo, le Gouvernement',
     runningTitle: 'Policy Reform Dashboard: User Guide',
     figure: 'Figure',
     who: 'Who can do this:',
@@ -28,6 +36,8 @@ export const WORDS = {
   },
   fr: {
     date: '30 novembre 2026',
+    govTitle: ['Programme de', 'croissance verte'],
+    emblemAlt: 'République démocratique du Congo, le Gouvernement',
     runningTitle: 'Tableau de bord des réformes : Guide de l’utilisateur',
     figure: 'Figure',
     who: 'Qui peut le faire :',
@@ -46,6 +56,15 @@ export const WORDS = {
 }[LANG];
 export const DATE = WORDS.date;
 export const RUNNING_TITLE = WORDS.runningTitle;
+/** The government's logo in white: the emblem, the State line and the programme's name in capitals. */
+export const GOV_LOCKUP = `<div class="gov" role="img" aria-label="${WORDS.emblemAlt}: ${WORDS.govTitle.join(' ')}"><img class="emblem" src="${EMBLEM_WHITE_WEBP}" alt=""><span class="line"><i></i><i></i><i></i></span><span class="name">${WORDS.govTitle.map((l) => `<span>${l}</span>`).join('')}</span></div>`;
+/** The small emblem that opens every page's running header (drawn by the style sheet, so the file carries it once). */
+export const RUN_EMBLEM = '<span class="run-emblem" aria-hidden="true"></span>';
+/** The tricolour strip along the foot of every page. */
+export const GOV_STRIP = '<div class="strip" aria-hidden="true"><i></i><i></i><i></i></div>';
+/** The dashboard's own app icon, as it appears on a phone or computer once installed. */
+export const APP_ICON = `data:image/png;base64,${readFileSync(join(HERE, '..', '..', '..', '..', 'public', 'icons', 'icon-192.png')).toString('base64')}`;
+
 /** Where the screenshots of this edition are, beside the page. */
 export const SHOTS_DIR = LANG === 'fr' ? 'shots-fr' : 'shots';
 
@@ -56,7 +75,7 @@ html, body { margin: 0; padding: 0; background: #174899; }
 body { font: 9.4pt/1.5 Arial, Helvetica, sans-serif; color: #eef3fb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: #174899; page-break-after: always; break-after: page; }
 .run { position: absolute; left: 18mm; right: 18mm; top: 11mm; display: flex; align-items: center; gap: 3mm; font-size: 7.8pt; padding-bottom: 3mm; border-bottom: .3mm solid #7d9fd6; }
-.run .dot { width: 5.6mm; height: 5.6mm; border-radius: 50%; background: #e6edf8; flex: none; }
+.run .run-emblem { width: 7mm; height: 7mm; flex: none; margin: -1mm 0; background: url(${EMBLEM_WHITE_WEBP}) center / contain no-repeat; }
 .run .title { flex: 1; color: #fff; }
 .run .where { color: #c5d5ef; }
 .pill { background: #e6edf8; color: #0f2d63; font-weight: 700; font-size: 7.6pt; border-radius: 99px; padding: 1.3mm 4.2mm; white-space: nowrap; }
@@ -108,10 +127,29 @@ td b { color: #0f2d63; }
 .toc .fill { flex: 1; border-bottom: .2mm dotted #7d8aa3; transform: translateY(-1mm); }
 .toc .n { color: #c5d5ef; font-variant-numeric: tabular-nums; }
 
-.cover { padding: 20mm 24mm; }
+.cover { padding: 18mm 24mm 20mm; }
 .cover .top { display: flex; align-items: center; justify-content: space-between; font-size: 8pt; color: #eef3fb; }
-.cover .top span:first-child::before { content: '\\25CF'; margin-right: 2.6mm; font-size: 6pt; vertical-align: 1px; }
-.cover .kicker { margin-top: 24mm; font-size: 8.4pt; }
+.cover .running { margin-top: 7mm; font-size: 8pt; color: #c5d5ef; }
+.cover .kicker { margin-top: 6mm; font-size: 8.4pt; }
+/* The logo: the State line is as tall as the emblem and a thirtieth of it wide, with four times that either side; the name is a sixth of the emblem's height. */
+.gov { --h: 21mm; display: inline-flex; align-items: center; }
+.gov .emblem { width: var(--h); height: var(--h); display: block; flex: none; }
+.gov .line { display: flex; flex-direction: column; flex: none; width: calc(var(--h) / 30); height: var(--h); margin: 0 calc(var(--h) / 30 * 4); }
+.gov .line i, .strip i { flex: 1; }
+.gov .line i:nth-child(1), .strip i:nth-child(1) { background: ${STATE_LINE.blue}; }
+.gov .line i:nth-child(2), .strip i:nth-child(2) { background: ${STATE_LINE.yellow}; }
+.gov .line i:nth-child(3), .strip i:nth-child(3) { background: ${STATE_LINE.red}; }
+.gov .name { display: flex; flex-direction: column; font-weight: 700; font-size: calc(var(--h) * 0.16); line-height: 1.08; letter-spacing: .01em; text-transform: uppercase; color: #fff; }
+.strip { position: absolute; left: 0; right: 0; bottom: 0; height: 1.6mm; display: flex; }
+.install { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin: 0 0 3mm; }
+.install div { background: #2457a8; border-radius: 2.6mm; padding: 3mm 3.4mm; font-size: 8.5pt; line-height: 1.42; }
+.install b.t { display: block; font-size: 9.4pt; margin-bottom: 1.2mm; }
+.install ol { margin: 0; padding-left: 4.2mm; }
+.install li { margin-bottom: .8mm; }
+.appicon { display: flex; gap: 4mm; align-items: center; background: #0f2d63; border-radius: 2.6mm; padding: 3mm 4mm; margin: 0 0 3mm; }
+.appicon figure { margin: 0; text-align: center; flex: none; }
+.appicon img { width: 15mm; height: 15mm; border-radius: 3.4mm; display: block; margin: 0 auto 1mm; box-shadow: 0 .8mm 2.4mm rgba(0, 0, 0, .35); }
+.appicon figcaption { margin: 0; font-size: 7.4pt; color: #fff; }
 .cover h1 { font-size: 30pt; line-height: 1.16; border: 0; margin: 9mm 0 5mm; padding: 0; }
 .cover .sub { font-size: 14.5pt; color: #eef3fb; margin: 0 0 7mm; }
 .cover .meta { font-size: 8.6pt; color: #c5d5ef; max-width: 150mm; margin-bottom: 8mm; }
@@ -154,5 +192,12 @@ export const table = (head: string[], rows: string[][], widths?: number[]): stri
     .map((cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`)
     .join('')}</tbody></table>`;
 export const flow = (boxes: [string, string][]): string => `<div class="flow">${boxes.map(([title, text], i) => `<div><span class="n">${WORDS.step} ${i + 1}</span><b>${title}</b>${text}</div>`).join('')}</div>`;
+
+/** One card per kind of device, each with its numbered steps. */
+export const installCards = (cards: [title: string, steps: string[]][]): string =>
+  `<div class="install">${cards.map(([title, items]) => `<div><b class="t">${title}</b><ol>${items.map((item) => `<li>${item}</li>`).join('')}</ol></div>`).join('')}</div>`;
+/** The dashboard's app icon with its name under it, as a phone or computer shows it, beside a line of text. */
+export const appIcon = (label: string, text: string): string =>
+  `<div class="appicon"><figure><img src="${APP_ICON}" alt=""><figcaption>${label}</figcaption></figure><p>${text}</p></div>`;
 
 export type Page = { part: string; title: string; blocks: string[] };

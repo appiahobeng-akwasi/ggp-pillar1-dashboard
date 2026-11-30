@@ -3,7 +3,7 @@
 // viennent du catalogue src/i18n/fr.json ; quand l'écran change, changez-les ici aussi.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cols, fig, flow, h2, lead, list, note, p, row, steps, table, who, type Page } from './layout';
+import { appIcon, cols, fig, flow, h2, installCards, lead, list, note, p, row, steps, table, who, type Page } from './layout';
 import { HERE } from './lib';
 
 // Le seuil vient de l'ensemble de règles, jamais du texte (CLAUDE.md, règle 3).
@@ -187,6 +187,28 @@ export function pages(): Page[] {
             "Les pages sont légères exprès, pour s'ouvrir sur une connexion lente. Ce que vous saisissez reste sur le téléphone jusqu'à l'envoi.",
           ]),
         ),
+      ],
+    },
+    {
+      part: P2,
+      title: 'Installer le tableau de bord comme une application',
+      blocks: [
+        who(TOUS),
+        lead("Vous pouvez installer le tableau de bord comme une application. Il a alors sa propre icône sur l'écran d'accueil de votre téléphone ou dans la liste des applications de votre ordinateur, et s'ouvre dans sa propre fenêtre, sans la barre d'adresse du navigateur."),
+        installCards([
+          ['Téléphone ou tablette Android (Chrome)', ['Ouvrez le tableau de bord dans Chrome.', 'Ouvrez le menu (⋮) en haut à droite.', "Sélectionnez <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>, puis <b>Installer</b>."]],
+          ['iPhone ou iPad (Safari)', ['Ouvrez le tableau de bord dans Safari.', 'Sélectionnez le bouton de partage : un carré avec une flèche.', "Sélectionnez <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>."]],
+          ['Ordinateur (Chrome ou Edge)', ['Ouvrez le tableau de bord.', "Sélectionnez l'icône d'installation à droite de la barre d'adresse : un écran avec une flèche.", 'Sélectionnez <b>Installer</b>. Le tableau de bord s\'ouvre dans sa propre fenêtre et rejoint vos applications.']],
+        ]),
+        appIcon('GGP Component 1', "Voici l'icône que vous verrez. Ouvrez le tableau de bord à partir d'elle, comme toute autre application. La première fois, connectez-vous comme d'habitude."),
+        h2('Ce qui ne change pas'),
+        list([
+          "C'est le même tableau de bord, à la même adresse, avec les mêmes données. Il n'y a rien à télécharger ni à mettre à jour : vous avez toujours la dernière version.",
+          'Vous vous connectez toujours avec votre adresse e-mail, et chaque modification doit toujours être approuvée.',
+          "Rien de ce que vous voyez dans le tableau de bord n'est conservé sur l'appareil. Sans connexion, une courte page indique que vous êtes hors ligne et propose de réessayer.",
+          "Pour l'enlever, faites comme pour toute application : maintenez l'icône appuyée sur un téléphone, ou ouvrez le menu de l'application sur un ordinateur et choisissez de la désinstaller.",
+        ]),
+        note("Pas d'option d'installation ?", "Utilisez Chrome ou Edge sur un ordinateur ou un téléphone Android, ou Safari sur un iPhone ou un iPad. Certains ordinateurs de travail n'autorisent pas l'installation d'applications : gardez alors le tableau de bord en favori."),
       ],
     },
 

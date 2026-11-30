@@ -24,3 +24,7 @@ The original `tools/tour.ts` command generates Mac system voices. Running it rep
 ## Blue edition, 30 November 2026
 
 After the dashboard moved to the government blue (decision 183) and gained the government's logo (decision 182), both tours were rebuilt from new screenshots with the same project: the same scenes, timings and close-up views (one French close-up of Executive moved down to follow the taller French tiles), on a blue background. The accepted narration and captions are copied unchanged: the audio streams are bit-for-bit those of the accepted videos, and the durations are the same (177.08 seconds in English, 183.44 in French). The build script, frames and scene list are in the local delivery folder `deliverables/tour-and-guide/blue-hd/` (`project/build_blue.py`).
+
+## Logo edition, 30 November 2026
+
+Both tours were rebuilt with the government's logo (decision 185): the emblem, the State line and the programme's name in every frame's header, large on the opening and closing cards, and the tricolour strip along the foot. A 10-second closing card on installing the dashboard as an app follows the narration. It has no voice and no caption, because its words are on screen; the accepted narration and captions are copied unchanged, so the audio ends at 177.08 seconds (English) and 183.44 seconds (French) and the videos run 10 seconds longer. Speaking the install card needs a new HeyGen recording in the same voices. The build script is in the local delivery folder `deliverables/tour-and-guide/logo-hd/` (`project/build_logo.py`).

@@ -24,7 +24,7 @@ describe('the steps of the tour', () => {
     expect(ids('reform_lead')).toEqual(expect.arrayContaining(['update', 'approvals']));
     expect(ids('viewer_internal')).not.toContain('update');
     expect(ids('viewer_internal')).not.toContain('approvals');
-    expect(ids('viewer_counterpart')).toEqual(['welcome', 'layout', 'executive', 'pathway', 'risks', 'decisions', 'notices', 'finish']);
+    expect(ids('viewer_counterpart')).toEqual(['welcome', 'layout', 'executive', 'pathway', 'risks', 'decisions', 'notices', 'install', 'finish']);
   });
 
   it('opens the step named in the address, or the first', () => {
