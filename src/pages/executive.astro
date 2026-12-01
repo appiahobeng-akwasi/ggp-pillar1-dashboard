@@ -193,26 +193,26 @@ const attention = {
   {/* The filters come first: they drive everything below (decision 145). A plain form, so it works without JavaScript. */}
   <form method="get" action="/executive" class="xp-filters" aria-label={t(lang, 'views.xp_filters')} data-testid="exec-filters">
     <span class="xp-flabel"><Icon name="items" /> {t(lang, 'views.xp_filters')}:</span>
-    <label class="xp-sel" for="xf-reform"><span>{t(lang, 'views.filter_reform')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.reform }]} for="xf-reform"><span>{t(lang, 'views.filter_reform')}:</span>
       <select id="xf-reform" name="reform"><option value="">{t(lang, 'views.all')}</option>{data.reforms.map((r) => <option value={r.reform_id} selected={filter.reform === r.reform_id}>{r.reform_id}</option>)}</select>
     </label>
-    <label class="xp-sel" for="xf-workstream"><span>{t(lang, 'views.xp_filter_workstream')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.workstream }]} for="xf-workstream"><span>{t(lang, 'views.xp_filter_workstream')}:</span>
       <select id="xf-workstream" name="workstream"><option value="">{t(lang, 'views.all')}</option>{workstreamChoices.map((w) => <option value={w.object_id} selected={filter.workstream === w.object_id}>{w.reform_id} · {w.name}</option>)}</select>
     </label>
-    <label class="xp-sel" for="xf-stage"><span>{t(lang, 'views.xp_filter_stage')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.stage }]} for="xf-stage"><span>{t(lang, 'views.xp_filter_stage')}:</span>
       <select id="xf-stage" name="stage"><option value="">{t(lang, 'views.all')}</option>{data.pathway.map((st) => <option value={st.code} selected={filter.stage === st.code}>{inLang(st)}</option>)}</select>
     </label>
-    <label class="xp-sel" for="xf-status"><span>{t(lang, 'views.xp_filter_status')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.status }]} for="xf-status"><span>{t(lang, 'views.xp_filter_status')}:</span>
       <select id="xf-status" name="status"><option value="">{t(lang, 'views.all')}</option>{data.statuses.map((s) => <option value={s.code} selected={filter.status === s.code}>{inLang(s)}</option>)}</select>
     </label>
-    <label class="xp-sel" for="xf-institution"><span>{t(lang, 'views.ins_col_institution')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.institution }]} for="xf-institution"><span>{t(lang, 'views.ins_col_institution')}:</span>
       <select id="xf-institution" name="institution">
         <option value="">{t(lang, 'views.all')}</option>
         {institutionChoices.map((name) => <option value={name} selected={filter.institution === name}>{name}</option>)}
         <option value={NO_INSTITUTION} selected={filter.institution === NO_INSTITUTION}>{t(lang, 'views.pw_not_set')}</option>
       </select>
     </label>
-    <label class="xp-sel" for="xf-period"><span>{t(lang, 'views.xp_filter_period')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.period }]} for="xf-period"><span>{t(lang, 'views.xp_filter_period')}:</span>
       <select id="xf-period" name="period"><option value="">{t(lang, 'views.all')}</option>{periodChoices.map((key) => <option value={key} selected={filter.period === key}>{periodLabel(key)}</option>)}</select>
     </label>
     <button class="button" type="submit">{t(lang, 'views.apply')}</button>
@@ -1139,7 +1139,16 @@ const attention = {
     font-weight: var(--weight-medium);
     white-space: nowrap;
   }
-  .xp-sel:focus-within { outline: var(--focus-ring); outline-offset: 1px; }
+  /* One ring round the whole pill when its list has the focus. The list's own ring (global.css) is
+     turned off here, or the two drew a box inside a box. */
+  .xp-sel:focus-within { outline: var(--focus-ring); outline-offset: 2px; border-color: var(--color-focus); }
+  .xp-sel select:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
+  /* A filter in use: green edge and tint, so what narrows the page shows at a glance. */
+  .xp-sel.on {
+    border-color: var(--color-accent-line-strong);
+    background: var(--color-accent-soft);
+  }
+  .xp-sel.on select { color: var(--color-heading); font-weight: var(--weight-medium); }
   .xp-sel select {
     flex: 1 1 auto;
     width: auto;
