@@ -170,7 +170,7 @@ describe('updating only the sign-in email template (decisions 183 and 186)', () 
     const html = config['mailer_templates_magic_link_content']!;
     expect(html).toContain('/auth/confirm?token_hash={{ .TokenHash }}');
     expect(html).toContain('#28483c');
-    expect(html).not.toContain('#28483c');
+    expect(html).not.toContain('#174899');
   });
 
   it('reports any field that did not change, and nothing when all match', async () => {
