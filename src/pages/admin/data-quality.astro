@@ -8,13 +8,13 @@ import { isUuid, pageNumber } from '../../lib/http';
 import BarList from '../../components/BarList.astro';
 import DqSummary from '../../components/DqSummary.astro';
 import EmptyState from '../../components/EmptyState.astro';
-import Icon, { type IconName } from '../../components/Icon.astro';
 import LinkTabs from '../../components/LinkTabs.astro';
 import StatCard from '../../components/StatCard.astro';
 import QualityTrend from '../../components/QualityTrend.astro';
 import ShowNumbers from '../../components/ShowNumbers.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, formatNumber, t, type MessageKey, intlLocale } from '../../i18n';
+import { widthStep } from '../../lib/executive';
 import { adminReport, PAGE_SIZE, readFilter, recentMonths, ROUTES, RULE_REVIEW_PCT, sendTrainingNotice, TRAINING_WINDOW } from '../../lib/admin/data-quality';
 import { attentionItems, FIX_PLACES, ruleTotals as totalsOf, type AttentionItem } from '../../lib/admin/attention';
 import { ADMIN_ROLES } from '../../lib/admin/users';
@@ -75,8 +75,9 @@ const fixTime = (hours: number | null) =>
 const ruleTotals = report ? totalsOf(report.rules) : [];
 // The to-do list (decision 163). The pass mark comes from the rule set (CLAUDE.md rule 3).
 const todo: AttentionItem[] = report ? attentionItems(report, { pass: RULE_SET_V1.threshold, reviewPct: RULE_REVIEW_PCT, window: TRAINING_WINDOW }) : [];
-const TODO_ICONS: Record<AttentionItem['kind'], IconName> = { below_pass: 'quality', coach: 'people', rule: 'rule', stale: 'clock' };
-const TODO_TONES: Record<AttentionItem['kind'], string> = { below_pass: 'red', coach: 'amber', rule: 'amber', stale: 'blue' };
+// The score under the pass mark, when it is the first thing to do, leads as a figure; the rest follow as a list.
+const lead = todo[0]?.kind === 'below_pass' ? todo[0] : null;
+const rest = lead ? todo.slice(1) : todo;
 const ruleName = (id: string) => {
   try {
     return t(lang, `rules.${id}` as MessageKey);
@@ -176,27 +177,38 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
             ) : (
               <>
                 <p class="todo-intro">{t(lang, 'dq.todo_intro')}</p>
+                {lead && (
+                  <div class="dq-lead" data-kind="below_pass" data-testid="attention-item">
+                    <p class="lead-fig">
+                      <span class="lead-num">{formatNumber(lead.score, lang)}</span>
+                      <span class="lead-of">/ {lead.pass}</span>
+                      <span class="lead-cap">{t(lang, 'dq.lead_caption')}</span>
+                    </p>
+                    <div class="lead-side">
+                      <span class="lead-bar" role="img" aria-label={t(lang, 'dq.lead_bar', { score: formatNumber(lead.score, lang), pass: lead.pass })}>
+                        <span class={`lead-fill w-${widthStep(lead.score)}`}></span>
+                        <span class={`lead-pass w-${widthStep(lead.pass)}`}></span>
+                      </span>
+                      <p class="todo-title">{t(lang, 'dq.act_below_title', { score: formatNumber(lead.score, lang), pass: lead.pass })}</p>
+                      <p class="todo-why">{t(lang, 'dq.act_below_why', { rejects: lead.rejects, attempts: lead.attempts })}</p>
+                      <p class="lead-links">
+                        <a class="btn btn-small" href={tabLink({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_checks')}</a>
+                        <a href={tabLink({ tab: 'attempts', page: null })}>{t(lang, 'dq.act_see_attempts')}</a>
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {lead && rest.length > 0 && <p class="todo-then">{t(lang, 'dq.todo_then')}</p>}
+                {rest.length > 0 && (
                 <ol class="todo">
-                  {todo.map((item) => (
+                  {rest.map((item) => (
                     <li
-                      class={`todo-item tone-${TODO_TONES[item.kind]}`}
+                      class="todo-row"
                       id={item.kind === 'coach' ? `todo-${item.userId}` : undefined}
                       data-kind={item.kind}
                       data-testid={item.kind === 'coach' ? 'training-flag' : 'attention-item'}
                     >
-                      <span class="todo-num" aria-hidden="true"></span>
                       <div class="todo-body">
-                        <p class="todo-kind"><Icon name={TODO_ICONS[item.kind]} /> {t(lang, `dq.todo_kind_${item.kind}` as MessageKey)}</p>
-                        {item.kind === 'below_pass' && (
-                          <>
-                            <p class="todo-title">{t(lang, 'dq.act_below_title', { score: formatNumber(item.score, lang), pass: item.pass })}</p>
-                            <p class="todo-why">{t(lang, 'dq.act_below_why', { rejects: item.rejects, attempts: item.attempts })}</p>
-                            <p class="todo-actions">
-                              <a class="btn btn-small" href={tabLink({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_checks')}</a>
-                              <a href={tabLink({ tab: 'attempts', page: null })}>{t(lang, 'dq.act_see_attempts')}</a>
-                            </p>
-                          </>
-                        )}
                         {item.kind === 'coach' && (
                           <>
                             <p class="todo-title">{t(lang, 'dq.act_coach_title', { name: names.get(item.userId) ?? item.userId, passes: item.passes, n: item.window })}</p>
@@ -211,12 +223,12 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
                                 {t(lang, sent === 'yes' ? 'dq.training_sent' : 'dq.training_already')}
                               </p>
                             )}
-                            <div class="todo-actions">
+                            <div class="todo-links">
                               {item.rules.length > 0 && (
                                 <form method="post" action={query({})} class="inline-form">
                                   <input type="hidden" name="user_id" value={item.userId} />
                                   <input type="hidden" name="rules" value={item.rules.join(',')} />
-                                  <button class="btn btn-small" type="submit">{t(lang, item.lastNoticeAt ? 'dq.act_send_again' : 'dq.training_send')}</button>
+                                  <button type="submit">{t(lang, item.lastNoticeAt ? 'dq.act_send_again' : 'dq.training_send')}</button>
                                 </form>
                               )}
                               <a href={tabLink({ user: item.userId, tab: 'attempts', page: null })}>{t(lang, 'dq.act_their_attempts')}</a>
@@ -233,11 +245,11 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
                                 : t(lang, 'dq.act_rule_why', { n: item.failures, users: item.users })}
                               {FIX_PLACES[item.ruleId] && <> {t(lang, `dq.act_fix_${FIX_PLACES[item.ruleId]!.label}`)}</>}
                             </p>
-                            <p class="todo-actions">
+                            <p class="todo-links">
                               {FIX_PLACES[item.ruleId] ? (
-                                <a class="btn btn-small" href={FIX_PLACES[item.ruleId]!.href}>{t(lang, `dq.act_fix_${FIX_PLACES[item.ruleId]!.label}_link`)}</a>
+                                <a href={FIX_PLACES[item.ruleId]!.href}>{t(lang, `dq.act_fix_${FIX_PLACES[item.ruleId]!.label}_link`)}</a>
                               ) : (
-                                <a class="btn btn-small" href={`/rules?open=${encodeURIComponent(item.ruleId)}`}>{t(lang, 'dq.act_read_check', { rule: item.ruleId })}</a>
+                                <a href={`/rules?open=${encodeURIComponent(item.ruleId)}`}>{t(lang, 'dq.act_read_check', { rule: item.ruleId })}</a>
                               )}
                               {FIX_PLACES[item.ruleId] && <a href={`/rules?open=${encodeURIComponent(item.ruleId)}`}>{t(lang, 'dq.act_read_check', { rule: item.ruleId })}</a>}
                               <a href={tabLink({ tab: 'checks', page: null })}>{t(lang, 'dq.act_see_examples')}</a>
@@ -248,8 +260,8 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
                           <>
                             <p class="todo-title">{t(lang, 'dq.act_stale_title', { n: item.items })}</p>
                             <p class="todo-why">{t(lang, 'dq.act_stale_why', { owners: item.owners, days: item.oldestDays })}</p>
-                            <p class="todo-actions">
-                              <a class="btn btn-small" href={tabLink({ tab: 'stale', page: null })}>{t(lang, 'dq.act_see_stale')}</a>
+                            <p class="todo-links">
+                              <a href={tabLink({ tab: 'stale', page: null })}>{t(lang, 'dq.act_see_stale')}</a>
                             </p>
                           </>
                         )}
@@ -257,6 +269,7 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
                     </li>
                   ))}
                 </ol>
+                )}
                 {todo.some((i) => i.kind === 'coach') && <p class="todo-foot">{t(lang, 'dq.training_rule', { n: TRAINING_WINDOW })}</p>}
               </>
             )}
@@ -496,59 +509,92 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
     font-size: var(--text-xs);
   }
   .todo {
-    display: grid;
-    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
-    counter-reset: todo;
+    border-bottom: 1px solid var(--color-border);
   }
-  /* The cards (redesigned 1 Dec 2026): a plain card with a soft outline, the step number in a
-     circle and a small label in the card's colour, which says how urgent it is (red first, then
-     amber, then blue). No coloured strip down the side and no tinted fill. */
-  .todo-item {
-    --tone: var(--color-rag-amber);
-    --tone-soft: var(--color-tint-amber);
+  /* Needs attention (option C, 1 Dec 2026): when the average score is under the pass mark it
+     leads as a figure with a bar against the mark; everything else follows as a plain ruled list.
+     No cards, no tinted fills, no side strips: hairlines and type do the work, as elsewhere. */
+  .dq-lead {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    counter-increment: todo;
+    gap: var(--space-3) var(--space-6);
+    align-items: start;
+    padding: var(--space-4) 0 var(--space-5);
+    border-top: 1px solid var(--color-border-strong);
   }
-  .todo-item.tone-red { --tone: var(--color-rag-red); --tone-soft: var(--color-tint-red); }
-  .todo-item.tone-amber { --tone: var(--color-rag-amber); --tone-soft: var(--color-tint-amber); }
-  .todo-item.tone-blue { --tone: var(--color-rag-blue); --tone-soft: var(--color-tint-blue); }
-  .todo-num {
+  .lead-fig {
     display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 50%;
-    background: var(--tone-soft);
-    color: var(--tone);
-    font-weight: var(--weight-bold);
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    gap: 0 var(--space-1);
+    margin: 0;
+  }
+  .lead-num {
+    color: var(--color-rag-red);
+    font-size: 2.75rem;
+    font-weight: var(--weight-normal);
+    line-height: 1;
     font-variant-numeric: tabular-nums;
   }
-  .todo-num::before {
-    content: counter(todo);
+  .lead-of {
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
   }
-  .todo-kind {
-    display: inline-flex;
+  .lead-cap {
+    grid-column: 1 / -1;
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .lead-bar {
+    position: relative;
+    display: block;
+    height: 0.5rem;
+    margin: 0.6rem 0 var(--space-3);
+    border-radius: 999px;
+    background: var(--color-surface-hover);
+  }
+  .lead-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-rag-red);
+  }
+  /* The pass mark: a tick at the right-hand end of a box as wide as the mark. */
+  .lead-pass {
+    position: absolute;
+    inset: -0.35rem auto -0.35rem 0;
+    border-right: 2px solid var(--color-heading);
+  }
+  .lead-links {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
-    margin: 0 0 var(--space-1);
-    color: var(--tone);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
   }
-  .todo-kind :global(.icon) {
-    width: 0.95rem;
-    height: 0.95rem;
+  .todo-then {
+    margin: 0;
+    padding: var(--space-2) 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .todo-row {
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-border);
+  }
+  /* Its links on a line of their own under the text: the column is narrow beside the tiles. */
+  .todo-row .todo-links {
+    margin: var(--space-2) 0 0;
+  }
+  @media (max-width: 719px) {
+    .dq-lead {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .todo-body {
     color: var(--color-text);
@@ -557,7 +603,7 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
   .todo-title {
     margin: 0;
     color: var(--color-heading);
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-medium);
     font-size: var(--text-md);
     line-height: 1.35;
   }
@@ -566,32 +612,40 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
-  .todo-actions {
+  .todo-links {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    margin: var(--space-3) 0 0;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
     font-size: var(--text-sm);
+  }
+  /* The training notice is a form, but in the list it reads as a link, like its neighbours. */
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-link);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
   }
   .inline-form {
     margin: 0;
   }
-  /* What happened when a training notice was sent, on the card it was sent from. */
+  /* What happened when a training notice was sent, on the row it was sent from. */
   .todo-done {
     margin: var(--space-2) 0 0;
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--color-surface);
+    background: var(--color-accent-soft);
     color: var(--color-text);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
   }
-  .todo-item:target {
-    outline: 2px solid var(--tone);
-    outline-offset: 2px;
+  .todo-row:target {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
   }
   .btn-small {
     min-height: 2rem;
