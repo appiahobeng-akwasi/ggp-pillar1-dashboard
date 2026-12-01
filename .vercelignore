@@ -1,6 +1,5 @@
-# Exclude non-runtime assets, tests, documentation, and local backups from Vercel build uploads.
+# Exclude non-runtime media deliverables, tests, source spreadsheets, and local backups from Vercel uploads.
 deliverables/
-docs/
 tests/
 source/
 backups/
