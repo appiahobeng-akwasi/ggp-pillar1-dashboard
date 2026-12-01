@@ -2,9 +2,10 @@
 // Runs on the server only: the browser gets httpOnly session cookies and never sees a token.
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
 import type { AstroCookies } from 'astro';
+import { isLang } from '../../i18n';
 import type { Auth, AuthClaims } from '../auth/types';
 import { env } from '../env';
-import { serverRead } from '../server-db';
+import { serverRead, type Profile } from '../server-db';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -47,6 +48,49 @@ async function sessionIsOpen(claims: AuthClaims): Promise<boolean> {
   return rows[0]?.open === true;
 }
 
+/**
+ * Checks that the session is still open AND loads the active app profile in one database round
+ * trip (halving per-request auth DB latency while enforcing the exact same session and MFA rules).
+ */
+async function openSessionProfile(claims: AuthClaims): Promise<Profile | null> {
+  const id = claims['session_id'];
+  if (typeof id !== 'string' || !UUID.test(id) || !UUID.test(claims.sub)) return null;
+  const rows = await serverRead<{
+    user_id: string;
+    person_id: string;
+    app_role: string;
+    mfa_required: boolean;
+    email: string;
+    full_name: string;
+    preferred_language: string;
+  }>(
+    `select u.user_id, u.person_id, u.app_role, u.mfa_required, u.email, p.full_name, p.preferred_language
+       from app_users u
+       join people p on p.person_id = u.person_id
+      where u.auth_user_id = $2::uuid and u.is_active
+        and exists (
+          select 1 from auth.sessions s
+           where s.id = $1::uuid and s.user_id = $2::uuid
+             and (s.not_after is null or s.not_after > now())
+             and coalesce(s.refreshed_at at time zone 'UTC', s.created_at)
+                 > now() - make_interval(hours => case when s.aal::text = 'aal2' then $4::int else $3::int end)
+             and (s.aal::text is distinct from 'aal2'
+                  or exists (select 1 from auth.mfa_factors f where f.user_id = s.user_id and f.status::text = 'verified')))`,
+    [id, claims.sub, env.sessionIdleHours, env.adminSessionIdleHours],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    userId: row.user_id,
+    personId: row.person_id,
+    role: row.app_role,
+    mfaRequired: row.mfa_required,
+    email: row.email,
+    name: row.full_name,
+    lang: isLang(row.preferred_language) ? row.preferred_language : null,
+  };
+}
+
 /** Session cookies are named sb-<project>-auth-token; no such cookie means signed out. */
 export function hasSessionCookie(cookieHeader: string | null): boolean {
   return /(^|;\s*)sb-[^=]+-auth-token/.test(cookieHeader ?? '');
@@ -73,6 +117,16 @@ export function createSupabaseAuth(cookies: AstroCookies, request: Request): Aut
       if (error || !data?.claims?.sub) return null;
       const claims = data.claims as AuthClaims;
       return startedByEmailLink(claims) && (await sessionIsOpen(claims)) ? claims : null;
+    },
+
+    async session() {
+      if (!hasSessionCookie(cookieHeader)) return null;
+      const { data, error } = await supabase.auth.getClaims();
+      if (error || !data?.claims?.sub) return null;
+      const claims = data.claims as AuthClaims;
+      if (!startedByEmailLink(claims)) return null;
+      const profile = await openSessionProfile(claims);
+      return profile ? { claims, profile } : null;
     },
 
     async sendSignInLink(email) {

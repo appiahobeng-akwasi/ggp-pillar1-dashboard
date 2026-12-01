@@ -1,6 +1,7 @@
 // The approvals screen (spec 01 section 7): the queue, one submission side by side, and the
 // approve and return actions. Every read runs as the approver; who may approve what is decided
 // by the database (can_i_approve, approve_submission), never here.
+import type pg from 'pg';
 import { ENTITY_TABLES } from './entity-tables';
 import { ENTITY_SPECS } from './gate/entities';
 import type { GateRow } from './gate/types';
@@ -33,50 +34,52 @@ export function firstItemTitle(first: NonNullable<QueueItem['first']>): string {
   return [first.id, first.name].filter(Boolean).join(': ');
 }
 
+export async function loadQueueWithDb(db: pg.ClientBase): Promise<QueueItem[]> {
+  const { rows } = await db.query<{
+    submission_id: string;
+    route: string;
+    created_at: string;
+    submitted_by_name: string;
+    on_behalf_name: string | null;
+    entities: string[];
+    reform_ids: string[];
+    row_count: number;
+    quality_score: string | null;
+    is_confirmation: boolean;
+    file_name: string | null;
+    first_type: string | null;
+    first_id: string | null;
+    first_name: string | null;
+  }>(
+    `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id, coalesce(f.name, rf.name_en, r.proposed_name) as first_name
+       from approvable_submissions() a
+       left join submissions s on s.submission_id = a.submission_id
+       left join lateral (select e ->> 'entity' as entity, nullif(btrim(e ->> 'id'), '') as id, e -> 'fields' ->> 'name' as proposed_name
+                            from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, n)
+                           where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone', 'reform')
+                           order by n limit 1) r on true
+       left join v_delivery_flags f on f.object_type = r.entity and f.object_id = r.id
+       left join reforms rf on r.entity = 'reform' and rf.reform_id = r.id
+      order by a.created_at, a.submission_id`,
+  );
+  return rows.map((r) => ({
+    submissionId: r.submission_id,
+    route: r.route,
+    createdAt: r.created_at,
+    submittedBy: r.submitted_by_name,
+    onBehalfOf: r.on_behalf_name,
+    entities: r.entities,
+    reformIds: r.reform_ids,
+    rowCount: r.row_count,
+    qualityScore: r.quality_score === null ? null : Number(r.quality_score),
+    isConfirmation: r.is_confirmation,
+    fileName: r.file_name,
+    first: r.first_type && (r.first_id || r.first_name) ? { type: r.first_type, id: r.first_id, name: r.first_name } : null,
+  }));
+}
+
 export async function loadQueue(user: User): Promise<QueueItem[]> {
-  return asUser(user.claims, async (db) => {
-    const { rows } = await db.query<{
-      submission_id: string;
-      route: string;
-      created_at: string;
-      submitted_by_name: string;
-      on_behalf_name: string | null;
-      entities: string[];
-      reform_ids: string[];
-      row_count: number;
-      quality_score: string | null;
-      is_confirmation: boolean;
-      file_name: string | null;
-      first_type: string | null;
-      first_id: string | null;
-      first_name: string | null;
-    }>(
-      `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id, coalesce(f.name, rf.name_en, r.proposed_name) as first_name
-         from approvable_submissions() a
-         left join submissions s on s.submission_id = a.submission_id
-         left join lateral (select e ->> 'entity' as entity, nullif(btrim(e ->> 'id'), '') as id, e -> 'fields' ->> 'name' as proposed_name
-                              from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, n)
-                             where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone', 'reform')
-                             order by n limit 1) r on true
-         left join v_delivery_flags f on f.object_type = r.entity and f.object_id = r.id
-         left join reforms rf on r.entity = 'reform' and rf.reform_id = r.id
-        order by a.created_at, a.submission_id`,
-    );
-    return rows.map((r) => ({
-      submissionId: r.submission_id,
-      route: r.route,
-      createdAt: r.created_at,
-      submittedBy: r.submitted_by_name,
-      onBehalfOf: r.on_behalf_name,
-      entities: r.entities,
-      reformIds: r.reform_ids,
-      rowCount: r.row_count,
-      qualityScore: r.quality_score === null ? null : Number(r.quality_score),
-      isConfirmation: r.is_confirmation,
-      fileName: r.file_name,
-      first: r.first_type && (r.first_id || r.first_name) ? { type: r.first_type, id: r.first_id, name: r.first_name } : null,
-    }));
-  });
+  return asUser(user.claims, loadQueueWithDb);
 }
 
 export type Change = { field: string; current: unknown; proposed: unknown };
@@ -164,17 +167,25 @@ export async function loadReview(user: User, submissionId: string, page: number,
     );
     const submission = found.rows[0];
     if (!submission) return null;
-    const permissions = await db.query<{ approve: boolean; break_glass: boolean }>(
+    const metaRes = await db.query<{
+      approve: boolean;
+      break_glass: boolean;
+      quality: { quality_score: string | null; threshold: string | null; rule_id: string | null; severity: string | null; field: string | null; sheet: string | null; row_ref: number | null; message_en: string | null; message_fr: string | null }[];
+      files: { kind: string; label: string; file_path: string }[];
+      lookups: { list_name: string; code: string; label_en: string; label_fr: string }[];
+    }>(
       `select can_i_approve($1) as approve,
-              my_role() = 'super_admin' and can_i_approve($1, true) as break_glass`,
+              my_role() = 'super_admin' and can_i_approve($1, true) as break_glass,
+              coalesce((select json_agg(t) from (select * from submission_quality($1)) t), '[]'::json) as quality,
+              coalesce((select json_agg(t) from (select * from review_files($1)) t), '[]'::json) as files,
+              coalesce((select json_agg(t) from (select list_name, code, label_en, label_fr from lookup_values) t), '[]'::json) as lookups`,
       [submissionId],
     );
-    const quality = await db.query<{ quality_score: string | null; threshold: string | null; rule_id: string | null; severity: string | null; field: string | null; sheet: string | null; row_ref: number | null; message_en: string | null; message_fr: string | null }>(
-      'select * from submission_quality($1)',
-      [submissionId],
-    );
-    const files = await db.query<{ kind: string; label: string; file_path: string }>('select * from review_files($1)', [submissionId]);
-    const lookups = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>('select list_name, code, label_en, label_fr from lookup_values');
+    const meta = metaRes.rows[0]!;
+    const permissions = { rows: [{ approve: meta.approve, break_glass: meta.break_glass }] };
+    const quality = { rows: meta.quality };
+    const files = { rows: meta.files };
+    const lookups = { rows: meta.lookups };
 
     const allRows = submission.payload.rows ?? [];
     const pageRows = allRows.slice((page - 1) * pageSize, page * pageSize);

@@ -25,7 +25,7 @@ import FoldAll from '../components/FoldAll.astro';
 import { foldId } from '../lib/folds';
 import { formatDate, t } from '../i18n';
 import { asUser } from '../lib/server-db';
-import { dataAsOf, loadLabels } from '../lib/views';
+import { makeLabeller, type LookupRow } from '../lib/views';
 
 const PAGE_SIZE = 50;
 const { lang, user } = Astro.locals;
@@ -73,84 +73,144 @@ type Risk = {
 type Bottleneck = { group_key: string | null; group_name: string | null; blocked: number; overdue: number; items: { type: string; id: string; name: string; blocker: string | null; days: number }[] };
 
 const data = await asUser(user.claims, async (db) => {
-      const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
       // The heatmaps follow the reform and status filters, not the cell or page.
       const scope = `from v_risk_register k
          where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
            and (case $2 when 'all' then true when 'active' then k.status <> 'closed' else k.status = $2 end)`;
-      const grid = await db.query<{ kind: string; l: number; i: number; n: number }>(
-        `select 'inherent' as kind, likelihood as l, impact as i, count(*)::int as n ${scope} and likelihood is not null and impact is not null group by 2, 3
-         union all
-         select 'residual', residual_likelihood, residual_impact, count(*)::int ${scope} and residual_likelihood is not null and residual_impact is not null group by 2, 3`,
-        [filter.reform, filter.status],
-      );
-      const list = await db.query<Risk>(
-        `select k.risk_id, k.category, k.description, k.likelihood, k.impact, k.inherent_score, k.residual_likelihood, k.residual_impact, k.residual_score,
-                k.trigger, k.mitigation, coalesce(p.full_name, k.owner_text) as owner, k.review_date,
-                coalesce(k.status <> 'closed' and k.review_date < current_date, false) as review_overdue, k.status,
-                coalesce((select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform'), '{}') as reforms,
-                count(*) over ()::int as total
-           from v_risk_register k left join people p on p.person_id = k.owner_person_id
-          where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
-            and (case $2 when 'all' then true when 'active' then k.status <> 'closed' else k.status = $2 end)
-            and (not $3 or (k.status <> 'closed' and k.review_date < current_date))
-            and ($4::text is null or ($4 = 'inherent' and k.likelihood = $5 and k.impact = $6) or ($4 = 'residual' and k.residual_likelihood = $5 and k.residual_impact = $6))
-          order by k.inherent_score desc nulls last, k.risk_id
-          limit ${PAGE_SIZE} offset $7`,
-        [filter.reform, filter.status, filter.overdue, filter.cell?.kind ?? null, filter.cell?.likelihood ?? null, filter.cell?.impact ?? null, (filter.page - 1) * PAGE_SIZE],
-      );
-      // Bottlenecks: open items with a blocker or past their due date, by owner and by institution.
-      // Use the item's effective institutional owner first (decision 143), falling back to the named person's institution.
-      const bottlenecks = async (groupBy: 'owner' | 'institution') =>
-        (
-          await db.query<Bottleneck>(
-            `with stuck as (
-               select f.object_type, f.object_id, f.name, f.blocker, f.days_overdue, f.owner_person_id, p.full_name,
-                      coalesce(nullif(btrim(f.institution), ''), i.acronym, i.name) as institution
-                 from v_delivery_flags f
-                 left join people p on p.person_id = f.owner_person_id
-                 left join institutions i on i.institution_id = p.institution_id
-                where f.status not in ('complete', 'cancelled') and (nullif(trim(f.blocker), '') is not null or f.days_overdue > 0)
-                  and ($1::text is null or f.reform_id = $1))
-             select ${groupBy === 'owner' ? 'owner_person_id::text' : 'lower(institution)'} as group_key,
-                    ${groupBy === 'owner' ? 'full_name' : 'institution'} as group_name,
-                    count(*) filter (where nullif(trim(blocker), '') is not null)::int as blocked,
-                    count(*) filter (where days_overdue > 0)::int as overdue,
-                    json_agg(json_build_object('type', object_type, 'id', object_id, 'name', name, 'blocker', blocker, 'days', days_overdue)
-                             order by days_overdue desc, object_id) as items
-               from stuck group by 1, 2
-              order by count(*) desc, 2 nulls last`,
-            [filter.reform],
-          )
-        ).rows;
-      const overdue = await db.query<{ n: number }>(
-        `select count(*)::int as n from v_risk_register k
-          where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
-            and k.status <> 'closed' and k.review_date < current_date`,
-        [filter.reform],
-      );
-      // The risk in the side panel, wherever it sits in the list.
-      const open = openRiskId
-        ? await db.query<Risk>(
-            `select k.risk_id, k.category, k.description, k.likelihood, k.impact, k.inherent_score, k.residual_likelihood, k.residual_impact, k.residual_score,
-                    k.trigger, k.mitigation, coalesce(p.full_name, k.owner_text) as owner, k.review_date,
-                    coalesce(k.status <> 'closed' and k.review_date < current_date, false) as review_overdue, k.status,
+      type StuckRow = {
+        object_type: string;
+        object_id: string;
+        name: string;
+        blocker: string | null;
+        days_overdue: number;
+        owner_person_id: string | null;
+        full_name: string | null;
+        institution: string | null;
+      };
+      type RisksPayload = {
+        reforms: string[];
+        grid: { kind: string; l: number; i: number; n: number }[];
+        list: Risk[];
+        reviews_overdue: number;
+        open_risk: Risk | null;
+        stuck: StuckRow[];
+        bottleneck_count: number;
+        as_of: string | null;
+        stale: number;
+        lookups: LookupRow[];
+      };
+      const loadStuck = !institutional && tab === 'bottlenecks';
+      const loadBottleneckCount = !institutional && tab !== 'bottlenecks';
+      // One single round trip for the entire Risks view, evaluating v_delivery_flags once.
+      const { rows } = await db.query<RisksPayload>(
+        `with delivery as materialized (
+           select object_type, object_id, reform_id, name, status, blocker, days_overdue, is_stale, owner_person_id, institution
+             from v_delivery_flags
+         )
+         select
+           coalesce((select array_agg(reform_id order by reform_id) from reforms), '{}') as reforms,
+           coalesce((select json_agg(t) from (
+             select 'inherent' as kind, likelihood as l, impact as i, count(*)::int as n ${scope} and likelihood is not null and impact is not null group by 2, 3
+             union all
+             select 'residual', residual_likelihood, residual_impact, count(*)::int ${scope} and residual_likelihood is not null and residual_impact is not null group by 2, 3
+           ) t), '[]'::json) as grid,
+           coalesce((select json_agg(t) from (
+             select k.risk_id, k.category, k.description, k.likelihood, k.impact, k.inherent_score, k.residual_likelihood, k.residual_impact, k.residual_score,
+                    k.trigger, k.mitigation, coalesce(p.full_name, k.owner_text) as owner, k.review_date::text as review_date,
+                    coalesce(k.status <> 'closed' and k.review_date < kinshasa_today(), false) as review_overdue, k.status,
                     coalesce((select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform'), '{}') as reforms,
-                    1 as total
-               from v_risk_register k left join people p on p.person_id = k.owner_person_id where k.risk_id = $1`,
-            [openRiskId],
-          )
-        : null;
+                    count(*) over ()::int as total
+               from v_risk_register k left join people p on p.person_id = k.owner_person_id
+              where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
+                and (case $2 when 'all' then true when 'active' then k.status <> 'closed' else k.status = $2 end)
+                and (not $3 or (k.status <> 'closed' and k.review_date < kinshasa_today()))
+                and ($4::text is null or ($4 = 'inherent' and k.likelihood = $5 and k.impact = $6) or ($4 = 'residual' and k.residual_likelihood = $5 and k.residual_impact = $6))
+              order by k.inherent_score desc nulls last, k.risk_id
+              limit ${PAGE_SIZE} offset $7
+           ) t), '[]'::json) as list,
+           (select count(*)::int from v_risk_register k
+             where ($1::text is null or exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = $1))
+               and k.status <> 'closed' and k.review_date < kinshasa_today()) as reviews_overdue,
+           case when $8::text is not null then (
+             select row_to_json(t) from (
+               select k.risk_id, k.category, k.description, k.likelihood, k.impact, k.inherent_score, k.residual_likelihood, k.residual_impact, k.residual_score,
+                      k.trigger, k.mitigation, coalesce(p.full_name, k.owner_text) as owner, k.review_date::text as review_date,
+                      coalesce(k.status <> 'closed' and k.review_date < kinshasa_today(), false) as review_overdue, k.status,
+                      coalesce((select array_agg(l.object_id order by l.object_id) from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform'), '{}') as reforms,
+                      1 as total
+                 from v_risk_register k left join people p on p.person_id = k.owner_person_id where k.risk_id = $8
+             ) t
+           ) end as open_risk,
+           case when $9 then coalesce((select json_agg(t) from (
+             select f.object_type, f.object_id, f.name, f.blocker, f.days_overdue::int as days_overdue, f.owner_person_id::text as owner_person_id, p.full_name,
+                    coalesce(nullif(btrim(f.institution), ''), i.acronym, i.name) as institution
+               from delivery f
+               left join people p on p.person_id = f.owner_person_id
+               left join institutions i on i.institution_id = p.institution_id
+              where f.status not in ('complete', 'cancelled') and (nullif(trim(f.blocker), '') is not null or f.days_overdue > 0)
+                and ($1::text is null or f.reform_id = $1)
+              order by f.days_overdue desc, f.object_id
+           ) t), '[]'::json) else '[]'::json end as stuck,
+           case when $10 then (
+             select count(*)::int from delivery f
+              where f.status not in ('complete', 'cancelled') and (nullif(trim(f.blocker), '') is not null or f.days_overdue > 0)
+                and ($1::text is null or f.reform_id = $1)
+           ) else 0 end as bottleneck_count,
+           (select max(updated_at)::text from v_risk_register where status <> 'closed') as as_of,
+           (select count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int from delivery) as stale,
+           coalesce((select json_agg(t) from (
+             select list_name, code, label_en, label_fr from lookup_values where list_name in ('risk_category', 'risk_status')
+           ) t), '[]'::json) as lookups`,
+        [
+          filter.reform,
+          filter.status,
+          filter.overdue,
+          filter.cell?.kind ?? null,
+          filter.cell?.likelihood ?? null,
+          filter.cell?.impact ?? null,
+          (filter.page - 1) * PAGE_SIZE,
+          openRiskId,
+          loadStuck,
+          loadBottleneckCount,
+        ],
+      );
+      const raw = rows[0]!;
+
+      const groupBottlenecks = (stuckRows: StuckRow[], groupBy: 'owner' | 'institution'): Bottleneck[] => {
+        const groups = new Map<string, Bottleneck>();
+        for (const r of stuckRows) {
+          const group_key = groupBy === 'owner' ? r.owner_person_id : r.institution ? r.institution.toLowerCase() : null;
+          const group_name = groupBy === 'owner' ? r.full_name : r.institution;
+          const mapKey = `${group_key ?? '\0'}\u0001${group_name ?? '\0'}`;
+          let entry = groups.get(mapKey);
+          if (!entry) {
+            entry = { group_key, group_name, blocked: 0, overdue: 0, items: [] };
+            groups.set(mapKey, entry);
+          }
+          if (r.blocker && r.blocker.trim().length > 0) entry.blocked++;
+          if (r.days_overdue > 0) entry.overdue++;
+          entry.items.push({ type: r.object_type, id: r.object_id, name: r.name, blocker: r.blocker, days: r.days_overdue });
+        }
+        return [...groups.values()].sort((a, b) => {
+          if (b.items.length !== a.items.length) return b.items.length - a.items.length;
+          if (a.group_name === null && b.group_name === null) return 0;
+          if (a.group_name === null) return 1;
+          if (b.group_name === null) return -1;
+          return a.group_name < b.group_name ? -1 : a.group_name > b.group_name ? 1 : 0;
+        });
+      };
+
       return {
-        reviewsOverdue: overdue.rows[0]?.n ?? 0,
-        openRisk: open?.rows[0] ?? null,
-        reforms: reforms.rows.map((r) => r.reform_id),
-        grid: grid.rows,
-        list: list.rows,
-        byOwner: institutional ? [] : await bottlenecks('owner'),
-        byInstitution: institutional ? [] : await bottlenecks('institution'),
-        asOf: await dataAsOf(db, 'risks'),
-        label: await loadLabels(db, ['risk_category', 'risk_status'], lang),
+        reviewsOverdue: raw.reviews_overdue,
+        openRisk: raw.open_risk,
+        reforms: raw.reforms,
+        grid: raw.grid,
+        list: raw.list,
+        byOwner: loadStuck ? groupBottlenecks(raw.stuck, 'owner') : [],
+        byInstitution: loadStuck ? groupBottlenecks(raw.stuck, 'institution') : [],
+        bottleneckTotal: loadStuck ? raw.stuck.length : raw.bottleneck_count,
+        asOf: { kind: 'risks' as const, asOf: raw.as_of, period: null, stale: raw.stale },
+        label: makeLabeller(raw.lookups, lang),
       };
     });
 
@@ -252,7 +312,7 @@ const sentMessage =
           tabs={[
             { key: 'register', label: t(lang, 'risks.tab_register'), count: total, href: link({ tab: 'register', map: null }) },
             { key: 'heatmap', label: t(lang, 'risks.tab_heatmap'), href: link({ tab: 'heatmap' }) },
-            ...(institutional ? [] : [{ key: 'bottlenecks', label: t(lang, 'risks.tab_bottlenecks'), count: data.byOwner.reduce((n, g) => n + g.items.length, 0), href: link({ tab: 'bottlenecks', map: null }) }]),
+            ...(institutional ? [] : [{ key: 'bottlenecks', label: t(lang, 'risks.tab_bottlenecks'), count: data.bottleneckTotal, href: link({ tab: 'bottlenecks', map: null }) }]),
           ]}
         />
         <FoldAll />

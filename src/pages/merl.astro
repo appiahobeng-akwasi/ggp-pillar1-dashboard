@@ -21,7 +21,7 @@ import { formatDate, formatNumber, t, type MessageKey } from '../i18n';
 import { progressToTarget } from '../lib/charts';
 import { pageNumber } from '../lib/http';
 import { asUser } from '../lib/server-db';
-import { dataAsOf, loadLabels } from '../lib/views';
+import { makeLabeller, type LookupRow } from '../lib/views';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fmerl', 303);
@@ -71,37 +71,59 @@ type Learning = { learning_id: string; learning_date: string | null; theme: stri
 
 const data = internal
   ? await asUser(user.claims, async (db) => {
-      const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
-      // Approved values only, programme totals (no reform), oldest first for the trend.
-      const indicators = await db.query<Indicator>(
-        `select i.indicator_code, i.name_en, i.name_fr, i.result_level, i.unit, i.baseline, i.target_y1, i.target_y1_text, i.target_lop, i.target_lop_confirmed,
-                coalesce((select array_agg(l.reform_id order by l.reform_id) from indicator_reform_links l where l.indicator_code = i.indicator_code), '{}') as reforms,
-                coalesce((select json_agg(json_build_object('periodEnd', v.period_end, 'value', v.value, 'confidence', v.confidence, 'isProxy', v.is_proxy,
-                                                            'evidence', (select count(*) from evidence_links e where e.object_type = 'indicator_value' and e.object_id = v.value_id::text))
-                                          order by v.period_end, v.created_at)
-                            from indicator_values v
-                           where v.indicator_code = i.indicator_code and v.approval_status = 'approved'
-                             and (v.reform_id is not distinct from $1::text)), '[]') as history
-           from indicators i
-          where i.is_active
-            and ($1::text is null or exists (select 1 from indicator_reform_links l where l.indicator_code = i.indicator_code and l.reform_id = $1))
-            and ($2::text is null or i.result_level = $2)
-          order by i.indicator_code`,
+      type MerlPayload = {
+        reforms: string[];
+        indicators: Indicator[];
+        facts: Fact[];
+        learning: Learning[];
+        as_of: string | null;
+        period: string | null;
+        stale: number;
+        lookups: LookupRow[];
+      };
+      // One single round trip for the MERL view.
+      const { rows } = await db.query<MerlPayload>(
+        `select
+           coalesce((select array_agg(reform_id order by reform_id) from reforms), '{}') as reforms,
+           coalesce((select json_agg(t) from (
+             select i.indicator_code, i.name_en, i.name_fr, i.result_level, i.unit, i.baseline, i.target_y1, i.target_y1_text, i.target_lop, i.target_lop_confirmed,
+                    coalesce((select array_agg(l.reform_id order by l.reform_id) from indicator_reform_links l where l.indicator_code = i.indicator_code), '{}') as reforms,
+                    coalesce((select json_agg(json_build_object('periodEnd', v.period_end, 'value', v.value, 'confidence', v.confidence, 'isProxy', v.is_proxy,
+                                                                'evidence', (select count(*) from evidence_links e where e.object_type = 'indicator_value' and e.object_id = v.value_id::text))
+                                              order by v.period_end, v.created_at)
+                                from indicator_values v
+                               where v.indicator_code = i.indicator_code and v.approval_status = 'approved'
+                                 and (v.reform_id is not distinct from $1::text)), '[]') as history
+               from indicators i
+              where i.is_active
+                and ($1::text is null or exists (select 1 from indicator_reform_links l where l.indicator_code = i.indicator_code and l.reform_id = $1))
+                and ($2::text is null or i.result_level = $2)
+              order by i.indicator_code
+           ) t), '[]'::json) as indicators,
+           coalesce((select json_agg(t) from (
+             select metric, dimension_type, province, sex, value_low::text as value_low, value_high::text as value_high, unit, reference
+               from disaggregation_facts order by dimension_type, metric, province nulls first, sex
+           ) t), '[]'::json) as facts,
+           coalesce((select json_agg(t) from (
+             select learning_id::text as learning_id, learning_date::text as learning_date, theme, key_learning, implication, owner_text, next_action_date::text as next_action_date
+               from learning_log order by learning_date desc nulls last, theme
+           ) t), '[]'::json) as learning,
+           (select max(approved_at)::text from indicator_values where approval_status = 'approved') as as_of,
+           (select max(period_end)::text from indicator_values where approval_status = 'approved') as period,
+           (select count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int from v_delivery_flags) as stale,
+           coalesce((select json_agg(t) from (
+             select list_name, code, label_en, label_fr from lookup_values where list_name = 'confidence'
+           ) t), '[]'::json) as lookups`,
         [filter.reform, filter.level],
       );
-      const facts = await db.query<Fact>(
-        'select metric, dimension_type, province, sex, value_low, value_high, unit, reference from disaggregation_facts order by dimension_type, metric, province nulls first, sex',
-      );
-      const learning = await db.query<Learning>(
-        'select learning_id::text, learning_date, theme, key_learning, implication, owner_text, next_action_date from learning_log order by learning_date desc nulls last, theme',
-      );
+      const raw = rows[0]!;
       return {
-        reforms: reforms.rows.map((r) => r.reform_id),
-        indicators: indicators.rows,
-        facts: facts.rows,
-        learning: learning.rows,
-        asOf: await dataAsOf(db, 'merl'),
-        label: await loadLabels(db, ['confidence'], lang),
+        reforms: raw.reforms,
+        indicators: raw.indicators,
+        facts: raw.facts,
+        learning: raw.learning,
+        asOf: { kind: 'merl' as const, asOf: raw.as_of, period: raw.period, stale: raw.stale },
+        label: makeLabeller(raw.lookups, lang),
       };
     })
   : null;

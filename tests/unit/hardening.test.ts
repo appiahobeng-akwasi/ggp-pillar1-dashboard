@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { clean, newReference, plainPage } from '../../src/lib/errors';
 import { documentPolicy, withSecurityHeaders } from '../../src/lib/security/headers';
 import { clientIp, LIMITS, ruleFor } from '../../src/lib/security/rate-limit';
+import { shouldPrefetchShellCounts } from '../../src/lib/shell';
 
 describe('security headers (decision 62)', () => {
   it('every response gets them; HSTS only over HTTPS; signed-in pages are never cached', () => {
@@ -11,6 +12,9 @@ describe('security headers (decision 62)', () => {
     expect(plain.headers.get('x-frame-options')).toBe('DENY');
     expect(plain.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
     expect(plain.headers.get('permissions-policy')).toContain('camera=()');
+    expect(plain.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+    expect(plain.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    expect(plain.headers.get('x-permitted-cross-domain-policies')).toBe('none');
     expect(plain.headers.get('strict-transport-security')).toBeNull();
     expect(plain.headers.get('cache-control')).toBeNull();
     const secure = withSecurityHeaders(new Response('x'), { https: true, personal: true });
@@ -56,8 +60,45 @@ describe('rate limits (decision 63)', () => {
     expect(ruleFor('PATCH', '/api/uploads/abc')).toBeNull();
     expect(ruleFor('POST', '/api/evidence/receive')?.by).toBe('user');
     expect(ruleFor('POST', '/items/milestone/MS-101')?.limit).toBe(LIMITS.submit);
+    expect(ruleFor('POST', '/approvals')?.limit).toBe(LIMITS.submit);
+    expect(ruleFor('POST', '/approvals/6f1c2b0e-0000-4000-8000-000000000001')?.limit).toBe(LIMITS.submit);
+    expect(ruleFor('POST', '/submissions/6f1c2b0e-0000-4000-8000-000000000001')?.limit).toBe(LIMITS.submit);
+    expect(ruleFor('POST', '/evidence')?.limit).toBe(LIMITS.submit);
+    expect(ruleFor('POST', '/on-behalf')?.limit).toBe(LIMITS.submit);
+    expect(ruleFor('POST', '/reviews')?.limit).toBe(LIMITS.submit);
+    expect(ruleFor('POST', '/admin/users/new')).toMatchObject({ limit: LIMITS.admin, by: 'user' });
+    expect(ruleFor('POST', '/admin/jobs')).toMatchObject({ limit: LIMITS.admin, by: 'user' });
+    expect(ruleFor('POST', '/account')).toMatchObject({ limit: LIMITS.preference, by: 'user' });
+    expect(ruleFor('POST', '/api/tour')).toMatchObject({ limit: LIMITS.preference, by: 'user' });
+    expect(ruleFor('POST', '/api/sidebar')).toMatchObject({ limit: LIMITS.preference, by: 'user' });
     expect(ruleFor('POST', '/api/jobs/daily')?.by).toBe('ip');
-    for (const path of ['/executive', '/items/milestone/MS-101', '/sign-in']) expect(ruleFor('GET', path)).toBeNull();
+    for (const path of ['/executive', '/items/milestone/MS-101', '/sign-in', '/admin/users', '/approvals']) expect(ruleFor('GET', path)).toBeNull();
+  });
+
+  it('pre-fetches shell counts only on shell HTML GET pages that do not mutate counts', () => {
+    for (const path of ['/executive', '/pathway', '/risks', '/governance', '/merl', '/portfolio', '/my-items', '/approvals', '/admin/jobs']) {
+      expect(shouldPrefetchShellCounts('GET', path), path).toBe(true);
+      expect(shouldPrefetchShellCounts('POST', path), `POST ${path}`).toBe(false);
+    }
+    for (const path of [
+      '/',
+      '/notices',
+      '/healthz',
+      '/sign-in',
+      '/api/similar',
+      '/auth/mfa',
+      '/items/milestone/MS-001',
+      '/records/risk/new',
+      '/evidence/EV-001',
+      '/reports/executive/download',
+      '/reports/executive/pptx',
+      '/reviews/1/download',
+      '/approvals/1/file',
+      '/uploads/template.xlsx',
+      '/uploads/6f1c2b0e-0000-4000-8000-000000000001/gaps.csv',
+    ]) {
+      expect(shouldPrefetchShellCounts('GET', path), path).toBe(false);
+    }
   });
 
   it('trusts a proxy address only when told to, and only the entry our own proxy added (PT-02)', () => {

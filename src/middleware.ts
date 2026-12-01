@@ -10,11 +10,20 @@ import { createMailer } from './lib/platform/smtp-email';
 import { bodyLimitFor, bodyWithinLimit, checkBody, notAForm } from './lib/security/body-limit';
 import { withSecurityHeaders } from './lib/security/headers';
 import { allow, clientIp, ruleFor } from './lib/security/rate-limit';
+import { accessFor, shellCounts, shouldPrefetchShellCounts } from './lib/shell';
 import { t } from './i18n';
 import { env } from './lib/env';
 
 /** How many people's emails one form starts at most; the hourly tick sends the rest. */
 const TAGGED_PER_REQUEST = 5;
+
+/** Keeps background work alive on serverless hosts (Vercel waitUntil) without blocking the response. */
+type VercelRequestContext = { get?: () => { waitUntil?: (promise: Promise<unknown>) => void } | undefined };
+function runInBackground(promise: Promise<unknown>): void {
+  const ctx = (globalThis as Record<symbol, VercelRequestContext | undefined>)[Symbol.for('@vercel/request-context')];
+  const waitUntil = ctx?.get?.()?.waitUntil;
+  if (typeof waitUntil === 'function') waitUntil(promise);
+}
 
 // For every request: who is signed in, which language to show, and whether they may open
 // the page. The database still decides what they see (row-level security); this only
@@ -38,9 +47,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // the newest notices of a few people are taken here; the hourly tick is the durable route and
   // sends the rest, including any send the host cut off (its claim lapses after 15 minutes).
   if (context.request.method === 'POST' && context.locals.user && response.status < 500) {
-    void deliverTaggedEmails(createMailer(), { maxPeople: TAGGED_PER_REQUEST, recentMinutes: 10 }).catch((error) =>
+    const task = deliverTaggedEmails(createMailer(), { maxPeople: TAGGED_PER_REQUEST, recentMinutes: 10 }).catch((error) =>
       logError({ source: 'email', error, detail: { kind: 'tagged' } }),
     );
+    runInBackground(task);
   }
   return withSecurityHeaders(response, { https: context.url.protocol === 'https:', personal: context.locals.user != null });
 });
@@ -64,9 +74,15 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
   const auth = createAuth(context.cookies, context.request);
   context.locals.auth = auth;
 
-  const claims = await auth.claims();
-  const profile = claims ? await findProfile(claims.sub) : null;
-  context.locals.user = claims && profile ? { ...profile, claims, aal: typeof claims.aal === 'string' ? claims.aal : 'aal1' } : null;
+  const session = auth.session
+    ? await auth.session()
+    : await (async () => {
+        const claims = await auth.claims();
+        const profile = claims ? await findProfile(claims.sub) : null;
+        return claims && profile ? { claims, profile } : null;
+      })();
+  const profile = session?.profile ?? null;
+  context.locals.user = session ? { ...session.profile, claims: session.claims, aal: typeof session.claims.aal === 'string' ? session.claims.aal : 'aal1' } : null;
 
   context.locals.lang = resolveLanguage({
     profile: profile?.lang ?? null,
@@ -101,5 +117,13 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
       return response;
     }
   }
+
+  // Start shell counts in parallel with the page loader so Base.astro never adds a sequential DB waterfall.
+  if (user && !needsMfa(user) && shouldPrefetchShellCounts(context.request.method, pathname)) {
+    const counts = shellCounts(user.claims, accessFor(user.role));
+    counts.catch(() => undefined);
+    context.locals.shellCounts = counts;
+  }
+
   return next();
 }

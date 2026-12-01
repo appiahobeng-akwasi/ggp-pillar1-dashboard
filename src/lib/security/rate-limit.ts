@@ -27,6 +27,10 @@ export const LIMITS = {
   /** Looking for possible duplicates while a risk or decision is typed (decision 180), per person.
    * Its own count, so typing never uses up what is allowed for sending. */
   similar: { bucket: 'similar', limit: 300, windowSeconds: 3600 },
+  /** Administrative changes (accounts, people, lists, schedules, invitations), per administrator. */
+  admin: { bucket: 'admin', limit: 120, windowSeconds: 3600 },
+  /** Signed-in preference updates (account settings, sidebar, tour), per person. */
+  preference: { bucket: 'preference', limit: 60, windowSeconds: 900 },
 } as const satisfies Record<string, Limit>;
 
 type Rule = { method: string; path: RegExp; limit: Limit; by: 'user' | 'ip' };
@@ -37,6 +41,8 @@ export const RULES: Rule[] = [
   { method: 'POST', path: /^\/auth\/mfa\/?$/, limit: LIMITS.mfa, by: 'user' },
   { method: 'POST', path: /^\/auth\/confirm\/?$/, limit: LIMITS.verify, by: 'ip' },
   { method: 'POST', path: /^\/api\/(lang|theme)\/?$/, limit: LIMITS.lang, by: 'ip' },
+  { method: 'POST', path: /^\/api\/(sidebar|tour)\/?$/, limit: LIMITS.preference, by: 'user' },
+  { method: 'POST', path: /^\/account\/?$/, limit: LIMITS.preference, by: 'user' },
   { method: 'POST', path: /^\/api\/uploads\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/api\/(evidence|bulk)\/receive\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/uploads\/new\/?$/, limit: LIMITS.upload, by: 'user' },
@@ -46,6 +52,12 @@ export const RULES: Rule[] = [
   // of a decision with actions also reserves a decision number).
   { method: 'POST', path: /^\/records\/[a-z_]+\/[^/]+\/?$/, limit: LIMITS.submit, by: 'user' },
   { method: 'POST', path: /^\/pathway\/?$/, limit: LIMITS.submit, by: 'user' },
+  { method: 'POST', path: /^\/approvals(\/[0-9a-f-]{36})?\/?$/, limit: LIMITS.submit, by: 'user' },
+  { method: 'POST', path: /^\/submissions\/[0-9a-f-]{36}\/?$/, limit: LIMITS.submit, by: 'user' },
+  { method: 'POST', path: /^\/evidence\/?$/, limit: LIMITS.submit, by: 'user' },
+  { method: 'POST', path: /^\/on-behalf\/?$/, limit: LIMITS.submit, by: 'user' },
+  { method: 'POST', path: /^\/reviews(\/[^/]+)?\/?$/, limit: LIMITS.submit, by: 'user' },
+  { method: 'POST', path: /^\/admin(\/.*)?$/, limit: LIMITS.admin, by: 'user' },
   { method: 'POST', path: /^\/api\/jobs\/[a-z_]+\/?$/, limit: LIMITS.jobs, by: 'ip' },
   { method: 'POST', path: /^\/api\/similar\/?$/, limit: LIMITS.similar, by: 'user' },
 ];

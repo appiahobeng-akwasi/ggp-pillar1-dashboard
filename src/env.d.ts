@@ -11,5 +11,7 @@ declare namespace App {
           aal: string;
         })
       | null;
+    /** Pre-fetched app shell counts started in middleware on HTML GET requests to remove the layout waterfall. */
+    shellCounts?: Promise<import('./lib/shell').ShellCounts>;
   }
 }

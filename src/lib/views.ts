@@ -14,33 +14,43 @@ export type AsOf = { kind: AsOfKind; asOf: string | null; period?: string | null
  * items not confirmed for over 30 days.
  */
 export async function dataAsOf(db: pg.ClientBase, kind: AsOfKind = 'delivery'): Promise<AsOf> {
-  const delivery = await db.query<{ confirmed: string | null; stale: number }>(
-    `select max(last_confirmed_at)::text as confirmed,
-            count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int as stale
-       from v_delivery_flags`,
-  );
-  const stale = delivery.rows[0]?.stale ?? 0;
-  const own = {
-    delivery: null,
-    // The views of what the reader may read (migration 0038), so an institutional viewer gets a date too.
-    risks: "select max(updated_at)::text as as_of, null::text as period from v_risk_register where status <> 'closed'",
-    merl: "select max(approved_at)::text as as_of, max(period_end)::text as period from indicator_values where approval_status = 'approved'",
-    governance: 'select greatest((select max(updated_at) from v_decision_log), (select max(updated_at) from adaptations))::text as as_of, null::text as period',
-    portfolio: 'select max(assessment_date)::text as as_of, null::text as period from readiness_assessments',
+  // Single round-trip query for both stale count and view-specific freshness timestamp.
+  const ownExpr = {
+    delivery: 'd.confirmed as as_of, null::text as period',
+    risks: "(select max(updated_at)::text from v_risk_register where status <> 'closed') as as_of, null::text as period",
+    merl: "(select max(approved_at)::text from indicator_values where approval_status = 'approved') as as_of, (select max(period_end)::text from indicator_values where approval_status = 'approved') as period",
+    governance: 'greatest((select max(updated_at) from v_decision_log), (select max(updated_at) from adaptations))::text as as_of, null::text as period',
+    portfolio: '(select max(assessment_date)::text from readiness_assessments) as as_of, null::text as period',
   }[kind];
-  if (!own) return { kind, asOf: delivery.rows[0]?.confirmed ?? null, stale };
-  const { rows } = await db.query<{ as_of: string | null; period: string | null }>(own);
-  return { kind, asOf: rows[0]?.as_of ?? null, period: rows[0]?.period ?? null, stale };
+  const { rows } = await db.query<{ as_of: string | null; period: string | null; stale: number }>(
+    `with d as (
+       select max(last_confirmed_at)::text as confirmed,
+              count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int as stale
+         from v_delivery_flags
+     )
+     select ${ownExpr}, d.stale from d`,
+  );
+  const row = rows[0];
+  return kind === 'delivery'
+    ? { kind, asOf: row?.as_of ?? null, stale: row?.stale ?? 0 }
+    : { kind, asOf: row?.as_of ?? null, period: row?.period ?? null, stale: row?.stale ?? 0 };
 }
 
 export type Labeller = (list: string, code: string | null) => string;
 
+export type LookupRow = { list_name: string; code: string; label_en: string; label_fr: string | null };
+
+/** Builds a labeller from already-fetched lookup_values rows. */
+export function makeLabeller(rows: LookupRow[], lang: Lang): Labeller {
+  const map = new Map(rows.map((r) => [`${r.list_name}:${r.code}`, lang === 'fr' && r.label_fr ? r.label_fr : r.label_en]));
+  return (list, code) => (code === null ? '' : (map.get(`${list}:${code}`) ?? code));
+}
+
 /** Labels for list values, falling back to the code itself. */
 export async function loadLabels(db: pg.ClientBase, lists: string[], lang: Lang): Promise<Labeller> {
-  const { rows } = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string | null }>(
+  const { rows } = await db.query<LookupRow>(
     'select list_name, code, label_en, label_fr from lookup_values where list_name = any ($1)',
     [lists],
   );
-  const map = new Map(rows.map((r) => [`${r.list_name}:${r.code}`, lang === 'fr' && r.label_fr ? r.label_fr : r.label_en]));
-  return (list, code) => (code === null ? '' : (map.get(`${list}:${code}`) ?? code));
+  return makeLabeller(rows, lang);
 }

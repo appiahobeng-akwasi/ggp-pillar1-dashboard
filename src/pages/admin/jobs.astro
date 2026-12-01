@@ -66,18 +66,20 @@ if (allowed && Astro.request.method === 'POST') {
 // Recent runs, 50 to a page and narrowed by job and by what they did; every run is kept.
 const filter = runFilter(Astro.url.searchParams);
 const history = allowed
-  ? await asUser(user.claims, async (db) => ({
-      page: await loadRuns(db, filter),
-      lastRuns: await loadLastRuns(db),
-      justRan: await loadRun(db, Astro.url.searchParams.get('ran')),
-    }))
+  ? await asUser(user.claims, async (db) => {
+      const page = await loadRuns(db, filter);
+      const lastRuns = await loadLastRuns(db);
+      const justRan = await loadRun(db, Astro.url.searchParams.get('ran'));
+      const schedules = await loadSchedules(db);
+      return { page, lastRuns, justRan, schedules };
+    })
   : null;
 const runs = history?.page.rows ?? null;
 const totalRuns = history?.page.total ?? 0;
 const pages = Math.max(1, Math.ceil(totalRuns / RUNS_PER_PAGE));
 const filtered = filter.job !== null || filter.show !== 'all';
 const runsLink = (f: Partial<RunFilter>) => `/admin/jobs${runFilterQuery({ ...filter, ...f })}#runs`;
-const schedules: ScheduleRow[] = allowed ? await asUser(user.claims, (db) => loadSchedules(db)) : [];
+const schedules: ScheduleRow[] = history?.schedules ?? [];
 const lastRuns = history?.lastRuns ?? new Map();
 const now = new Date();
 // Only the values the page itself sends: anything else in the address is ignored, not looked up.

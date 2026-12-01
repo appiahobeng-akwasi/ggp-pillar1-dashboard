@@ -10,7 +10,7 @@ import ObjectIcon from '../../components/ObjectIcon.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
-import { AUTO_RETURN_CODES, firstItemTitle, approveConfirmations, loadQueue } from '../../lib/approvals';
+import { AUTO_RETURN_CODES, firstItemTitle, approveConfirmations, loadQueueWithDb } from '../../lib/approvals';
 import { mayValidateEvidence } from '../../lib/evidence/validate';
 import { asUser } from '../../lib/server-db';
 
@@ -25,7 +25,14 @@ if (Astro.request.method === 'POST') {
 }
 
 const onlyConfirmations = Astro.url.searchParams.get('show') === 'confirmations';
-const all = await loadQueue(user);
+const canValidateEvidence = mayValidateEvidence(user.role);
+const { all, pendingEvidence } = await asUser(user.claims, async (db) => {
+  const queueItems = await loadQueueWithDb(db);
+  const pendingRes = canValidateEvidence
+    ? await db.query<{ n: number }>("select count(*)::int as n from v_evidence_register where validation_status = 'pending'")
+    : null;
+  return { all: queueItems, pendingEvidence: pendingRes?.rows[0]?.n ?? 0 };
+});
 const confirmations = all.filter((q) => q.isConfirmation);
 const updates = all.filter((q) => !q.isConfirmation);
 const queue = onlyConfirmations ? confirmations : all;
@@ -36,13 +43,6 @@ const approved = Astro.url.searchParams.get('approved');
 const failed = Astro.url.searchParams.get('failed');
 const days = (text: string) => daysSince(text);
 const oldest = updates[0] ? days(updates[0].createdAt) : 0;
-const canValidateEvidence = mayValidateEvidence(user.role);
-const pendingEvidence = canValidateEvidence
-  ? await asUser(user.claims, async (db) => {
-      const res = await db.query<{ n: number }>("select count(*)::int as n from v_evidence_register where validation_status = 'pending'");
-      return res.rows[0]?.n ?? 0;
-    })
-  : 0;
 ---
 
 <Base title={t(lang, 'approvals.title')}>
