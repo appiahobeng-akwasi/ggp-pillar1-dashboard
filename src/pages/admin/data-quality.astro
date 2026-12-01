@@ -184,10 +184,9 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
                       data-kind={item.kind}
                       data-testid={item.kind === 'coach' ? 'training-flag' : 'attention-item'}
                     >
-                      <span class="todo-ico" aria-hidden="true">
-                        <Icon name={TODO_ICONS[item.kind]} />
-                      </span>
+                      <span class="todo-num" aria-hidden="true"></span>
                       <div class="todo-body">
+                        <p class="todo-kind"><Icon name={TODO_ICONS[item.kind]} /> {t(lang, `dq.todo_kind_${item.kind}` as MessageKey)}</p>
                         {item.kind === 'below_pass' && (
                           <>
                             <p class="todo-title">{t(lang, 'dq.act_below_title', { score: formatNumber(item.score, lang), pass: item.pass })}</p>
@@ -504,30 +503,52 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
     list-style: none;
     counter-reset: todo;
   }
+  /* The cards (redesigned 1 Dec 2026): a plain card with a soft outline, the step number in a
+     circle and a small label in the card's colour, which says how urgent it is (red first, then
+     amber, then blue). No coloured strip down the side and no tinted fill. */
   .todo-item {
+    --tone: var(--color-rag-amber);
+    --tone-soft: var(--color-tint-amber);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-    border-left-width: 4px;
-    border-radius: var(--radius-sm);
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
     counter-increment: todo;
   }
-  .todo-item.tone-red { color: var(--color-rag-red); background: var(--color-tint-red); }
-  .todo-item.tone-amber { color: var(--color-rag-amber); background: var(--color-tint-amber); }
-  .todo-item.tone-blue { color: var(--color-rag-blue); background: var(--color-tint-blue); }
-  .todo-ico {
+  .todo-item.tone-red { --tone: var(--color-rag-red); --tone-soft: var(--color-tint-red); }
+  .todo-item.tone-amber { --tone: var(--color-rag-amber); --tone-soft: var(--color-tint-amber); }
+  .todo-item.tone-blue { --tone: var(--color-rag-blue); --tone-soft: var(--color-tint-blue); }
+  .todo-num {
     display: grid;
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 50%;
-    background: var(--color-surface);
+    background: var(--tone-soft);
+    color: var(--tone);
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
   }
-  .todo-ico :global(.icon) {
-    width: 1.15rem;
-    height: 1.15rem;
+  .todo-num::before {
+    content: counter(todo);
+  }
+  .todo-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-1);
+    color: var(--tone);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .todo-kind :global(.icon) {
+    width: 0.95rem;
+    height: 0.95rem;
   }
   .todo-body {
     color: var(--color-text);
@@ -535,12 +556,10 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
   }
   .todo-title {
     margin: 0;
+    color: var(--color-heading);
     font-weight: var(--weight-bold);
     font-size: var(--text-md);
     line-height: 1.35;
-  }
-  .todo-title::before {
-    content: counter(todo) '. ';
   }
   .todo-why {
     margin: var(--space-1) 0 0;
@@ -552,7 +571,9 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-4);
-    margin: var(--space-2) 0 0;
+    margin: var(--space-3) 0 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
     font-size: var(--text-sm);
   }
   .inline-form {
@@ -569,7 +590,7 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
     font-weight: var(--weight-medium);
   }
   .todo-item:target {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--tone);
     outline-offset: 2px;
   }
   .btn-small {
