@@ -842,7 +842,18 @@
     "similar_title": "Possible duplicates",
     "similar_intro": "Already recorded with similar wording. Check it is not the same {kind} before approving; return it with a note if it is.",
     "similar_kind_risk": "risk",
-    "similar_kind_decision": "decision"
+    "similar_kind_decision": "decision",
+    "auto_reason_W03": "The checks changed after you sent this. Send it again so it is checked under the new rules.",
+    "auto_reason_W07": "This update could not be applied as it was sent. Send it again.",
+    "auto_reason_W08": "An item with one of these new IDs was created after you sent this. Give it a new ID and send it again.",
+    "auto_reason_W10": "Someone else's change to one of these items was approved after you sent this. Redo your change on the new version and send it again.",
+    "auto_reason_B01": "An ID in this update is missing or no longer available. Correct it and send it again.",
+    "auto_reason_B03": "Something this update refers to no longer exists. Correct it and send it again.",
+    "auto_reason_B11": "You may no longer change one of these reforms. Ask an administrator to check your access, or ask someone with access to send it.",
+    "auto_reason_B12": "The reporting period for one of these values has closed. A change request is needed.",
+    "auto_reason_B15": "A file in this update is already attached to another record, or is attached twice. Remove the extra copy and send it again.",
+    "auto_return_note": "Returned automatically when {approver} tried to approve it: {reason}",
+    "auto_returned": "This could not be approved, so it went back to the person who sent it, with the reason: {reason}"
   },
   "notices": {
     "title": "Notices",

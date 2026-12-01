@@ -195,7 +195,7 @@ Rules applied at the moment of approval:
 
 - Nobody approves their own submission, or one entered on their behalf.
 - The submission must have passed the gate on the current rule set. If its content changes after the gate, it must pass the gate again.
-- The checks that depend on live data run again: everything referred to still exists (B03), the submitter may still change that reform (B11), and the reporting period is still open (B12).
+- The checks that depend on live data run again: everything referred to still exists (B03), the submitter may still change that reform (B11), and the reporting period is still open (B12). If one fails, nothing is applied and the update goes straight back to the sender with the reason (decision 190): the approver does not have to return it by hand.
 - All rows are saved, or none are.
 - Each change is written to the audit log with who made it, who it was entered for and which submission it came from. The approval itself is logged too.
 - The submitter gets a notice when their submission is approved or returned.
