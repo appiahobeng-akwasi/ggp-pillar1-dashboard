@@ -24,6 +24,8 @@ test('Executive and the executive report carry the logo', async ({ page }) => {
   await signIn(page, await createAccount('cvlogo', { role: 'viewer_internal' }));
   await page.goto('/executive');
   await expect(page.getByTestId('programme-logo')).toBeVisible();
+  // The programme's logo is the only mark: no leaf before the page title.
+  await expect(page.locator('.report-heading svg')).toHaveCount(0);
   await page.goto('/reports/executive');
   await expect(page.locator('.xreport .cv-logo img')).toBeVisible();
   await expect(page.locator('.xreport .gov-strip')).toHaveCount(0);
