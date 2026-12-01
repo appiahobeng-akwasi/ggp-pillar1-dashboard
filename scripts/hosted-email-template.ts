@@ -38,8 +38,11 @@ for (;;) {
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const update = await fetch(AUTH_CONFIG, { method: 'PATCH', headers, body: JSON.stringify(supabaseAuthTemplateConfig()) }).catch(() => null);
   if (update?.status === 401 || update?.status === 403) {
-    if (process.env['SUPABASE_ACCESS_TOKEN']) fail('SUPABASE_ACCESS_TOKEN was refused.');
-    console.log('Supabase did not accept that token. Sign in to the account that owns this project, make a new token and paste it.');
+    // Supabase's own reason, cut short; it never contains the token.
+    const reason = (await update.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
+    if (process.env['SUPABASE_ACCESS_TOKEN']) fail(`SUPABASE_ACCESS_TOKEN was refused (HTTP ${update.status}): ${reason}`);
+    console.log(`Supabase did not accept that token (HTTP ${update.status}${reason ? `: ${reason}` : ''}).`);
+    console.log('A token needs this project and, under Application services, Auth config set to Read and write. Make a new one and paste it.');
     continue;
   }
   if (!update?.ok) fail(`Supabase refused the change (HTTP ${update?.status ?? 'no answer'}). Nothing was changed; try again in a minute.`);
