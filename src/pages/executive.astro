@@ -175,12 +175,6 @@ const attention = {
   <ProgrammeLogo />
   <header class="report-masthead">
     <div class="report-heading">
-      <span class="report-leaf" aria-hidden="true">
-        <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
-          <path d="M32 7C21 7 10 12 9 23c-.4 5 2.8 8 7.1 7.3C27 28.7 31.4 18 32 7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M7 34c5-8 11-13 19-19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-        </svg>
-      </span>
       <h1>{t(lang, 'views.report_title')}</h1>
     </div>
     <div class="report-date" data-testid="as-of" data-kind="delivery">
@@ -605,14 +599,10 @@ const attention = {
   }
   .report-heading {
     display: grid;
-    grid-template-columns: 2.5rem auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 0 var(--space-3);
     min-width: 0;
-  }
-  .report-leaf {
-    grid-row: 1;
-    color: var(--color-heading);
   }
   .report-heading h1 {
     margin: 0;
@@ -1304,10 +1294,10 @@ const attention = {
   }
 
   @media (max-width: 1120px) {
-    .report-heading { grid-template-columns: 2.5rem minmax(0, auto); }
+    .report-heading { grid-template-columns: minmax(0, auto); }
     .report-heading h1 { white-space: normal; }
     .report-heading p {
-      grid-column: 2;
+      grid-column: 1;
       margin: var(--space-1) 0 0;
       padding: 0;
       border: 0;
@@ -1346,12 +1336,8 @@ const attention = {
       white-space: normal;
     }
     .report-heading {
-      grid-template-columns: 2.25rem minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
       gap: 0 var(--space-2);
-    }
-    .report-leaf svg {
-      width: 2rem;
-      height: 2rem;
     }
     .report-heading h1 { font-size: var(--text-xl); }
     .xp-tile { flex-basis: 40%; }
