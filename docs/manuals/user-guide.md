@@ -118,7 +118,7 @@ On a phone, the bar at the bottom of the screen has My items, Approvals (if you 
 
 ## My items
 
-Select **My items** in the menu. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you. The list shows 20 items a page, so it opens quickly on a slow line; under the table, **Next page** shows the rest and "Page 1 of 2" says how many pages there are.
+Select **My items** in the menu. It lists the open items you are responsible for: overdue items first, then items not confirmed for over 30 days, then by due date. A label shows if an update is waiting for approval, or has been returned to you. The item's page then says who it is waiting for: the person you sent it to, or everyone who may approve it, by name. If it says nobody can approve it yet, ask an administrator. The list shows 20 items a page, so it opens quickly on a slow line; under the table, **Next page** shows the rest and "Page 1 of 2" says how many pages there are.
 
 The band at the top shows your items as a ring: overdue (coral), not confirmed for over 30 days (yellow), waiting for approval (blue) and up to date (green). Each item is counted once. The number in the middle is how many need you now (overdue or not confirmed), and the sentence beside it says where to start.
 

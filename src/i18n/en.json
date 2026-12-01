@@ -842,7 +842,11 @@
     "similar_title": "Possible duplicates",
     "similar_intro": "Already recorded with similar wording. Check it is not the same {kind} before approving; return it with a note if it is.",
     "similar_kind_risk": "risk",
-    "similar_kind_decision": "decision"
+    "similar_kind_decision": "decision",
+    "waiting_for_one": "Waiting for {name}",
+    "waiting_for_any": "Waiting for any of {names}",
+    "waiting_for_some": "Waiting for any of {names} or {n} others",
+    "waiting_for_nobody": "Nobody can approve this yet. Ask an administrator to give someone approval rights."
   },
   "notices": {
     "title": "Notices",

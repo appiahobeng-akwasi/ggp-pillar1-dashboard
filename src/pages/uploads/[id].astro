@@ -15,6 +15,7 @@ import { withoutRowPrefix } from '../../lib/gate/messages';
 import { TEMPLATE_SHEETS } from '../../lib/gate/template';
 import type { GateRow } from '../../lib/gate/types';
 import { asUser } from '../../lib/server-db';
+import { loadWaitingFor, waitingForText } from '../../lib/waiting-for';
 import { isWithdrawable, withdrawSubmission } from '../../lib/submissions';
 
 const PAGE_SIZE = 50;
@@ -72,11 +73,12 @@ const data = await asUser(user.claims, async (db) => {
   const findings = run.rows[0]
     ? (await db.query<Found>('select rule_id, tier, severity, sheet, row_ref, field, cell, message_en, message_fr from dq_findings where dq_run_id = $1 order by finding_id', [run.rows[0].dq_run_id])).rows
     : [];
-  return { submission, run: run.rows[0] ?? null, findings };
+  const waiting = submission.status === 'proposed' ? (await loadWaitingFor(db, [id])).get(id) ?? null : null;
+  return { submission, run: run.rows[0] ?? null, findings, waiting };
 });
 if (!data) return new Response(null, { status: 404 });
 
-const { submission, run, findings } = data;
+const { submission, run, findings, waiting } = data;
 const rows = submission.payload.rows ?? [];
 const message = (f: Found) => withoutRowPrefix(lang === 'fr' ? f.message_fr : f.message_en);
 const shownFindings = findings.filter((f) => f.severity !== 'fixed');
@@ -178,6 +180,9 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
     {!submission.verified && EDITABLE.includes(submission.status) && <p>{t(lang, 'bulk.file_recheck_required')}</p>}
     {submission.status === 'proposed' && (
       <p data-testid="sent-to">{submission.sent_to ? t(lang, 'bulk.sent_to', { name: submission.sent_to }) : t(lang, 'bulk.sent_to_anyone')}</p>
+    )}
+    {submission.status === 'proposed' && !submission.sent_to && waiting && (
+      <p data-testid="waiting-for">{waitingForText(lang, waiting)}</p>
     )}
     {isWithdrawable(submission.status) && (
       <form method="post" class="withdraw-form">
