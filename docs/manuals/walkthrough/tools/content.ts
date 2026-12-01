@@ -3,7 +3,7 @@
 // The facts follow docs/manuals/user-guide.md and admin-guide.md; when those change, change this.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cols, fig, flow, h2, lead, list, note, p, row, steps, table, who, type Page } from './layout';
+import { appIcon, cols, fig, flow, h2, installCards, lead, list, note, p, row, steps, table, who, type Page } from './layout';
 import { HERE } from './lib';
 
 // The pass mark comes from the rule set, never from the text (CLAUDE.md rule 3).
@@ -138,7 +138,7 @@ export function pages(): Page[] {
         fig('05-shell', 'The frame of every page, here on My items.', {
           legend: [
             ['Work.', 'What you do: My items, and for some roles Approvals, Bulk upload, For someone else and Reviews.'],
-            ['Views.', 'What you read: Executive, Portfolio, Pathway, Risks, MERL and Decisions and actions.'],
+            ['Views.', 'What you read: Executive, Portfolio, Pathway, Risks, Monitoring & Evaluation and Decisions and actions.'],
             ['Search.', 'Type an ID such as MS-002, or part of a name. Ctrl + K (Cmd + K on a Mac) or / jumps here.'],
             ['EN | FR.', 'Switches language. Your choice is saved to your profile.'],
             ['Light or dark.', 'The moon turns the site dark. The sun turns it light again.'],
@@ -206,6 +206,28 @@ export function pages(): Page[] {
             'Pages are small on purpose, so they open on a slow line. What you type is kept on the phone until it is sent.',
           ]),
         ),
+      ],
+    },
+    {
+      part: P2,
+      title: 'Install the dashboard on your phone or computer',
+      blocks: [
+        who(EVERYONE),
+        lead('You can install the dashboard like an app. It gets its own icon on your phone’s home screen or in your computer’s list of apps, and opens in its own window, without the browser’s address bar.'),
+        installCards([
+          ['Android phone or tablet (Chrome)', ['Open the dashboard in Chrome.', 'Open the menu (⋮) at the top right.', 'Select <b>Install app</b> or <b>Add to home screen</b>, then <b>Install</b>.']],
+          ['iPhone or iPad (Safari)', ['Open the dashboard in Safari.', 'Select the share button: a square with an arrow.', 'Select <b>Add to Home Screen</b>, then <b>Add</b>.']],
+          ['Computer (Chrome or Edge)', ['Open the dashboard.', 'Select the install icon at the right of the address bar: a screen with an arrow.', 'Select <b>Install</b>. The dashboard opens in its own window and is added to your apps.']],
+        ]),
+        appIcon('GGP Component 1', 'This is the icon you will see. Open the dashboard from it as you would any other app. The first time, sign in as usual.'),
+        h2('What stays the same'),
+        list([
+          'It is the same dashboard, at the same address, with the same data. There is nothing to download or update: you always have the latest version.',
+          'You still sign in with your email, and every change still needs approval.',
+          'Nothing you see in the dashboard is kept on the device. With no connection, a short page says you are offline and offers to try again.',
+          'To remove it, remove it as you would any app: hold the icon on a phone, or open the app’s menu on a computer and choose to uninstall.',
+        ]),
+        note('No install option?', 'Use Chrome or Edge on a computer or an Android phone, or Safari on an iPhone or iPad. Some work computers do not allow apps to be installed: keep the dashboard as a bookmark instead.'),
       ],
     },
 
@@ -445,7 +467,7 @@ export function pages(): Page[] {
       title: 'Approvals: what is waiting for you',
       blocks: [
         lead('Approvals lists the updates you may approve. Never your own, and never one entered for you.'),
-        who(ADMINS, 'Reform leads who approve for the reform', 'MERL officers, for indicator values'),
+        who(ADMINS, 'Reform leads who approve for the reform', 'Monitoring & Evaluation officers, for indicator values'),
         fig('20-approvals', 'Approvals for the RA1 reform lead.', {
           legend: [
             ['Approvals.', 'The red number says how many updates wait for you.'],
@@ -528,7 +550,7 @@ export function pages(): Page[] {
             ['Latest confirmed update.', 'The last day anyone confirmed a milestone or had an update approved. It is not today\'s date.'],
             ['Filters.', 'Reform, workstream, reform stage, milestone status, institutional owner and reporting period. Select <b>Apply</b>. They change everything below.'],
             ['Tiles.', 'Reforms tracked, open high risks, milestones due in 30 days, milestones overdue, decisions pending, and overall progress as a ring. Select a tile to go to its records.'],
-            ['Reform progress.', 'One row per reform: its rating, the share of milestones completed, where it is on the eight pathway stages, and a link to its pathway.'],
+            ['Reform progress.', 'One row per reform: its rating, the share of milestones completed, where it is on the seven pathway stages, and a link to its pathway.'],
           ],
         }),
         note(
@@ -563,7 +585,7 @@ export function pages(): Page[] {
       part: P5,
       title: 'Pathway: where each reform is',
       blocks: [
-        lead('Pathway shows each reform’s journey through eight stages, from <b>Problem identified</b> to <b>Institutionalised</b>, and what it is developing.'),
+        lead('Pathway shows each reform’s journey through seven stages, from <b>Problem identified</b> to <b>Implementation</b>, and what it is developing.'),
         who(EVERYONE),
         fig('32-pathway', 'Pathway for RA1, Agricultural Finance.', {
           w: 78,
@@ -575,7 +597,7 @@ export function pages(): Page[] {
           ],
         }),
         p(
-          'The eight small marks beside an instrument are its stages: a filled disc is done, a ring with a dot is under way, a hollow ring is planned, a dash means no milestone. Nobody types the stage. It is worked out from the instrument’s milestones and changes when a milestone’s update is approved.',
+          'The seven small marks beside an instrument are its stages: a filled disc is done, a ring with a dot is under way, a hollow ring is planned, a dash means no milestone. Nobody types the stage. It is worked out from the instrument’s milestones and changes when a milestone’s update is approved.',
         ),
       ],
     },
@@ -638,9 +660,9 @@ export function pages(): Page[] {
     },
     {
       part: P5,
-      title: 'MERL: indicators and learning',
+      title: 'Monitoring & Evaluation: indicators and learning',
       blocks: [
-        lead('MERL answers: what are we achieving and learning?'),
+        lead('Monitoring & Evaluation answers: what are we achieving and learning?'),
         who(STAFF),
         fig('38-merl', 'The indicators.', {
           w: 70,
@@ -821,7 +843,7 @@ export function pages(): Page[] {
       title: 'Bulk upload: many records at once',
       blocks: [
         lead('The Excel template is for large batches. To change or add one record, use the update card or <b>New</b> instead.'),
-        who(ADMINS, 'MERL officers', 'Reform leads'),
+        who(ADMINS, 'Monitoring & Evaluation officers', 'Reform leads'),
         fig('60-bulk-upload', 'The upload page.', {
           w: 80,
           legend: [
@@ -978,7 +1000,7 @@ export function pages(): Page[] {
         who(ADMINS, 'Super administrators'),
         fig('80-admin', 'The Admin page.', {
           w: 78,
-          legend: [['Admin.', 'Data quality, People and access (the page is titled <b>Users and access</b>), Jobs and Errors.']],
+          legend: [['Admin.', 'Data quality, People and access (the page is titled <b>Users and access</b>), Tasks and Errors.']],
           one: true,
         }),
         fig('81-users', 'Users and access.', {
@@ -1001,7 +1023,7 @@ export function pages(): Page[] {
             legend: [
               ['Email and full name.', 'The address they will sign in with. Personal addresses are fine.'],
               ['Institution.', 'A label shown beside their name. It does not change what they can see.'],
-              ['Kind of user.', 'Programme staff, institution, MERL officer or programme administrator.'],
+              ['Kind of user.', 'Programme staff, institution, Monitoring & Evaluation officer or programme administrator.'],
             ],
             one: true,
           }),
@@ -1021,7 +1043,7 @@ export function pages(): Page[] {
             ['Approve changes for a reform', 'Programme staff', '<b>Edit and approve</b> on that reform'],
             ['Read everything, change nothing', 'Programme staff', '<b>View only</b> everywhere'],
             ['See their own reform only, as an institution', 'Institution', '<b>View only</b> on that reform. <b>No access</b> on the others'],
-            ['Enter and approve indicator values', 'MERL officer', 'Nothing to choose'],
+            ['Enter and approve indicator values', 'Monitoring & Evaluation officer', 'Nothing to choose'],
             ['Manage users and approve for any reform', 'Programme administrator', 'Nothing to choose'],
           ],
           [38, 24, 38],
@@ -1056,24 +1078,24 @@ export function pages(): Page[] {
     },
     {
       part: P9,
-      title: 'Data quality, scheduled jobs and errors',
+      title: 'Data quality, scheduled tasks and errors',
       blocks: [
         row(
           fig('86-data-quality', 'Data quality, for all updates.'),
           h2('Data quality') +
             p('How well updates pass the checks: the average score, the first-time pass rate, attempts and rejected attempts, then who may need help and which checks fail most. Use it to fix unclear rules and offer training. Figures for each person are for administrators only.'),
         ),
-        fig('87-jobs', 'Scheduled jobs.', {
+        fig('87-jobs', 'Scheduled tasks.', {
           w: 70,
           legend: [
             ['Email status.', 'Whether reminders and summaries go out by email as well as in Notices.'],
             ['State.', 'On schedule, paused or stopped.'],
-            ['Run now, Pause, Stop, Change schedule.', 'Running a job twice in a day sends nothing twice.'],
+            ['Run now, Pause, Stop, Change schedule.', 'Running a task twice in a day sends nothing twice.'],
           ],
           one: true,
         }),
         cols(
-          h2('The four jobs') + list(['<b>Nightly check for stalled items:</b> marks items not confirmed for 30 days as stalled.', '<b>Daily reminders and escalations.</b>', '<b>Weekly summary</b>, on Monday at 07:00 Kinshasa time.', '<b>Month-end snapshot.</b>']),
+          h2('The four tasks') + list(['<b>Nightly check for stalled items:</b> marks items not confirmed for 30 days as stalled.', '<b>Daily reminders and escalations.</b>', '<b>Weekly summary</b>, on Monday at 07:00 Kinshasa time.', '<b>Month-end snapshot.</b>']),
           h2('Errors') +
             p('When something goes wrong, the person sees a reference such as E-7K2Q9X. Ask them for it, with the page and the time, and search for it on <b>Errors</b>. Never ask for a sign-in link or a screenshot that shows private data.'),
         ),
@@ -1105,7 +1127,7 @@ export function pages(): Page[] {
               'An item’s evidence is listed. A file opens only when it has been marked for sharing with you.',
             ]),
           h2('What you do not see') +
-            list(['Other reforms.', 'Portfolio, MERL, adaptations, who does what and review packs.', 'Anyone’s data quality.']) +
+            list(['Other reforms.', 'Portfolio, Monitoring & Evaluation, adaptations, who does what and review packs.', 'Anyone’s data quality.']) +
             p('To correct a record, tell your reform lead or the Secretariat. If a page shows no reform, none has been set for your account yet: ask the programme administrator.'),
         ),
         note('This is a proposal', 'What a counterpart reads waits for the Project Lead’s confirmation.'),
@@ -1122,7 +1144,7 @@ export function pages(): Page[] {
             ['Programme administrator', 'Everything', 'Sends and approves changes for any reform. Manages users. Enters updates for someone else. Prepares review packs'],
             ['Reform lead', 'Everything', 'Sends changes for their reforms. Approves where <b>Edit and approve</b> was chosen. Adds risks and records decisions. Uploads workbooks'],
             ['Contributor', 'Everything', 'Sends changes for their reforms. Cannot approve'],
-            ['MERL officer', 'Everything', 'Sends indicator values and evidence. Approves indicator values. Uploads workbooks'],
+            ['Monitoring & Evaluation officer', 'Everything', 'Sends indicator values and evidence. Approves indicator values. Uploads workbooks'],
             ['Viewer (internal)', 'Everything', 'Nothing'],
             ['Viewer (government counterpart)', 'Their reforms only, with institutions named and no person’s name', 'Nothing'],
           ],
@@ -1135,7 +1157,7 @@ export function pages(): Page[] {
             ['See how the programme is doing', '<b>Executive</b>', 'Part 5'],
             ['See where a reform is on its pathway', '<b>Pathway</b>', 'Part 5'],
             ['See the risks, or decisions and actions', '<b>Risks</b>, <b>Decisions and actions</b>', 'Part 5'],
-            ['See indicators', '<b>MERL</b>', 'Part 5'],
+            ['See indicators', '<b>Monitoring & Evaluation</b>', 'Part 5'],
             ['Find one record', 'Search, at the top', 'Part 2'],
             ['Change one record, or say it is still right', '<b>My items</b>, then the update card', 'Part 3'],
             ['Attach evidence', 'The update card, <b>Attach a file</b>', 'Part 3'],
@@ -1180,7 +1202,7 @@ export function pages(): Page[] {
             ['Rating (RAG)', 'Blue complete, green on track, amber at risk, red off track or stalled, grey not started. Worked out from the data, not typed.'],
             ['Stalled', 'Not confirmed for over 30 days.'],
             ['Tolerance', 'How far an item may slip from its original plan before the Programme Director decides: 30 days.'],
-            ['MERL', 'Monitoring, Evaluation, Research and Learning.'],
+            ['Monitoring & Evaluation', 'The programme’s indicators, evidence and learning. The programme’s own documents call it Monitoring & Evaluation (monitoring, evaluation, research and learning).'],
           ],
           [24, 76],
         ),

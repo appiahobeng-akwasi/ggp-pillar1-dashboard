@@ -5,7 +5,7 @@
 // then programme-wide milestones (while there is one) and the quality trend.
 // Server-rendered, no page JavaScript, and read through row-level security as the viewer.
 import RagPill from '../components/RagPill.astro';
-import GovLockup from '../components/GovLockup.astro';
+import ProgrammeLogo from '../components/ProgrammeLogo.astro';
 import ReformChip from '../components/ReformChip.astro';
 import Fold from '../components/Fold.astro';
 import FoldAll from '../components/FoldAll.astro';
@@ -172,15 +172,9 @@ const attention = {
 ---
 
 <Base title={t(lang, 'views.report_title')}>
-  <GovLockup />
+  <ProgrammeLogo />
   <header class="report-masthead">
     <div class="report-heading">
-      <span class="report-leaf" aria-hidden="true">
-        <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
-          <path d="M32 7C21 7 10 12 9 23c-.4 5 2.8 8 7.1 7.3C27 28.7 31.4 18 32 7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M7 34c5-8 11-13 19-19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-        </svg>
-      </span>
       <h1>{t(lang, 'views.report_title')}</h1>
     </div>
     <div class="report-date" data-testid="as-of" data-kind="delivery">
@@ -199,26 +193,26 @@ const attention = {
   {/* The filters come first: they drive everything below (decision 145). A plain form, so it works without JavaScript. */}
   <form method="get" action="/executive" class="xp-filters" aria-label={t(lang, 'views.xp_filters')} data-testid="exec-filters">
     <span class="xp-flabel"><Icon name="items" /> {t(lang, 'views.xp_filters')}:</span>
-    <label class="xp-sel" for="xf-reform"><span>{t(lang, 'views.filter_reform')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.reform }]} for="xf-reform"><span>{t(lang, 'views.filter_reform')}:</span>
       <select id="xf-reform" name="reform"><option value="">{t(lang, 'views.all')}</option>{data.reforms.map((r) => <option value={r.reform_id} selected={filter.reform === r.reform_id}>{r.reform_id}</option>)}</select>
     </label>
-    <label class="xp-sel" for="xf-workstream"><span>{t(lang, 'views.xp_filter_workstream')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.workstream }]} for="xf-workstream"><span>{t(lang, 'views.xp_filter_workstream')}:</span>
       <select id="xf-workstream" name="workstream"><option value="">{t(lang, 'views.all')}</option>{workstreamChoices.map((w) => <option value={w.object_id} selected={filter.workstream === w.object_id}>{w.reform_id} · {w.name}</option>)}</select>
     </label>
-    <label class="xp-sel" for="xf-stage"><span>{t(lang, 'views.xp_filter_stage')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.stage }]} for="xf-stage"><span>{t(lang, 'views.xp_filter_stage')}:</span>
       <select id="xf-stage" name="stage"><option value="">{t(lang, 'views.all')}</option>{data.pathway.map((st) => <option value={st.code} selected={filter.stage === st.code}>{inLang(st)}</option>)}</select>
     </label>
-    <label class="xp-sel" for="xf-status"><span>{t(lang, 'views.xp_filter_status')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.status }]} for="xf-status"><span>{t(lang, 'views.xp_filter_status')}:</span>
       <select id="xf-status" name="status"><option value="">{t(lang, 'views.all')}</option>{data.statuses.map((s) => <option value={s.code} selected={filter.status === s.code}>{inLang(s)}</option>)}</select>
     </label>
-    <label class="xp-sel" for="xf-institution"><span>{t(lang, 'views.ins_col_institution')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.institution }]} for="xf-institution"><span>{t(lang, 'views.ins_col_institution')}:</span>
       <select id="xf-institution" name="institution">
         <option value="">{t(lang, 'views.all')}</option>
         {institutionChoices.map((name) => <option value={name} selected={filter.institution === name}>{name}</option>)}
         <option value={NO_INSTITUTION} selected={filter.institution === NO_INSTITUTION}>{t(lang, 'views.pw_not_set')}</option>
       </select>
     </label>
-    <label class="xp-sel" for="xf-period"><span>{t(lang, 'views.xp_filter_period')}:</span>
+    <label class:list={['xp-sel', { on: !!filter.period }]} for="xf-period"><span>{t(lang, 'views.xp_filter_period')}:</span>
       <select id="xf-period" name="period"><option value="">{t(lang, 'views.all')}</option>{periodChoices.map((key) => <option value={key} selected={filter.period === key}>{periodLabel(key)}</option>)}</select>
     </label>
     <button class="button" type="submit">{t(lang, 'views.apply')}</button>
@@ -601,18 +595,14 @@ const attention = {
     padding: var(--space-5) var(--space-6);
     border: 1px solid var(--color-accent-line);
     border-radius: var(--radius-md);
-    background: var(--color-tint-blue);
+    background: var(--color-tint-green);
   }
   .report-heading {
     display: grid;
-    grid-template-columns: 2.5rem auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 0 var(--space-3);
     min-width: 0;
-  }
-  .report-leaf {
-    grid-row: 1;
-    color: var(--color-heading);
   }
   .report-heading h1 {
     margin: 0;
@@ -738,7 +728,7 @@ const attention = {
   .t-amber { color: var(--color-rag-amber); }
   /* Decision 160: each tile takes a soft tint of its colour and a border in the same colour, so the
      cards stand apart from the white page; the icon sits in a white circle on the tint. */
-  .xp-tile.t-green { background: var(--color-accent-soft); } /* the brand tiles, blue since decision 183 */
+  .xp-tile.t-green { background: var(--color-tint-green); }
   .xp-tile.t-red { background: var(--color-tint-red); }
   .xp-tile.t-blue { background: var(--color-tint-blue); }
   .xp-tile.t-amber { background: var(--color-tint-amber); }
@@ -1149,7 +1139,16 @@ const attention = {
     font-weight: var(--weight-medium);
     white-space: nowrap;
   }
-  .xp-sel:focus-within { outline: var(--focus-ring); outline-offset: 1px; }
+  /* One ring round the whole pill when its list has the focus. The list's own ring (global.css) is
+     turned off here, or the two drew a box inside a box. */
+  .xp-sel:focus-within { outline: var(--focus-ring); outline-offset: 2px; border-color: var(--color-focus); }
+  .xp-sel select:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
+  /* A filter in use: green edge and tint, so what narrows the page shows at a glance. */
+  .xp-sel.on {
+    border-color: var(--color-accent-line-strong);
+    background: var(--color-accent-soft);
+  }
+  .xp-sel.on select { color: var(--color-heading); font-weight: var(--weight-medium); }
   .xp-sel select {
     flex: 1 1 auto;
     width: auto;
@@ -1304,10 +1303,10 @@ const attention = {
   }
 
   @media (max-width: 1120px) {
-    .report-heading { grid-template-columns: 2.5rem minmax(0, auto); }
+    .report-heading { grid-template-columns: minmax(0, auto); }
     .report-heading h1 { white-space: normal; }
     .report-heading p {
-      grid-column: 2;
+      grid-column: 1;
       margin: var(--space-1) 0 0;
       padding: 0;
       border: 0;
@@ -1346,12 +1345,8 @@ const attention = {
       white-space: normal;
     }
     .report-heading {
-      grid-template-columns: 2.25rem minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
       gap: 0 var(--space-2);
-    }
-    .report-leaf svg {
-      width: 2rem;
-      height: 2rem;
     }
     .report-heading h1 { font-size: var(--text-xl); }
     .xp-tile { flex-basis: 40%; }

@@ -1,6 +1,6 @@
 // Reform instruments (Revised Scope of Work, decision 142): a deliverable seen as the law, decree,
 // order, standard or framework being developed, with the institution that owns it and where it
-// is on the eight pathway stages. The stage is worked out in the database (v_instruments,
+// is on the seven pathway stages. The stage is worked out in the database (v_instruments,
 // migration 0036) from the instrument's own milestones; nothing here works one out again.
 import type pg from 'pg';
 
@@ -19,7 +19,7 @@ export type Instrument = {
   is_sample: boolean;
   milestones_total: number;
   milestones_complete: number;
-  /** The eight states in pathway order. */
+  /** The seven states in pathway order. */
   stage_states: InstrumentStageState[];
   /** The headline stage: the furthest under way, else the furthest complete, else null. */
   stage: string | null;
@@ -45,7 +45,7 @@ export async function loadInstrument(db: pg.PoolClient, deliverableId: string): 
   return (await db.query<Instrument>(`select ${COLUMNS} from v_instruments where deliverable_id = $1`, [deliverableId])).rows[0] ?? null;
 }
 
-/** The eight stages in pathway order, with their names in both languages. */
+/** The seven stages in pathway order, with their names in both languages. */
 export async function loadPathwayStages(db: pg.PoolClient): Promise<PathwayStageName[]> {
   return (await db.query<PathwayStageName>('select code, label_en, label_fr from pathway_stages order by sort_order')).rows;
 }

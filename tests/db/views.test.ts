@@ -47,7 +47,7 @@ describe('pathway stage labels (decision 13)', () => {
       `select p.code, l.label_fr as lookup_fr, p.label_fr as stage_fr
          from pathway_stages p join lookup_values l on l.list_name = 'pathway_stage' and l.code = p.code`,
     );
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(7); // seven stages (decision 184)
     for (const row of rows) {
       expect(row.lookup_fr, row.code).toBe(row.stage_fr);
       expect(row.lookup_fr, row.code).not.toBe(row.code);

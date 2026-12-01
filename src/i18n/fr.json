@@ -2421,11 +2421,8 @@
     "stage_approval_means": "L’approbation juridique ou politique est obtenue.",
     "stage_approval_evidence": "Note d’approbation de niveau 2 ou 3.",
     "stage_implementation_name": "Mise en œuvre",
-    "stage_implementation_means": "La réforme est mise en œuvre ou rendue opérationnelle. Le parcours suivi s’arrête ici.",
-    "stage_implementation_evidence": "Protocole d’accord signé et plan de travail chiffré.",
-    "stage_institutionalised_name": "Institutionnalisée",
-    "stage_institutionalised_means": "Non suivie. L’équipe a convenu sur le principe, le 24 novembre 2026, que le suivi s’arrête à la mise en œuvre, car l’institutionnalisation ne peut pas être mesurée de façon constante.",
-    "stage_institutionalised_evidence": "Procédures opérationnelles et rapports réguliers.",
+    "stage_implementation_means": "La réforme est rendue opérationnelle et s’inscrit dans le fonctionnement des institutions. C’est la dernière étape du parcours.",
+    "stage_implementation_evidence": "Protocole d’accord signé, plan de travail chiffré, procédures opérationnelles et rapports réguliers.",
     "stages_link": "Ce que signifient les étapes"
   },
   "tagged": {
@@ -2476,6 +2473,8 @@
     "decisions_body": "Décisions et actions enregistre ce qui a été décidé, par qui, et les actions de suivi avec leurs responsables et échéances, pour que rien de ce qui a été convenu en réunion ne se perde.",
     "notices_title": "Notifications et e-mails",
     "notices_body": "La cloche affiche vos notifications. Vous recevez aussi un e-mail quand quelqu'un vous désigne : comme responsable, comme approbateur ou sur une mise à jour. Les rappels arrivent une fois par jour au plus.",
+    "install_title": "Installez-le sur votre téléphone ou votre ordinateur",
+    "install_body": "Vous pouvez installer le tableau de bord comme une application, avec sa propre icône. Sur un téléphone Android, ouvrez le menu du navigateur (⋮) et choisissez Installer l'application. Sur un iPhone ou un iPad, sélectionnez Partager, puis Sur l'écran d'accueil. Sur un ordinateur, sélectionnez l'icône d'installation à droite de la barre d'adresse. C'est le même tableau de bord, toujours à jour, et vous vous connectez comme d'habitude.",
     "finish_title": "Vous êtes prêt",
     "finish_body": "La visite est terminée. Gardez le guide de l'utilisateur à portée de main : il présente chaque tâche écran par écran, en français et en anglais. Vous pouvez refaire la visite à tout moment depuis Aide dans le menu.",
     "finish_button": "Terminer la visite",
@@ -2506,7 +2505,7 @@
     "print": "Imprimer ou enregistrer en PDF",
     "download": "Télécharger le fichier",
     "download_pptx": "Télécharger en PowerPoint",
-    "print_note": "Pour enregistrer en PDF, choisissez Imprimer, puis Enregistrer en PDF. Activez les graphiques d'arrière-plan pour imprimer les pages bleues.",
+    "print_note": "Pour enregistrer en PDF, choisissez Imprimer, puis Enregistrer en PDF. Activez les graphiques d'arrière-plan pour imprimer les pages vertes.",
     "not_allowed": "Le rapport de direction est réservé au personnel du programme. Demandez-le à un administrateur du programme si vous en avez besoin.",
     "back": "Retour à la synthèse",
     "open_report": "Rapport de synthèse : impression, PDF ou PowerPoint",
@@ -2578,9 +2577,7 @@
     "pptx_title": "Rapport de synthèse",
     "file_note": "Rapport de synthèse"
   },
-  "gov": {
-    "emblem_label": "République démocratique du Congo, le Gouvernement",
-    "title_1": "Programme de",
-    "title_2": "croissance verte"
+  "logo": {
+    "alt": "Logo Croissance Verte RDC"
   }
 }

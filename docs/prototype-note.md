@@ -4,7 +4,7 @@ For Mike Nkongolo (Project Lead, Pillar 1). From Akwasi Appiah Obeng.
 
 ## What this is
 
-A working prototype of the reform-delivery dashboard. Since 5 November 2026 it runs as a hosted trial at https://ggp-pillar1-dashboard.vercel.app (Vercel for the app, Supabase for the database and files, Resend for email). Hosting for production is still to be decided; everything can move to another host. The data is the programme's own, loaded from the Master Data workbook and last confirmed on 29 July 2026, so most items show red as stale or overdue. That is correct, not a fault.
+A working prototype of the reform-delivery dashboard. Since 5 November 2026 it runs as a hosted trial, since 1 December 2026 at https://ggpdashboard.org (the earlier address, https://ggp-pillar1-dashboard.vercel.app, forwards there) (Vercel for the app, Supabase for the database and files, Resend for email). Hosting for production is still to be decided; everything can move to another host. The data is the programme's own, loaded from the Master Data workbook and last confirmed on 29 July 2026, so most items show red as stale or overdue. That is correct, not a fault.
 
 Updated 6 November 2026 for the prototype Quality Gate with Mike. The results, issues and evidence are in the Quality Gate Tracker copy of that date.
 

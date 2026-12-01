@@ -40,10 +40,10 @@ export function invitationEmail(lang: Lang, input: { name: string; email: string
   const body = [
     para(greeting),
     para(`${intro} ${role}`),
-    `<ol style="margin:0 0 16px;padding-left:22px;color:#eef3fb">${li(`${escape(t(lang, 'invite.step_open_html'))} ${link(signIn, signIn)}`)}${li(escape(steps[1]!))}${li(escape(steps[2]!))}</ol>`,
+    `<ol style="margin:0 0 16px;padding-left:22px;color:#e6eee9">${li(`${escape(t(lang, 'invite.step_open_html'))} ${link(signIn, signIn)}`)}${li(escape(steps[1]!))}${li(escape(steps[2]!))}</ol>`,
     button(signIn, t(lang, 'invite.button')),
     callout(`${escape(deadline)} ${escape(noPassword)}`),
   ].join('');
-  const html = brandedEmail({ lang, kicker: t(lang, 'email.kicker_invite'), title: subject, body, footer });
+  const html = brandedEmail({ lang, kicker: t(lang, 'email.kicker_invite'), title: subject, body, footer, baseUrl: input.baseUrl });
   return { to: input.email, subject, text, html };
 }

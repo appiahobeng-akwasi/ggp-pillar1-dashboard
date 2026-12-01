@@ -17,6 +17,10 @@ export const SQL_FILE = join(ROOT, 'db', 'seed', '0120_revised_scope_2026_11.sql
 /** The day the revised workbook was issued: the "as of" date of every record it carries. */
 export const AS_OF = '2026-11-18';
 const SOURCE_LABEL = 'Revised seed v1 (18 Nov 2026)';
+// The eight stages of the workbook of 18 Nov 2026, as seed 0120 was generated and applied with them.
+// The pathway now has seven (decision 184): migration 0047 and seed 0130 fold the eighth
+// (institutionalised) into implementation after this seed loads. 0120 is not regenerated, because a
+// seed file that has been applied must not change (the runner refuses).
 export const STAGES = ['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation', 'institutionalised'];
 
 type Row = Record<string, string>;

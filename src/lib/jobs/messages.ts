@@ -73,8 +73,8 @@ export function reminderText(lang: Lang, r: Reminder): string {
 
 export const escape = escapeHtml;
 
-function page(lang: Lang, kicker: string, heading: string, body: string): string {
-  return brandedEmail({ lang, kicker, title: heading, body, footer: t(lang, 'jobs.email_footer') });
+function page(lang: Lang, kicker: string, heading: string, body: string, baseUrl: string): string {
+  return brandedEmail({ lang, kicker, title: heading, body, footer: t(lang, 'jobs.email_footer'), baseUrl });
 }
 
 /** The one email a day that bundles a person's reminders (decision 48). */
@@ -100,7 +100,7 @@ export function dailyEmail(lang: Lang, input: { name: string; reminders: Reminde
     html += `${heading2(t(lang, 'jobs.daily_follow_up'))}${list(others)}${button(onBehalf, t(lang, 'nav.on_behalf'))}`;
   }
   textParts.push(t(lang, 'jobs.email_footer'));
-  return { subject, text: textParts.join('\n'), html: page(lang, t(lang, 'email.kicker_daily'), subject, html) };
+  return { subject, text: textParts.join('\n'), html: page(lang, t(lang, 'email.kicker_daily'), subject, html, input.baseUrl) };
 }
 
 export type DigestItem = { objectType: string; objectId: string; name: string; dueDate: string | null; daysOverdue: number; daysSinceUpdate: number };
@@ -153,5 +153,5 @@ export function digestEmail(lang: Lang, input: { name: string; items: DigestItem
     html += `${heading2(heading)}${list([...rows, ...extra].map((text) => ({ text, href: null })))}${button(`${input.baseUrl}/executive`, t(lang, 'nav.executive'))}`;
   }
   textParts.push(t(lang, 'jobs.email_footer'));
-  return { subject, text: textParts.join('\n'), html: page(lang, t(lang, 'email.kicker_weekly'), subject, html) };
+  return { subject, text: textParts.join('\n'), html: page(lang, t(lang, 'email.kicker_weekly'), subject, html, input.baseUrl) };
 }

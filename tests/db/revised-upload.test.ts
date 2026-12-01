@@ -10,10 +10,12 @@
 //      named person passes, goes to someone else to approve, and is applied; the same rows with
 //      neither are refused; a 1.1.0 file still works; approval checks live data again.
 //
-// Everything runs inside a transaction that is rolled back.
+// Everything runs inside a transaction that is rolled back. The gate's clock is set to 25 Nov 2026,
+// before the records' first due dates, so the figures stay those of the workbook as issued: from
+// 30 Nov onwards the date checks (overdue, a new date) apply to more rows and the score drifts by day.
 import { createHash } from 'node:crypto';
 import type pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
 import { mapSheets, type Lookups } from '../../src/lib/bulk/map';
 import { cellFor, fileColumns, loadLookupsWith, mapOptionsFor } from '../../src/lib/bulk/process';
@@ -28,11 +30,15 @@ import { actAs, actAsServer, addDeliverable, addWorkstream, APPROVE, count, expe
 let client: pg.Client;
 
 beforeAll(async () => {
+  // Only Date is faked, so the database client's timers run as usual.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-25T09:00:00Z'));
   client = await connect(databaseUrl());
 });
 
 afterAll(async () => {
   await client?.end();
+  vi.useRealTimers();
 });
 
 /** A first upload into an empty programme: no record of the file is stored yet, and nobody is named. */
@@ -132,6 +138,9 @@ const AMBER = {
 const SCORE = { qualityScore: 81.2, scoredApplicable: 430, scoredPassed: 349, threshold: 80, fileFailures: 0 };
 const NO_PERSON = { workstream: 6, deliverable: 11, activity: 11, milestone: 11, risk: 5, action: 7 };
 const NO_EVIDENCE = { 'B09 error': { activity: 3 } };
+// The source has a record for an eighth stage, Institutionalised, for each reform. Since 30 Nov 2026
+// the pathway has seven stages (decision 184), so those three rows name a stage that is not on the list.
+const RETIRED_STAGE = { 'B04 error': { reform_stage: 3 } };
 
 describe('the revised records as a first upload (docs/06 section 4)', () => {
   const firstUpload = async (users: Users, bytes: Buffer, ruleSet: string): Promise<Uploaded> => {
@@ -146,24 +155,25 @@ describe('the revised records as a first upload (docs/06 section 4)', () => {
     ['template 1.1.0, rule set 1.4.0', '1.1.0', '1.4.0'],
     // The 1.2.0 file carries the institutions, but rule set 1.3.0 asks for a named person.
     ['template 1.2.0, rule set 1.3.0', '1.2.0', '1.3.0'],
-  ] as const)('%s: refused, every open item has no owner (51 rows) and three complete activities have no evidence', async (_label, template, ruleSet) => {
+  ] as const)('%s: refused, every open item has no owner (51 rows), three complete activities have no evidence and three stage rows name the retired eighth stage', async (_label, template, ruleSet) => {
     await withUsers(client, async (users) => {
       const uploaded = await firstUpload(users, revisedWorkbook(template), ruleSet);
-      expect(uploaded.result).toMatchObject({ rulesetVersion: ruleSet, outcome: 'reject', rejectReason: 'blocking_rules', rowsTotal: 93, blockingFailures: 54, rowsWithBlocking: 54, ...SCORE });
-      expect(byRule(uploaded.result)).toEqual({ 'B08 error': NO_PERSON, ...NO_EVIDENCE, ...AMBER });
+      expect(uploaded.result).toMatchObject({ rulesetVersion: ruleSet, outcome: 'reject', rejectReason: 'blocking_rules', rowsTotal: 93, blockingFailures: 57, rowsWithBlocking: 57, ...SCORE });
+      expect(byRule(uploaded.result)).toEqual({ 'B08 error': NO_PERSON, ...NO_EVIDENCE, ...RETIRED_STAGE, ...AMBER });
     });
   });
 
-  it('template 1.2.0, rule set 1.4.0: still refused, on 27 rows instead of 54, and the list says exactly what the source does not give', async () => {
+  it('template 1.2.0, rule set 1.4.0: still refused, on 30 rows instead of 57, and the list says exactly what the source does not give', async () => {
     await withUsers(client, async (users) => {
       const uploaded = await firstUpload(users, revisedWorkbook('1.2.0'), '1.4.0');
-      expect(uploaded.result).toMatchObject({ rulesetVersion: '1.4.0', outcome: 'reject', rejectReason: 'blocking_rules', rowsTotal: 93, blockingFailures: 27, rowsWithBlocking: 27, ...SCORE });
-      expect(byRule(uploaded.result)).toEqual({ 'B08 error': { workstream: 3, deliverable: 3, activity: 3, milestone: 3, risk: 5, action: 7 }, ...NO_EVIDENCE, ...AMBER });
+      expect(uploaded.result).toMatchObject({ rulesetVersion: '1.4.0', outcome: 'reject', rejectReason: 'blocking_rules', rowsTotal: 93, blockingFailures: 30, rowsWithBlocking: 30, ...SCORE });
+      expect(byRule(uploaded.result)).toEqual({ 'B08 error': { workstream: 3, deliverable: 3, activity: 3, milestone: 3, risk: 5, action: 7 }, ...NO_EVIDENCE, ...RETIRED_STAGE, ...AMBER });
       // No institution is named for Cassava, Rice and Coffee (open question 50), so nothing under them has one.
       expect(flagged(uploaded, 'B08', 'owner_institution')).toEqual(['WS-RA3-02', 'WS-RA3-03', 'WS-RA3-04', 'DL-RA3-003', 'DL-RA3-004', 'DL-RA3-005', 'AC-RA3-0004', 'AC-RA3-0005', 'AC-RA3-0006', 'MS-012', 'MS-013', 'MS-014']);
       // Risks and actions carry no institution in an upload, and the source names no person.
       expect(flagged(uploaded, 'B08', 'owner_person_id')).toEqual(['RK-001', 'RK-002', 'RK-003', 'RK-004', 'RK-005', 'AN-0001', 'AN-0002', 'AN-0003', 'AN-0004', 'AN-0005', 'AN-0006', 'AN-0007']);
       expect(flagged(uploaded, 'B09')).toEqual(['AC-RA1-0001', 'AC-RA2-0001', 'AC-RA3-0001']);
+      expect(flagged(uploaded, 'B04', 'stage')).toEqual(['PT-008', 'PT-016', 'PT-024']);
       expect(flagged(uploaded, 'Q25')).toEqual(['MS-003', 'MS-004', 'MS-007', 'MS-008', 'MS-009', 'MS-011', 'MS-012', 'MS-013', 'MS-014']);
     });
   });
@@ -180,8 +190,8 @@ describe('the revised records as a first upload (docs/06 section 4)', () => {
         [[earlier.dqRunId, later.dqRunId]],
       );
       expect(rows).toEqual([
-        { ruleset_version: '1.3.0', threshold: '80.0', outcome: 'reject', blocking_failures: 54, quality_score: '81.2', findings: '54' },
-        { ruleset_version: '1.4.0', threshold: '80.0', outcome: 'reject', blocking_failures: 27, quality_score: '81.2', findings: '27' },
+        { ruleset_version: '1.3.0', threshold: '80.0', outcome: 'reject', blocking_failures: 57, quality_score: '81.2', findings: '57' },
+        { ruleset_version: '1.4.0', threshold: '80.0', outcome: 'reject', blocking_failures: 30, quality_score: '81.2', findings: '30' },
       ]);
       // The message stored with each run is the one its rule set gave.
       const message = async (run: string) => (await client.query<{ message_en: string }>("select message_en from dq_findings where dq_run_id = $1 and rule_id = 'B08' order by finding_id limit 1", [run])).rows[0]!.message_en;

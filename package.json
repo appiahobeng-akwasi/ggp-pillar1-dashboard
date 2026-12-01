@@ -37,7 +37,7 @@
     "sample:load": "tsx scripts/sample-data.ts load",
     "sample:remove": "tsx scripts/sample-data.ts remove",
     "build:app-files": "tsx scripts/build-app-files.ts",
-    "build:gov-emblem": "tsx scripts/build-gov-emblem.ts"
+    "build:logo": "tsx scripts/build-logo.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.13",

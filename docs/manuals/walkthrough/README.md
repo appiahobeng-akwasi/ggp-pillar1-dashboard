@@ -1,6 +1,6 @@
 # Walkthrough guide (with annotated screenshots)
 
-The user guide people can follow screen by screen: 46 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the dashboard's house style in the government blue of the charte graphique (decision 183): blue pages, pale blue tables.
+The user guide people can follow screen by screen: 47 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the dashboard's house style in the programme green (decisions 171 and 186): green pages, pale green tables.
 
 | What | Where |
 |---|---|
@@ -33,6 +33,16 @@ GUIDE_LANG=fr npx tsx docs/manuals/walkthrough/tools/tour.ts
 ```
 
 Do both whenever the screenshots are taken again, so the guide, the tour and the video match the dashboard.
+
+The tour's *Install it* step has no dashboard screen, because installing happens in the browser's own menus. Its picture is made from the guide's install page; make it again whenever that page changes:
+
+```bash
+npx tsx docs/manuals/walkthrough/tools/install-picture.ts
+```
+
+```bash
+GUIDE_LANG=fr npx tsx docs/manuals/walkthrough/tools/install-picture.ts
+```
 
 ## Change the words only
 
@@ -103,7 +113,7 @@ Afterwards: stop the app and the file store, undo the patch (`git checkout -- sr
 ## What the screens show
 
 - The programme's records as revised on 18 November 2026 (`db/seed/0120`). Their IDs and dates are provisional.
-- Example accounts made by `tools/setup.sh`: Demo Administrator, Demo Secretariat, Demo Reform Lead, Demo Contributor, Demo MERL Officer, Demo Viewer, Demo Counterpart, and Demo Focal Point (a person who does not sign in). The setup gives the contributor three RA1 items and the focal point one, so My items has something to show.
+- Example accounts made by `tools/setup.sh`: Demo Administrator, Demo Secretariat, Demo Reform Lead, Demo Contributor, Demo MERL Officer, Demo Viewer, Demo Counterpart, and Demo Focal Point (a person who does not sign in). The setup gives the contributor three RA1 items and one RA2 activity that is not yet due (for the confirmation), and the focal point one, so My items has something to show.
 - The updates, the approver's note and the uploaded workbook are typed by the capture for the guide. They are examples, not programme facts, and the guide says so.
 
 ## Adding or changing a callout

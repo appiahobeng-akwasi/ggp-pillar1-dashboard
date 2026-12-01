@@ -18,7 +18,7 @@ Who does it: a programme administrator or the super_admin. Takes 5 minutes.
    |---|---|
    | Programme staff | The delivery team. They read every reform; you choose where they edit or approve |
    | Institution (government counterpart) | Someone from BCC, ARCA, a ministry. They see only the reforms you choose, and change nothing |
-   | MERL officer | Enters indicator values and evidence, and approves indicator values |
+   | Monitoring & Evaluation officer | Enters indicator values and evidence, and approves indicator values |
    | Programme administrator | Sends and approves for every reform, and manages users |
 
 4. Under **What they can do, by reform**, choose one option for each reform:

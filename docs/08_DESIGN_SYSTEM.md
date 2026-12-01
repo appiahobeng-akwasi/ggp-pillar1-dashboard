@@ -1,27 +1,25 @@
 # Design system: "Growth"
 
-## Update v0.12: government blue is the main colour (30 Nov 2026, decision 183)
+## Update v0.12: the programme's logo, and the green stays (1 Dec 2026, decision 186)
 
-The charte graphique's government blue replaces the green of v0.3 and v0.9, on screen and in every
-output. Where an older section below names a green value, read the blue one here.
+The government blue of decision 183 is withdrawn: the programme green of v0.9 and earlier is the
+main colour again, on screen and in everything the dashboard sends. The government's logo of v0.11
+is replaced by the programme's logo, **Croissance Verte | RDC**, as the Project Lead's team asked.
+Use `ProgrammeLogo` on a page and `logoCardHtml()` in anything built as a string; never draw it by hand.
 
-| Role | Light | Dark |
-|---|---|---|
-| Primary, accent, link, focus | `#174899` | `#245cb8` (primary), `#85b4ff` (accent, link, focus) |
-| Deep surface (`--color-forest`) and headings | `#0f2d63` | `#163c7d`; headings `#d7e4fb` |
-| Soft accent, rules | `#e6edf8`, `#c4d3ec` | `#162a4d`, `#25406f` |
-| Text, muted, borders | `#222b3a`, `#5e6879`, `#e3e8f0` | `#e7ebf3`, `#a6afc0`, `#242c3c` |
-| Progress and done | `#5ab4ea` to `#174899` | the same |
+- **Never recoloured.** The logo's greens and the UK flag in its mark stay as designed. On a light
+  page it stands on its own; on the green report, review pack, slides, emails, guides and video,
+  and in the dark theme, it sits on a white card with rounded corners.
+- **Size:** `size="lg"` (68 px tall) on the sign-in pages, `md` (52 px) above a page heading, 48 px
+  on the report cover. The source is small (504 by 142 px), so do not show it larger than about
+  140 px tall; ask for the original artwork before any large use (a poster, a banner).
+- **The round mark alone** (`LOGO_MARK_WEBP`) is for small places such as the guide's running header,
+  on a white disc.
+- **No tricolour strip:** it belonged to the government's identity and is removed.
+- **Weight:** under 5 KB (16 colours) as WebP for pages and as PNG for emails, so Executive stays
+  under its 150 KB Slow 3G budget.
 
-- **Outputs** (emails, report, review pack, slides): page `#174899`, deep `#0f2d63` (header rows,
-  ink on pale rows), card `#2457a8`, rule `#7d9fd6`, text `#eef3fb`, muted `#c5d5ef`, pale rows
-  `#e6edf8` and `#d6e2f4`. Excel: blue heading rows, locked cells `#e6edf8`.
-- **Unchanged:** status colours (green, amber, red, always with a label), the amber call to action,
-  the reform-area colours and the flag colours of the government's logo (v0.11).
-- Never name a colour in a component: use the tokens. `tests/unit/blue-theme.test.ts` fails if the
-  old green comes back.
-
-## Update v0.11: the government's logo (29 Nov 2026, decision 182)
+## Update v0.11: the government's logo (29 Nov 2026, decision 182; replaced by v0.12)
 
 The logo of the government's charte graphique (Feb 2022), sent by the Project Lead as the approved
 design. Use `GovLockup` on a page and `govLockupHtml()` in anything built as a string; never draw it
@@ -192,15 +190,15 @@ The tiles and panels of v0.4 stay. What was added follows these rules.
   the stage reached in words; milestones complete ("1 of 3"); the next milestone (a link) with
   its date. A key under the table names the four marks. On a phone each row stacks, and each
   value carries its column's name, because the header row is not shown.
-- **Instrument stage track** (`InstrumentTrack`). Eight marks in eight equal slots, so the tracks
+- **Instrument stage track** (`InstrumentTrack`). Seven marks in seven equal slots, so the tracks
   of one row line up under the next. The four states differ in shape, not only colour: a filled
   disc (done), a ring with a dot, slightly larger (under way), a hollow ring (planned), a short
   dash (no milestone at that stage). Done and under way use `--color-accent`; planned and the dash
   use `--color-text-muted`. The marks are one image with a text alternative that names every
   stage with a milestone ("Reform agreed: Done. Technical design: Under way. Other stages: no
   milestone"), and the headline stage is always written beside them ("Technical design, under way
-  (3 of 8)", "Reform agreed, complete (2 of 8)" or "Not started"). On the instrument's own page the
-  track is a numbered list of the eight stages, four to a line (one to a line on a phone), each
+  (3 of 7)", "Reform agreed, complete (2 of 7)" or "Not started"). On the instrument's own page the
+  track is a numbered list of the seven stages, four to a line (one to a line on a phone), each
   with its mark and its state in words. The track is drawn from the database's result; a
   component never works a stage out.
 - **Drill down, do not crowd** (decision 144). With all reforms on one page, each reform shows a
@@ -264,7 +262,7 @@ conflict, and replaces the "action-first" update of 5 Nov.
 - **Colour.** Green for brand and links, red only for what is late (the overdue line and the
   rating pill). Each reform keeps its own icon hue on a soft disc: orange RA1, teal RA2, green
   RA3 (`--color-ra*-icon`, 3:1 on the disc, tested).
-- **Stage track.** Eight rounded segments: done teal, under way light green, to come warm grey,
+- **Stage track.** Seven rounded segments (one per stage, decision 184): done teal, under way light green, to come warm grey,
   with the stages under way named underneath.
 - **Charts.** Hand-drawn SVG, dashed hairline gridlines, large axis labels, the numbers in a
   hidden table for screen readers.
@@ -424,11 +422,11 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | StageTrack | The 8 pathway stages: done (emerald), current (leaf, ringed), to come | Executive, Portfolio, Pathway on a phone |
 | Link tile (Executive) | One headline figure that is a link to its records on the page; up to three short lines under it | Executive (decision 145) |
 | Workstream row (Executive) | A workstream's share of milestones completed: name, institution, thin bar, percentage, count | Executive, under a reform with more than one workstream |
-| PathwayBoard | Every reform against the 8 stages: one dot per stage on a thin line, green as far as reached; filled done, ringed in progress (red ring blocked), hollow to come, amber sign for escalation. A real table; each dot is a link to the stage panel named in words | Pathway (decision 89) |
+| PathwayBoard | Every reform against the 7 stages: one dot per stage on a thin line, green as far as reached; filled done, ringed in progress (red ring blocked), hollow to come, amber sign for escalation. A real table; each dot is a link to the stage panel named in words | Pathway (decision 89) |
 | PathwayStepper | One reform's stages as numbered circles on one line, a tick when complete; each step links to the stage panel. Stacks vertically on a phone | Pathway (decision 89) |
 | DeliveryTable | Activities and milestones: ID, item, owner (the institution, with the named person under it), due with days late in red text, rating pill. Overdue first, first five then "Show more" (details). Two-line rows on a phone. No due bars. `actions={false}` leaves the row menu out, for the short table under each reform when all reforms are shown | Pathway (decisions 89, 143 and 144) |
 | InstrumentTable | A reform's instruments by workstream: name and kind, institution, stage track, milestones complete, next milestone. Stacks on a phone | Pathway (decisions 142 and 143) |
-| InstrumentTrack | One instrument's eight stages: done, under way, planned or no milestone, by shape and in words; compact (eight marks and the stage reached) or detailed (a numbered list) | Pathway, the instrument's page (decision 142) |
+| InstrumentTrack | One instrument's seven stages: done, under way, planned or no milestone, by shape and in words; compact (seven marks and the stage reached) or detailed (a numbered list) | Pathway, the instrument's page (decision 142) |
 | AreaChart (QualityTrend, Sparkline) | A trend: gradient line, fading fill, pass mark, latest value named; a hidden table for screen readers | Executive, MERL, data quality |
 | BarList | Ranked bars against the largest, name and number in text | Portfolio distribution, Risks bottlenecks, failing rules |
 | Show the numbers | The exact table under a chart, folded, opened on request | Risks bottlenecks, MERL breakdowns, admin data quality |

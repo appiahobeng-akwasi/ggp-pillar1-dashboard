@@ -110,6 +110,15 @@ test('filters narrow the figures; a choice that was not offered is ignored', asy
   // A programme-wide milestone belongs to no reform, so a reform filter leaves that row out.
   await expect(table.locator('tr[data-row="programme"]')).toHaveCount(0);
   await expect(page.getByTestId('exec-filter-note')).toContainText('not filtered');
+  // The filter in use is marked; the others are not.
+  await expect(filters.locator('label[for="xf-reform"]')).toHaveClass(/\bon\b/);
+  await expect(filters.locator('label[for="xf-stage"]')).not.toHaveClass(/\bon\b/);
+  // One focus ring, round the whole pill: the list inside draws none of its own.
+  await filters.locator('select[name="stage"]').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  expect(await filters.locator('select[name="stage"]').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+  expect(await filters.locator('label[for="xf-stage"]').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
   // Every risk and decision listed is linked to the chosen reform.
   await expect(page.getByTestId('attention-decisions')).toContainText(inRa2.summary);
   await expect(page.getByTestId('attention-decisions')).not.toContainText(inRa1.summary);
@@ -175,16 +184,16 @@ test('each tile is a link to its records; the pending-decision tile leads to the
 });
 
 test('reforms tracked: how many have not started, are ongoing and are completed, from their stage records', async ({ page }) => {
-  // RA1 with no stage begun and RA2 with its final stage complete; put back afterwards.
+  // RA1 with no stage begun and RA2 with its final stage (implementation) complete; put back afterwards.
   const stages = await query<{ id: string }>("select stage_record_id as id from reform_stages where reform_id in ('RA1', 'RA2')");
   await keepRows('reform_stages', 'stage_record_id', stages.map((st) => st.id));
   await query("update reform_stages set status = 'not_started', entry_date = null, exit_date = null where reform_id = 'RA1'");
-  await query("update reform_stages set status = 'complete' where reform_id = 'RA2' and stage = 'institutionalised'");
+  await query("update reform_stages set status = 'complete' where reform_id = 'RA2' and stage = 'implementation'");
   // The rule, worked out again from the records (decision 145).
   const [n] = await query<{ not_started: number; ongoing: number; completed: number }>(
     `with r as (
        select x.reform_id,
-              exists (select 1 from reform_stages s where s.reform_id = x.reform_id and s.stage = 'institutionalised' and s.status = 'complete') as done,
+              exists (select 1 from reform_stages s where s.reform_id = x.reform_id and s.stage = 'implementation' and s.status = 'complete') as done,
               exists (select 1 from reform_stages s where s.reform_id = x.reform_id and s.status in ('in_progress', 'blocked', 'complete')) as begun
          from reforms x)
      select (count(*) filter (where not done and not begun))::int as not_started,
@@ -592,13 +601,13 @@ test('in the dark theme the tiles, panels and lists keep their colours readable'
   // figure, a link, keeps the tile's colour (red for overdue).
   expect(await colour('[data-tile="overdue"]', 'backgroundColor')).toBe('rgb(42, 26, 24)');
   expect(await colour('[data-tile="overdue"] a', 'color')).toBe('rgb(255, 146, 133)');
-  expect(await colour('[data-tile="reforms"] a', 'color')).toBe('rgb(133, 180, 255)');
-  expect(await colour('[data-testid="reform-split"]', 'color')).toBe('rgb(166, 175, 192)');
+  expect(await colour('[data-tile="reforms"] a', 'color')).toBe('rgb(95, 211, 166)');
+  expect(await colour('[data-testid="reform-split"]', 'color')).toBe('rgb(165, 176, 169)');
   // The new lists: a tinted band with its own text colour, on the dark surface.
   expect(await colour('#xp-overdue .xp-group', 'color')).toBe('rgb(255, 146, 133)');
   expect(await colour('#xp-overdue .xp-group', 'backgroundColor')).not.toBe('rgb(253, 236, 234)');
-  expect(await colour('[data-testid="milestone-lists"]', 'backgroundColor')).toBe('rgb(18, 23, 35)');
-  expect(await colour('[data-testid="actions"]', 'backgroundColor')).toBe('rgb(18, 23, 35)');
+  expect(await colour('[data-testid="milestone-lists"]', 'backgroundColor')).toBe('rgb(20, 26, 23)');
+  expect(await colour('[data-testid="actions"]', 'backgroundColor')).toBe('rgb(20, 26, 23)');
   await expect(page.locator('#xp-overdue [data-milestone="MS-750"]')).toBeVisible();
 });
 

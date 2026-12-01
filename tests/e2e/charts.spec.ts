@@ -6,13 +6,13 @@ import { addMilestone, addReadiness, createAccount, removeTestRecords, signIn, s
 // Records of this file's own: milestone MS-895 and readiness assessment RD-895.
 test.afterEach(removeTestRecords);
 
-test('Executive (decisions 115 and 130): per reform, the share completed, the overdue count and an eight-stage track that names its stages', async ({ page }) => {
+test('Executive (decisions 115 and 130): per reform, the share completed, the overdue count and a seven-stage track that names its stages', async ({ page }) => {
   await signIn(page, await createAccount('chartexec', { role: 'viewer_internal' }));
   await page.goto('/executive');
   for (const reform of ['RA1', 'RA2', 'RA3']) {
     const card = page.locator(`[data-reform="${reform}"]`);
     await expect(card.locator('[data-count="overdue"]')).toHaveText(/^\d+ overdue$/);
-    await expect(card.locator('.stage-track li')).toHaveCount(8);
+    await expect(card.locator('.stage-track li')).toHaveCount(7);
     // The bar says its share in words, and the count beside it gives the numbers. (The reform's
     // own bar: its workstreams have bars of their own underneath, decision 145.)
     const bar = card.locator('.xp-mid');

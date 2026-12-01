@@ -3,7 +3,7 @@
 // viennent du catalogue src/i18n/fr.json ; quand l'écran change, changez-les ici aussi.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cols, fig, flow, h2, lead, list, note, p, row, steps, table, who, type Page } from './layout';
+import { appIcon, cols, fig, flow, h2, installCards, lead, list, note, p, row, steps, table, who, type Page } from './layout';
 import { HERE } from './lib';
 
 // Le seuil vient de l'ensemble de règles, jamais du texte (CLAUDE.md, règle 3).
@@ -187,6 +187,28 @@ export function pages(): Page[] {
             "Les pages sont légères exprès, pour s'ouvrir sur une connexion lente. Ce que vous saisissez reste sur le téléphone jusqu'à l'envoi.",
           ]),
         ),
+      ],
+    },
+    {
+      part: P2,
+      title: 'Installer le tableau de bord comme une application',
+      blocks: [
+        who(TOUS),
+        lead("Vous pouvez installer le tableau de bord comme une application. Il a alors sa propre icône sur l'écran d'accueil de votre téléphone ou dans la liste des applications de votre ordinateur, et s'ouvre dans sa propre fenêtre, sans la barre d'adresse du navigateur."),
+        installCards([
+          ['Téléphone ou tablette Android (Chrome)', ['Ouvrez le tableau de bord dans Chrome.', 'Ouvrez le menu (⋮) en haut à droite.', "Sélectionnez <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>, puis <b>Installer</b>."]],
+          ['iPhone ou iPad (Safari)', ['Ouvrez le tableau de bord dans Safari.', 'Sélectionnez le bouton de partage : un carré avec une flèche.', "Sélectionnez <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>."]],
+          ['Ordinateur (Chrome ou Edge)', ['Ouvrez le tableau de bord.', "Sélectionnez l'icône d'installation à droite de la barre d'adresse : un écran avec une flèche.", 'Sélectionnez <b>Installer</b>. Le tableau de bord s\'ouvre dans sa propre fenêtre et rejoint vos applications.']],
+        ]),
+        appIcon('GGP Component 1', "Voici l'icône que vous verrez. Ouvrez le tableau de bord à partir d'elle, comme toute autre application. La première fois, connectez-vous comme d'habitude."),
+        h2('Ce qui ne change pas'),
+        list([
+          "C'est le même tableau de bord, à la même adresse, avec les mêmes données. Il n'y a rien à télécharger ni à mettre à jour : vous avez toujours la dernière version.",
+          'Vous vous connectez toujours avec votre adresse e-mail, et chaque modification doit toujours être approuvée.',
+          "Rien de ce que vous voyez dans le tableau de bord n'est conservé sur l'appareil. Sans connexion, une courte page indique que vous êtes hors ligne et propose de réessayer.",
+          "Pour l'enlever, faites comme pour toute application : maintenez l'icône appuyée sur un téléphone, ou ouvrez le menu de l'application sur un ordinateur et choisissez de la désinstaller.",
+        ]),
+        note("Pas d'option d'installation ?", "Utilisez Chrome ou Edge sur un ordinateur ou un téléphone Android, ou Safari sur un iPhone ou un iPad. Certains ordinateurs de travail n'autorisent pas l'installation d'applications : gardez alors le tableau de bord en favori."),
       ],
     },
 
@@ -452,7 +474,7 @@ export function pages(): Page[] {
             ['Dernière mise à jour confirmée.', "Le dernier jour où quelqu'un a confirmé un jalon ou fait approuver une mise à jour. Ce n'est pas la date du jour."],
             ['Filtres.', "Réforme, axe de travail, étape de la réforme, statut des jalons, institution responsable et période de rapportage. Sélectionnez <b>Appliquer</b>. Ils changent tout ce qui suit."],
             ['Les cases.', "Réformes suivies, risques élevés ouverts, jalons à échéance endéans 30 jours, jalons en retard, décisions en attente, et l'avancement global en anneau. Sélectionnez une case pour aller à ses éléments."],
-            ['Avancement des réformes.', "Une ligne par réforme : son évaluation, la part des jalons achevés, sa place sur les huit étapes du parcours, et un lien vers son parcours."],
+            ['Avancement des réformes.', "Une ligne par réforme : son évaluation, la part des jalons achevés, sa place sur les sept étapes du parcours, et un lien vers son parcours."],
           ],
         }),
         note("Ce que veulent dire les chiffres", "<p>L'<b>avancement</b> est le nombre de jalons achevés divisé par le nombre de jalons comptés. Chaque jalon compte autant. Un <b>risque élevé</b> a une cotation de 15 ou plus (probabilité fois impact) et n'est pas clos. Une évaluation verte est un signal de gestion tiré des données et des règles. Ce n'est pas la preuve qu'une réforme a réussi.</p>"),
@@ -482,7 +504,7 @@ export function pages(): Page[] {
       part: P5,
       title: 'Parcours : où en est chaque réforme',
       blocks: [
-        lead("Le Parcours montre le cheminement de chaque réforme à travers huit étapes, de <b>Problème identifié</b> à <b>Institutionnalisée</b>, et ce qu'elle prépare."),
+        lead("Le Parcours montre le cheminement de chaque réforme à travers sept étapes, de <b>Problème identifié</b> à <b>Mise en œuvre</b>, et ce qu'elle prépare."),
         who(TOUS),
         fig('32-pathway', 'Parcours de RA1, Finance agricole.', {
           w: 78,
@@ -493,7 +515,7 @@ export function pages(): Page[] {
             ['Instruments de réforme.', "Ce que la réforme prépare, par axe de travail : l'institution responsable de chaque instrument, l'étape atteinte, les jalons achevés et le prochain jalon."],
           ],
         }),
-        p("Les huit petites marques à côté d'un instrument sont ses étapes : un disque plein, c'est fait ; un anneau avec un point, c'est en cours ; un anneau vide, c'est prévu ; un tiret, aucun jalon. Personne ne saisit l'étape : elle se déduit des jalons de l'instrument et change quand la mise à jour d'un jalon est approuvée."),
+        p("Les sept petites marques à côté d'un instrument sont ses étapes : un disque plein, c'est fait ; un anneau avec un point, c'est en cours ; un anneau vide, c'est prévu ; un tiret, aucun jalon. Personne ne saisit l'étape : elle se déduit des jalons de l'instrument et change quand la mise à jour d'un jalon est approuvée."),
       ],
     },
     {

@@ -45,6 +45,8 @@ export function tourSteps(role: string): TourStep[] {
     step('risks', '35-risks', '/risks'),
     step('decisions', '41-governance', '/governance'),
     step('notices', '26-notices', '/notices'),
+    // Installing happens in the browser's own menus, so its picture is the guide's install page.
+    step('install', 'install', null),
     step('finish', null, null),
   ];
 }

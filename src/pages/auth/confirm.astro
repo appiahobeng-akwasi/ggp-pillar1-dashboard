@@ -4,7 +4,7 @@
 // A second press of the same link (a double-click, or the page sent again) finds the token used;
 // if that browser is already signed in, it simply carries on (decision 94).
 import Base from '../../layouts/Base.astro';
-import GovLockup from '../../components/GovLockup.astro';
+import ProgrammeLogo from '../../components/ProgrammeLogo.astro';
 import { t } from '../../i18n';
 import { takeNext } from '../../lib/auth/next-cookie';
 import { linkAuthUser } from '../../lib/server-db';
@@ -35,7 +35,7 @@ if (Astro.request.method === 'POST') {
 ---
 
 <Base title={t(lang, 'auth.confirm_title')} variant="auth">
-  <GovLockup size="lg" />
+  <ProgrammeLogo size="lg" />
   <div class="auth-form">
     <p class="auth-eyebrow">{t(lang, 'app.name')}</p>
     <h1>{t(lang, 'auth.confirm_title')}</h1>

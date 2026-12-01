@@ -44,7 +44,7 @@ export async function loadExecutiveData(db: pg.ClientBase) {
   const asOf = await db.query<{ as_of: string | null }>(
     `select max(last_confirmed_at)::text as as_of from v_delivery_flags`,
   );
-  // The eight stages in pathway order: the stage filter's choices, and the final stage for the reform status rule.
+  // The seven stages in pathway order: the stage filter's choices, and the final stage for the reform status rule.
   const pathway = await db.query<{ code: string; label_en: string; label_fr: string | null }>('select code, label_en, label_fr from pathway_stages order by sort_order');
   const stages = await db.query<ExecStage>(
     `select s.reform_id, s.stage, ps.label_en, ps.label_fr, s.status, s.entry_date::text

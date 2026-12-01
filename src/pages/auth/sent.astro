@@ -1,6 +1,6 @@
 ---
 import Icon from '../../components/Icon.astro';
-import GovLockup from '../../components/GovLockup.astro';
+import ProgrammeLogo from '../../components/ProgrammeLogo.astro';
 import Base from '../../layouts/Base.astro';
 import { t } from '../../i18n';
 
@@ -10,7 +10,7 @@ if (!email) return Astro.redirect('/sign-in', 303);
 ---
 
 <Base title={t(lang, 'auth.sent_title')} variant="auth">
-  <GovLockup size="lg" />
+  <ProgrammeLogo size="lg" />
   <div class="auth-form">
     <span class="auth-icon" aria-hidden="true"><Icon name="mail" /></span>
     <h1>{t(lang, 'auth.sent_title')}</h1>

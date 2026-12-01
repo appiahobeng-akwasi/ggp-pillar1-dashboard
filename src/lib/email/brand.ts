@@ -1,22 +1,25 @@
-// The house style of everything the dashboard sends, in the government blue of the charte graphique
-// (decision 183; it was the user guides' green, decision 171): a blue page, light text, a running
-// header with a dot and the "GGP Component 1" pill, a small capitalised kicker, rules under headings, pale blue rows and
-// rounded cards. Email clients ignore style sheets, so it is all tables and inline styles, with
-// no images, web fonts or scripts, which keeps each email small for a slow connection. Pure.
+// The house style of everything the dashboard sends, in the green of the user guides (decision 171;
+// decision 186 put it back after decision 183's government blue): a green page, light text, a running
+// header with the programme's logo (decision 186) and the "GGP Component 1" pill, a small capitalised kicker, rules
+// under headings, pale green rows and rounded cards. Email clients ignore style sheets, so it is all tables and inline
+// styles, with no web fonts or scripts. The one image is the logo, on a white card, linked from the dashboard (5 KB,
+// PNG because some email clients cannot show WebP, and linked because most will not show an image carried inside the
+// email). When images are off, the card shows the logo's name instead. Pure.
 import { t, type Lang } from '../../i18n';
+import { LOGO_PNG_PATH, LOGO_SIZE } from '../brand/logo';
 
 /** The guide palette. The review pack's style sheet (src/styles/pack.css) uses the same values. */
 export const BRAND = {
-  page: '#174899',
-  deep: '#0f2d63',
-  card: '#2457a8',
-  rule: '#7d9fd6',
-  text: '#eef3fb',
-  muted: '#c5d5ef',
+  page: '#28483c',
+  deep: '#1f3d32',
+  card: '#345647',
+  rule: '#6f8f80',
+  text: '#e6eee9',
+  muted: '#b9cbc1',
   white: '#ffffff',
-  cell1: '#e6edf8',
-  cell2: '#d6e2f4',
-  ink: '#0f2d63',
+  cell1: '#e4ece7',
+  cell2: '#d8e4dc',
+  ink: '#1f3d32',
   font: 'Arial,Helvetica,sans-serif',
 } as const;
 
@@ -32,7 +35,7 @@ export function heading2(text: string): string {
   return `<h2 style="margin:22px 0 10px;padding:0 0 6px;font-size:17px;font-weight:normal;color:${BRAND.white};border-bottom:1px solid ${BRAND.rule}">${escapeHtml(text)}</h2>`;
 }
 
-/** A link on the blue page. */
+/** A link on the green page. */
 export function link(href: string, label: string): string {
   return `<a href="${escapeHtml(href)}" style="color:${BRAND.white};text-decoration:underline">${escapeHtml(label)}</a>`;
 }
@@ -47,7 +50,7 @@ export function callout(html: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-collapse:separate"><tr><td bgcolor="${BRAND.card}" style="background:${BRAND.card};border-radius:10px;padding:12px 16px;color:${BRAND.white}">${html}</td></tr></table>`;
 }
 
-/** Rows on pale blue, like the guide's tables: each a line of text, a link where there is one. */
+/** Rows on pale green, like the guide's tables: each a line of text, a link where there is one. */
 export function rows(items: { text: string; href: string | null }[]): string {
   if (items.length === 0) return '';
   const cells = items
@@ -56,7 +59,7 @@ export function rows(items: { text: string; href: string | null }[]): string {
       const body = item.href
         ? `<a href="${escapeHtml(item.href)}" style="color:${BRAND.ink};text-decoration:underline">${escapeHtml(item.text)}</a>`
         : escapeHtml(item.text);
-      return `<tr><td bgcolor="${bg}" style="background:${bg};color:${BRAND.ink};padding:9px 12px;font-size:14px;line-height:1.4;border-bottom:1px solid #c4d0e6">${body}</td></tr>`;
+      return `<tr><td bgcolor="${bg}" style="background:${bg};color:${BRAND.ink};padding:9px 12px;font-size:14px;line-height:1.4;border-bottom:1px solid #c4d3ca">${body}</td></tr>`;
     })
     .join('');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px;border-collapse:collapse">${cells}</table>`;
@@ -71,21 +74,34 @@ export type BrandedEmail = {
   body: string;
   /** The line at the foot of the email. */
   footer: string;
+  /** The dashboard's address, where the logo is loaded from. */
+  baseUrl: string;
 };
+
+/** Where an email loads the logo from. */
+export const emailLogoUrl = (baseUrl: string): string => `${baseUrl.replace(/\/+$/, '')}${LOGO_PNG_PATH}`;
+
+/** The programme's logo on a white card (decision 186), so its colours stay as designed on the green page. */
+export function emailLogo(lang: Lang, baseUrl: string): string {
+  const h = 44;
+  const w = Math.round((h * LOGO_SIZE.width) / LOGO_SIZE.height);
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tr>
+<td bgcolor="${BRAND.white}" style="background:${BRAND.white};border-radius:8px;padding:6px 12px"><img src="${escapeHtml(emailLogoUrl(baseUrl))}" width="${w}" height="${h}" alt="${escapeHtml(t(lang, 'logo.alt'))}" style="display:block;width:${w}px;height:${h}px;border:0;color:${BRAND.ink};font-size:12px;font-weight:bold"></td>
+</tr></table>`;
+}
 
 /** A whole email in the house style. */
 export function brandedEmail(e: BrandedEmail): string {
-  const name = escapeHtml(t(e.lang, 'app.name'));
   const pill = escapeHtml(t(e.lang, 'app.short_name'));
   return `<!doctype html>
 <html lang="${e.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(e.title)}</title></head>
 <body style="margin:0;padding:0;background:${BRAND.page}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BRAND.page}" style="background:${BRAND.page}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:${BRAND.font};font-size:16px;line-height:1.5;color:${BRAND.text}">
-<tr><td style="padding:0 0 8px;border-bottom:1px solid ${BRAND.rule}">
+<tr><td style="padding:0 0 12px;border-bottom:1px solid ${BRAND.rule}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="font-size:12px;color:${BRAND.muted}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${BRAND.cell1};vertical-align:middle;margin-right:8px"></span>${name}</td>
-<td align="right"><span style="display:inline-block;padding:3px 12px;border-radius:999px;background:${BRAND.cell1};color:${BRAND.ink};font-size:12px;font-weight:bold;white-space:nowrap">${pill}</span></td>
+<td valign="middle">${emailLogo(e.lang, e.baseUrl)}</td>
+<td align="right" valign="middle"><span style="display:inline-block;padding:3px 12px;border-radius:999px;background:${BRAND.cell1};color:${BRAND.ink};font-size:12px;font-weight:bold;white-space:nowrap">${pill}</span></td>
 </tr></table></td></tr>
 <tr><td style="padding:22px 0 0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:${BRAND.muted}">${escapeHtml(e.kicker)}</td></tr>
 <tr><td style="padding:4px 0 16px"><h1 style="margin:0;font-size:24px;line-height:1.2;font-weight:normal;color:${BRAND.white}">${escapeHtml(e.title)}</h1></td></tr>
