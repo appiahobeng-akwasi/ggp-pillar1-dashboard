@@ -110,6 +110,15 @@ test('filters narrow the figures; a choice that was not offered is ignored', asy
   // A programme-wide milestone belongs to no reform, so a reform filter leaves that row out.
   await expect(table.locator('tr[data-row="programme"]')).toHaveCount(0);
   await expect(page.getByTestId('exec-filter-note')).toContainText('not filtered');
+  // The filter in use is marked; the others are not.
+  await expect(filters.locator('label[for="xf-reform"]')).toHaveClass(/\bon\b/);
+  await expect(filters.locator('label[for="xf-stage"]')).not.toHaveClass(/\bon\b/);
+  // One focus ring, round the whole pill: the list inside draws none of its own.
+  await filters.locator('select[name="stage"]').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  expect(await filters.locator('select[name="stage"]').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+  expect(await filters.locator('label[for="xf-stage"]').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
   // Every risk and decision listed is linked to the chosen reform.
   await expect(page.getByTestId('attention-decisions')).toContainText(inRa2.summary);
   await expect(page.getByTestId('attention-decisions')).not.toContainText(inRa1.summary);
