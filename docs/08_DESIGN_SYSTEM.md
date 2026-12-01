@@ -16,7 +16,8 @@ Use `ProgrammeLogo` on a page and `logoCardHtml()` in anything built as a string
 - **The round mark alone** (`LOGO_MARK_WEBP`) is for small places such as the guide's running header,
   on a white disc.
 - **No tricolour strip:** it belonged to the government's identity and is removed.
-- **Weight:** about 12 KB as WebP for pages and as PNG for emails.
+- **Weight:** under 5 KB (16 colours) as WebP for pages and as PNG for emails, so Executive stays
+  under its 150 KB Slow 3G budget.
 
 ## Update v0.11: the government's logo (29 Nov 2026, decision 182; replaced by v0.12)
 

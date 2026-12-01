@@ -2,7 +2,7 @@
 // decision 186 put it back after decision 183's government blue): a green page, light text, a running
 // header with the programme's logo (decision 186) and the "GGP Component 1" pill, a small capitalised kicker, rules
 // under headings, pale green rows and rounded cards. Email clients ignore style sheets, so it is all tables and inline
-// styles, with no web fonts or scripts. The one image is the logo, on a white card, linked from the dashboard (12 KB,
+// styles, with no web fonts or scripts. The one image is the logo, on a white card, linked from the dashboard (5 KB,
 // PNG because some email clients cannot show WebP, and linked because most will not show an image carried inside the
 // email). When images are off, the card shows the logo's name instead. Pure.
 import { t, type Lang } from '../../i18n';

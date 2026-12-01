@@ -25,11 +25,14 @@ for (let i = 0; i < info.width * info.height; i++) {
   for (let k = 0; k < 3; k++) out[i * 4 + k] = a === 0 ? 255 : Math.max(0, Math.min(255, Math.round((rgb[k]! - BG * (1 - a)) / a)));
   out[i * 4 + 3] = Math.round(a * 255);
 }
-const logo = () => sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } });
-const webp = await logo().webp({ quality: 82, alphaQuality: 70, effort: 6 }).toBuffer();
-const png = await logo().png({ compressionLevel: 9, palette: true, colours: 64 }).toBuffer();
+// Sixteen colours are enough for a logo of flat greens and a flag, and keep it under 5 KB, so it
+// costs a page on a slow line little (the Executive page has a 150 KB budget).
+const quantised = await sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } }).png({ palette: true, colours: 16, compressionLevel: 9, effort: 10 }).toBuffer();
+const logo = () => sharp(quantised);
+const webp = await logo().webp({ lossless: true, effort: 6 }).toBuffer();
+const png = quantised;
 // The round mark alone (the leaves, the ring and the flag), for small places such as a running header.
-const mark = await logo().extract({ left: 0, top: 0, width: info.height, height: info.height }).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toBuffer();
+const mark = await logo().extract({ left: 0, top: 0, width: info.height, height: info.height }).webp({ lossless: true, effort: 6 }).toBuffer();
 writeFileSync(join(ROOT, 'public/brand/croissance-verte.webp'), webp);
 writeFileSync(join(ROOT, 'public/brand/croissance-verte.png'), png);
 writeFileSync(

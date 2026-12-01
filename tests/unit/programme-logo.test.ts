@@ -17,7 +17,7 @@ describe("the programme's logo", () => {
   });
 
   it('stays small enough for a slow line', () => {
-    for (const path of [LOGO_SRC, LOGO_PNG_PATH]) expect(readFileSync(join(ROOT, 'public', path)).length).toBeLessThan(16_000);
+    for (const path of [LOGO_SRC, LOGO_PNG_PATH]) expect(readFileSync(join(ROOT, 'public', path)).length).toBeLessThan(6_000);
   });
 
   it('is described in both languages and sits on its white card in the report and pack', () => {
