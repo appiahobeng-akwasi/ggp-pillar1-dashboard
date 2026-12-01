@@ -129,6 +129,19 @@ describe('only the chosen person, or a programme administrator, may act', () => 
     });
   });
 
+  it('a super administrator can step in too, without break-glass (decision 188)', async () => {
+    await withUsers(client, async (users) => {
+      const returned = await sendTo(users, users.lead_ra1);
+      await actAs(client, users.super_admin);
+      const back = await client.query<{ status: string; reviewer: string }>(RETURN, [returned, 'Please add the date']);
+      expect(back.rows[0]).toMatchObject({ status: 'returned', reviewer: users.super_admin.userId });
+      const approved = await sendTo(users, users.lead_ra1);
+      await actAs(client, users.super_admin);
+      const done = await client.query<{ status: string; reviewer: string; break_glass: boolean }>(APPROVE, [approved, null, false]);
+      expect(done.rows[0]).toMatchObject({ status: 'applied', reviewer: users.super_admin.userId, break_glass: false });
+    });
+  });
+
   it('with no choice, every eligible approver is told and any of them may act, as before', async () => {
     await withUsers(client, async (users) => {
       const second = await secondLead();

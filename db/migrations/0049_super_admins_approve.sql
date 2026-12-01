@@ -10,7 +10,8 @@
 --   - approve without break-glass. Four-eyes still holds: never their own update, nor one entered
 --     for them.
 -- Break-glass stays theirs alone, for what the usual rules refuse, always with a reason, and is
--- logged as before. Each function below is the current one with only these rules changed.
+-- logged as before. Each function below is the current one with only these rules changed; the
+-- chosen-approver guard (0041) lets a super administrator act as the backup too.
 
 create or replace function user_may_approve(p_user uuid, p_submission uuid, p_break_glass boolean default false) returns boolean
 language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -126,3 +127,23 @@ language sql security definer set search_path = public, pg_temp as $$
     returning 1)
   select count(*)::int from sent
 $$;
+
+create or replace function submissions_chosen_approver_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.assigned_approver is not null and new.assigned_approver = new.submitted_by then
+    perform workflow_error('W11', null, 'assigned_approver', null, 'you cannot send an update to yourself for approval');
+  end if;
+  if tg_op = 'UPDATE' and new.assigned_approver is distinct from old.assigned_approver
+     and new.status <> 'draft' and not is_privileged_session() then
+    perform workflow_error('W11', null, 'assigned_approver', null, 'who approves an update can be chosen only while it is a draft');
+  end if;
+  if tg_op = 'UPDATE' and old.status = 'proposed' and new.status in ('applied', 'approved', 'returned')
+     and old.assigned_approver is not null and new.reviewer is distinct from old.assigned_approver
+     and not coalesce(new.break_glass, false)
+     and not exists (select 1 from app_users u where u.user_id = new.reviewer and u.app_role in ('programme_admin', 'super_admin')) then
+    perform workflow_error('W11', null, 'assigned_approver', old.assigned_approver::text,
+                           'this update was sent to someone else for approval; only they or an administrator may act on it');
+  end if;
+  return new;
+end $$;
