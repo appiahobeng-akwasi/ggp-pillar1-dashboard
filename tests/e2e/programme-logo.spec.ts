@@ -26,6 +26,11 @@ test('Executive and the executive report carry the logo', async ({ page }) => {
   await expect(page.getByTestId('programme-logo')).toBeVisible();
   // The programme's logo is the only mark: no leaf before the page title.
   await expect(page.locator('.report-heading svg')).toHaveCount(0);
+  // At tablet width the title keeps the full width: no column is left over for an icon.
+  await page.setViewportSize({ width: 900, height: 900 });
+  const title = page.locator('.report-heading h1');
+  expect((await title.boundingBox())!.height).toBeLessThan(100);
+  expect((await title.boundingBox())!.width).toBeGreaterThan(300);
   await page.goto('/reports/executive');
   await expect(page.locator('.xreport .cv-logo img')).toBeVisible();
   await expect(page.locator('.xreport .gov-strip')).toHaveCount(0);
