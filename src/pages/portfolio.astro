@@ -14,7 +14,7 @@ import { formatDate, t, type MessageKey } from '../i18n';
 import { BAND_COLOUR, READINESS_BANDS, readinessBand } from '../lib/charts';
 import { loadOutlook } from '../lib/outlook';
 import { asUser } from '../lib/server-db';
-import { dataAsOf, loadLabels } from '../lib/views';
+import { makeLabeller, type LookupRow } from '../lib/views';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fportfolio', 303);
@@ -32,37 +32,62 @@ type Readiness = Record<(typeof DIMENSIONS)[number], string | null> & {
   overall_score_source: string | null;
 };
 
-const data = await asUser(user.claims, async (db) => {
-  const reforms = await db.query<{ reform_id: string; name_en: string; name_fr: string | null; current_stage: string | null }>(
-    'select reform_id, name_en, name_fr, current_stage from reforms order by reform_id',
-  );
-  const stages = await db.query<{ code: string; label_en: string; label_fr: string | null; sort_order: number }>('select code, label_en, label_fr, sort_order from pathway_stages order by sort_order');
-  const readiness = await db.query<Readiness>(
-    `select reform_id, assessment_date, assessor, comments, score_proposed, overall_score_source, ${DIMENSIONS.join(', ')}
-       from v_readiness where is_latest order by reform_id`,
-  );
-  // Dependencies where the waiting item and the item it waits for are in different reforms.
-  const dependencies = await db.query<{ from_type: string; from_id: string; from_name: string; from_reform: string | null; to_type: string; to_id: string; to_name: string; to_reform: string | null; dependency_type: string; to_status: string }>(
-    `select d.from_type, d.from_id, f.name as from_name, f.reform_id as from_reform, d.to_type, d.to_id, t2.name as to_name, t2.reform_id as to_reform,
-            d.dependency_type, t2.status as to_status
-       from dependencies d
-       join v_delivery_items f on f.object_type = d.from_type and f.object_id = d.from_id
-       join v_delivery_items t2 on t2.object_type = d.to_type and t2.object_id = d.to_id
-      where f.reform_id is distinct from t2.reform_id
-      order by d.from_id`,
-  );
-  // What each reform delivers and needs (decision 112); programme staff only, like the rest.
-  const outlook = internal ? await loadOutlook(db, reforms.rows.map((r) => r.reform_id).filter((id) => !reformFilter || id === reformFilter)) : [];
-  return {
-    outlook,
-    reforms: reforms.rows,
-    stages: stages.rows,
-    readiness: readiness.rows,
-    dependencies: dependencies.rows,
-    asOf: await dataAsOf(db, 'portfolio'),
-    label: await loadLabels(db, ['confidence', 'delivery_status', 'risk_category'], lang),
-  };
-});
+const data = internal
+  ? await asUser(user.claims, async (db) => {
+      type PortfolioPayload = {
+        reforms: { reform_id: string; name_en: string; name_fr: string | null; current_stage: string | null }[];
+        stages: { code: string; label_en: string; label_fr: string | null; sort_order: number }[];
+        readiness: Readiness[];
+        dependencies: { from_type: string; from_id: string; from_name: string; from_reform: string | null; to_type: string; to_id: string; to_name: string; to_reform: string | null; dependency_type: string; to_status: string }[];
+        as_of: string | null;
+        stale: number;
+        lookups: LookupRow[];
+      };
+      const { rows } = await db.query<PortfolioPayload>(
+        `select
+           coalesce((select json_agg(t) from (select reform_id, name_en, name_fr, current_stage from reforms order by reform_id) t), '[]'::json) as reforms,
+           coalesce((select json_agg(t) from (select code, label_en, label_fr, sort_order from pathway_stages order by sort_order) t), '[]'::json) as stages,
+           coalesce((select json_agg(t) from (
+             select reform_id, assessment_date::text as assessment_date, assessor, comments, score_proposed, overall_score_source, ${DIMENSIONS.join(', ')}
+               from v_readiness where is_latest order by reform_id
+           ) t), '[]'::json) as readiness,
+           coalesce((select json_agg(t) from (
+             select d.from_type, d.from_id, f.name as from_name, f.reform_id as from_reform, d.to_type, d.to_id, t2.name as to_name, t2.reform_id as to_reform,
+                    d.dependency_type, t2.status as to_status
+               from dependencies d
+               join v_delivery_items f on f.object_type = d.from_type and f.object_id = d.from_id
+               join v_delivery_items t2 on t2.object_type = d.to_type and t2.object_id = d.to_id
+              where f.reform_id is distinct from t2.reform_id
+              order by d.from_id
+           ) t), '[]'::json) as dependencies,
+           (select max(assessment_date)::text from readiness_assessments) as as_of,
+           (select count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int from v_delivery_flags) as stale,
+           coalesce((select json_agg(t) from (
+             select list_name, code, label_en, label_fr from lookup_values where list_name in ('confidence', 'delivery_status', 'risk_category')
+           ) t), '[]'::json) as lookups`,
+      );
+      const raw = rows[0]!;
+      // What each reform delivers and needs (decision 112); programme staff only, like the rest.
+      const outlook = await loadOutlook(db, raw.reforms.map((r) => r.reform_id).filter((id) => !reformFilter || id === reformFilter));
+      return {
+        outlook,
+        reforms: raw.reforms,
+        stages: raw.stages,
+        readiness: raw.readiness,
+        dependencies: raw.dependencies,
+        asOf: { kind: 'portfolio' as const, asOf: raw.as_of, period: null, stale: raw.stale },
+        label: makeLabeller(raw.lookups, lang),
+      };
+    })
+  : {
+      outlook: [],
+      reforms: [],
+      stages: [],
+      readiness: [],
+      dependencies: [],
+      asOf: { kind: 'portfolio' as const, asOf: null, stale: 0 },
+      label: (_list: string, code: string | null) => code ?? '',
+    };
 
 const latestReadiness = data.readiness.filter((r) => !reformFilter || r.reform_id === reformFilter);
 const rating = (value: string | null) => (value ? data.label('confidence', value) : t(lang, 'portfolio.not_rated'));

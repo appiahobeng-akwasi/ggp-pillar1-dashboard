@@ -1,0 +1,8 @@
+# Exclude non-runtime media deliverables, tests, source spreadsheets, and local backups from Vercel uploads.
+deliverables/
+tests/
+source/
+backups/
+test-results/
+playwright-report/
+.playwright-mcp/

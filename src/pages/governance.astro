@@ -25,7 +25,7 @@ import { mayRecord } from '../lib/record-server';
 import FoldAll from '../components/FoldAll.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
-import { dataAsOf, loadLabels } from '../lib/views';
+import { makeLabeller, type LookupRow } from '../lib/views';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fgovernance', 303);
@@ -91,74 +91,92 @@ type Adaptation = {
 type Raci = { raci_id: string; reform_id: string | null; activity: string; responsible: string | null; accountable: string | null; consulted: string | null; informed: string | null; approval_gate: string | null; review_forum: string | null };
 
 const data = await asUser(user.claims, async (db) => {
-      const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
       const reformClause = (table: string, key: string) =>
         `($1::text is null or exists (select 1 from ${table} l where l.${key} = x.${key} and l.object_type = 'reform' and l.object_id = $1))`;
-      const decisions = await db.query<Decision>(
-        `select x.decision_id, x.decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
-                coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
-                x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < kinshasa_today() as overdue,
-                coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
-           from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id
-          where ${reformClause('decision_links', 'decision_id')} and ($2 = 'all' or ($2 = 'active' and x.status in ${OPEN_DECISION_SQL}) or x.status = $2)
-          order by x.decision_date desc, x.decision_id`,
-        [filter.reform, filter.status],
-      );
-      // Decisions by status for the ring, whatever the status filter (the reform filter still applies).
-      const byStatus = await db.query<{ status: string; n: number; overdue: number }>(
-        `select x.status, count(*)::int as n, count(*) filter (where x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < kinshasa_today())::int as overdue
-           from v_decision_log x where ${reformClause('decision_links', 'decision_id')} group by x.status`,
-        [filter.reform],
-      );
-      const actions = await db.query<{ action_id: string; source_type: string; source_id: string | null; description: string; owner: string | null; institution: string | null; due_date: string | null; status: string; overdue: boolean }>(
-        `select a.action_id, a.source_type, a.source_id, a.description, p.full_name as owner, nullif(btrim(a.owner_institution), '') as institution,
-                a.due_date, a.status, a.status = 'open' and a.due_date < kinshasa_today() as overdue
-           from v_action_list a left join people p on p.person_id = a.owner_person_id
-          where ($1::text is null
-                 or (a.source_type = 'decision' and exists (select 1 from decision_links l where l.decision_id = a.source_id and l.object_type = 'reform' and l.object_id = $1))
-                 or (a.source_type = 'risk' and exists (select 1 from risk_links l where l.risk_id = a.source_id and l.object_type = 'reform' and l.object_id = $1))
-                 or exists (select 1 from v_delivery_flags f where f.object_id = a.source_id and f.reform_id = $1))
-          order by a.status, a.due_date nulls last, a.action_id`,
-        [filter.reform],
-      );
-      const adaptations = await db.query<Adaptation>(
-        `select x.adaptation_id, x.trigger_event, x.trigger_type, x.original_plan, x.change_requested, x.change_approved, x.approval_date, x.approved_by, x.rationale, x.follow_up_action,
-                coalesce((select array_agg(l.object_id order by l.object_id) from adaptation_links l where l.adaptation_id = x.adaptation_id), '{}') as links
-           from adaptations x
-          where ${reformClause('adaptation_links', 'adaptation_id')}
-          order by x.adaptation_id`,
-        [filter.reform],
-      );
-      const raci = await db.query<Raci>(
-        `select raci_id, reform_id, activity, responsible, accountable, consulted, informed, approval_gate, review_forum
-           from governance_raci where ($1::text is null or reform_id = $1 or reform_id is null) order by reform_id nulls first, raci_id`,
-        [filter.reform],
-      );
-      const reviews = await db.query<{ review_type: string; review_date: string; title: string | null; governance_tier: number | null }>(
-        'select review_type, review_date, title, governance_tier from reviews where review_date >= kinshasa_today() - 31 order by review_date',
-      );
-      // The decision in the side panel, whatever the status filter.
-      const openDecision = openDecisionId
-        ? await db.query<Decision>(
-            `select x.decision_id, x.decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
-                    coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due, x.status,
+      type GovAction = { action_id: string; source_type: string; source_id: string | null; description: string; owner: string | null; institution: string | null; due_date: string | null; status: string; overdue: boolean };
+      type GovReview = { review_type: string; review_date: string; title: string | null; governance_tier: number | null };
+      type GovernancePayload = {
+        reforms: string[];
+        decisions: Decision[];
+        by_status: { status: string; n: number; overdue: number }[];
+        actions: GovAction[];
+        adaptations: Adaptation[];
+        raci: Raci[];
+        reviews: GovReview[];
+        open_decision: Decision | null;
+        as_of: string | null;
+        stale: number;
+        lookups: LookupRow[];
+      };
+      // One single round trip for the Governance view, skipping staff-only sections for counterparts.
+      const { rows } = await db.query<GovernancePayload>(
+        `select
+           coalesce((select array_agg(reform_id order by reform_id) from reforms), '{}') as reforms,
+           coalesce((select json_agg(t) from (
+             select x.decision_id, x.decision_date::text as decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
+                    coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due::text as follow_up_due, x.status,
                     x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < kinshasa_today() as overdue,
                     coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
-               from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id where x.decision_id = $1`,
-            [openDecisionId],
-          )
-        : null;
+               from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id
+              where ${reformClause('decision_links', 'decision_id')} and ($2 = 'all' or ($2 = 'active' and x.status in ${OPEN_DECISION_SQL}) or x.status = $2)
+              order by x.decision_date desc, x.decision_id
+           ) t), '[]'::json) as decisions,
+           coalesce((select json_agg(t) from (
+             select x.status, count(*)::int as n, count(*) filter (where x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < kinshasa_today())::int as overdue
+               from v_decision_log x where ${reformClause('decision_links', 'decision_id')} group by x.status
+           ) t), '[]'::json) as by_status,
+           coalesce((select json_agg(t) from (
+             select a.action_id, a.source_type, a.source_id, a.description, p.full_name as owner, nullif(btrim(a.owner_institution), '') as institution,
+                    a.due_date::text as due_date, a.status, a.status = 'open' and a.due_date < kinshasa_today() as overdue
+               from v_action_list a left join people p on p.person_id = a.owner_person_id
+              where ($1::text is null
+                     or (a.source_type = 'decision' and exists (select 1 from decision_links l where l.decision_id = a.source_id and l.object_type = 'reform' and l.object_id = $1))
+                     or (a.source_type = 'risk' and exists (select 1 from risk_links l where l.risk_id = a.source_id and l.object_type = 'reform' and l.object_id = $1))
+                     or exists (select 1 from v_delivery_flags f where f.object_id = a.source_id and f.reform_id = $1))
+              order by a.status, a.due_date nulls last, a.action_id
+           ) t), '[]'::json) as actions,
+           case when $3 then coalesce((select json_agg(t) from (
+             select x.adaptation_id, x.trigger_event, x.trigger_type, x.original_plan, x.change_requested, x.change_approved, x.approval_date::text as approval_date, x.approved_by, x.rationale, x.follow_up_action,
+                    coalesce((select array_agg(l.object_id order by l.object_id) from adaptation_links l where l.adaptation_id = x.adaptation_id), '{}') as links
+               from adaptations x
+              where ${reformClause('adaptation_links', 'adaptation_id')}
+              order by x.adaptation_id
+           ) t), '[]'::json) else '[]'::json end as adaptations,
+           case when $3 then coalesce((select json_agg(t) from (
+             select raci_id, reform_id, activity, responsible, accountable, consulted, informed, approval_gate, review_forum
+               from governance_raci where ($1::text is null or reform_id = $1 or reform_id is null) order by reform_id nulls first, raci_id
+           ) t), '[]'::json) else '[]'::json end as raci,
+           case when $3 then coalesce((select json_agg(t) from (
+             select review_type, review_date::text as review_date, title, governance_tier from reviews where review_date >= kinshasa_today() - 31 order by review_date
+           ) t), '[]'::json) else '[]'::json end as reviews,
+           case when $4::text is not null then (
+             select row_to_json(t) from (
+               select x.decision_id, x.decision_date::text as decision_date, x.decision_type, x.decision_body, x.decision_maker, x.governance_tier, x.summary, x.reason, x.follow_up_action,
+                      coalesce(p.full_name, x.follow_up_owner_text) as owner, x.follow_up_due::text as follow_up_due, x.status,
+                      x.status in ${OPEN_DECISION_SQL} and x.follow_up_due < kinshasa_today() as overdue,
+                      coalesce((select array_agg(l.object_id order by l.object_id) from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform'), '{}') as reforms
+                 from v_decision_log x left join people p on p.person_id = x.follow_up_owner_person_id where x.decision_id = $4
+             ) t
+           ) end as open_decision,
+           greatest((select max(updated_at) from v_decision_log), (select max(updated_at) from adaptations))::text as as_of,
+           (select count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int from v_delivery_flags) as stale,
+           coalesce((select json_agg(t) from (
+             select list_name, code, label_en, label_fr from lookup_values where list_name in ('decision_type', 'decision_status', 'action_status', 'action_source')
+           ) t), '[]'::json) as lookups`,
+        [filter.reform, filter.status, !institutional, openDecisionId],
+      );
+      const raw = rows[0]!;
       return {
-        reforms: reforms.rows.map((r) => r.reform_id),
-        decisions: decisions.rows,
-        byStatus: byStatus.rows,
-        actions: actions.rows,
-        adaptations: adaptations.rows,
-        raci: raci.rows,
-        reviews: reviews.rows,
-        openDecision: openDecision?.rows[0] ?? null,
-        asOf: await dataAsOf(db, 'governance'),
-        label: await loadLabels(db, ['decision_type', 'decision_status', 'action_status', 'action_source'], lang),
+        reforms: raw.reforms,
+        decisions: raw.decisions,
+        byStatus: raw.by_status,
+        actions: raw.actions,
+        adaptations: raw.adaptations,
+        raci: raw.raci,
+        reviews: raw.reviews,
+        openDecision: raw.open_decision,
+        asOf: { kind: 'governance' as const, asOf: raw.as_of, period: null, stale: raw.stale },
+        label: makeLabeller(raw.lookups, lang),
       };
     });
 const tier = (n: number | null) => (n ? t(lang, `reviews.tier_${n}` as MessageKey) : t(lang, 'reviews.tier_unset'));

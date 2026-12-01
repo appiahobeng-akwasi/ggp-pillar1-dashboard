@@ -38,6 +38,11 @@ function getPool(): pg.Pool {
       types,
       // Without this a request waits for ever when every connection is busy or the database is away.
       connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+      // Drop stale idle sockets before cloud poolers close them, and keep active connections warm.
+      idleTimeoutMillis: 20_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
+      allowExitOnIdle: true,
     });
     // An idle connection the database closed (a restart, a pause) raises 'error' on the pool.
     // With no listener Node treats that as fatal and the whole server stops; the pool has

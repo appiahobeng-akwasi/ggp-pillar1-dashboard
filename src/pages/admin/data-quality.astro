@@ -47,12 +47,14 @@ const sentTo = isUuid(Astro.url.searchParams.get('to') ?? '') ? Astro.url.search
 
 const lists = allowed
   ? await asUser(user.claims, async (db) => {
-      const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
-      const people = await db.query<{ user_id: string; name: string }>(
-        `select u.user_id, coalesce(p.full_name, u.email) as name from app_users u join people p on p.person_id = u.person_id
-          where exists (select 1 from dq_runs r where r.run_by = u.user_id) order by lower(p.full_name)`,
+      const { rows } = await db.query<{ reforms: string[]; people: { user_id: string; name: string }[] }>(
+        `select coalesce((select array_agg(reform_id order by reform_id) from reforms), '{}') as reforms,
+                coalesce((select json_agg(t) from (
+                  select u.user_id, coalesce(p.full_name, u.email) as name from app_users u join people p on p.person_id = u.person_id
+                   where exists (select 1 from dq_runs r where r.run_by = u.user_id) order by lower(p.full_name)
+                ) t), '[]'::json) as people`,
       );
-      return { reforms: reforms.rows.map((r) => r.reform_id), people: people.rows };
+      return { reforms: rows[0]?.reforms ?? [], people: rows[0]?.people ?? [] };
     })
   : null;
 const filter = readFilter(Astro.url.searchParams, lists?.reforms ?? []);

@@ -74,6 +74,29 @@ export function navLinks(access: Access): NavGroups {
 export type GettingStarted = { sent: boolean; evidence: boolean; reviewed: boolean };
 export type ShellCounts = { approvals: number; unread: number; started: GettingStarted | null };
 
+/**
+ * Routes that render the full signed-in shell (sidebar + top bar) on GET and do not mutate counts
+ * on read. Excluded routes either redirect, use focus mode (no sidebar/top bar), return files/JSON,
+ * or mark notices read on GET (/notices).
+ */
+export function shouldPrefetchShellCounts(method: string, pathname: string): boolean {
+  if (method !== 'GET') return false;
+  if (pathname === '/' || pathname === '/notices' || pathname === '/healthz' || pathname === '/sign-in') return false;
+  if (
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/auth/') ||
+    pathname.startsWith('/items/') ||
+    pathname.startsWith('/records/') ||
+    pathname.startsWith('/evidence/')
+  ) {
+    return false;
+  }
+  if (/^\/(reports|reviews)\/.+\/(download|pptx|print)\/?$/.test(pathname)) return false;
+  if (/^\/approvals\/[^/]+\/file\/?$/.test(pathname)) return false;
+  if (/^\/uploads\/([^/]+\/gaps\.csv|template\.xlsx)\/?$/.test(pathname)) return false;
+  return true;
+}
+
 export async function shellCounts(claims: AuthClaims, access: Access): Promise<ShellCounts> {
   return asUser(claims, async (db) => {
     // Only approvers see the approvals link, so only they pay for counting; only people who send

@@ -42,29 +42,54 @@ const loaded = await asUser(user.claims, async (db) => {
   const choices = await loadChoices(db);
   const evidence = await loadEvidence(db, entity, id);
   const latest = await loadLatestSubmission(db, entity, id);
+  type ItemMeta = {
+    my_reforms: string[];
+    evidence_types: { code: string; label_en: string; label_fr: string }[];
+    rag_label: { label_en: string; label_fr: string } | null;
+    last_update: { changed_at: string; entered_by: string | null; entered_for: string | null } | null;
+    plan_changes: { from_date: string | null; to_date: string | null; reason: string | null; impact: string | null; changed_at: string; approved_by_name: string | null }[];
+  };
+  const { rows: metaRows } = await db.query<ItemMeta>(
+    `select
+       my_reform_ids() as my_reforms,
+       coalesce((select json_agg(t) from (
+         select code, label_en, label_fr from lookup_values where list_name = 'evidence_type' and is_active order by sort_order
+       ) t), '[]'::json) as evidence_types,
+       (select row_to_json(t) from (
+         select label_en, label_fr from lookup_values where list_name = 'rag' and code = $3
+       ) t) as rag_label,
+       (select row_to_json(t) from (
+         select changed_at::text as changed_at, entered_by, entered_for from item_last_update($1, $2)
+       ) t) as last_update,
+       coalesce((select json_agg(t) from (
+         select from_date::text as from_date, to_date::text as to_date, reason, impact, changed_at::text as changed_at, approved_by_name
+           from v_schedule_changes where object_type = $1 and object_id = $2 order by changed_at desc limit 20
+       ) t), '[]'::json) as plan_changes`,
+    [entity, id, item.rag],
+  );
+  const meta = metaRows[0]!;
+  const myReforms = meta.my_reforms ?? [];
   // Who an update to this item is waiting for (decision 189).
   const waiting = latest?.status === 'proposed' ? (await loadWaitingFor(db, [latest.submissionId])).get(latest.submissionId) ?? null : null;
-  const scope = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
-  const evidenceTypes = await db.query<{ code: string; label_en: string; label_fr: string }>(
-    "select code, label_en, label_fr from lookup_values where list_name = 'evidence_type' and is_active order by sort_order",
-  );
-  const rag = await db.query<{ label_en: string; label_fr: string }>("select label_en, label_fr from lookup_values where list_name = 'rag' and code = $1", [item.rag]);
-  const lastUpdate = await db.query<{ changed_at: string; entered_by: string | null; entered_for: string | null }>(
-    'select changed_at::text, entered_by, entered_for from item_last_update($1, $2)',
-    [entity, id],
-  );
-  const myReforms = scope.rows[0]?.reforms ?? [];
   const activity = mayReadActivity(user, item, myReforms) ? await loadActivity(db, entity, id) : null;
-  // Every approved change to the planned date, newest first (decision 107).
-  const planChanges = await db.query<{ from_date: string | null; to_date: string | null; reason: string | null; impact: string | null; changed_at: string; approved_by_name: string | null }>(
-    `select from_date::text, to_date::text, reason, impact, changed_at::text, approved_by_name
-       from v_schedule_changes where object_type = $1 and object_id = $2 order by changed_at desc limit 20`,
-    [entity, id],
-  );
   // A deliverable is a reform instrument: where it is on the pathway, from its milestones (decision 142).
   const instrument = entity === 'deliverable' ? await loadInstrument(db, id) : null;
   const pathwayStages = instrument ? await loadPathwayStages(db) : [];
-  return { instrument, pathwayStages, planChanges: planChanges.rows, item, choices, evidence, latest, waiting, myReforms, evidenceTypes: evidenceTypes.rows, ragLabel: rag.rows[0], lastUpdate: lastUpdate.rows[0] ?? null, activity };
+  return {
+    instrument,
+    pathwayStages,
+    planChanges: meta.plan_changes,
+    item,
+    choices,
+    evidence,
+    latest,
+    waiting,
+    myReforms,
+    evidenceTypes: meta.evidence_types,
+    ragLabel: meta.rag_label ?? undefined,
+    lastUpdate: meta.last_update,
+    activity,
+  };
 });
 if (!loaded) return new Response(null, { status: 404 });
 const { item, choices, evidence, myReforms, evidenceTypes } = loaded;

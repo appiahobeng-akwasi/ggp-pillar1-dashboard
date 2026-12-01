@@ -26,13 +26,12 @@ import StatusPill from '../components/StatusPill.astro';
 import Toast from '../components/Toast.astro';
 import Base from '../layouts/Base.astro';
 import { DISPLAY_TIME_ZONE, formatDate, t, type MessageKey } from '../i18n';
-import { loadQueue } from '../lib/approvals';
+import { loadQueueWithDb } from '../lib/approvals';
 import { accessFor } from '../lib/shell';
 import { BULK_ROLES } from '../lib/bulk/roles';
 import { isDeliveryEntity, loadActivity, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type DeliveryEntity } from '../lib/items';
 import { asUser } from '../lib/server-db';
 import { submissionFixHref } from '../lib/submissions';
-import { dataAsOf } from '../lib/views';
 
 // A row here is heavy (icon, reform, due bar, pills), so a page of 50 broke the 150 KB budget of
 // decision 41 once the reforms had workstreams, deliverables and activities. 20 keeps it.
@@ -44,6 +43,7 @@ if (!user) return Astro.redirect('/sign-in?next=%2Fmy-items', 303);
 
 const params = Astro.url.searchParams;
 const canSeeReforms = ['super_admin', 'programme_admin', 'reform_lead'].includes(user.role);
+const exceptionsTab = canSeeReforms && params.get('tab') === 'exceptions';
 const tab = canSeeReforms && params.get('tab') === 'reforms' ? 'reforms' : 'mine';
 const noOwnerOnly = tab === 'reforms' && params.get('no_owner') === '1';
 const show = (SHOWS as readonly string[]).includes(params.get('show') ?? '') ? (params.get('show') as Show) : null;
@@ -54,103 +54,156 @@ const panelTab = params.get('panel') === 'activity' ? 'activity' : 'overview';
 
 type Row = MyItem & { reform_name_en: string | null; reform_name_fr: string | null };
 
-// The same rows as the table, before the stat filter: scope (mine or my reforms), open items only.
-const SCOPE = `with scoped as (
-  select f.*, p.full_name as owner_name, r.name_en as reform_name_en, r.name_fr as reform_name_fr,
-         (select s.status from submissions s
-           where s.submitted_by = (select (me()).user_id) and s.status not in ('withdrawn', 'applied')
-             and s.payload -> 'rows' @> jsonb_build_array(jsonb_build_object('entity', f.object_type, 'id', f.object_id))
-           order by s.created_at desc limit 1) as pending
-    from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
-         left join reforms r on r.reform_id = f.reform_id
-   where f.status not in ('complete', 'cancelled')
-     and case when $1 = 'mine' then f.owner_person_id = (select (me()).person_id)
-              else (select is_admin()) or f.reform_id = any (my_reform_ids()) end
-     and (not $2 or f.owner_person_id is null))`;
+type ExceptionRow = DeliveryRow & { reform_id: string | null; owner_person_id: string | null };
+const isApprover = accessFor(user.role).approver;
 
 const data = await asUser(user.claims, async (db) => {
-  const items = await db.query<Row>(
-    `${SCOPE}
-     select object_type, object_id, reform_id, reform_name_en, reform_name_fr, name, status, due_date, rag, days_overdue, days_to_due, is_stale,
-            last_confirmed_at::text as last_confirmed_at, owner_name, is_sample, pending
-       from scoped
-      where case $3 when 'overdue' then days_overdue > 0
-                    when 'due30' then days_to_due between 0 and 30
-                    when 'stale' then is_stale
-                    when 'waiting' then pending = 'proposed'
-                    else true end
-      order by days_overdue > 0 desc, days_overdue desc, is_stale desc, due_date nulls last, object_id
-      limit $4 offset $5`,
-    [tab, noOwnerOnly, show ?? '', PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
+  type MyItemsPayload = {
+    rows: Row[];
+    stats: { overdue: number; due30: number; stale: number; waiting: number; total: number; ring_stale: number; ring_waiting: number };
+    mine: { status: string; n: number; submission_id: string; route: string; entity: string | null; item_id: string | null }[];
+    tab_counts: { mine: number; reforms: number | null; exceptions: number | null };
+    first: { name: string; days_overdue: number } | null;
+    labels: { list_name: string; code: string; label_en: string; label_fr: string }[];
+    as_of: { confirmed: string | null; stale: number };
+    exception_rows: ExceptionRow[];
+    my_reforms: string[];
+  };
+  // Materialize v_delivery_flags and scoped items ONCE for the entire My items view (instead of
+  // scanning v_delivery_flags five separate times across three transactions).
+  const { rows: payloadRows } = await db.query<MyItemsPayload>(
+    `with open_delivery as materialized (
+       select * from v_delivery_flags where status not in ('complete', 'cancelled')
+     ),
+     scoped as materialized (
+       select f.object_type, f.object_id, f.reform_id, r.name_en as reform_name_en, r.name_fr as reform_name_fr,
+              f.name, f.status, f.due_date, f.rag, f.days_overdue, f.days_to_due, f.is_stale,
+              f.last_confirmed_at, f.updated_at, p.full_name as owner_name, f.is_sample,
+              (select s.status from submissions s
+                where s.submitted_by = (select (me()).user_id) and s.status not in ('withdrawn', 'applied')
+                  and s.payload -> 'rows' @> jsonb_build_array(jsonb_build_object('entity', f.object_type, 'id', f.object_id))
+                order by s.created_at desc limit 1) as pending
+         from open_delivery f
+         left join people p on p.person_id = f.owner_person_id
+         left join reforms r on r.reform_id = f.reform_id
+        where case when $1 = 'mine' then f.owner_person_id = (select (me()).person_id)
+                   else (select is_admin()) or f.reform_id = any (my_reform_ids()) end
+          and (not $2 or f.owner_person_id is null)
+     )
+     select
+       coalesce((select json_agg(t) from (
+         select object_type, object_id, reform_id, reform_name_en, reform_name_fr, name, status, due_date::text as due_date, rag, days_overdue, days_to_due, is_stale,
+                last_confirmed_at::text as last_confirmed_at, owner_name, is_sample, pending
+           from scoped
+          where case $3 when 'overdue' then days_overdue > 0
+                        when 'due30' then days_to_due between 0 and 30
+                        when 'stale' then is_stale
+                        when 'waiting' then pending = 'proposed'
+                        else true end
+          order by days_overdue > 0 desc, days_overdue desc, is_stale desc, due_date nulls last, object_id
+          limit $4 offset $5
+       ) t), '[]'::json) as rows,
+       (select row_to_json(t) from (
+         select count(*) filter (where days_overdue > 0)::int as overdue,
+                count(*) filter (where days_to_due between 0 and 30)::int as due30,
+                count(*) filter (where is_stale)::int as stale,
+                count(*) filter (where pending = 'proposed')::int as waiting,
+                count(*)::int as total,
+                count(*) filter (where days_overdue = 0 and is_stale)::int as ring_stale,
+                count(*) filter (where days_overdue = 0 and not is_stale and pending = 'proposed')::int as ring_waiting
+           from scoped
+       ) t) as stats,
+       coalesce((select json_agg(t) from (
+         select distinct on (s.status) s.status, count(*) over (partition by s.status)::int as n, s.submission_id, s.route,
+                r.entity, r.id as item_id
+           from submissions s
+           left join lateral (select e ->> 'entity' as entity, e ->> 'id' as id
+                                from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, k)
+                               where e ->> 'entity' <> 'evidence_item'
+                               order by k limit 1) r on true
+          where s.submitted_by = (select (me()).user_id) and s.status in ('returned', 'rejected_by_gate')
+            and not exists (select 1 from submissions n where n.previous_submission_id = s.submission_id)
+          order by s.status, s.created_at
+       ) t), '[]'::json) as mine,
+       (select row_to_json(t) from (
+         select count(*) filter (where owner_person_id = (select (me()).person_id))::int as mine,
+                case when $6 then count(*) filter (where (select is_admin()) or reform_id = any (my_reform_ids()))::int end as reforms,
+                case when $6 then count(*) filter (where ((select is_admin()) or reform_id = any (my_reform_ids()))
+                                                     and (owner_person_id is null or days_overdue > 0 or tolerance = 'director'))::int end as exceptions
+           from open_delivery
+       ) t) as tab_counts,
+       (select row_to_json(t) from (
+         select name, days_overdue from scoped
+          where days_overdue > 0 or is_stale
+          order by days_overdue desc, coalesce(last_confirmed_at, updated_at) nulls first, object_id
+          limit 1
+       ) t) as first,
+       coalesce((select json_agg(t) from (
+         select list_name, code, label_en, label_fr from lookup_values where list_name in ('delivery_status', 'rag', 'validation_status')
+       ) t), '[]'::json) as labels,
+       (select row_to_json(t) from (
+         select max(last_confirmed_at)::text as confirmed,
+                count(*) filter (where is_stale and status not in ('complete', 'cancelled'))::int as stale
+           from v_delivery_flags
+       ) t) as as_of,
+       case when $7 then coalesce((select json_agg(t) from (
+         select f.object_type, f.object_id, f.reform_id, f.name, f.due_date::text as due_date, f.rag, f.days_overdue, f.is_sample,
+                f.owner_person_id::text as owner_person_id, p.full_name as owner_name, f.slip_days, f.tolerance,
+                (select m.owner_text from milestones m where f.object_type = 'milestone' and m.milestone_id = f.object_id) as owner_text
+           from open_delivery f left join people p on p.person_id = f.owner_person_id
+          where ((select is_admin()) or f.reform_id = any (my_reform_ids()))
+            and (f.owner_person_id is null or f.days_overdue > 0 or f.tolerance = 'director')
+          order by f.slip_days desc nulls last, f.days_overdue desc, f.due_date nulls last, f.object_id
+       ) t), '[]'::json) else '[]'::json end as exception_rows,
+       my_reform_ids() as my_reforms`,
+    [tab, noOwnerOnly, show ?? '', PAGE_SIZE + 1, (page - 1) * PAGE_SIZE, canSeeReforms, exceptionsTab],
   );
-  // The stat cards overlap (a stale item can also be overdue); the ring counts each item once.
-  const stats = await db.query<{ overdue: number; due30: number; stale: number; waiting: number; total: number; ring_stale: number; ring_waiting: number }>(
-    `${SCOPE}
-     select count(*) filter (where days_overdue > 0)::int as overdue,
-            count(*) filter (where days_to_due between 0 and 30)::int as due30,
-            count(*) filter (where is_stale)::int as stale,
-            count(*) filter (where pending = 'proposed')::int as waiting,
-            count(*)::int as total,
-            count(*) filter (where days_overdue = 0 and is_stale)::int as ring_stale,
-            count(*) filter (where days_overdue = 0 and not is_stale and pending = 'proposed')::int as ring_waiting
-       from scoped`,
-    [tab, noOwnerOnly],
-  );
-  // Needs your action (decision 86): your updates that were returned, or that the checks stopped,
-  // and not yet sent again. The oldest one of each kind is where the button goes.
-  const mine = await db.query<{ status: string; n: number; submission_id: string; route: string; entity: string | null; item_id: string | null }>(
-    `select distinct on (s.status) s.status, count(*) over (partition by s.status)::int as n, s.submission_id, s.route,
-            r.entity, r.id as item_id
-       from submissions s
-       left join lateral (select e ->> 'entity' as entity, e ->> 'id' as id
-                            from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, k)
-                           where e ->> 'entity' <> 'evidence_item'
-                           order by k limit 1) r on true
-      where s.submitted_by = (select (me()).user_id) and s.status in ('returned', 'rejected_by_gate')
-        and not exists (select 1 from submissions n where n.previous_submission_id = s.submission_id)
-      order by s.status, s.created_at`,
-  );
-  // The count on each tab: open items you own, and (for leads and admins) in your reforms.
-  const tabCounts = await db.query<{ mine: number; reforms: number | null }>(
-    `select count(*) filter (where owner_person_id = (select (me()).person_id))::int as mine,
-            case when $1 then count(*) filter (where (select is_admin()) or reform_id = any (my_reform_ids()))::int end as reforms
-       from v_delivery_flags where status not in ('complete', 'cancelled')`,
-    [canSeeReforms],
-  );
-  // Where to start: the most overdue item, or else the one confirmed longest ago.
-  const first = await db.query<{ name: string; days_overdue: number }>(
-    `${SCOPE}
-     select name, days_overdue from scoped
-      where days_overdue > 0 or is_stale
-      order by days_overdue desc, coalesce(last_confirmed_at, updated_at) nulls first, object_id
-      limit 1`,
-    [tab, noOwnerOnly],
-  );
-  const lookups = await db.query<{ list_name: string; code: string; label_en: string; label_fr: string }>(
-    "select list_name, code, label_en, label_fr from lookup_values where list_name in ('delivery_status', 'rag', 'validation_status')",
-  );
+  const raw = payloadRows[0]!;
+  const queue = isApprover ? await loadQueueWithDb(db) : [];
+
+  const exceptionRows = raw.exception_rows;
+  if (exceptionsTab) {
+    const mineReforms = new Set(raw.my_reforms ?? []);
+    const admin = user.role === 'super_admin' || user.role === 'programme_admin';
+    for (const r of exceptionRows) {
+      const inScope = r.reform_id !== null && mineReforms.has(r.reform_id);
+      r.can_assign = admin || (user.role === 'reform_lead' && inScope);
+      r.can_change = admin || (user.role === 'reform_lead' && inScope);
+    }
+  }
+
   // The item in the side panel, if one is open.
   let panel = null;
   if (open) {
-    const item = await loadItem(db, open.entity, open.id);
-    if (item) {
+    const panelItem = await loadItem(db, open.entity, open.id);
+    if (panelItem) {
       const evidence = await loadEvidence(db, open.entity, open.id);
       const latest = await loadLatestSubmission(db, open.entity, open.id);
       const last = await db.query<{ changed_at: string; entered_by: string | null; entered_for: string | null }>(
         'select changed_at::text, entered_by, entered_for from item_last_update($1, $2)',
         [open.entity, open.id],
       );
-      const reforms = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
-      const activityAllowed = mayReadActivity(user, item, reforms.rows[0]?.reforms ?? []);
+      const activityAllowed = mayReadActivity(user, panelItem, raw.my_reforms ?? []);
       const activity = activityAllowed && panelTab === 'activity' ? await loadActivity(db, open.entity, open.id) : [];
-      panel = { item, evidence, latest, last: last.rows[0] ?? null, activityAllowed, activity };
+      panel = { item: panelItem, evidence, latest, last: last.rows[0] ?? null, activityAllowed, activity };
     }
   }
-  return { rows: items.rows, mine: mine.rows, stats: stats.rows[0]!, tabCounts: tabCounts.rows[0]!, first: first.rows[0] ?? null, labels: lookups.rows, panel, asOf: await dataAsOf(db) };
+  return {
+    rows: raw.rows,
+    mine: raw.mine,
+    stats: raw.stats,
+    tabCounts: raw.tab_counts,
+    first: raw.first,
+    labels: raw.labels,
+    queue,
+    exceptionRows,
+    panel,
+    asOf: { kind: 'delivery' as const, asOf: raw.as_of?.confirmed ?? null, stale: raw.as_of?.stale ?? 0 },
+  };
 });
 
 // Updates waiting for this person's approval, for the Needs your action block.
-const queue = accessFor(user.role).approver ? await loadQueue(user) : [];
+const queue = data.queue;
 const waitingUpdates = queue.filter((q) => !q.isConfirmation);
 const waitingConfirmations = queue.filter((q) => q.isConfirmation);
 
@@ -236,33 +289,9 @@ const parts = [
   { key: 'waiting', value: ring.waiting, colour: 'sky', label: t(lang, 'items.stat_waiting'), detail: t(lang, 'items.hero_waiting_detail') },
   { key: 'ok', value: ring.ok, colour: 'leaf', label: t(lang, 'items.hero_ok'), detail: t(lang, 'items.hero_ok_detail') },
 ] as const;
-// The exception queue (decision 107): open items with no named owner, and overdue items, in the
-// reforms a lead or admin looks after, with the same row actions as the Pathway table.
-const exceptionsTab = canSeeReforms && params.get('tab') === 'exceptions';
-type ExceptionRow = DeliveryRow & { reform_id: string | null; owner_person_id: string | null };
-const exceptionRows: ExceptionRow[] = canSeeReforms
-  ? await asUser(user.claims, async (db) => {
-      const { rows } = await db.query<ExceptionRow>(
-        `select f.object_type, f.object_id, f.reform_id, f.name, f.due_date::text as due_date, f.rag, f.days_overdue, f.is_sample,
-                f.owner_person_id::text, p.full_name as owner_name, f.slip_days, f.tolerance,
-                (select m.owner_text from milestones m where f.object_type = 'milestone' and m.milestone_id = f.object_id) as owner_text
-           from v_delivery_flags f left join people p on p.person_id = f.owner_person_id
-          where f.status not in ('complete', 'cancelled')
-            and ((select is_admin()) or f.reform_id = any (my_reform_ids()))
-            and (f.owner_person_id is null or f.days_overdue > 0 or f.tolerance = 'director')
-          order by f.slip_days desc nulls last, f.days_overdue desc, f.due_date nulls last, f.object_id`,
-      );
-      const scope = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
-      const mine = new Set(scope.rows[0]?.reforms ?? []);
-      const admin = user.role === 'super_admin' || user.role === 'programme_admin';
-      for (const r of rows) {
-        const inScope = r.reform_id !== null && mine.has(r.reform_id);
-        r.can_assign = admin || (user.role === 'reform_lead' && inScope);
-        r.can_change = admin || (user.role === 'reform_lead' && inScope);
-      }
-      return rows;
-    })
-  : [];
+// The exception queue (decision 107): loaded inside the same transaction above only when active.
+const exceptionRows = data.exceptionRows;
+const exceptionsCount = exceptionsTab ? exceptionRows.length : (data.tabCounts.exceptions ?? 0);
 const ragOf = (rag: string) => label('rag', rag);
 ---
 
@@ -288,7 +317,7 @@ const ragOf = (rag: string) => label('rag', rag);
           {t(lang, 'items.tab_reforms')} <span class="tab-pill">{data.tabCounts.reforms ?? 0}</span>
         </a>
         <a href="/my-items?tab=exceptions" aria-current={exceptionsTab ? 'page' : undefined} data-tab="exceptions">
-          {t(lang, 'items.tab_exceptions')} <span class="tab-pill">{exceptionRows.length}</span>
+          {t(lang, 'items.tab_exceptions')} <span class="tab-pill">{exceptionsCount}</span>
         </a>
       </nav>
     )

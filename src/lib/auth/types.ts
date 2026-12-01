@@ -12,9 +12,15 @@ export type AuthClaims = {
 
 export type TotpEnrolment = { factorId: string; qrCode: string; secret: string };
 
+import type { Profile } from '../server-db';
+
+export type VerifiedSession = { claims: AuthClaims; profile: Profile };
+
 export interface Auth {
   /** Claims of the current session, verified, or null when signed out. */
   claims(): Promise<AuthClaims | null>;
+  /** Verified claims and active app profile in one database round trip, or null when signed out. */
+  session?(): Promise<VerifiedSession | null>;
   /** Emails a one-time sign-in link. Returns false if the provider refused or failed. */
   sendSignInLink(email: string): Promise<boolean>;
   /** Turns the token hash from a sign-in link into a session. Null if the link is invalid or used. */
