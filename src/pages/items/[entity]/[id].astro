@@ -23,6 +23,7 @@ import { buildUpdateRow, cardFields, detailFields, evidenceRow, formValue, isDel
 import { loadInstrument, loadPathwayStages } from '../../../lib/instruments';
 import { loadActivity, loadChoices, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type LatestSubmission } from '../../../lib/items';
 import { asUser } from '../../../lib/server-db';
+import { loadWaitingFor, waitingForText } from '../../../lib/waiting-for';
 import { loadUploads, newFormToken, ON_BEHALF_CHANNELS, receiveFormFile, sendUpdate, type OnBehalf } from '../../../lib/updates';
 import { approverCandidates, approverName, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
 import { mayValidateEvidence, setEvidenceValidation, type ValidationStatus } from '../../../lib/evidence/validate';
@@ -41,6 +42,8 @@ const loaded = await asUser(user.claims, async (db) => {
   const choices = await loadChoices(db);
   const evidence = await loadEvidence(db, entity, id);
   const latest = await loadLatestSubmission(db, entity, id);
+  // Who an update to this item is waiting for (decision 189).
+  const waiting = latest?.status === 'proposed' ? (await loadWaitingFor(db, [latest.submissionId])).get(latest.submissionId) ?? null : null;
   const scope = await db.query<{ reforms: string[] }>('select my_reform_ids() as reforms');
   const evidenceTypes = await db.query<{ code: string; label_en: string; label_fr: string }>(
     "select code, label_en, label_fr from lookup_values where list_name = 'evidence_type' and is_active order by sort_order",
@@ -61,7 +64,7 @@ const loaded = await asUser(user.claims, async (db) => {
   // A deliverable is a reform instrument: where it is on the pathway, from its milestones (decision 142).
   const instrument = entity === 'deliverable' ? await loadInstrument(db, id) : null;
   const pathwayStages = instrument ? await loadPathwayStages(db) : [];
-  return { instrument, pathwayStages, planChanges: planChanges.rows, item, choices, evidence, latest, myReforms, evidenceTypes: evidenceTypes.rows, ragLabel: rag.rows[0], lastUpdate: lastUpdate.rows[0] ?? null, activity };
+  return { instrument, pathwayStages, planChanges: planChanges.rows, item, choices, evidence, latest, waiting, myReforms, evidenceTypes: evidenceTypes.rows, ragLabel: rag.rows[0], lastUpdate: lastUpdate.rows[0] ?? null, activity };
 });
 if (!loaded) return new Response(null, { status: 404 });
 const { item, choices, evidence, myReforms, evidenceTypes } = loaded;
@@ -583,7 +586,12 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
   {Astro.url.searchParams.get('ev') === 'validated' && <Toast message={t(lang, 'evidence.toast_validated')} testId="evidence-done" />}
   {Astro.url.searchParams.get('ev') === 'rejected' && <Toast message={t(lang, 'evidence.toast_rejected')} testId="evidence-done" />}
   {onBehalfProblem && <p class="error" role="alert" data-testid="on-behalf-problem">{t(lang, `onbehalf.${onBehalfProblem}`)}</p>}
-  {awaiting && !sent && <p class="notice" role="status">{t(lang, 'card.awaiting')}</p>}
+  {awaiting && !sent && (
+    <p class="notice" role="status">
+      {t(lang, 'card.awaiting')}
+      {loaded.waiting && <> <span data-testid="waiting-for">{waitingForText(lang, loaded.waiting)}.</span></>}
+    </p>
+  )}
   {latest?.status === 'returned' && latest.reviewNote && <p class="error" role="alert">{t(lang, 'card.returned', { note: latest.reviewNote })}</p>}
   {latest && isWithdrawable(latest.status) && (
     <form method="post" class="withdraw-inline">
