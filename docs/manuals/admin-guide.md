@@ -95,7 +95,7 @@ For a hosted Supabase project, set its Site URL to the app's address, add `<app 
 
 **Users** in the menu (programme and super administrators). Use the SOP [Onboarding a new user](sops/onboarding-a-new-user.md).
 
-- **Add a user** opens a panel on the right, over the list. Enter the email, name, institution and language, choose the **Kind of user** (programme staff, institution, MERL officer or administrator), then choose what they can do on each reform: *No access*, *View only*, *Edit* or *Edit and approve*. For one reform only, choose *Edit* on that reform and leave the rest. The line under the grid says which role the choices are saved as. **Send invitation** saves the account and emails the person.
+- **Add a user** opens a panel on the right, over the list. Enter the email, name, institution and language, choose the **Kind of user** (programme staff, institution, Monitoring & Evaluation officer or administrator), then choose what they can do on each reform: *No access*, *View only*, *Edit* or *Edit and approve*. For one reform only, choose *Edit* on that reform and leave the rest. The line under the grid says which role the choices are saved as. **Send invitation** saves the account and emails the person.
 - **The invitation** (decision 157). The email says who added them, their role, where to sign in and by when. It holds no link that signs anyone in. The person has 48 hours to sign in for the first time; after that the invitation lapses and the address counts as not registered until you select **Send the invitation again** on their page. The **Status** column reads *Invited, until* a date, *Invitation lapsed*, *Active*, *Turned off*, or *Not signed in yet* (an account with no time limit: added before invitations or from the command line). An account that has signed in once never lapses. The email goes through the mail server in `SMTP_HOST`; with none set, the page says so and you tell the person yourself. To change the 48 hours, change `INVITE_HOURS` in `src/lib/admin/invitation.ts`.
 - **How the choices are saved.** The access rules have not changed: the form picks one of the seven roles below and the reforms that go with it (`src/lib/admin/access-choice.ts`). Programme staff who edit nowhere are saved as Viewer (internal); who edit somewhere, as Contributor for those reforms; who approve somewhere, as Reform lead, approving only where *Edit and approve* was chosen. An institution is saved as Viewer (government counterpart) for the reforms set to *View only*. Programme staff read every reform, so *No access* is offered to institutions only; an institution given *Edit* is refused with a message.
 - **A reform lead who approves for no reform** has no matching choice. Their page warns that saving the form makes them a contributor.
@@ -131,13 +131,13 @@ The scope names five roles. The system has seven role codes:
 | Reform Data Contributor | Contributor | `contributor` |
 | Management User | Viewer (internal) | `viewer_internal` |
 | External / Institutional Viewer | Viewer (government counterpart) | `viewer_counterpart` |
-| (not in the scope) | MERL officer: indicator values and evidence | `merl_officer` |
+| (not in the scope) | Monitoring & Evaluation officer: indicator values and evidence | `merl_officer` |
 
 A programme administrator also manages users, which the scope gives to the System Administrator. Only a super administrator changes rule sets and list values.
 
 **What each role reads.** "All" means every reform. "Own" means the reforms ticked for that person.
 
-| Reads | Super administrator | Programme administrator | Reform lead | Contributor | MERL officer | Viewer (internal) | Viewer (government counterpart) |
+| Reads | Super administrator | Programme administrator | Reform lead | Contributor | Monitoring & Evaluation officer | Viewer (internal) | Viewer (government counterpart) |
 |---|---|---|---|---|---|---|---|
 | Reforms, workstreams, instruments, activities, milestones, stages, date changes | All | All | All | All | All | All | Own reforms, and programme-wide milestones |
 | Risks, decisions and actions | All | All | All | All | All | All | Own reforms, without any person's name or internal note (proposed, decision 149) |
@@ -153,7 +153,7 @@ A programme administrator also manages users, which the scope gives to the Syste
 
 **What each role changes.** Nobody but a super administrator changes a record directly. Everyone else sends an update, which passes the data quality gate and is approved by someone else.
 
-| Changes | Super administrator | Programme administrator | Reform lead | Contributor | MERL officer | Viewer (internal) | Viewer (government counterpart) |
+| Changes | Super administrator | Programme administrator | Reform lead | Contributor | Monitoring & Evaluation officer | Viewer (internal) | Viewer (government counterpart) |
 |---|---|---|---|---|---|---|---|
 | Send an update | Any | Any | Own reforms | Own reforms | Indicator values and evidence | No | No |
 | Enter an update for someone else | Yes | Yes | No | No | No | No | No |
@@ -208,7 +208,7 @@ To return a submission, the approver must say what needs fixing. Submitters can 
 
 **Break-glass.** In an emergency the super_admin can approve any submission, including their own, by choosing break-glass and giving a reason. The reason is stored on the submission and in the audit log. Review every break-glass approval at the next weekly review.
 
-**Who sees submissions.** Submitters see their own. Reform leads see those touching their reforms. MERL officers see those with indicator values. Admins see all. Per-user data quality figures are visible only to that user and to admins.
+**Who sees submissions.** Submitters see their own. Reform leads see those touching their reforms. Monitoring & Evaluation officers see those with indicator values. Admins see all. Per-user data quality figures are visible only to that user and to admins.
 
 **The approvals screen** (`/approvals`) lists what each person may approve, worked out by the same database rules as approval (`approvable_submissions()`, `can_i_approve()`). Approvers see the quality score and points of the submission they are approving (decision 34) and can open its files through 60-second links (decision 35); per-user data quality stays private. "Nothing changed" confirmations can be approved together (decision 37). When a submission passes the gate, everyone who may approve it gets an in-app notice (decision 36).
 
@@ -284,12 +284,12 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 
 ## 11. Views and sample data
 
-- All six views (Executive, Portfolio, Pathway, Risks, MERL, Governance) read the same tables and database views (`v_reform_summary`, `v_delivery_flags`, `v_instruments`, `v_readiness`) through row-level security, so numbers match everywhere.
+- All six views (Executive, Portfolio, Pathway, Risks, Monitoring & Evaluation, Governance) read the same tables and database views (`v_reform_summary`, `v_delivery_flags`, `v_instruments`, `v_readiness`) through row-level security, so numbers match everywhere.
 - **Reform instruments (decisions 142 and 143).** `v_instruments` (migration 0036) gives one row per deliverable with its institution, its stage on the pathway and its next milestone. The stage is worked out from the instrument's own milestones by `instrument_stage_state()`; docs/02 section 5 has the rule. Nothing is stored, so there is nothing to refresh: approve a milestone update and the stage follows. `v_delivery_items` and `v_delivery_flags` carry the institution each item shows (`institution`) and where it comes from (`institution_from`). All three views run with the reader's rights, so a counterpart sees the instruments of their own reforms only. To change the rule, replace the function in a new migration and update `tests/db/instruments.test.ts` and docs/02.
 - **Seven stages (decision 184).** The pathway has seven stages; the last is Implementation (code `implementation`; decision 186 put back this short name after 0047 had called it Implementation and institutionalisation; migration 0048). Migration 0047 merged the former stage 8, Institutionalised, into it. To see what was merged for each reform (both stage records as they were and the result), read `stage_merges`; only administrators can. Stage record IDs skip PT-008, PT-016 and PT-024. The bulk upload template files still list eight stages; the template people download leaves Institutionalised out, and an upload that names it is refused with the list of allowed stages.
 - **Pathway and page weight (decision 144).** With all reforms shown, Pathway sends each reform's first five activities and milestones and a link to the reform's own view; the reform's own view sends everything. The Slow 3G test measures both, on a page the test fills first. If the all-reforms page nears 150 KB again (each instrument adds about 1 KB), shorten the instruments section the same way; do not raise the budget. They are rendered on the server with no page JavaScript; an automated test checks each loads within 8 seconds and under 150 KB on a phone over Slow 3G (decision 41).
 - The readiness score on Portfolio comes from `readiness_score_v1()` (migration 0017), the proposed method, labelled as not yet agreed (decision 58). When Mike agrees a method, change the function in a new migration and the label in the language files.
-- Portfolio and MERL are for programme staff only (decisions 59 and 103). Risks and Governance are open to government counterparts for their own reforms, read-only and without people's names (proposed, decision 149; see section 5). Those two pages and Executive read `v_risk_register`, `v_decision_log` and `v_action_list`, not the tables, so each reader gets what the database allows them.
+- Portfolio and Monitoring & Evaluation are for programme staff only (decisions 59 and 103). Risks and Governance are open to government counterparts for their own reforms, read-only and without people's names (proposed, decision 149; see section 5). Those two pages and Executive read `v_risk_register`, `v_decision_log` and `v_action_list`, not the tables, so each reader gets what the database allows them.
 - **Admin** in the menu opens a hub with Data quality, Users and access, People without accounts and Scheduled tasks (decision 60).
 - The quality trend (`quality_trend()`) is an average across everyone, never per person.
 - **Sample RA1 structure (decisions 39 and 139).** To show a demo with placeholder records beside the real ones:

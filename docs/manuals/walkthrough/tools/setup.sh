@@ -31,7 +31,7 @@ if [ "$GUIDE_LANG" = fr ]; then
   MERL="Chargé de suivi-évaluation (démo)"; VIEWER="Lecteur (démo)"; COUNTERPART="Partie gouvernementale (démo)"; FOCAL="Point focal BCC (démo)"
 else
   LANGUAGE=en; ADMIN="Demo Administrator"; SECRETARIAT="Demo Secretariat"; LEAD="Demo Reform Lead"; CONTRIBUTOR="Demo Contributor"
-  MERL="Demo MERL Officer"; VIEWER="Demo Viewer"; COUNTERPART="Demo Counterpart"; FOCAL="Demo Focal Point"
+  MERL="Demo M&E Officer"; VIEWER="Demo Viewer"; COUNTERPART="Demo Counterpart"; FOCAL="Demo Focal Point"
 fi
 add --email admin@example.org --name "$ADMIN" --role programme_admin
 add --email secretariat@example.org --name "$SECRETARIAT" --role programme_admin

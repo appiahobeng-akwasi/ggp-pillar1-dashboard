@@ -75,7 +75,7 @@ test('a government counterpart is shown their own views and role, and no staff p
   await expect(page.getByTestId('help-tasks').locator('[data-task="risks"]')).toContainText('You see your reforms only.');
   await expect(page.getByTestId('help-how')).toHaveCount(0);
   await expect(page.getByTestId('help-users')).toHaveCount(0);
-  for (const name of ['Portfolio', 'MERL', 'Review', 'Bulk upload', 'Approvals', 'Add a user']) await expect(guide).not.toContainText(name);
+  for (const name of ['Portfolio', 'Monitoring & Evaluation', 'MERL', 'Review', 'Bulk upload', 'Approvals', 'Add a user']) await expect(guide).not.toContainText(name);
   await page.getByRole('banner').getByRole('button', { name: 'FR', exact: true }).click();
   await expect(guide.getByRole('heading', { level: 1, name: 'Utiliser le tableau de bord' })).toBeVisible();
   for (const name of ['Portefeuille', 'Suivi-évaluation', 'MERL', 'Revue', 'Importation groupée', 'Approbations']) await expect(guide).not.toContainText(name);

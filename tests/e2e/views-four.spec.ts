@@ -114,7 +114,7 @@ test('MERL: tiles, indicators by level, the unconfirmed life-of-programme target
   await expect(page.getByTestId('indicator-facts')).toContainText('Baseline');
   await page.getByTestId('side-panel').getByRole('link', { name: 'Close' }).click();
 
-  const tabs = page.getByRole('navigation', { name: 'Sections of the MERL view' });
+  const tabs = page.getByRole('navigation', { name: 'Sections of the Monitoring & Evaluation view' });
   await tabs.getByRole('link', { name: /Breakdowns/ }).click();
   await expect(page.locator('[data-dimension="gender"]')).toContainText('Women with a financial account');
   await tabs.getByRole('link', { name: /Learning log/ }).click();
@@ -183,7 +183,7 @@ test('counterparts see Executive, Pathway, Risks and Governance for their reform
   await signIn(page, await createAccount('cpviews', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
   const views = page.getByTestId('nav-views');
   for (const name of ['Executive', 'Pathway', 'Risks', 'Decisions and actions']) await expect(views.getByRole('link', { name })).toBeVisible();
-  for (const name of ['Portfolio', 'MERL']) await expect(views.getByRole('link', { name })).toHaveCount(0);
+  for (const name of ['Portfolio', 'Monitoring & Evaluation']) await expect(views.getByRole('link', { name })).toHaveCount(0);
   await page.goto('/portfolio');
   await expect(page.getByTestId('readiness')).toHaveCount(0);
   await expect(page.getByText('Readiness and dependencies are for programme staff only.')).toBeVisible();
@@ -260,7 +260,7 @@ test('MERL breakdowns on one graduated scale: province grid, gender gaps, number
   await expect(grid.locator('svg[role="img"]').first().locator('.gb-minor')).toHaveCount(16);
 
   // The MERL sections are tabs, the open one marked (decision 106; plain underlined since decision 115).
-  const tabNav = page.getByRole('navigation', { name: 'Sections of the MERL view' });
+  const tabNav = page.getByRole('navigation', { name: 'Sections of the Monitoring & Evaluation view' });
   await expect(tabNav).toHaveClass(/shaded/);
   await expect(tabNav.getByRole('link', { name: /Breakdowns/ })).toHaveAttribute('aria-current', 'page');
   await expect(grid.locator('svg[aria-label="Kongo Central: 45% to 60%"]')).toHaveCount(1);

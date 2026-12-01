@@ -27,7 +27,7 @@ export const WORDS = {
     coverKicker: 'User guide · Step-by-step walkthrough',
     coverTitle: 'GGP Component 1 Policy Reform Dashboard',
     coverSub: 'Every screen, every task, with the real pages annotated',
-    coverMeta: 'Democratic Republic of the Congo · Green Growth Programme · Component 1 · Version {version} · {date}<br>Audience: contributors, reform leads, the Secretariat, MERL officers, programme leadership and government counterparts. Language: English.',
+    coverMeta: 'Democratic Republic of the Congo · Green Growth Programme · Component 1 · Version {version} · {date}<br>Audience: contributors, reform leads, the Secretariat, monitoring and evaluation officers, programme leadership and government counterparts. Language: English.',
     coverCard: 'The dashboard supports programme implementation and review. It is not a policy authority, an official source of legal advice, or a substitute for agreed governance decisions.',
     coverAlt: 'The Executive view of the dashboard',
     title: 'GGP Component 1 Policy Reform Dashboard: user guide',
