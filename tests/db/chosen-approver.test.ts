@@ -56,7 +56,7 @@ describe('the list of people to send to', () => {
         const { rows: found } = await client.query<{ user_id: string }>('select user_id from approver_candidates($1)', [JSON.stringify(rows)]);
         for (const r of found) seen.add(r.user_id);
       }
-      for (const who of [users.lead_ra2, users.merl, users.programme_admin, users.programme_admin_2]) expect(seen.has(who.userId), who.key).toBe(true);
+      for (const who of [users.lead_ra2, users.merl, users.programme_admin, users.programme_admin_2, users.super_admin]) expect(seen.has(who.userId), who.key).toBe(true);
       // Never the uploader, nor anyone who may approve nothing.
       for (const who of [users.lead_ra1, users.contributor_ra1, users.viewer, users.counterpart_ra1]) expect(seen.has(who.userId), who.key).toBe(false);
     });
@@ -68,8 +68,8 @@ describe('the list of people to send to', () => {
       await actAs(client, users.contributor_ra1);
       const { rows } = await client.query<{ user_id: string; app_role: string }>('select user_id, app_role from approver_candidates($1)', [JSON.stringify([update(ra1)])]);
       const ids = rows.map((r) => r.user_id);
-      for (const who of [users.lead_ra1, second, users.programme_admin, users.programme_admin_2]) expect(ids).toContain(who.userId);
-      for (const who of [users.lead_ra2, users.contributor_ra1, users.merl, users.viewer, users.super_admin]) expect(ids).not.toContain(who.userId);
+      for (const who of [users.lead_ra1, second, users.programme_admin, users.programme_admin_2, users.super_admin]) expect(ids).toContain(who.userId);
+      for (const who of [users.lead_ra2, users.contributor_ra1, users.merl, users.viewer]) expect(ids).not.toContain(who.userId);
       // A reform lead sending is never offered themselves.
       await actAs(client, users.lead_ra1);
       const own = await client.query<{ user_id: string }>('select user_id from approver_candidates($1)', [JSON.stringify([update(ra1)])]);
@@ -106,6 +106,8 @@ describe('only the chosen person, or a programme administrator, may act', () => 
 
       expect(await queue(second)).toContain(id);
       expect(await queue(users.programme_admin)).toContain(id);
+      // A super administrator is a backup too (decision 188).
+      expect(await queue(users.super_admin)).toContain(id);
       expect(await queue(users.lead_ra1)).not.toContain(id);
 
       await actAs(client, users.lead_ra1);

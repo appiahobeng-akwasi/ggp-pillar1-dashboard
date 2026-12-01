@@ -230,11 +230,20 @@ describe('who may approve', () => {
 });
 
 describe('break-glass (super_admin)', () => {
-  it('super_admin approves only through break-glass, with a reason', async () => {
+  it('super_admin approves like a programme administrator, without break-glass (decision 188)', async () => {
     await withUsers(client, async (users) => {
       const id = await propose(client, users.contributor_ra1, [milestoneUpdate(ra1Milestone)]);
       await actAs(client, users.super_admin);
-      expect((await expectFailure(client, APPROVE, [id, null, false])).message).toMatch(/^W06/);
+      const result = await client.query(APPROVE, [id, null, false]);
+      expect(result.rows[0]).toMatchObject({ status: 'applied', break_glass: false, reviewer: users.super_admin.userId });
+    });
+  });
+
+  it('a super_admin still never approves their own update without break-glass, and break-glass needs a reason', async () => {
+    await withUsers(client, async (users) => {
+      const id = await propose(client, users.super_admin, [milestoneUpdate(ra1Milestone)]);
+      await actAs(client, users.super_admin);
+      expect((await expectFailure(client, APPROVE, [id, null, false])).message).toMatch(/^W04/);
       expect((await expectFailure(client, APPROVE, [id, '  ', true])).message).toMatch(/^W06/);
     });
   });

@@ -27,12 +27,13 @@ async function queueFor(key: UserKey, users: Parameters<Parameters<typeof withUs
 }
 
 describe('the queue shows exactly what each person may approve', () => {
-  it('reform leads their reforms, admins everything, never the submitter, never super_admin outside break-glass', async () => {
+  it('reform leads their reforms, admins (programme and super) everything, never the submitter (decision 188)', async () => {
     await withUsers(client, async (users) => {
       const id = await propose(client, users.contributor_ra1, [update(ra1)]);
       expect(await queueFor('lead_ra1', users)).toContain(id);
       expect(await queueFor('programme_admin', users)).toContain(id);
-      for (const key of ['lead_ra2', 'merl', 'viewer', 'contributor_ra1', 'super_admin'] as const) {
+      expect(await queueFor('super_admin', users)).toContain(id);
+      for (const key of ['lead_ra2', 'merl', 'viewer', 'contributor_ra1'] as const) {
         expect(await queueFor(key, users), key).not.toContain(id);
       }
     });
@@ -120,7 +121,8 @@ describe('notices (decision 36)', () => {
       const notified = new Set(rows.map((r) => r.person_id));
       expect(notified.has(users.lead_ra1.personId)).toBe(true);
       expect(notified.has(users.programme_admin.personId)).toBe(true);
-      for (const key of ['lead_ra2', 'contributor_ra1', 'merl', 'viewer', 'super_admin'] as const) expect(notified.has(users[key].personId), key).toBe(false);
+      expect(notified.has(users.super_admin.personId)).toBe(true);
+      for (const key of ['lead_ra2', 'contributor_ra1', 'merl', 'viewer'] as const) expect(notified.has(users[key].personId), key).toBe(false);
     });
   });
 
