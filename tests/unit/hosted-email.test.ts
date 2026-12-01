@@ -161,15 +161,15 @@ describe('DKIM by CNAME (what Resend asked for on 5 Nov 2026)', () => {
   });
 });
 
-describe('updating only the sign-in email template (decision 183)', () => {
-  it('sends the subject and look and nothing about sending, with the app\'s own link, in blue', async () => {
+describe('updating only the sign-in email template (decisions 183 and 186)', () => {
+  it('sends the subject and look and nothing about sending, with the app\'s own link, in the programme green', async () => {
     const { supabaseAuthTemplateConfig } = await import('../../scripts/lib/hosted-email');
     const config = supabaseAuthTemplateConfig();
     expect(Object.keys(config).sort()).toEqual(['mailer_subjects_confirmation', 'mailer_subjects_magic_link', 'mailer_templates_confirmation_content', 'mailer_templates_magic_link_content']);
     expect(Object.keys(config).some((k) => k.startsWith('smtp') || k.startsWith('rate_limit'))).toBe(false);
     const html = config['mailer_templates_magic_link_content']!;
     expect(html).toContain('/auth/confirm?token_hash={{ .TokenHash }}');
-    expect(html).toContain('#174899');
+    expect(html).toContain('#28483c');
     expect(html).not.toContain('#28483c');
   });
 

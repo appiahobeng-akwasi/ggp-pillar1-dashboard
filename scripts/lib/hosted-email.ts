@@ -185,7 +185,7 @@ export function planDns(wanted: DnsRecord[], existing: ExistingDnsRecord[]): { a
 }
 
 /**
- * Only the sign-in email's subject and look, for when the email's design changes (decision 183)
+ * Only the sign-in email's subject and look, for when the email's design changes (decisions 183 and 186)
  * but nothing else about sending does: no SMTP settings, sender or limits, so no key is needed
  * but a Supabase access token. The same subject and HTML as supabaseAuthEmailConfig sends.
  */

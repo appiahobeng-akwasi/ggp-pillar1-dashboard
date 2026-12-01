@@ -1,5 +1,5 @@
 // Sends the app's sign-in email (its subject and look) to hosted Supabase Auth, and nothing
-// else: for when the email's design changes (decision 183) but sending does not. The full set-up,
+// else: for when the email's design changes (decisions 183 and 186) but sending does not. The full set-up,
 // with Resend, the sender and the limits, is npm run hosted:email.
 //   npm run hosted:email-template
 //   npm run hosted:email-template -- --env /path/to/.env.hosted
