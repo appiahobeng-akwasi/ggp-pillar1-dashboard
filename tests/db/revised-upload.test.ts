@@ -10,10 +10,12 @@
 //      named person passes, goes to someone else to approve, and is applied; the same rows with
 //      neither are refused; a 1.1.0 file still works; approval checks live data again.
 //
-// Everything runs inside a transaction that is rolled back.
+// Everything runs inside a transaction that is rolled back. The gate's clock is set to 25 Nov 2026,
+// before the records' first due dates, so the figures stay those of the workbook as issued: from
+// 30 Nov onwards the date checks (overdue, a new date) apply to more rows and the score drifts by day.
 import { createHash } from 'node:crypto';
 import type pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
 import { mapSheets, type Lookups } from '../../src/lib/bulk/map';
 import { cellFor, fileColumns, loadLookupsWith, mapOptionsFor } from '../../src/lib/bulk/process';
@@ -28,11 +30,15 @@ import { actAs, actAsServer, addDeliverable, addWorkstream, APPROVE, count, expe
 let client: pg.Client;
 
 beforeAll(async () => {
+  // Only Date is faked, so the database client's timers run as usual.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-25T09:00:00Z'));
   client = await connect(databaseUrl());
 });
 
 afterAll(async () => {
   await client?.end();
+  vi.useRealTimers();
 });
 
 /** A first upload into an empty programme: no record of the file is stored yet, and nobody is named. */
