@@ -1,5 +1,19 @@
 # Design system: "Growth"
 
+## Update v0.13: Needs attention as a lead figure and a list (1 Dec 2026)
+
+Replaces the to-do card rule of v0.7 (decision 163) on Data quality, at Akwasi's request: the tinted
+cards with a 4 px left border looked generic.
+
+- **Lead figure.** When the average score is under the pass mark, it leads: the score as a large
+  figure in red over "/ 80", a thin bar with a tick at the pass mark, the sentence saying what is
+  wrong and why, then the one primary button and a text link. Bars use the `w-*` width steps,
+  never an inline style (content policy).
+- **Then a list.** Everything else follows under a small "Then": ruled rows, the bold sentence and a
+  muted line on the left, its links on the right (below the text on a phone). No cards, no tints,
+  no side strips, no icons or numbers per row; the order says what comes first.
+- **One primary action** in the whole section. A training notice is still a form, drawn as a link.
+
 ## Update v0.12: the programme's logo, and the green stays (1 Dec 2026, decision 186)
 
 The government blue of decision 183 is withdrawn: the programme green of v0.9 and earlier is the
@@ -128,7 +142,7 @@ A Congolese reader should still review new wording before it goes live.
 - **To-do lists (decision 163).** Where a page asks someone to act, as **Needs attention** on Data
   quality does, list numbered items, most pressing first. Each item has a bold sentence saying what
   is wrong, a muted line saying why and what to do, then one primary button and at most two text
-  links. Tint the item by how pressing it is (red, amber, blue) with a 4 px left border.
+  links. Tint the item by how pressing it is (red, amber, blue) with a 4 px left border. (Replaced by v0.13 on Data quality.)
 
 ## Update v0.6: Executive as the main management view (18 Nov 2026, decisions 145 and 146)
 
