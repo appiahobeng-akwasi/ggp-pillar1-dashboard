@@ -6,7 +6,7 @@
 # nothing twice. Run a single job by hand with "Run workflow".
 #
 # Set up once, in the repository settings:
-#   Variables: APP_BASE_URL   the hosted address, for example https://ggp-pillar1.vercel.app
+#   Variables: APP_BASE_URL   the hosted address, for example https://ggpdashboard.org
 #   Secrets:   JOBS_SECRET    the same value as the app's JOBS_SECRET
 # Until both are set, every run stops at the first step and does nothing.
 name: Scheduled jobs
