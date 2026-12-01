@@ -51,6 +51,19 @@ describe('who an update is waiting for', () => {
     });
   });
 
+  it('never names the person a bulk row was reported for, who may not approve it', async () => {
+    await withUsers(client, async (users) => {
+      const row = { ...update(ra1), on_behalf_of_person_id: users.lead_ra1.personId } as PayloadRow;
+      const id = await submitDraft(client, users.programme_admin, [row]);
+      await passGate(client, id, users.programme_admin);
+      const lead = await nameOf(users.lead_ra1);
+      await actAs(client, users.programme_admin);
+      const waiting = (await loadWaitingFor(client, [id])).get(id)!;
+      expect(waiting.names).not.toContain(lead);
+      expect(waiting.names).toContain(await nameOf(users.programme_admin_2));
+    });
+  });
+
   it('says nothing about updates that are not waiting', async () => {
     await withUsers(client, async (users) => {
       const id = await submitDraft(client, users.contributor_ra1, [update(ra1)]);

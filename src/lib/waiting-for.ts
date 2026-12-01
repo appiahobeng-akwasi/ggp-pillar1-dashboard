@@ -1,7 +1,8 @@
 // Who an update waiting for approval is waiting for (decision 189), so "Waiting for approval" is
 // never a dead end: the person it was sent to, or everyone who may approve it, by name. The list
 // is the one the Send to menu offers (`approver_candidates()`): it follows the same rules as the
-// approval itself and never names the sender or the person it was entered for.
+// approval itself and never names the sender or the person it was entered for (for a bulk upload,
+// the person any row was reported for).
 import type pg from 'pg';
 import { intlLocale, t, type Lang } from '../i18n';
 
@@ -17,6 +18,15 @@ export async function loadWaitingFor(db: pg.PoolClient | pg.Client, submissionId
                  then array_remove(array[user_display_name(s.assigned_approver)], null)
                  else array(select c.full_name from approver_candidates(s.payload -> 'rows', s.on_behalf_of_person_id) c
                              where c.user_id is distinct from s.submitted_by
+                               -- In a bulk upload each row may name who it was reported for; as the
+                               -- approval itself (row_on_behalf in user_may_approve), never them: keep
+                               -- only those also offered when each reporter is left out (as Send to does).
+                               and not exists (
+                                 select 1 from jsonb_array_elements(s.payload -> 'rows') r
+                                  where r.value ->> 'on_behalf_of_person_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                                    and not exists (
+                                      select 1 from approver_candidates(s.payload -> 'rows', (r.value ->> 'on_behalf_of_person_id')::uuid) k
+                                       where k.user_id = c.user_id))
                              order by lower(c.full_name))
             end as names
        from submissions s
