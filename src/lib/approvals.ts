@@ -5,7 +5,7 @@ import { ENTITY_TABLES } from './entity-tables';
 import { ENTITY_SPECS } from './gate/entities';
 import type { GateRow } from './gate/types';
 import { t, type Lang, type MessageKey } from '../i18n';
-import { asUser } from './server-db';
+import { asUser, inServerTransaction } from './server-db';
 
 type User = NonNullable<App.Locals['user']>;
 
@@ -309,7 +309,9 @@ export async function approve(user: User, submissionId: string, note: string | n
     if (!isAutoReturn(code)) return { ok: false, code };
     // The approval changed nothing (its transaction rolled back). Send it back to the sender, in
     // their language, as the approver: the usual notice and email tell them (decision 190).
-    const lang = await asUser(user.claims, async (db) => {
+    // The sender's language only, read by the server: an approver who is not an administrator may
+    // not read another person's account, and the note is kept in the language its reader uses.
+    const lang = await inServerTransaction(async (db) => {
       const { rows } = await db.query<{ lang: string | null }>(
         `select p.preferred_language as lang from submissions s join app_users u on u.user_id = s.submitted_by
            join people p on p.person_id = u.person_id where s.submission_id = $1`,
