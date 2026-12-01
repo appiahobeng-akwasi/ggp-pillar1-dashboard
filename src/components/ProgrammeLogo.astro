@@ -1,0 +1,49 @@
+---
+// The programme's logo, Croissance Verte | RDC (src/lib/brand/logo.ts, decision 186). On a light
+// page it stands on its own; in the dark theme it sits on a white card, because its dark greens
+// would vanish on a dark background. It is never recoloured.
+import { LOGO_SIZE, LOGO_SRC, logoAlt } from '../lib/brand/logo';
+
+interface Props {
+  /** 'lg' on the sign-in pages, 'md' above a page heading. */
+  size?: 'lg' | 'md';
+}
+const { size = 'md' } = Astro.props;
+const { lang } = Astro.locals;
+---
+
+<div class="cv-wrap" data-size={size} data-testid="programme-logo">
+  <img class="cv-img" src={LOGO_SRC} alt={logoAlt(lang)} width={LOGO_SIZE.width} height={LOGO_SIZE.height} decoding="async" />
+</div>
+
+<style>
+  /* Here, not in global.css, so pages without the logo do not load these rules. */
+  .cv-wrap {
+    --cv-h: 3.25rem;
+    display: inline-block;
+    margin-bottom: var(--space-4);
+    border-radius: var(--radius-md, 10px);
+  }
+  .cv-wrap[data-size='lg'] {
+    --cv-h: 4.25rem;
+    margin-bottom: var(--space-6);
+  }
+  .cv-img {
+    display: block;
+    height: var(--cv-h);
+    width: auto;
+  }
+  /* Dark theme: the white card, which stays white on purpose (the logo's own colours need it). Same rule twice, as tokens-dark.css does (saved choice, or the device when none is saved). */
+  @media screen {
+    :global(:root[data-theme='dark']) .cv-wrap {
+      background: rgb(255 255 255);
+      padding: 0.4rem 0.75rem;
+    }
+  }
+  @media screen and (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme])) .cv-wrap {
+      background: rgb(255 255 255);
+      padding: 0.4rem 0.75rem;
+    }
+  }
+</style>

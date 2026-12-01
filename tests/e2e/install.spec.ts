@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('every page links the app manifest, and the manifest, icons, offline page and service worker load without signing in', async ({ page, request }) => {
   await page.goto('/sign-in');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#174899');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#17634b');
 
   const manifest = await request.get('/manifest.webmanifest');
   expect(manifest.status()).toBe(200);

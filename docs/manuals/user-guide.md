@@ -54,7 +54,7 @@ What the words mean here:
 - A milestone is *due* when it falls due from today to 30 days ahead, *overdue* when it is past its due date and not complete, and *stalled* when nobody has confirmed it for over 30 days. Cancelled milestones are not counted.
 - *Progress* is the milestones completed divided by all milestones counted, as a percentage. Every milestone counts the same. It is worked out for the whole programme, for each reform and for each workstream, from the records you can open.
 - A milestone belongs to a workstream through its instrument. A milestone that is not under an instrument counts for its reform only, so a reform's workstreams can add up to fewer milestones than the reform.
-- A reform is *completed* when its last stage, Implementation and institutionalisation, is complete. It has *not started* while none of its stages is in progress, blocked or complete. Otherwise it is *ongoing*.
+- A reform is *completed* when its last stage, Implementation, is complete. It has *not started* while none of its stages is in progress, blocked or complete. Otherwise it is *ongoing*.
 - A *high risk* is a risk that is not closed and scores 15 or more (likelihood times impact). Closed risks are not counted.
 - Risks and decisions belong to reforms, not to workstreams or institutions. So they follow the reform and stage filters only; with a workstream chosen, they are those of its reform. Actions and the Programme Director's list also follow the institutional owner filter, by the institution they name.
 
@@ -241,7 +241,7 @@ In part 2 (Review), the **Exceptions** section lists what needs a decision rathe
 
 The report always covers the whole programme: the filters on Executive do not apply to it. The figures are read when you open it, so open it again for the latest. Three buttons sit above it:
 
-- **Print or save as PDF** opens a copy laid out for A4. Choose Print, then Save as PDF. Turn on background graphics so the blue pages print.
+- **Print or save as PDF** opens a copy laid out for A4. Choose Print, then Save as PDF. Turn on background graphics so the green pages print.
 - **Download the file** gives one file to keep or email. It opens in any browser, even offline.
 - **Download as PowerPoint** gives the same report as slides in the same green: a cover, the overview, one slide per reform, management attention, milestones and actions. A long list shows its first rows and says how many more there are; the full lists are in the report.
 
@@ -406,9 +406,9 @@ Beside **EN | FR** there is a round button with a moon. Select it to turn the wh
 
 - Until you use the switch, the site follows your device: dark if your phone or computer is set to dark, light otherwise.
 - Once you use the switch, your choice is remembered on that device for a year and wins over the device's setting. It is not part of your profile, so another device stays as you left it.
-- Printed pages are always light, except review packs and the executive report, which print in the blue of the user guides.
+- Printed pages are always light, except review packs and the executive report, which print in the green of the user guides.
 - On a phone the switch is under your initials, with the language switch.
-- Emails, review packs and the executive report keep the blue of the user guides whatever the switch says. Exported files are always light.
+- Emails, review packs and the executive report keep the green of the user guides whatever the switch says. Exported files are always light.
 
 ## About the dashboard
 

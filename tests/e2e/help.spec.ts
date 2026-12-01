@@ -26,9 +26,9 @@ test('the guide opens from the Help menu, reads in French, and shows a contribut
   await expect(guide.getByRole('link', { name: 'Admin' })).toHaveCount(0);
   // Programme staff see every role, with their own marked.
   await expect(page.getByTestId('help-roles').locator('tbody tr')).toHaveCount(7);
-  // The stage glossary (decisions 176 and 184): seven stages, the last implementation and institutionalisation.
+  // The stage glossary (decisions 176 and 184): seven stages, the last implementation.
   await expect(page.getByTestId('help-stages').locator('tbody tr')).toHaveCount(7);
-  await expect(page.getByTestId('help-stages').locator('tr[data-stage="implementation"]')).toContainText('7. Implementation and institutionalisation');
+  await expect(page.getByTestId('help-stages').locator('tr[data-stage="implementation"]')).toContainText('7. Implementation');
   await expect(page.getByTestId('help-stages').locator('tr[data-stage="institutionalised"]')).toHaveCount(0);
   await expect(page.getByTestId('help-roles').locator('[data-role="contributor"]')).toContainText('Your role');
   // "On this page" jumps to a section; a page name in the text is a link to that page.

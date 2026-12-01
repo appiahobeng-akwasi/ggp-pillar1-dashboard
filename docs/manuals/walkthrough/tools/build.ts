@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { pages as pagesEn } from './content';
 import { pages as pagesFr } from './content-fr';
-import { AUTHOR, CSS, DATE, GOV_LOCKUP, GOV_STRIP, RUN_EMBLEM, RUNNING_TITLE, SHOTS_DIR, VERSION, WORDS } from './layout';
+import { AUTHOR, CSS, DATE, LOGO, RUN_MARK, RUNNING_TITLE, SHOTS_DIR, VERSION, WORDS } from './layout';
 import { HERE, LANG } from './lib';
 
 const OUT = join(HERE, '..');
@@ -17,11 +17,11 @@ const HTML = LANG === 'fr' ? 'guide-fr.html' : 'guide.html';
 const content = LANG === 'fr' ? pagesFr() : pagesEn();
 const FIRST = 3; // the cover is page 1 and the contents page 2
 
-const run = (where: string) => `<div class="run">${RUN_EMBLEM}<span class="title">${RUNNING_TITLE}</span><span class="where">${where}</span><span class="pill">${LANG === 'fr' ? 'GGP Composante 1' : 'GGP Component 1'}</span></div>`;
-const foot = (n: number) => `<div class="foot"><span>${WORDS.footer} · Version ${VERSION} · ${DATE}</span><span>${n}</span></div>${GOV_STRIP}`;
+const run = (where: string) => `<div class="run">${RUN_MARK}<span class="title">${RUNNING_TITLE}</span><span class="where">${where}</span><span class="pill">${LANG === 'fr' ? 'GGP Composante 1' : 'GGP Component 1'}</span></div>`;
+const foot = (n: number) => `<div class="foot"><span>${WORDS.footer} · Version ${VERSION} · ${DATE}</span><span>${n}</span></div>`;
 
 const cover = `<section class="page cover">
-  <div class="top">${GOV_LOCKUP}<span class="pill">${LANG === 'fr' ? 'GGP Composante 1' : 'GGP Component 1'}</span></div>
+  <div class="top">${LOGO}<span class="pill">${LANG === 'fr' ? 'GGP Composante 1' : 'GGP Component 1'}</span></div>
   <p class="running">${RUNNING_TITLE}</p>
   <p class="kicker">${WORDS.coverKicker}</p>
   <h1>${WORDS.coverTitle}</h1>
@@ -30,7 +30,6 @@ const cover = `<section class="page cover">
   <div class="card">${WORDS.coverCard}</div>
   <figure><div class="frame"><img src="${SHOTS_DIR}/00-cover.jpg" alt="${WORDS.coverAlt}"></div></figure>
   <p class="by">${AUTHOR} &nbsp;|&nbsp; ${DATE}</p>
-  ${GOV_STRIP}
 </section>`;
 
 const parts: { part: string; items: { title: string; n: number }[] }[] = [];

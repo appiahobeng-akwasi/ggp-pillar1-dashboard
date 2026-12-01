@@ -401,7 +401,7 @@ test.describe('on a phone over Slow 3G (decision 41)', () => {
       if (path === '/pathway?reform=RA3') {
         const [leaves] = await query<{ n: number }>("select count(*)::int as n from v_delivery_flags where reform_id = 'RA3' and object_type in ('activity', 'milestone')");
         await expect(page.locator('tr[data-item]')).toHaveCount(leaves!.n);
-        await expect(page.locator('tr[data-instrument="DL-RA3-850"] .it-now')).toHaveText('Implementation and institutionalisation, under way (7 of 7)');
+        await expect(page.locator('tr[data-instrument="DL-RA3-850"] .it-now')).toHaveText('Implementation, under way (7 of 7)');
       }
       await context.close();
     });

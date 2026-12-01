@@ -207,10 +207,10 @@ test('the sidebar: work, the six views and the executive report, admin; Admin op
   await expect(views.getByRole('link')).toHaveCount(7);
   await expect(views.getByRole('link', { name: 'Executive report', exact: true })).toHaveAttribute('href', '/reports/executive');
   for (const name of ['My items', 'Approvals', 'Bulk upload', 'For someone else', 'Reviews']) await expect(page.getByTestId('nav-work').getByRole('link', { name })).toBeVisible();
-  for (const name of ['Data quality', 'People and access', 'Jobs', 'Errors']) await expect(page.getByTestId('nav-admin').getByRole('link', { name, exact: true })).toBeVisible();
+  for (const name of ['Data quality', 'People and access', 'Tasks', 'Errors']) await expect(page.getByTestId('nav-admin').getByRole('link', { name, exact: true })).toBeVisible();
   await page.getByTestId('nav-admin').getByRole('link', { name: 'Admin', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Admin', level: 1 })).toBeVisible();
-  for (const name of ['Users and access', 'People without accounts', 'Scheduled jobs']) await expect(page.getByRole('main').getByRole('link', { name, exact: true })).toBeVisible();
+  for (const name of ['Users and access', 'People without accounts', 'Scheduled tasks']) await expect(page.getByRole('main').getByRole('link', { name, exact: true })).toBeVisible();
 });
 
 test('each view dates its own data (decision 92)', async ({ page }) => {

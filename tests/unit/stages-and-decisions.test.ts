@@ -8,7 +8,7 @@ import { helpAccess, helpSections, PATHWAY_STAGES } from '../../src/lib/help';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const seed = readFileSync(join(ROOT, 'db', 'seed', '0100_seed_from_source_workbooks.sql'), 'utf8');
-const merge = readFileSync(join(ROOT, 'db', 'migrations', '0047_seven_stage_pathway.sql'), 'utf8');
+const merge = readFileSync(join(ROOT, 'db', 'migrations', '0048_implementation_name.sql'), 'utf8');
 
 describe('the stage glossary', () => {
   it('names each stage exactly as the dashboard does, in English and French, in order', () => {
@@ -16,7 +16,7 @@ describe('the stage glossary', () => {
       .filter((m) => (PATHWAY_STAGES as readonly string[]).includes(m[1]!))
       .sort((a, b) => Number(a[4]) - Number(b[4]));
     expect(seeded.map((m) => m[1])).toEqual([...PATHWAY_STAGES]);
-    // Stage 7 takes its new names in migration 0047; the others keep the seed's.
+    // Stage 7's names are set last by migration 0048 (decision 186); the others keep the seed's.
     const renamed = /set label_en = '([^']+)', label_fr = '([^']+)'\s+where code = 'implementation'/.exec(merge)!;
     for (const m of seeded) {
       const [en, fr] = m[1] === 'implementation' ? [renamed[1], renamed[2]] : [m[2], m[3]];
@@ -25,11 +25,11 @@ describe('the stage glossary', () => {
     }
   });
 
-  it('has seven stages, the last one implementation and institutionalisation (decision 184)', () => {
+  it('has seven stages, the last one Implementation (decisions 184 and 186)', () => {
     expect(PATHWAY_STAGES).toHaveLength(7);
     expect(PATHWAY_STAGES.at(-1)).toBe('implementation');
-    expect(t('en', 'help_page.stage_implementation_name' as MessageKey)).toBe('Implementation and institutionalisation');
-    expect(t('fr', 'help_page.stage_implementation_name' as MessageKey)).toBe('Mise en œuvre et institutionnalisation');
+    expect(t('en', 'help_page.stage_implementation_name' as MessageKey)).toBe('Implementation');
+    expect(t('fr', 'help_page.stage_implementation_name' as MessageKey)).toBe('Mise en œuvre');
   });
 
   it('gives every stage its meaning and evidence in both languages, and is on everyone’s Help page', () => {

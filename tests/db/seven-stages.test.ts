@@ -1,6 +1,6 @@
 // The pathway has seven stages (decision 184, migration 0047 and seed 0130): stage 8
-// (institutionalised) is folded into stage 7, which is renamed "Implementation and
-// institutionalisation". Each test puts an eighth stage back inside a rollback and merges it again.
+// (institutionalised) is folded into stage 7, which keeps the name "Implementation" (decision 186,
+// migration 0048). Each test puts an eighth stage back inside a rollback and merges it again.
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, databaseUrl } from '../../scripts/lib/db';
@@ -36,10 +36,10 @@ describe('the seven-stage pathway (decision 184)', () => {
   it('has seven stages after the seed, the seventh named in both languages, and seven records per reform', async () => {
     const { rows: stages } = await client.query<{ code: string; label_en: string; label_fr: string }>('select code, label_en, label_fr from pathway_stages order by sort_order');
     expect(stages.map((s) => s.code)).toEqual(['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation']);
-    expect(stages.at(-1)).toMatchObject({ label_en: 'Implementation and institutionalisation', label_fr: 'Mise en œuvre et institutionnalisation' });
+    expect(stages.at(-1)).toMatchObject({ label_en: 'Implementation', label_fr: 'Mise en œuvre' });
     const { rows: lookup } = await client.query<{ code: string; label_fr: string }>("select code, label_fr from lookup_values where list_name = 'pathway_stage' order by sort_order");
     expect(lookup.map((l) => l.code)).toEqual(stages.map((s) => s.code));
-    expect(lookup.at(-1)?.label_fr).toBe('Mise en œuvre et institutionnalisation');
+    expect(lookup.at(-1)?.label_fr).toBe('Mise en œuvre');
     const { rows: perReform } = await client.query<{ reform_id: string; n: number }>('select reform_id, count(*)::int as n from reform_stages group by 1 order by 1');
     expect(perReform).toEqual([
       { reform_id: 'RA1', n: 7 },

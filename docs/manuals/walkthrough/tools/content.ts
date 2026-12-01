@@ -585,7 +585,7 @@ export function pages(): Page[] {
       part: P5,
       title: 'Pathway: where each reform is',
       blocks: [
-        lead('Pathway shows each reform’s journey through seven stages, from <b>Problem identified</b> to <b>Implementation and institutionalisation</b>, and what it is developing.'),
+        lead('Pathway shows each reform’s journey through seven stages, from <b>Problem identified</b> to <b>Implementation</b>, and what it is developing.'),
         who(EVERYONE),
         fig('32-pathway', 'Pathway for RA1, Agricultural Finance.', {
           w: 78,
@@ -1000,7 +1000,7 @@ export function pages(): Page[] {
         who(ADMINS, 'Super administrators'),
         fig('80-admin', 'The Admin page.', {
           w: 78,
-          legend: [['Admin.', 'Data quality, People and access (the page is titled <b>Users and access</b>), Jobs and Errors.']],
+          legend: [['Admin.', 'Data quality, People and access (the page is titled <b>Users and access</b>), Tasks and Errors.']],
           one: true,
         }),
         fig('81-users', 'Users and access.', {
@@ -1078,24 +1078,24 @@ export function pages(): Page[] {
     },
     {
       part: P9,
-      title: 'Data quality, scheduled jobs and errors',
+      title: 'Data quality, scheduled tasks and errors',
       blocks: [
         row(
           fig('86-data-quality', 'Data quality, for all updates.'),
           h2('Data quality') +
             p('How well updates pass the checks: the average score, the first-time pass rate, attempts and rejected attempts, then who may need help and which checks fail most. Use it to fix unclear rules and offer training. Figures for each person are for administrators only.'),
         ),
-        fig('87-jobs', 'Scheduled jobs.', {
+        fig('87-jobs', 'Scheduled tasks.', {
           w: 70,
           legend: [
             ['Email status.', 'Whether reminders and summaries go out by email as well as in Notices.'],
             ['State.', 'On schedule, paused or stopped.'],
-            ['Run now, Pause, Stop, Change schedule.', 'Running a job twice in a day sends nothing twice.'],
+            ['Run now, Pause, Stop, Change schedule.', 'Running a task twice in a day sends nothing twice.'],
           ],
           one: true,
         }),
         cols(
-          h2('The four jobs') + list(['<b>Nightly check for stalled items:</b> marks items not confirmed for 30 days as stalled.', '<b>Daily reminders and escalations.</b>', '<b>Weekly summary</b>, on Monday at 07:00 Kinshasa time.', '<b>Month-end snapshot.</b>']),
+          h2('The four tasks') + list(['<b>Nightly check for stalled items:</b> marks items not confirmed for 30 days as stalled.', '<b>Daily reminders and escalations.</b>', '<b>Weekly summary</b>, on Monday at 07:00 Kinshasa time.', '<b>Month-end snapshot.</b>']),
           h2('Errors') +
             p('When something goes wrong, the person sees a reference such as E-7K2Q9X. Ask them for it, with the page and the time, and search for it on <b>Errors</b>. Never ask for a sign-in link or a screenshot that shows private data.'),
         ),

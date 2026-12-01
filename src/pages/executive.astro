@@ -5,7 +5,7 @@
 // then programme-wide milestones (while there is one) and the quality trend.
 // Server-rendered, no page JavaScript, and read through row-level security as the viewer.
 import RagPill from '../components/RagPill.astro';
-import GovLockup from '../components/GovLockup.astro';
+import ProgrammeLogo from '../components/ProgrammeLogo.astro';
 import ReformChip from '../components/ReformChip.astro';
 import Fold from '../components/Fold.astro';
 import FoldAll from '../components/FoldAll.astro';
@@ -172,7 +172,7 @@ const attention = {
 ---
 
 <Base title={t(lang, 'views.report_title')}>
-  <GovLockup />
+  <ProgrammeLogo />
   <header class="report-masthead">
     <div class="report-heading">
       <span class="report-leaf" aria-hidden="true">
@@ -601,7 +601,7 @@ const attention = {
     padding: var(--space-5) var(--space-6);
     border: 1px solid var(--color-accent-line);
     border-radius: var(--radius-md);
-    background: var(--color-tint-blue);
+    background: var(--color-tint-green);
   }
   .report-heading {
     display: grid;
@@ -738,7 +738,7 @@ const attention = {
   .t-amber { color: var(--color-rag-amber); }
   /* Decision 160: each tile takes a soft tint of its colour and a border in the same colour, so the
      cards stand apart from the white page; the icon sits in a white circle on the tint. */
-  .xp-tile.t-green { background: var(--color-accent-soft); } /* the brand tiles, blue since decision 183 */
+  .xp-tile.t-green { background: var(--color-tint-green); }
   .xp-tile.t-red { background: var(--color-tint-red); }
   .xp-tile.t-blue { background: var(--color-tint-blue); }
   .xp-tile.t-amber { background: var(--color-tint-amber); }

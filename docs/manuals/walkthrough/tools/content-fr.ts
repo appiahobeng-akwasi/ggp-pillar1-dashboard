@@ -504,7 +504,7 @@ export function pages(): Page[] {
       part: P5,
       title: 'Parcours : où en est chaque réforme',
       blocks: [
-        lead("Le Parcours montre le cheminement de chaque réforme à travers sept étapes, de <b>Problème identifié</b> à <b>Mise en œuvre et institutionnalisation</b>, et ce qu'elle prépare."),
+        lead("Le Parcours montre le cheminement de chaque réforme à travers sept étapes, de <b>Problème identifié</b> à <b>Mise en œuvre</b>, et ce qu'elle prépare."),
         who(TOUS),
         fig('32-pathway', 'Parcours de RA1, Finance agricole.', {
           w: 78,

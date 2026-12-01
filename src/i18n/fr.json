@@ -2420,7 +2420,7 @@
     "stage_approval_name": "Approbation",
     "stage_approval_means": "L’approbation juridique ou politique est obtenue.",
     "stage_approval_evidence": "Note d’approbation de niveau 2 ou 3.",
-    "stage_implementation_name": "Mise en œuvre et institutionnalisation",
+    "stage_implementation_name": "Mise en œuvre",
     "stage_implementation_means": "La réforme est rendue opérationnelle et s’inscrit dans le fonctionnement des institutions. C’est la dernière étape du parcours.",
     "stage_implementation_evidence": "Protocole d’accord signé, plan de travail chiffré, procédures opérationnelles et rapports réguliers.",
     "stages_link": "Ce que signifient les étapes"
@@ -2466,7 +2466,7 @@
     "executive_title": "Synthèse : la vue d'ensemble",
     "executive_body": "La synthèse montre l'étape, l'évaluation et les jalons de chaque réforme, ce qui demande votre attention et les principales actions de gestion. Chaque chiffre ouvre les éléments qui le composent.",
     "pathway_title": "Parcours : où en est chaque réforme",
-    "pathway_body": "Chaque réforme avance par étapes, du problème identifié jusqu'à la mise en œuvre et l'institutionnalisation. Le parcours montre l'étape atteinte, ce qui arrive à échéance et ce qui bloque.",
+    "pathway_body": "Chaque réforme avance par étapes, du problème identifié jusqu'à la mise en œuvre. Le parcours montre l'étape atteinte, ce qui arrive à échéance et ce qui bloque.",
     "risks_title": "Risques et goulots d'étranglement",
     "risks_body": "Risques liste chaque risque avec son score, son responsable et sa date de revue. La carte de chaleur les présente par probabilité et impact, avec une légende à côté, et Goulots d'étranglement montre ce qui est bloqué ou en retard.",
     "decisions_title": "Décisions et actions",
@@ -2505,7 +2505,7 @@
     "print": "Imprimer ou enregistrer en PDF",
     "download": "Télécharger le fichier",
     "download_pptx": "Télécharger en PowerPoint",
-    "print_note": "Pour enregistrer en PDF, choisissez Imprimer, puis Enregistrer en PDF. Activez les graphiques d'arrière-plan pour imprimer les pages bleues.",
+    "print_note": "Pour enregistrer en PDF, choisissez Imprimer, puis Enregistrer en PDF. Activez les graphiques d'arrière-plan pour imprimer les pages vertes.",
     "not_allowed": "Le rapport de direction est réservé au personnel du programme. Demandez-le à un administrateur du programme si vous en avez besoin.",
     "back": "Retour à la synthèse",
     "open_report": "Rapport de synthèse : impression, PDF ou PowerPoint",
@@ -2577,9 +2577,7 @@
     "pptx_title": "Rapport de synthèse",
     "file_note": "Rapport de synthèse"
   },
-  "gov": {
-    "emblem_label": "République démocratique du Congo, le Gouvernement",
-    "title_1": "Programme de",
-    "title_2": "croissance verte"
+  "logo": {
+    "alt": "Logo Croissance Verte RDC"
   }
 }

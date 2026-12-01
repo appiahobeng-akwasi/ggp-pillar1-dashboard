@@ -1,13 +1,12 @@
 // The executive report as PowerPoint slides (decision 178), built on the server with pptxgenjs and
-// never sent to the browser. One slide per section of the report, in the government blue
-// (decisions 171 and 183): a cover, the overview, one slide per reform, management attention, milestones
+// never sent to the browser. One slide per section of the report, in the user guides' green
+// (decision 171): a cover, the overview, one slide per reform, management attention, milestones
 // overdue and due soon, and open management actions. Long lists are cut to fit one slide each and
 // say how many more there are; the full lists are in the HTML report.
 import { createRequire } from 'node:module';
 import type PptxGenJSType from 'pptxgenjs';
 import { formatDate, formatDateTime, t, type Lang } from '../../i18n';
-import { EMBLEM_WHITE_PNG } from '../brand/emblem-data';
-import { STATE_LINE, govTitleLines } from '../brand/gov';
+import { LOGO_PNG, LOGO_SIZE } from '../brand/logo-data';
 import type { ExecutiveReport, ReportMilestone } from './executive';
 import { daysText, inLang, progressText, reasonText, reportDay, reportTitle, sourceText, typeText, type ReportMeta } from './render';
 
@@ -19,17 +18,17 @@ const PptxGenJS = require('pptxgenjs') as typeof PptxGenJSType;
 
 // The house colours (src/styles/pack.css), without the hash pptxgenjs does not want.
 const C = {
-  page: '174899',
-  card: '2457a8',
-  deep: '0F2D63',
-  rule: '7D9FD6',
-  text: 'EEF3FB',
-  soft: 'C5D5EF',
-  sub: 'D8E3F6',
+  page: '28483C',
+  card: '345647',
+  deep: '1F3D32',
+  rule: '6F8F80',
+  text: 'E6EEE9',
+  soft: 'B9CBC1',
+  sub: 'D4E0D8',
   white: 'FFFFFF',
-  pale: 'E6EDF8',
-  pale2: 'D6E2F4',
-  fill: '8FC1FF',
+  pale: 'E4ECE7',
+  pale2: 'D8E4DC',
+  fill: 'A9D8B8',
   red: 'FFC4B8',
   amber: 'FFDF9E',
 };
@@ -88,8 +87,6 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
       { line: { x: MARGIN, y: 7.0, w: INNER, h: 0, line: { color: C.rule, width: 0.75 } } },
       { text: { text: footer, options: { x: MARGIN, y: 7.03, w: INNER - 2, h: 0.32, fontFace: FONT, fontSize: 9, color: C.soft, margin: 0 } } },
       { text: { text: clean(t(lang, 'app.programme')), options: { x: W - MARGIN - 4, y: 7.03, w: 4, h: 0.32, fontFace: FONT, fontSize: 9, color: C.soft, align: 'right', margin: 0 } } },
-      // The tricolour strip along the foot of every slide (charte graphique, pp. 45 and 63).
-      ...[STATE_LINE.blue, STATE_LINE.yellow, STATE_LINE.red].map((c, i) => ({ rect: { x: (W / 3) * i, y: 7.42, w: W / 3, h: 0.08, fill: { color: c.slice(1) }, line: { color: c.slice(1), width: 0 } } })),
     ],
   });
   const add = (): Slide => pptx.addSlide({ masterName: 'GGP' });
@@ -136,7 +133,7 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
   };
   const tone = (n: number, which: 'red' | 'amber') => (n > 0 ? which : null);
   /**
-   * A table in the pack's style: a deep blue header row over pale blue rows. Each cell is cut to
+   * A table in the pack's style: a deep green header row over pale sage rows. Each cell is cut to
    * `lines` lines (two unless given), so the table's height is bounded by its row count and the
    * space each slide leaves for it holds.
    */
@@ -147,7 +144,7 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
     const body: Cell[][] = rows.map((r, i) =>
       r.map((c, j) => ({ text: fitCell(c, opts.colW[j] ?? opts.w, size, lines), options: { fill: { color: i % 2 === 0 ? C.pale : C.pale2 }, color: C.deep, fontSize: size } })),
     );
-    s.addTable([head, ...body], { x: opts.x, y: opts.y, w: opts.w, colW: opts.colW, fontFace: FONT, valign: 'top', margin: CELL_MARGIN, border: { type: 'solid', pt: 0.5, color: 'C4D0E6' }, autoPage: false });
+    s.addTable([head, ...body], { x: opts.x, y: opts.y, w: opts.w, colW: opts.colW, fontFace: FONT, valign: 'top', margin: CELL_MARGIN, border: { type: 'solid', pt: 0.5, color: 'C4D3CA' }, autoPage: false });
   };
   const more = (s: Slide, y: number, n: number) => {
     if (n > 0) s.addText(clean(t(lang, 'xreport.more_slide', { n })), { x: MARGIN, y, w: INNER, h: 0.3, fontFace: FONT, fontSize: 10, italic: true, color: C.soft, margin: 0 });
@@ -160,14 +157,11 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
   {
     const s = add();
     runningHeader(s);
-    // The government's logo in white on the blue slide (charte p. 25): emblem, State line, name.
-    const gh = 0.9;
-    const gx = gh / 30;
-    s.addImage({ data: EMBLEM_WHITE_PNG, x: MARGIN, y: 0.95, w: gh, h: gh });
-    [STATE_LINE.blue, STATE_LINE.yellow, STATE_LINE.red].forEach((c, i) =>
-      s.addShape(pptx.ShapeType.rect, { x: MARGIN + gh + 4 * gx, y: 0.95 + (gh / 3) * i, w: Math.max(gx, 0.03), h: gh / 3, fill: { color: c.slice(1) }, line: { color: c.slice(1), width: 0 } }),
-    );
-    s.addText(clean(govTitleLines(lang).join('\n').toUpperCase()), { x: MARGIN + gh + 9 * gx, y: 0.95, w: gh * 3, h: gh, fontFace: FONT, fontSize: 11, bold: true, color: C.white, valign: 'middle', margin: 0 });
+    // The programme's logo on a white card (decision 186), so its colours stay as designed.
+    const lh = 0.7;
+    const lw = (lh * LOGO_SIZE.width) / LOGO_SIZE.height;
+    s.addShape(pptx.ShapeType.roundRect, { x: MARGIN, y: 0.9, w: lw + 0.4, h: lh + 0.24, rectRadius: 0.1, fill: { color: 'FFFFFF' }, line: { color: 'FFFFFF', width: 0 } });
+    s.addImage({ data: LOGO_PNG, x: MARGIN + 0.2, y: 1.02, w: lw, h: lh, altText: t(lang, 'logo.alt') });
     s.addText(clean(t(lang, 'xreport.kicker').toUpperCase()), { x: MARGIN, y: 2.2, w: INNER, h: 0.35, fontFace: FONT, fontSize: 13, color: C.soft, charSpacing: 3, margin: 0 });
     s.addText(clean(reportTitle(lang, meta.generatedAt)), { x: MARGIN, y: 2.6, w: INNER, h: 1.1, fontFace: FONT, fontSize: 40, color: C.white, margin: 0, fit: 'shrink' });
     s.addText(clean(t(lang, 'app.programme')), { x: MARGIN, y: 3.75, w: INNER, h: 0.45, fontFace: FONT, fontSize: 18, color: C.sub, margin: 0 });
@@ -218,7 +212,7 @@ export async function buildReportPptx(lang: Lang, report: ExecutiveReport, meta:
       ],
       { x: MARGIN, y: 2.0, w: 8.2, h: 0.4, fontFace: FONT, fontSize: 14, margin: 0 },
     );
-    s.addShape(pptx.ShapeType.ellipse, { x: MARGIN + 8.4, y: 2.1, w: 0.2, h: 0.2, fill: { color: RAG[r.rating] ?? '9AA5B8' }, line: { color: C.deep, width: 0.5 } });
+    s.addShape(pptx.ShapeType.ellipse, { x: MARGIN + 8.4, y: 2.1, w: 0.2, h: 0.2, fill: { color: RAG[r.rating] ?? '9AA8A1' }, line: { color: C.deep, width: 0.5 } });
     s.addText(
       [
         { text: clean(`${t(lang, 'xreport.rating')}: `), options: { color: C.sub } },

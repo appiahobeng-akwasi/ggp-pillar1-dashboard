@@ -1,27 +1,24 @@
 # Design system: "Growth"
 
-## Update v0.12: government blue is the main colour (30 Nov 2026, decision 183)
+## Update v0.12: the programme's logo, and the green stays (1 Dec 2026, decision 186)
 
-The charte graphique's government blue replaces the green of v0.3 and v0.9, on screen and in every
-output. Where an older section below names a green value, read the blue one here.
+The government blue of decision 183 is withdrawn: the programme green of v0.9 and earlier is the
+main colour again, on screen and in everything the dashboard sends. The government's logo of v0.11
+is replaced by the programme's logo, **Croissance Verte | RDC**, as the Project Lead's team asked.
+Use `ProgrammeLogo` on a page and `logoCardHtml()` in anything built as a string; never draw it by hand.
 
-| Role | Light | Dark |
-|---|---|---|
-| Primary, accent, link, focus | `#174899` | `#245cb8` (primary), `#85b4ff` (accent, link, focus) |
-| Deep surface (`--color-forest`) and headings | `#0f2d63` | `#163c7d`; headings `#d7e4fb` |
-| Soft accent, rules | `#e6edf8`, `#c4d3ec` | `#162a4d`, `#25406f` |
-| Text, muted, borders | `#222b3a`, `#5e6879`, `#e3e8f0` | `#e7ebf3`, `#a6afc0`, `#242c3c` |
-| Progress and done | `#5ab4ea` to `#174899` | the same |
+- **Never recoloured.** The logo's greens and the UK flag in its mark stay as designed. On a light
+  page it stands on its own; on the green report, review pack, slides, emails, guides and video,
+  and in the dark theme, it sits on a white card with rounded corners.
+- **Size:** `size="lg"` (68 px tall) on the sign-in pages, `md` (52 px) above a page heading, 48 px
+  on the report cover. The source is small (504 by 142 px), so do not show it larger than about
+  140 px tall; ask for the original artwork before any large use (a poster, a banner).
+- **The round mark alone** (`LOGO_MARK_WEBP`) is for small places such as the guide's running header,
+  on a white disc.
+- **No tricolour strip:** it belonged to the government's identity and is removed.
+- **Weight:** about 12 KB as WebP for pages and as PNG for emails.
 
-- **Outputs** (emails, report, review pack, slides): page `#174899`, deep `#0f2d63` (header rows,
-  ink on pale rows), card `#2457a8`, rule `#7d9fd6`, text `#eef3fb`, muted `#c5d5ef`, pale rows
-  `#e6edf8` and `#d6e2f4`. Excel: blue heading rows, locked cells `#e6edf8`.
-- **Unchanged:** status colours (green, amber, red, always with a label), the amber call to action,
-  the reform-area colours and the flag colours of the government's logo (v0.11).
-- Never name a colour in a component: use the tokens. `tests/unit/blue-theme.test.ts` fails if the
-  old green comes back.
-
-## Update v0.11: the government's logo (29 Nov 2026, decision 182)
+## Update v0.11: the government's logo (29 Nov 2026, decision 182; replaced by v0.12)
 
 The logo of the government's charte graphique (Feb 2022), sent by the Project Lead as the approved
 design. Use `GovLockup` on a page and `govLockupHtml()` in anything built as a string; never draw it

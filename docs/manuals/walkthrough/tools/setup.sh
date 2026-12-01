@@ -35,8 +35,8 @@ else
 fi
 add --email admin@example.org --name "$ADMIN" --role programme_admin
 add --email secretariat@example.org --name "$SECRETARIAT" --role programme_admin
-add --email lead@example.org --name "$LEAD" --role reform_lead --scope RA1:approve
-add --email contributor@example.org --name "$CONTRIBUTOR" --role contributor --scope RA1
+add --email lead@example.org --name "$LEAD" --role reform_lead --scope RA1:approve --scope RA2:approve
+add --email contributor@example.org --name "$CONTRIBUTOR" --role contributor --scope RA1 --scope RA2
 add --email merl@example.org --name "$MERL" --role merl_officer
 add --email viewer@example.org --name "$VIEWER" --role viewer_internal
 add --email counterpart@example.org --name "$COUNTERPART" --role viewer_counterpart --scope RA1
@@ -45,5 +45,5 @@ $DB "update app_users set auth_user_id = gen_random_uuid(), last_sign_in_at = no
      update people set institution_id = (select institution_id from institutions where name = 'BCC') where email = 'counterpart@example.org';
      update milestones set owner_person_id = (select person_id from people where email = 'contributor@example.org') where milestone_id in ('MS-002','MS-003');
      update milestones set owner_person_id = (select person_id from people where full_name = '$FOCAL') where milestone_id = 'MS-004';
-     update activities set owner_person_id = (select person_id from people where email = 'contributor@example.org') where deliverable_id = 'DL-RA1-001';"
+     update activities set owner_person_id = (select person_id from people where email = 'contributor@example.org') where deliverable_id = 'DL-RA1-001' or activity_id = 'AC-RA2-0002';"
 echo "Guide database ready."

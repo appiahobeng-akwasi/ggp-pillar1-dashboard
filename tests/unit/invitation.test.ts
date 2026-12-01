@@ -50,8 +50,8 @@ describe('the invitation email', () => {
       const email = invitationEmail(lang, input);
       for (const body of [email.text, email.html]) {
         expect(body).not.toMatch(/token|auth\/confirm|otp|code=/i);
-        // The only other address is the government's emblem at the top, an image and not a link.
-        expect(body.match(/https?:\/\/[^\s"<]+/g)?.every((url) => ['https://dashboard.example.org/sign-in', 'https://dashboard.example.org/brand/gov-emblem-white.png'].includes(url))).toBe(true);
+        // The only other address is the programme's logo at the top, an image and not a link.
+        expect(body.match(/https?:\/\/[^\s"<]+/g)?.every((url) => ['https://dashboard.example.org/sign-in', 'https://dashboard.example.org/brand/croissance-verte.png'].includes(url))).toBe(true);
       }
     }
   });

@@ -1,5 +1,5 @@
 // The picture for the tour's "Install it" step and the video's closing card: the guide's install
-// page (its device cards and the app icon) on the blue page, at the tour's picture size, with no
+// page (its device cards and the app icon) on the green page, at the tour's picture size, with no
 // heading, because the tour and the video put their own title above it. There is
 // no dashboard screen to capture for this, because installing happens in the browser's own menus.
 //   npx tsx docs/manuals/walkthrough/tools/install-picture.ts

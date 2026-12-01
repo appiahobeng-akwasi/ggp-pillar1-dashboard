@@ -83,7 +83,7 @@ People sign in with a one-time link sent to their email address. Any email servi
 - **Sessions close when unused**: after 14 days for everyone, after 24 hours for administrators (`SESSION_IDLE_DAYS`, `ADMIN_SESSION_IDLE_HOURS`). Signing out, or **Reset authenticator app** on an administrator, closes their sessions at once on every device.
 - **Limits** (per 15 minutes unless said): 5 sign-in links per email address per hour, 20 per network address; 60 links opened per network address; 10 authenticator codes per account.
 
-The sign-in email is sent by Supabase in both languages. Its text comes from `src/i18n`; after changing an `email.*` string, run `npm run build:email-templates` and restart Supabase. On the hosted project, run `npm run hosted:email` again (it uploads the template), or paste the file's contents into the Supabase dashboard under Authentication, Emails, for both **Magic link** and **Confirm signup**; until then the hosted sign-in email keeps its old look. Every email shows the government's logo at its top (decision 185); the emblem is loaded from `<app address>/brand/gov-emblem-white.png`, so keep that file when moving host.
+The sign-in email is sent by Supabase in both languages. Its text comes from `src/i18n`; after changing an `email.*` string, run `npm run build:email-templates` and restart Supabase. On the hosted project, run `npm run hosted:email` again (it uploads the template), or paste the file's contents into the Supabase dashboard under Authentication, Emails, for both **Magic link** and **Confirm signup**; until then the hosted sign-in email keeps its old look. Every email shows the programme's logo at its top (decision 186).
 
 **How emails look (decision 171).** Every email the dashboard sends uses one layout, `src/lib/email/brand.ts`: the user guides' deep green page, running header with the GGP Component 1 pill, a capitalised kicker, rules under headings, pale sage rows and rounded cards. It is tables and inline styles only (email clients ignore style sheets), with no images or web fonts, so each email stays small. Build any new email with it. The review pack uses the same colours in `src/styles/pack.css`.
 
@@ -149,7 +149,7 @@ A programme administrator also manages users, which the scope gives to the Syste
 | Data quality runs and findings | All | All | Own | Own | Own | None | None |
 | Notices | All | All | Own | Own | Own | Own | Own |
 | Accounts and the reforms ticked for each | All | All | Own | Own | Own | Own | Own |
-| Audit log, error log, scheduled jobs | Yes | Yes | No | No | No | No | No |
+| Audit log, error log, scheduled tasks | Yes | Yes | No | No | No | No | No |
 
 **What each role changes.** Nobody but a super administrator changes a record directly. Everyone else sends an update, which passes the data quality gate and is approved by someone else.
 
@@ -286,11 +286,11 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 
 - All six views (Executive, Portfolio, Pathway, Risks, MERL, Governance) read the same tables and database views (`v_reform_summary`, `v_delivery_flags`, `v_instruments`, `v_readiness`) through row-level security, so numbers match everywhere.
 - **Reform instruments (decisions 142 and 143).** `v_instruments` (migration 0036) gives one row per deliverable with its institution, its stage on the pathway and its next milestone. The stage is worked out from the instrument's own milestones by `instrument_stage_state()`; docs/02 section 5 has the rule. Nothing is stored, so there is nothing to refresh: approve a milestone update and the stage follows. `v_delivery_items` and `v_delivery_flags` carry the institution each item shows (`institution`) and where it comes from (`institution_from`). All three views run with the reader's rights, so a counterpart sees the instruments of their own reforms only. To change the rule, replace the function in a new migration and update `tests/db/instruments.test.ts` and docs/02.
-- **Seven stages (decision 184).** The pathway has seven stages; the last is Implementation and institutionalisation (code `implementation`). Migration 0047 merged the former stage 8, Institutionalised, into it. To see what was merged for each reform (both stage records as they were and the result), read `stage_merges`; only administrators can. Stage record IDs skip PT-008, PT-016 and PT-024. The bulk upload template files still list eight stages; the template people download leaves Institutionalised out, and an upload that names it is refused with the list of allowed stages.
+- **Seven stages (decision 184).** The pathway has seven stages; the last is Implementation (code `implementation`; decision 186 put back this short name after 0047 had called it Implementation and institutionalisation; migration 0048). Migration 0047 merged the former stage 8, Institutionalised, into it. To see what was merged for each reform (both stage records as they were and the result), read `stage_merges`; only administrators can. Stage record IDs skip PT-008, PT-016 and PT-024. The bulk upload template files still list eight stages; the template people download leaves Institutionalised out, and an upload that names it is refused with the list of allowed stages.
 - **Pathway and page weight (decision 144).** With all reforms shown, Pathway sends each reform's first five activities and milestones and a link to the reform's own view; the reform's own view sends everything. The Slow 3G test measures both, on a page the test fills first. If the all-reforms page nears 150 KB again (each instrument adds about 1 KB), shorten the instruments section the same way; do not raise the budget. They are rendered on the server with no page JavaScript; an automated test checks each loads within 8 seconds and under 150 KB on a phone over Slow 3G (decision 41).
 - The readiness score on Portfolio comes from `readiness_score_v1()` (migration 0017), the proposed method, labelled as not yet agreed (decision 58). When Mike agrees a method, change the function in a new migration and the label in the language files.
 - Portfolio and MERL are for programme staff only (decisions 59 and 103). Risks and Governance are open to government counterparts for their own reforms, read-only and without people's names (proposed, decision 149; see section 5). Those two pages and Executive read `v_risk_register`, `v_decision_log` and `v_action_list`, not the tables, so each reader gets what the database allows them.
-- **Admin** in the menu opens a hub with Data quality, Users and access, People without accounts and Scheduled jobs (decision 60).
+- **Admin** in the menu opens a hub with Data quality, Users and access, People without accounts and Scheduled tasks (decision 60).
 - The quality trend (`quality_trend()`) is an average across everyone, never per person.
 - **Sample RA1 structure (decisions 39 and 139).** To show a demo with placeholder records beside the real ones:
 
@@ -304,20 +304,21 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
   npm run sample:remove
   ```
 
-### The government's logo
+### The programme's logo
 
-The sign-in pages, Executive, the executive report and its slides show the government's logo
-(decision 182). To change the name beside it, edit `gov.title_1` and `gov.title_2` in
-`src/i18n/en.json` and `src/i18n/fr.json` (one line each, at most five lines). To replace the emblem,
-replace `src/lib/brand/gov-emblem-source.png` (square, transparent outside the circle, 600 px or
-more) and run `npm run build:gov-emblem`, which writes the colour and white files the pages load and
-the white copy carried inside the report file and the slides.
+The sign-in pages, Executive, the executive report and its slides, review packs, every email, the
+user guides and the tour videos show the programme's logo, Croissance Verte | RDC (decision 186). It
+is never recoloured: on a green background it sits on a white card. To replace it, put the new
+artwork in `src/lib/brand/croissance-verte-source.jpg` (on a plain light background) and run
+`npm run build:logo`, which writes the files the pages and emails load and the copies carried inside
+the report file, the review pack file, the slides and the guides. Emails load the logo from
+`<app address>/brand/croissance-verte.png`, so keep that file when moving host.
 
-## 12. Scheduled jobs and email
+## 12. Scheduled tasks and email
 
-Four jobs keep reminders, escalations and snapshots going (spec 01 section 10, decisions 47 to 52). **Jobs** in the menu shows each job's state, when it runs, its next and last run, what it did and any failure, with **Run now**.
+Four tasks keep reminders, escalations and snapshots going (spec 01 section 10, decisions 47 to 52). **Tasks** in the menu shows each task's state, when it runs, its next and last run, what it did and any failure, with **Run now**.
 
-**Setting when jobs run (decision 119).** Each job has its own controls on the Jobs page:
+**Setting when tasks run (decision 119).** Each task has its own controls on the Tasks page:
 
 - **Change schedule:** how often and at what hour (Kinshasa time). Nightly checks: every day, every 12 hours or every 6 hours. Daily reminders: every day or Monday to Friday. Weekly summary: every week or every 2 weeks, on any day. Month-end snapshot: always the 1st; only the hour changes.
 - **Pause:** for 24 hours, 3 days or 7 days, with a reason. It starts again on its own. Scheduled times inside the pause are skipped, not made up later.
@@ -325,24 +326,24 @@ Four jobs keep reminders, escalations and snapshots going (spec 01 section 10, d
 - **Resume:** back on its schedule at once.
 - **Run now** works whatever the state.
 
-A banner at the top says when any job is paused or stopped. Every change is in the audit log with who made it and why.
+A banner at the top says when any task is paused or stopped. Every change is in the audit log with who made it and why.
 
 The defaults, as before:
 
-| Job | When (Kinshasa) | What it does |
+| Task | When (Kinshasa) | What it does |
 |---|---|---|
 | `nightly` | Every night, 02:00 | Stale reminders (over 30 days, then weekly); flags pathway stages that have not moved for two monthly reviews (60 days while none is recorded); resolves escalations whose item is done or re-planned |
 | `daily` | Every day, 07:00 | Due in 3 days; escalations at 1, 7 and 14 days overdue (the owner and one step up hear at each step); risk reviews overdue; the follow-up list of reminders for owners without an account; then one email per person |
 | `weekly` | Mondays, 07:00 | A summary for each owner (their open items, overdue and stale first) and for admins (each reform, new escalations, updates waiting, training suggested) |
 | `month_end` | The 1st, 01:00 | Freezes one snapshot per reform for the month just ended. Never overwritten |
 
-Running a job twice in a day sends nothing twice, and two copies never run together. A failed run keeps nothing it did and records the error.
+Running a task twice in a day sends nothing twice, and two copies never run together. A failed run keeps nothing it did and records the error.
 
-**Recent runs (decision 179).** Every run is kept; the list under the jobs shows the newest first, 50 to a page, with **Older runs** and **Newer runs** to move between pages. To find a run, choose a **Job**, and under **Show** choose **Runs that did something** (it sent or raised something, failed or was skipped) or **Failed or skipped runs**, then **Apply**. Most runs do nothing, so these filters keep the list short. Each job's **Last run** is shown on its block whatever the list shows, so a monthly job keeps its last run however many daily runs came after it.
+**Recent runs (decision 179).** Every run is kept; the list under the tasks shows the newest first, 50 to a page, with **Older runs** and **Newer runs** to move between pages. To find a run, choose a **Task**, and under **Show** choose **Runs that did something** (it sent or raised something, failed or was skipped) or **Failed or skipped runs**, then **Apply**. Most runs do nothing, so these filters keep the list short. Each task's **Last run** is shown on its block whatever the list shows, so a monthly task keeps its last run however many daily runs came after it.
 
-If some emails could not be sent, the run ends as **Partial**: everything else it did is kept, the Jobs page says how many emails failed, and the command and the GitHub run end in failure so someone looks. The daily job tries each failed email again on the next two days, up to three attempts in all, and the Jobs page counts the retries. An email that was sent is never sent again (decision 92).
+If some emails could not be sent, the run ends as **Partial**: everything else it did is kept, the Tasks page says how many emails failed, and the command and the GitHub run end in failure so someone looks. The daily task tries each failed email again on the next two days, up to three attempts in all, and the Tasks page counts the retries. An email that was sent is never sent again (decision 92).
 
-**Starting them on a server.** The scheduler only needs to call the app once an hour; the app starts what is due on the schedules above. A tick up to 3 hours late still starts a job that was due; later than that, it waits for the next time. Hosting is not decided, so any of these works anywhere:
+**Starting them on a server.** The scheduler only needs to call the app once an hour; the app starts what is due on the schedules above. A tick up to 3 hours late still starts a task that was due; later than that, it waits for the next time. Hosting is not decided, so any of these works anywhere:
 
 1. System cron (this runs whatever is due):
 
@@ -350,15 +351,15 @@ If some emails could not be sent, the run ends as **Partial**: everything else i
    2 * * * *  cd /srv/dashboard && npm run jobs -- tick
    ```
 
-   The command exits with 1 if a job failed or was partial, so cron can alert.
+   The command exits with 1 if a task failed or was partial, so cron can alert.
 2. A hosting platform's scheduler: `POST /api/jobs/tick` every hour with the header `Authorization: Bearer <JOBS_SECRET>`. It answers 500 if a job failed. Without `JOBS_SECRET` set, the address is closed. `POST /api/jobs/<nightly|daily|weekly|month_end>` still runs one job at once.
 3. On the hosted trial (decision 88), GitHub Actions does this for you: the **Scheduled jobs** workflow calls the tick every hour. To run one job by hand or catch up a day, open the repository's **Actions** tab, choose **Scheduled jobs**, then **Run workflow**. A failed run turns red and GitHub emails the repository owner. GitHub may start a run up to about 30 minutes late.
 
 To catch up a missed day: `npm run jobs -- daily --date 2026-11-03`, or `?date=2026-11-03` on the address.
 
-**Email.** Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM` (see `.env.example`). Locally these point at Mailpit, which catches every email at http://127.0.0.1:54324; nothing is really sent. On the hosted trial the provider is Resend, sending as `dashboard@ggpdashboard.org` (decision 93), set by `npm run hosted:email` together with the sign-in emails. If emails stop, check the domain still shows as verified in Resend and that its DNS records are still on Vercel (Domains > ggpdashboard.org), then run the command again. Without `SMTP_HOST`, everything appears in Notices only and the Jobs page says email is off. Each person can turn off the daily email under **My account**.
+**Email.** Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM` (see `.env.example`). Locally these point at Mailpit, which catches every email at http://127.0.0.1:54324; nothing is really sent. On the hosted trial the provider is Resend, sending as `dashboard@ggpdashboard.org` (decision 93), set by `npm run hosted:email` together with the sign-in emails. If emails stop, check the domain still shows as verified in Resend and that its DNS records are still on Vercel (Domains > ggpdashboard.org), then run the command again. Without `SMTP_HOST`, everything appears in Notices only and the Tasks page says email is off. Each person can turn off the daily email under **My account**.
 
-Owners without an account cannot read notices, so their reminders go on the Secretariat's daily follow-up list (decision 49). If a job fails, follow the SOP [When a scheduled job fails](sops/when-a-scheduled-job-fails.md).
+Owners without an account cannot read notices, so their reminders go on the Secretariat's daily follow-up list (decision 49). If a task fails, follow the SOP [When a scheduled task fails](sops/when-a-scheduled-task-fails.md).
 
 ## 13. Review packs
 

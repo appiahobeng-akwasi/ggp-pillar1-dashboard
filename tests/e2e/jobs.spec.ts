@@ -18,7 +18,7 @@ test('Run now sends a due-soon reminder by notice and by one email', async ({ br
   const adminPage = await (await browser.newContext()).newPage();
   await signInAdmin(adminPage, admin);
   await adminPage.getByRole('link', { name: 'Admin', exact: true }).click();
-  await adminPage.getByRole('link', { name: 'Scheduled jobs', exact: true }).click();
+  await adminPage.getByRole('link', { name: 'Scheduled tasks', exact: true }).click();
   await expect(adminPage.getByTestId('email-status')).toContainText('Email is on');
   // Run now (decision 102): named by its label only, and sent once even on a double-click.
   const run = adminPage.locator('button[data-job="daily"]');
@@ -100,7 +100,7 @@ test('admins pause, stop, resume and reschedule jobs; the hourly tick respects i
     await daily.locator('[data-pause="daily"]').click();
     await daily.getByLabel('3 days').check();
     await daily.locator('form:has(input[value="pause"])').getByLabel('Why').fill('Data refresh workshop this week');
-    await daily.getByRole('button', { name: 'Pause the job' }).click();
+    await daily.getByRole('button', { name: 'Pause the task' }).click();
     await expect(page.getByTestId('schedule-saved')).toHaveText('Daily reminders and escalations is paused.');
     await expect(page.getByTestId('state-daily')).toContainText('Paused until');
     await expect(page.getByTestId('reason-daily')).toContainText('Data refresh workshop this week');
@@ -134,7 +134,7 @@ test('admins pause, stop, resume and reschedule jobs; the hourly tick respects i
     // A pause without a reason is refused, in plain words.
     await page.locator('[data-pause="month_end"]').click();
     await page.locator('li.job[data-job="month_end"] form:has(input[value="pause"]) input[name="reason"]').evaluate((el) => el.removeAttribute('required'));
-    await page.locator('li.job[data-job="month_end"]').getByRole('button', { name: 'Pause the job' }).click();
+    await page.locator('li.job[data-job="month_end"]').getByRole('button', { name: 'Pause the task' }).click();
     await expect(page.getByTestId('schedule-problem')).toHaveText('Say why, in a few words.');
 
     // The hourly tick needs the secret, and starts nothing that is stopped.
