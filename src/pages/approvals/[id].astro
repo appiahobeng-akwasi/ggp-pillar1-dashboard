@@ -12,7 +12,7 @@ import ReformChip from '../../components/ReformChip.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
-import { approve, loadQueue, loadReview, PARENT_FIELDS, returnForChanges, type Change } from '../../lib/approvals';
+import { approve, AUTO_RETURN_CODES, loadQueue, loadReview, PARENT_FIELDS, returnForChanges, type Change } from '../../lib/approvals';
 import { ENTITY_SPECS } from '../../lib/gate/entities';
 import { withoutRowPrefix } from '../../lib/gate/messages';
 import { asUser } from '../../lib/server-db';
@@ -46,7 +46,7 @@ if (Astro.request.method === 'POST') {
         ? await returnForChanges(user, id, note, run)
         : ({ ok: false, code: 'W06' } as const)
       : await approve(user, id, note || null, form.get('break_glass') === 'on', run);
-  const done = action === 'return' ? 'returned' : 'approved';
+  const done = action === 'return' ? 'returned' : result.ok && result.autoReturned ? `auto_${result.autoReturned}` : 'approved';
   if (result.ok) return Astro.redirect(after ? `/approvals/${after.submissionId}?done=${done}` : `/approvals?done=${done}`, 303);
   error = result.code;
 }
@@ -96,6 +96,9 @@ const fieldLabel = (field: string) => {
   }
 };
 const done = Astro.url.searchParams.get('done');
+// An approval refused by a live check went back to the sender (decision 190); only known codes are shown.
+const autoReturned = /^auto_([WB]\d\d)$/.exec(done ?? '')?.[1] ?? null;
+const shownAutoReturn = autoReturned && (AUTO_RETURN_CODES as readonly string[]).includes(autoReturned) ? autoReturned : null;
 const preview = Astro.url.searchParams.get('preview');
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
 const errors = review?.quality.points.filter((p) => p.severity === 'error') ?? [];
@@ -126,6 +129,7 @@ const title = !review
 <Base title={title}>
   {done === 'approved' && <Toast message={t(lang, 'approvals.approved')} testId="done" />}
   {done === 'returned' && <Toast message={t(lang, 'approvals.returned')} testId="done" />}
+  {shownAutoReturn && <Toast message={t(lang, 'approvals.auto_returned', { reason: t(lang, `approvals.auto_reason_${shownAutoReturn}` as MessageKey) })} testId="done" />}
   <div class="inbox">
     <div class="list-pane">
       <p class="back"><a href="/approvals"><Icon name="arrow_left" /> {t(lang, 'approvals.all_updates')}</a></p>

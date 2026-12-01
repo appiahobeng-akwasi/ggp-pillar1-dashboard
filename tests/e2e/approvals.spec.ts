@@ -144,7 +144,7 @@ test('several "nothing changed" confirmations are approved together', async ({ b
   expect(fresh[0]!.n).toBe(2);
 });
 
-test('an approval refused by the live checks says why, and changes nothing', async ({ browser }) => {
+test('an approval refused by the live checks goes back to the sender with the reason (decision 190)', async ({ browser }) => {
   const owner = await createAccount('w10owner', { role: 'contributor', scope: [{ reformId: 'RA3', canApprove: false }] });
   const lead = await createAccount('w10lead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: true }] });
   await addMilestone('MS-814', 'RA3', owner);
@@ -157,9 +157,20 @@ test('an approval refused by the live checks says why, and changes nothing', asy
   const leadPage = await signedIn(browser, lead, false);
   await leadPage.goto(`/approvals/${id}`);
   await leadPage.getByRole('button', { name: 'Approve' }).click();
-  await expect(leadPage.getByTestId('approval-error')).toContainText("Someone else's change to one of these items was approved after this was sent");
-  const rows = await query<{ status: string }>('select status from submissions where submission_id = $1', [id]);
-  expect(rows[0]!.status).toBe('proposed');
+  // Nothing of it is applied; it goes straight back to the sender, who is told why.
+  await expect(leadPage.getByTestId('done')).toContainText('it went back to the person who sent it');
+  await expect(leadPage.getByTestId('done')).toContainText("Someone else's change to one of these items was approved after you sent this");
+  const rows = await query<{ status: string; review_note: string; comments: string }>(
+    "select s.status, s.review_note, m.comments from submissions s, milestones m where s.submission_id = $1 and m.milestone_id = 'MS-814'",
+    [id],
+  );
+  expect(rows[0]).toMatchObject({ status: 'returned', comments: 'Changed elsewhere' });
+  expect(rows[0]!.review_note).toMatch(/^Returned automatically when E2E w10lead tried to approve it: Someone else's change/);
+  const told = await query<{ n: number }>(
+    "select count(*)::int as n from notification_log n join app_users u on u.person_id = n.person_id where n.kind = 'submission_returned' and n.object_id = $1 and u.email = $2",
+    [id, owner],
+  );
+  expect(told[0]!.n).toBe(1);
 });
 
 test('approving works without JavaScript', async ({ browser }) => {

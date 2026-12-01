@@ -4,7 +4,8 @@
 import { ENTITY_TABLES } from './entity-tables';
 import { ENTITY_SPECS } from './gate/entities';
 import type { GateRow } from './gate/types';
-import { asUser } from './server-db';
+import { t, type Lang, type MessageKey } from '../i18n';
+import { asUser, inServerTransaction } from './server-db';
 
 type User = NonNullable<App.Locals['user']>;
 
@@ -266,7 +267,22 @@ export async function loadReview(user: User, submissionId: string, page: number,
   });
 }
 
-export type ActionResult = { ok: true } | { ok: false; code: string };
+/** `autoReturned`: the approval was refused by a live check and the update went back to its sender (decision 190). */
+export type ActionResult = { ok: true; autoReturned?: string } | { ok: false; code: string };
+
+/**
+ * Refusals the sender has to fix (the approval's live checks and the like, each one an error whose
+ * message ends "Return it"): the update goes straight back to the sender with the reason, so it
+ * never sits waiting with nobody told. Refusals the approver can resolve (W02, W04, W05, W06,
+ * W11) stay with the approver.
+ */
+export const AUTO_RETURN_CODES = ['W03', 'W07', 'W08', 'W10', 'B01', 'B03', 'B11', 'B12', 'B15'] as const;
+const isAutoReturn = (code: string) => (AUTO_RETURN_CODES as readonly string[]).includes(code);
+
+/** The return note, in the sender's language: who tried, and what the sender must do. */
+export function autoReturnNote(lang: Lang, approver: string, code: string): string {
+  return t(lang, 'approvals.auto_return_note', { approver, reason: t(lang, `approvals.auto_reason_${code}` as MessageKey) });
+}
 
 /** Codes the approvals screen has its own message for; any other failure gets the general one. */
 export const APPROVAL_ERROR_CODES = ['W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W10', 'W11', 'B01', 'B03', 'B11', 'B12', 'B15'] as const;
@@ -289,7 +305,22 @@ export async function approve(user: User, submissionId: string, note: string | n
     await asUser(user.claims, (db) => db.query('select approve_submission($1, $2, $3, $4)', [submissionId, note, breakGlass, runId]));
     return { ok: true };
   } catch (error) {
-    return { ok: false, code: errorCode(error) };
+    const code = errorCode(error);
+    if (!isAutoReturn(code)) return { ok: false, code };
+    // The approval changed nothing (its transaction rolled back). Send it back to the sender, in
+    // their language, as the approver: the usual notice and email tell them (decision 190).
+    // The sender's language only, read by the server: an approver who is not an administrator may
+    // not read another person's account, and the note is kept in the language its reader uses.
+    const lang = await inServerTransaction(async (db) => {
+      const { rows } = await db.query<{ lang: string | null }>(
+        `select p.preferred_language as lang from submissions s join app_users u on u.user_id = s.submitted_by
+           join people p on p.person_id = u.person_id where s.submission_id = $1`,
+        [submissionId],
+      );
+      return rows[0]?.lang === 'fr' ? 'fr' : 'en';
+    }).catch(() => 'en' as const);
+    const back = await returnForChanges(user, submissionId, autoReturnNote(lang, user.name, code), runId);
+    return back.ok ? { ok: true, autoReturned: code } : { ok: false, code };
   }
 }
 
@@ -313,7 +344,9 @@ export async function approveConfirmations(user: User, submissionIds: string[]):
       failed += 1;
       continue;
     }
-    if ((await approve(user, id, null, false)).ok) approved += 1;
+    // One a live check sent back to its sender (decision 190) was not approved.
+    const result = await approve(user, id, null, false);
+    if (result.ok && !result.autoReturned) approved += 1;
     else failed += 1;
   }
   return { approved, failed };

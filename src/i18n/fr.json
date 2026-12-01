@@ -846,7 +846,18 @@
     "waiting_for_one": "En attente de {name}",
     "waiting_for_any": "En attente de {names}",
     "waiting_for_some": "En attente de {names} ou de {n} autres personnes",
-    "waiting_for_nobody": "Personne ne peut encore l'approuver. Demandez à un administrateur de donner le droit d'approuver à quelqu'un."
+    "waiting_for_nobody": "Personne ne peut encore l'approuver. Demandez à un administrateur de donner le droit d'approuver à quelqu'un.",
+    "auto_reason_W03": "Les contrôles ont changé après votre envoi. Renvoyez la mise à jour pour qu'elle soit vérifiée selon les nouvelles règles.",
+    "auto_reason_W07": "Cette mise à jour n'a pas pu être appliquée telle qu'elle a été envoyée. Renvoyez-la.",
+    "auto_reason_W08": "Un élément portant l'un de ces nouveaux identifiants a été créé après votre envoi. Donnez-lui un nouvel identifiant et renvoyez-la.",
+    "auto_reason_W10": "La modification d'une autre personne sur l'un de ces éléments a été approuvée après votre envoi. Refaites votre modification sur la nouvelle version et renvoyez-la.",
+    "auto_reason_B01": "Un identifiant de cette mise à jour manque ou n'est plus disponible. Corrigez-le et renvoyez-la.",
+    "auto_reason_B03": "Un élément auquel cette mise à jour fait référence n'existe plus. Corrigez-la et renvoyez-la.",
+    "auto_reason_B11": "Vous ne pouvez plus modifier l'une de ces réformes. Demandez à un administrateur de vérifier vos accès, ou demandez à une personne qui a accès de l'envoyer.",
+    "auto_reason_B12": "La période de rapportage de l'une de ces valeurs est close. Une demande de modification est nécessaire.",
+    "auto_reason_B15": "Un fichier de cette mise à jour est déjà joint à un autre élément, ou joint deux fois. Retirez la copie en trop et renvoyez-la.",
+    "auto_return_note": "Renvoyée automatiquement quand {approver} a voulu l'approuver : {reason}",
+    "auto_returned": "Cette mise à jour n'a pas pu être approuvée ; elle a été renvoyée à la personne qui l'a envoyée, avec la raison : {reason}"
   },
   "notices": {
     "title": "Notifications",

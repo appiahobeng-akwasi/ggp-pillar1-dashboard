@@ -9,8 +9,8 @@ import EmptyState from '../../components/EmptyState.astro';
 import ObjectIcon from '../../components/ObjectIcon.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
-import { formatDate, t } from '../../i18n';
-import { firstItemTitle, approveConfirmations, loadQueue } from '../../lib/approvals';
+import { formatDate, t, type MessageKey } from '../../i18n';
+import { AUTO_RETURN_CODES, firstItemTitle, approveConfirmations, loadQueue } from '../../lib/approvals';
 import { mayValidateEvidence } from '../../lib/evidence/validate';
 import { asUser } from '../../lib/server-db';
 
@@ -30,6 +30,8 @@ const confirmations = all.filter((q) => q.isConfirmation);
 const updates = all.filter((q) => !q.isConfirmation);
 const queue = onlyConfirmations ? confirmations : all;
 const done = Astro.url.searchParams.get('done');
+const autoReturned = /^auto_([WB]\d\d)$/.exec(done ?? '')?.[1] ?? null;
+const shownAutoReturn = autoReturned && (AUTO_RETURN_CODES as readonly string[]).includes(autoReturned) ? autoReturned : null;
 const approved = Astro.url.searchParams.get('approved');
 const failed = Astro.url.searchParams.get('failed');
 const days = (text: string) => daysSince(text);
@@ -50,6 +52,7 @@ const pendingEvidence = canValidateEvidence
   </div>
   {done === 'approved' && <Toast message={t(lang, 'approvals.approved')} testId="done" />}
   {done === 'returned' && <Toast message={t(lang, 'approvals.returned')} testId="done" />}
+  {shownAutoReturn && <Toast message={t(lang, 'approvals.auto_returned', { reason: t(lang, `approvals.auto_reason_${shownAutoReturn}` as MessageKey) })} testId="done" />}
   {approved !== null && <Toast message={t(lang, 'approvals.batch_done', { approved, failed: failed ?? '0' })} testId="batch-done" />}
   <nav class="tabs" aria-label={t(lang, 'approvals.title')}>
     <a href="/approvals" aria-current={!onlyConfirmations ? 'page' : undefined}>
