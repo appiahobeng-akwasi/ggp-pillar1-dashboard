@@ -1,6 +1,7 @@
 // The executive report (decision 178): its figures from the Executive page's rows, the report in
 // English and French, the file to download, and the PowerPoint slides built on the server.
 import JSZip from 'jszip';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ExecutiveData } from '../../src/lib/executive-data';
 import { buildExecutiveReport } from '../../src/lib/reports/executive';
@@ -232,5 +233,18 @@ describe("the programme's logo on the report (decision 186)", () => {
     expect(cover).toContain('Croissance Verte RDC logo');
     const master = (await Promise.all(Object.keys(zip.files).filter((n) => /^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(n)).map((n) => zip.file(n)!.async('string')))).join('');
     for (const colour of ['0095C9', 'FFF24B', 'DB3832']) expect(master.toUpperCase()).not.toContain(colour);
+  });
+});
+
+describe('the PowerPoint library on the deployed server', () => {
+  // On Vercel the download returned 500 ("Cannot find module 'pptxgenjs'"): the library was loaded
+  // at run time through createRequire(), which the function's file tracing cannot see, so it was
+  // left out. It is now bundled into the server code, which needs no node_modules at run time.
+  it('is bundled into the server build, not loaded at run time', () => {
+    const config = readFileSync('astro.config.mjs', 'utf8');
+    expect(config).toMatch(/ssr:\s*\{\s*noExternal:\s*\[[^\]]*'pptxgenjs'/);
+    const source = readFileSync('src/lib/reports/pptx.ts', 'utf8');
+    expect(source).not.toMatch(/createRequire\(import\.meta\.url\)|require\('pptxgenjs'\)/);
+    expect(source).toContain("import PptxGenJS from 'pptxgenjs';");
   });
 });

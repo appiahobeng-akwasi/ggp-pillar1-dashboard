@@ -3,18 +3,16 @@
 // (decision 171): a cover, the overview, one slide per reform, management attention, milestones
 // overdue and due soon, and open management actions. Long lists are cut to fit one slide each and
 // say how many more there are; the full lists are in the HTML report.
-import { createRequire } from 'node:module';
-import type PptxGenJSType from 'pptxgenjs';
+import PptxGenJS from 'pptxgenjs';
 import { formatDate, formatDateTime, t, type Lang } from '../../i18n';
 import { LOGO_PNG, LOGO_SIZE } from '../brand/logo-data';
 import type { ExecutiveReport, ReportMilestone } from './executive';
 import { daysText, inLang, progressText, reasonText, reportDay, reportTitle, sourceText, typeText, type ReportMeta } from './render';
 
-// pptxgenjs@4.0.1 exposes dist/pptxgen.es.js under "import" without "type": "module" in its
-// package.json, which throws SyntaxError on Vercel's serverless Node runtime. Loading via
-// createRequire resolves the CJS build (dist/pptxgen.cjs.js) cleanly on every Node runtime.
-const require = createRequire(import.meta.url);
-const PptxGenJS = require('pptxgenjs') as typeof PptxGenJSType;
+// pptxgenjs is bundled into the server code (vite.ssr.noExternal in astro.config.mjs), so the
+// deployed function never has to find it in node_modules. Loading it at run time failed on Vercel:
+// its ES build lacks "type": "module", and a createRequire() call is invisible to the file tracer,
+// so the package was left out of the function and the download returned 500.
 
 // The house colours (src/styles/pack.css), without the hash pptxgenjs does not want.
 const C = {
@@ -64,8 +62,8 @@ export function fitCell(text: string, width: number, fontSize: number, lines: nu
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-type Slide = PptxGenJSType.Slide;
-type Cell = PptxGenJSType.TableCell;
+type Slide = PptxGenJS.Slide;
+type Cell = PptxGenJS.TableCell;
 
 /** The number of slides a report makes: cover, overview, one per reform, attention, milestones, actions. */
 export const slideCount = (report: ExecutiveReport): number => 5 + report.reforms.length;
