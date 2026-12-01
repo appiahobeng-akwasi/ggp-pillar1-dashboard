@@ -32,3 +32,7 @@ Both tours were rebuilt with the government's logo (decision 185): the emblem, t
 ## Seven-stage edition, 30 November 2026
 
 After the pathway went to seven stages (decision 184), the screenshots of both guides were taken again and the tours rebuilt with `build_logo.py` from them. The Pathway scene and its close-ups now show seven stages, the last being Implementation and institutionalisation. The narration already said "from problem identified to implementation", so it still holds and is copied unchanged.
+
+## Green edition, 1 December 2026
+
+The programme's colours went back to green and the programme's logo, Croissance Verte | RDC, replaced the government's (decision 186). Both tours were rebuilt from new screenshots with `build_green.py` (local delivery folder `deliverables/tour-and-guide/green-hd/`): green background, the logo on a white card in every frame's header and large on the opening and closing cards, no tricolour strip. The narration and captions are copied unchanged.

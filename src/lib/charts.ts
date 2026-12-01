@@ -7,7 +7,7 @@ export const PALETTE = {
   sun: ['#ffd66e', '#f0971c'],
   leaf: ['#c2ec74', '#4fb548'],
   sky: ['#8db8ff', '#3a68dc'],
-  emerald: ['#5ab4ea', '#174899'],
+  emerald: ['#4fe0ad', '#008a63'],
 } as const;
 export type ChartColour = keyof typeof PALETTE;
 

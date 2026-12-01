@@ -74,7 +74,9 @@ export default async function update(): Promise<void> {
 
   // Nothing changed, from the panel on My items.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await go(page, '/my-items?open=activity/AC-RA1-0002');
+  // An item that is not overdue and whose record passes the checks: the checks rightly stop a
+  // confirmation of an overdue item, and of one whose record has gaps.
+  await go(page, '/my-items?open=activity/AC-RA2-0002');
   await pickApprover(page.getByTestId('side-panel'));
   await page.getByTestId('side-panel').getByRole('button', { name: L('Nothing changed: confirm it is still accurate') }).click();
   await page.waitForLoadState('networkidle');

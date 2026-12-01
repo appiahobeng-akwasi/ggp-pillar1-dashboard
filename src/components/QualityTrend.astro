@@ -34,12 +34,12 @@ const monthLabel = (iso: string) =>
     <title id={`${id}-title`}>{t(lang, 'views.trend_alt')}</title>
     <defs>
       <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#5ab4ea" stop-opacity="0.45"></stop>
-        <stop offset="1" stop-color="#5ab4ea" stop-opacity="0"></stop>
+        <stop offset="0" stop-color="#4fe0ad" stop-opacity="0.45"></stop>
+        <stop offset="1" stop-color="#4fe0ad" stop-opacity="0"></stop>
       </linearGradient>
       <linearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#5ab4ea"></stop>
-        <stop offset="1" style="stop-color: var(--color-accent)"></stop>
+        <stop offset="0" stop-color="#7fdc8f"></stop>
+        <stop offset="1" stop-color="#008a63"></stop>
       </linearGradient>
     </defs>
     {
@@ -128,8 +128,7 @@ const monthLabel = (iso: string) =>
   }
   .dot {
     fill: var(--color-bg);
-    /* The theme's accent, so the markers keep 3:1 or more against the page in both themes. */
-    stroke: var(--color-accent);
+    stroke: #008a63;
     stroke-width: 3;
   }
   .rate {
@@ -154,7 +153,7 @@ const monthLabel = (iso: string) =>
     display: inline-block;
     width: 1.5rem;
     vertical-align: middle;
-    border-top: 3px solid var(--color-accent);
+    border-top: 3px solid #008a63;
   }
   .key-rate {
     margin-left: var(--space-3);

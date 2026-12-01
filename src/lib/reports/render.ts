@@ -4,8 +4,8 @@
 // file needs nothing but its one inline style sheet (the download's security policy allows no other).
 import { formatDate, formatDateTime, t, type Lang, type MessageKey } from '../../i18n';
 import { widthStep } from '../executive';
-import { EMBLEM_SRC, GOV_STRIP_HTML, govLockupHtml } from '../brand/gov';
-import { EMBLEM_WHITE_WEBP } from '../brand/emblem-data';
+import { LOGO_SRC, logoCardHtml } from '../brand/logo';
+import { LOGO_WEBP } from '../brand/logo-data';
 import { PACK_CSS } from '../reviews/render';
 import type { ExecutiveReport, Names, ReportMilestone } from './executive';
 
@@ -75,16 +75,16 @@ function milestoneTable(lang: Lang, rows: ReportMilestone[], overdue: boolean): 
 }
 
 /** The report's body: the cover, then five numbered sections in the order the brief asked for. */
-/** `emblemSrc`: the page uses the file; the downloaded document carries it inline (it may load nothing else). */
-export function renderReportBody(lang: Lang, report: ExecutiveReport, meta: ReportMeta, emblemSrc: string = EMBLEM_SRC.white): string {
+/** `logoSrc`: the page uses the file; the downloaded document carries it inline (it may load nothing else). */
+export function renderReportBody(lang: Lang, report: ExecutiveReport, meta: ReportMeta, logoSrc: string = LOGO_SRC): string {
   const parts: string[] = [];
   const o = report.overall;
 
   // The cover, as on the user guides and the review pack: running header, kicker, title, programme.
   parts.push(
     `<div class="pack-run"><span class="dot" aria-hidden="true"></span>${escape(t(lang, 'app.name'))}<span class="who">${escape(meta.generatedBy)}</span><span class="pack-pill">${escape(t(lang, 'app.short_name'))}</span></div>`,
-    // The government's logo, in white on the blue page (charte p. 25).
-    `<div class="xr-gov">${govLockupHtml(lang, emblemSrc, 'white')}</div>`,
+    // The programme's logo on its white card (decision 186).
+    `<div class="xr-logo">${logoCardHtml(lang, logoSrc)}</div>`,
     `<p class="pack-kicker">${escape(t(lang, 'xreport.kicker'))}</p>`,
     `<h1>${escape(reportTitle(lang, meta.generatedAt))}</h1>`,
     `<p class="pack-sub">${escape(t(lang, 'app.programme'))}</p>`,
@@ -199,8 +199,6 @@ export function renderReportBody(lang: Lang, report: ExecutiveReport, meta: Repo
         ),
   );
   parts.push(`<div class="pack-foot"><span>${escape(`${meta.generatedBy} | ${formatDate(reportDay(meta.generatedAt), lang)}`)}</span><span>${escape(t(lang, 'app.programme'))}</span></div>`);
-  // The tricolour strip: at the end on screen, along the foot of every printed page (charte pp. 29 to 41).
-  parts.push(GOV_STRIP_HTML.replace('class="gov-strip"', 'class="gov-strip gov-foot"'));
   return `<div class="pack xreport" lang="${lang}">${parts.join('\n')}</div>`;
 }
 
@@ -208,9 +206,9 @@ export function renderReportBody(lang: Lang, report: ExecutiveReport, meta: Repo
 export function renderReportDocument(lang: Lang, report: ExecutiveReport, meta: ReportMeta, note: string | null = null): string {
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(reportTitle(lang, meta.generatedAt))}</title><style>html,body{background:#174899}body{max-width:62rem;margin:0 auto;padding:1.5rem 1rem}${PACK_CSS}.print-note{font-family:Arial,Helvetica,sans-serif;color:#eef3fb}@media print{body{max-width:none;padding:0}.print-note{display:none}}</style></head>
+<title>${escape(reportTitle(lang, meta.generatedAt))}</title><style>html,body{background:#28483c}body{max-width:62rem;margin:0 auto;padding:1.5rem 1rem}${PACK_CSS}.print-note{font-family:Arial,Helvetica,sans-serif;color:#e6eee9}@media print{body{max-width:none;padding:0}.print-note{display:none}}</style></head>
 <body>${note ? `<p class="print-note">${escape(note)}</p>` : ''}
-${renderReportBody(lang, report, meta, EMBLEM_WHITE_WEBP)}</body></html>`;
+${renderReportBody(lang, report, meta, LOGO_WEBP)}</body></html>`;
 }
 
 /** A file name that sorts by date: component1-executive-report-2026-11-26-en.html (or .pptx). */

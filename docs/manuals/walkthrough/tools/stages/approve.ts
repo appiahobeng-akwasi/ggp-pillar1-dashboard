@@ -64,7 +64,7 @@ export default async function approve(): Promise<void> {
   ]);
   await go(contributor.page, '/notices');
   await shot(contributor.page, '26-notices', [], { rect: { x: 0, y: 0, width: 1280, height: 420 } });
-  await go(contributor.page, '/my-items?open=activity/AC-RA1-0002');
+  await go(contributor.page, '/my-items?open=activity/AC-RA2-0002');
   await contributor.page.getByTestId('tab-activity').click();
   await contributor.page.waitForLoadState('networkidle');
   await shot(contributor.page, '27-activity', [{ n: 1, on: '[data-testid="tab-activity"]', at: 'r' }], { rect: { x: 560, y: 0, width: 720, height: 420 } });

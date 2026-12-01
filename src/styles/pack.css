@@ -1,44 +1,43 @@
-/* Review pack styles (decision 53), in the house style of the user guides (decision 171), in the
-   government blue of the charte graphique (decision 183): a blue page, light text, a running header
-   with a dot and the GGP Component 1 pill, a capitalised kicker, numbered section titles over a thin
-   rule, pale blue tables under a deep blue header row, and rounded cards. The same colours as the
-   emails (src/lib/email/brand.ts). Bundled on the pack page, inlined in the printable and
-   downloadable file. Prints on A4, blue to the edge. */
-.pack{background:#174899;color:#eef3fb;font-family:Arial,Helvetica,sans-serif;line-height:1.45;padding:1.75rem 2rem 1.5rem;border-radius:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pack-run{display:flex;align-items:center;gap:.5rem;padding-bottom:.4rem;border-bottom:1px solid #7d9fd6;font-size:.75rem;color:#c5d5ef}
-.pack-run .dot{flex:none;width:.75rem;height:.75rem;border-radius:50%;background:#e6edf8}
+/* Review pack styles (decision 53), in the house style of the user guides (decision 171): a deep
+   green page, light text, a running header with a dot and the GGP Component 1 pill, a capitalised
+   kicker, numbered section titles over a thin rule, pale sage tables under a deep green header
+   row, and rounded cards. The same colours as the emails (src/lib/email/brand.ts). Bundled on the
+   pack page, inlined in the printable and downloadable file. Prints on A4, green to the edge. */
+.pack{background:#28483c;color:#e6eee9;font-family:Arial,Helvetica,sans-serif;line-height:1.45;padding:1.75rem 2rem 1.5rem;border-radius:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pack-run{display:flex;align-items:center;gap:.5rem;padding-bottom:.4rem;border-bottom:1px solid #6f8f80;font-size:.75rem;color:#b9cbc1}
+.pack-run .dot{flex:none;width:.75rem;height:.75rem;border-radius:50%;background:#e4ece7}
 .pack-run .who{margin-left:auto}
-.pack-pill{background:#e6edf8;color:#0f2d63;font-weight:bold;border-radius:999px;padding:.15rem .7rem;white-space:nowrap}
-.pack .pack-kicker{margin:1.6rem 0 0;letter-spacing:.12em;text-transform:uppercase;font-size:.75rem;color:#c5d5ef}
+.pack-pill{background:#e4ece7;color:#1f3d32;font-weight:bold;border-radius:999px;padding:.15rem .7rem;white-space:nowrap}
+.pack .pack-kicker{margin:1.6rem 0 0;letter-spacing:.12em;text-transform:uppercase;font-size:.75rem;color:#b9cbc1}
 .pack h1{font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:2rem;line-height:1.15;letter-spacing:normal;color:#fff;margin:.25rem 0 .3rem}
-.pack .pack-sub{margin:0 0 1.2rem;font-size:1.05rem;color:#d8e3f6}
-.pack h2{font-family:Arial,Helvetica,sans-serif;font-weight:normal;letter-spacing:normal;font-size:1.4rem;color:#fff;margin:2rem 0 .7rem;padding-bottom:.35rem;border-bottom:1px solid #7d9fd6}
+.pack .pack-sub{margin:0 0 1.2rem;font-size:1.05rem;color:#d4e0d8}
+.pack h2{font-family:Arial,Helvetica,sans-serif;font-weight:normal;letter-spacing:normal;font-size:1.4rem;color:#fff;margin:2rem 0 .7rem;padding-bottom:.35rem;border-bottom:1px solid #6f8f80}
 .pack h3{font-size:1.02rem;font-weight:bold;color:#fff;margin:1.3rem 0 .4rem}
-.pack h4{font-size:.92rem;font-weight:bold;color:#eef3fb;margin:1rem 0 .3rem}
+.pack h4{font-size:.92rem;font-weight:bold;color:#e6eee9;margin:1rem 0 .3rem}
 .pack p{margin:0 0 .7rem}
 .pack a{color:#fff}
 .pack table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.35rem 0 1rem}
-.pack th{background:#0f2d63;color:#eef3fb;font-weight:normal;text-align:left;vertical-align:top;padding:.45rem .6rem;border:0}
-.pack td{color:#0f2d63;text-align:left;vertical-align:top;padding:.45rem .6rem;border:0;border-bottom:1px solid #c4d0e6}
-.pack tbody tr:nth-child(odd) td{background:#e6edf8}
-.pack tbody tr:nth-child(even) td{background:#d6e2f4}
-.pack td a{color:#0f2d63}
+.pack th{background:#1f3d32;color:#e6eee9;font-weight:normal;text-align:left;vertical-align:top;padding:.45rem .6rem;border:0}
+.pack td{color:#1f3d32;text-align:left;vertical-align:top;padding:.45rem .6rem;border:0;border-bottom:1px solid #c4d3ca}
+.pack tbody tr:nth-child(odd) td{background:#e4ece7}
+.pack tbody tr:nth-child(even) td{background:#d8e4dc}
+.pack td a{color:#1f3d32}
 .pack .number{text-align:right}
-.pack .muted,.pack .meta{color:#c5d5ef;font-size:.85rem}
-.pack td .muted{color:#3a5f9e}
-.pack .notice{background:#2457a8;color:#fff;border:0;border-radius:10px;padding:.6rem .9rem}
+.pack .muted,.pack .meta{color:#b9cbc1;font-size:.85rem}
+.pack td .muted{color:#3d5a4d}
+.pack .notice{background:#345647;color:#fff;border:0;border-radius:10px;padding:.6rem .9rem}
 .pack .badge{display:inline-block;background:transparent;color:inherit;padding:0 .35rem;font-size:.7rem;font-weight:bold;text-transform:uppercase;border:1px solid currentColor;border-radius:4px}
 .pack .badge.red{background:#fde2da;color:#8a1c13;border-color:#8a1c13}
-.pack-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;margin-top:2rem;padding-top:.4rem;border-top:1px solid #7d9fd6;font-size:.75rem;color:#c5d5ef}
+.pack-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;margin-top:2rem;padding-top:.4rem;border-top:1px solid #6f8f80;font-size:.75rem;color:#b9cbc1}
 /* The Reviews page (src/pages/reviews/index.astro) is built from the same parts, plus a card with
    the form to prepare a pack. Fixed colours, so it reads the same in the light and dark themes. */
-.pack .pack-card{background:#2457a8;border-radius:12px;padding:1rem 1.2rem .4rem;margin:0 0 1.2rem}
-.pack .pack-card h2{margin-top:0;border-bottom-color:#7d9fd6}
+.pack .pack-card{background:#345647;border-radius:12px;padding:1rem 1.2rem .4rem;margin:0 0 1.2rem}
+.pack .pack-card h2{margin-top:0;border-bottom-color:#6f8f80}
 .pack .pack-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem 1rem;margin:0 0 .8rem}
-.pack .pack-form label{display:block;color:#eef3fb;font-size:.85rem;margin-bottom:.25rem}
-.pack .pack-form select,.pack .pack-form input{width:auto;min-height:2.75rem;font:inherit;background:#e6edf8;color:#0f2d63;border:1px solid #7d9fd6;border-radius:8px;padding:.4rem .6rem;color-scheme:light}
+.pack .pack-form label{display:block;color:#e6eee9;font-size:.85rem;margin-bottom:.25rem}
+.pack .pack-form select,.pack .pack-form input{width:auto;min-height:2.75rem;font:inherit;background:#e4ece7;color:#1f3d32;border:1px solid #6f8f80;border-radius:8px;padding:.4rem .6rem;color-scheme:light}
 .pack .pack-form select:focus-visible,.pack .pack-form input:focus-visible,.pack .pack-button:focus-visible,.pack a:focus-visible{outline:3px solid #ffffff;outline-offset:2px}
-.pack .pack-button{min-height:2.75rem;font:inherit;font-weight:bold;background:#e6edf8;color:#0f2d63;border:0;border-radius:999px;padding:.5rem 1.4rem;cursor:pointer}
+.pack .pack-button{min-height:2.75rem;font:inherit;font-weight:bold;background:#e4ece7;color:#1f3d32;border:0;border-radius:999px;padding:.5rem 1.4rem;cursor:pointer}
 .pack .pack-button:hover{background:#ffffff}
 .pack .pack-error{background:#fde2da;color:#8a1c13;border-radius:8px;padding:.5rem .8rem}
 .pack .table-scroll{overflow-x:auto}
@@ -46,48 +45,38 @@
 /* The executive report (decision 178) is built from the same parts, plus figure cards, progress
    bars drawn at 5% steps (classes, not inline styles, under the download's security policy), and
    rating dots. Fixed colours, so it reads the same in the light and dark themes. */
-.pack .xr-overall{background:#2457a8;border-radius:12px;padding:1rem 1.2rem .5rem;margin:0 0 1rem}
+.pack .xr-overall{background:#345647;border-radius:12px;padding:1rem 1.2rem .5rem;margin:0 0 1rem}
 .pack .xr-big{font-size:1.5rem;color:#fff;margin:0 0 .5rem}
 .pack .xr-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.6rem;margin:0 0 1rem}
-.pack .xr-fig{display:flex;flex-direction:column;gap:.15rem;background:#2457a8;border-radius:10px;padding:.7rem .85rem;break-inside:avoid}
+.pack .xr-fig{display:flex;flex-direction:column;gap:.15rem;background:#345647;border-radius:10px;padding:.7rem .85rem;break-inside:avoid}
 .pack .xr-fig-n{font-size:1.7rem;line-height:1.1;color:#fff;font-weight:bold}
-.pack .xr-fig-l{font-size:.8rem;color:#d8e3f6}
+.pack .xr-fig-l{font-size:.8rem;color:#d4e0d8}
 .pack .xr-fig.red .xr-fig-n{color:#ffc4b8}
 .pack .xr-fig.amber .xr-fig-n{color:#ffdf9e}
 .pack .xr-figs.small .xr-fig-n{font-size:1.35rem}
 .pack .xr-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:0 1.5rem}
-.pack .xr-reform{border-top:1px solid #7d9fd6;padding-top:.2rem;margin-top:.8rem;break-inside:avoid}
-.pack .xr-line{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;color:#d8e3f6}
+.pack .xr-reform{border-top:1px solid #6f8f80;padding-top:.2rem;margin-top:.8rem;break-inside:avoid}
+.pack .xr-line{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;color:#d4e0d8}
 .pack .xr-line strong{color:#fff}
 .pack .xr-progress{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;color:#fff}
-.pack .xr-bar{display:block;flex:1 1 12rem;height:.7rem;background:#0f2d63;border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
-.pack .xr-fill{display:block;height:100%;background:#8fc1ff;border-radius:999px}
+.pack .xr-bar{display:block;flex:1 1 12rem;height:.7rem;background:#1f3d32;border-radius:999px;overflow:hidden;margin:.2rem 0 .5rem}
+.pack .xr-fill{display:block;height:100%;background:#a9d8b8;border-radius:999px}
 .pack .xr-fill.w-0{width:0%}.pack .xr-fill.w-5{width:5%}.pack .xr-fill.w-10{width:10%}.pack .xr-fill.w-15{width:15%}.pack .xr-fill.w-20{width:20%}.pack .xr-fill.w-25{width:25%}.pack .xr-fill.w-30{width:30%}.pack .xr-fill.w-35{width:35%}.pack .xr-fill.w-40{width:40%}.pack .xr-fill.w-45{width:45%}.pack .xr-fill.w-50{width:50%}.pack .xr-fill.w-55{width:55%}.pack .xr-fill.w-60{width:60%}.pack .xr-fill.w-65{width:65%}.pack .xr-fill.w-70{width:70%}.pack .xr-fill.w-75{width:75%}.pack .xr-fill.w-80{width:80%}.pack .xr-fill.w-85{width:85%}.pack .xr-fill.w-90{width:90%}.pack .xr-fill.w-95{width:95%}.pack .xr-fill.w-100{width:100%}
 .pack.xreport td:first-child{white-space:nowrap}
-.pack .xr-rag{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.4rem;vertical-align:-.05rem;background:#9aa5b8;border:1px solid #0f2d63}
+.pack .xr-rag{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.4rem;vertical-align:-.05rem;background:#9aa8a1;border:1px solid #1f3d32}
 .pack .xr-rag.rag-red{background:#d9442f}
 .pack .xr-rag.rag-amber{background:#f0a830}
 .pack .xr-rag.rag-green{background:#4caf6a}
 .pack .xr-rag.rag-blue{background:#4f8fd1}
 @page{size:A4;margin:0}
 @media print{
-  html,body{background:#174899}
+  html,body{background:#28483c}
   .pack{border-radius:0;padding:14mm 15mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   .pack h2,.pack h3,.pack h4{break-after:avoid}
   .pack tr,.pack .xr-fig,.pack .xr-reform{break-inside:avoid}
 }
 
-/* The government's logo (src/lib/brand/gov.ts, charte graphique du Gouvernement). The emblem's height is --gov-h; the State line is the same height and 1/30 of it wide (the unit X), with 4X either side and 4X of clear space round the whole logo. The name is a fifth of the emblem's height, at most three emblems wide. */
-.gov-lockup{--gov-x:calc(var(--gov-h,4rem)/30);display:inline-flex;align-items:center;padding:calc(var(--gov-x)*4);margin:calc(var(--gov-x)*-4)}
-.gov-emblem{display:block;flex:none;width:var(--gov-h,4rem);height:var(--gov-h,4rem)}
-.gov-line{display:flex;flex:none;flex-direction:column;width:max(2px,var(--gov-x));height:var(--gov-h,4rem);margin:0 calc(var(--gov-x)*4)}
-.gov-line i,.gov-strip i{flex:1}
-.gov-line i:nth-child(1),.gov-strip i:nth-child(1){background:#0095c9}
-.gov-line i:nth-child(2),.gov-strip i:nth-child(2){background:#fff24b}
-.gov-line i:nth-child(3),.gov-strip i:nth-child(3){background:#db3832}
-.gov-title{display:flex;flex-direction:column;max-width:calc(var(--gov-h,4rem)*3);font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:calc(var(--gov-h,4rem)*0.16);line-height:1.08;letter-spacing:.01em;text-transform:uppercase;color:#1a1a1a}
-.gov-white .gov-title{color:#fff}
-.gov-strip{display:flex;height:6px}
-.xr-gov{--gov-h:3.5rem;margin:1.4rem 0 .2rem}
-.gov-foot{margin:1.5rem 0 0}
-@media print{.gov-foot{position:fixed;left:0;right:0;bottom:0;margin:0}}
+/* The programme's logo, Croissance Verte | RDC (src/lib/brand/logo.ts, decision 186), on a white card so its colours stay as designed on the green page. */
+.cv-logo{display:inline-block;background:#fff;border-radius:10px;padding:.45rem .8rem}
+.cv-logo img{display:block;height:var(--cv-h,3rem);width:auto}
+.xr-logo{margin:1.4rem 0 .2rem}

@@ -75,6 +75,7 @@ describe('sqlFiles()', () => {
       'migration:0045_evidence_validation_and_urls.sql',
       'migration:0046_kinshasa_dates_and_upload_cleanup.sql',
       'migration:0047_seven_stage_pathway.sql',
+      'migration:0048_implementation_name.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',

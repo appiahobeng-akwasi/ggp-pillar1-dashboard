@@ -211,28 +211,26 @@ describe('slide table cells', () => {
   });
 });
 
-describe("the government's logo on the report (decision 182)", () => {
-  it('the page and the file carry the logo in white and the tricolour strip; the file carries the emblem inside it', () => {
+describe("the programme's logo on the report (decision 186)", () => {
+  it('the page loads the logo; the file carries it inside, on its white card', () => {
     const page = renderReportBody('en', report, meta);
-    expect(page).toContain('class="gov-lockup gov-white"');
-    expect(page).toContain('src="/brand/gov-emblem-white.webp"');
-    expect(page).toContain('class="gov-strip gov-foot"');
+    expect(page).toContain('<div class="xr-logo"><div class="cv-logo"><img src="/brand/croissance-verte.webp" alt="Croissance Verte RDC logo"');
     const file = renderReportDocument('en', report, meta);
-    expect(file).toMatch(/class="gov-emblem" src="data:image\/webp;base64,[A-Za-z0-9+/=]+"/);
+    expect(file).toMatch(/<div class="cv-logo"><img src="data:image\/webp;base64,[A-Za-z0-9+/=]+"/);
     expect(file).not.toContain('src="/brand/');
+    expect(file).not.toContain('gov-');
   });
 
-  it('names the programme in the reader\'s language', () => {
-    expect(renderReportBody('en', report, meta)).toContain('<span>Green Growth</span><span>Programme</span>');
-    expect(renderReportBody('fr', report, meta)).toContain('<span>Programme de</span><span>croissance verte</span>');
+  it('describes the logo in the reader\'s language', () => {
+    expect(renderReportBody('fr', report, meta)).toContain('alt="Logo Croissance Verte RDC"');
   });
 
-  it('the first slide has the emblem and every slide the tricolour strip', async () => {
+  it('the first slide has the logo, and no slide has the government\'s strip', async () => {
     const zip = await JSZip.loadAsync(await buildReportPptx('en', report, meta));
     expect(Object.keys(zip.files).some((name) => /^ppt\/media\/.+\.png$/.test(name))).toBe(true);
     const cover = await zip.file('ppt/slides/slide1.xml')!.async('string');
-    expect(cover).toContain('GREEN GROWTH');
+    expect(cover).toContain('Croissance Verte RDC logo');
     const master = (await Promise.all(Object.keys(zip.files).filter((n) => /^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(n)).map((n) => zip.file(n)!.async('string')))).join('');
-    for (const colour of ['0095C9', 'FFF24B', 'DB3832']) expect(master.toUpperCase()).toContain(colour);
+    for (const colour of ['0095C9', 'FFF24B', 'DB3832']) expect(master.toUpperCase()).not.toContain(colour);
   });
 });

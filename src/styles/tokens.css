@@ -7,36 +7,36 @@
   --color-bg: #ffffff;
   --color-canvas: #ffffff; /* pure white page (decision 129; was warm off-white, decision 115) */
   --color-surface: #ffffff;
-  --color-surface-hover: #f0f3f9;
-  --color-border: #e3e8f0;
-  --color-border-strong: #d1d8e3; /* hairline rules between sections */
-  --color-text: #222b3a;
-  --color-text-muted: #5e6879;
+  --color-surface-hover: #f1f4ef;
+  --color-border: #e6e9e4;
+  --color-border-strong: #d4d4ce; /* hairline rules between sections */
+  --color-text: #26312b;
+  --color-text-muted: #66716a;
   /* Placeholders only: 3.1:1 on white, below 4.5:1, so never for body text. */
-  --color-text-faint: #868e9c;
+  --color-text-faint: #8a938d;
 
   /* Colour: brand and action. Buttons use the gradient; the solid value is its fallback. */
-  --color-forest: #0f2d63;
-  --color-forest-text: #c8d9f5;
-  --color-primary: #174899;
+  --color-forest: #0e3b30;
+  --color-forest-text: #bfe8d6;
+  --color-primary: #17634b;
   --color-primary-contrast: #ffffff;
-  --color-accent: #174899;
-  --color-accent-soft: #e6edf8;
-  --color-link: #174899;
-  --color-focus: #174899;
+  --color-accent: #17634b;
+  --color-accent-soft: #e3f5ee;
+  --color-link: #17634b;
+  --color-focus: #17634b;
   --color-danger: #b42318;
   --color-warning: #9a5b00; /* a solid amber button; white text passes 4.5:1 */
   --color-cta: #9a5b00; /* the call-to-action button, the same in both themes */
   --color-cta-ring: rgb(240 151 28 / 60%); /* its pulsing ring */
   /* Titles and item names. The dark theme (tokens-dark.css) makes this light, while --color-forest
      stays a dark surface for things with white text on them (decision 129). */
-  --color-heading: #0f2d63;
-  --color-track: #e2e7ef; /* the empty part of a bar or ring */
-  --color-tint: rgb(15 45 99 / 4%); /* hover and quiet fills */
-  --color-tint-strong: rgb(23 72 153 / 8%); /* the page you are on */
+  --color-heading: #0e3b30;
+  --color-track: #e4e6df; /* the empty part of a bar or ring */
+  --color-tint: rgb(14 59 48 / 4%); /* hover and quiet fills */
+  --color-tint-strong: rgb(23 99 75 / 8%); /* the page you are on */
   --color-glass: rgb(255 255 255 / 92%); /* bars that content scrolls under */
-  --color-accent-line: #c4d3ec; /* soft blue rules and outlines */
-  --color-accent-line-strong: #9fb8e0;
+  --color-accent-line: #c2e2d3; /* soft green rules and outlines */
+  --color-accent-line-strong: #9fcdb8;
   --color-rag-green-line: #b9dcc3;
   --color-rag-amber-line: #f3d79b;
   --color-rag-red-line: #f3b4aa;
@@ -75,8 +75,8 @@
   --color-heat-high-b: #ff9b7a;
   --color-heat-medium-a: #ffe3a1;
   --color-heat-medium-b: #ffd66e;
-  --color-heat-low-a: #e5e9f0;
-  --color-heat-low-b: #cfd6e2;
+  --color-heat-low-a: #e5ebe6;
+  --color-heat-low-b: #cfd8d1;
   /* Heatmap cells with no risks in them. */
   --color-heat-high-off-a: #fff2ee;
   --color-heat-high-off-b: #fde2da;
@@ -91,20 +91,20 @@
 
   /* Gradients (docs/08 section 1). Text never sits on the bright chart ones
      (emerald, leaf, sun, coral, sky); text on the others passes 4.5:1 at both ends. */
-  --gradient-forest: linear-gradient(145deg, #0f2d63, #0f2d63);
-  --gradient-primary: linear-gradient(135deg, #174899, #174899);
+  --gradient-forest: linear-gradient(145deg, #0e3b30, #0e3b30);
+  --gradient-primary: linear-gradient(135deg, #17634b, #17634b);
   --gradient-danger: linear-gradient(135deg, #b42318, #b42318);
-  --gradient-emerald: linear-gradient(135deg, #5ab4ea, #174899);
+  --gradient-emerald: linear-gradient(135deg, #4fe0ad, #008a63);
   --gradient-leaf: linear-gradient(135deg, #c2ec74, #4fb548);
   --gradient-sun: linear-gradient(135deg, #ffd66e, #f0971c);
-  /* Call to action (decision 172): amber against the blue; white text passes 4.5:1 on both stops. */
+  /* Call to action (decision 172): amber against the green; white text passes 4.5:1 on both stops. */
   --gradient-cta: linear-gradient(135deg, #9a5b00, #7a4800);
   --gradient-coral: linear-gradient(135deg, #ff9b7a, #e0453a);
   --gradient-sky: linear-gradient(135deg, #8db8ff, #3a68dc);
-  --gradient-elapsed: linear-gradient(90deg, #e1e6ee, #c9d2e0);
+  --gradient-elapsed: linear-gradient(90deg, #e1e7e2, #c9d3cc);
   --gradient-canvas: linear-gradient(180deg, #ffffff, #ffffff);
   --gradient-card: linear-gradient(180deg, #ffffff, #ffffff);
-  --gradient-accent-soft: linear-gradient(135deg, #e6edf8, #e6edf8);
+  --gradient-accent-soft: linear-gradient(135deg, #e3f5ee, #e3f5ee);
   --gradient-green-soft: linear-gradient(135deg, #e6f4ea, #e6f4ea);
   --gradient-amber-soft: linear-gradient(135deg, #fff4e0, #fff4e0);
   --gradient-red-soft: linear-gradient(135deg, #fdecea, #fdecea);

@@ -4,7 +4,7 @@ Who does it: the Technical Secretariat (a programme administrator). Takes 30 min
 
 ## A week before the review
 
-1. Check the reminders are going out: **Jobs** shows the daily job *Finished* each day.
+1. Check the reminders are going out: **Tasks** shows the daily task *Finished* each day.
 2. Open **Executive** and **Pathway**. Note the reforms with many stalled or overdue items.
 3. Ask owners to update their items or confirm nothing changed. For owners without an account, use the follow-up list in **Notices** and enter their updates under **For someone else**.
 

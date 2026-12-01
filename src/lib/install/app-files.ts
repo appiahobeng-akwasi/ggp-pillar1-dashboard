@@ -11,8 +11,8 @@ export const MANIFEST_PATH = 'public/manifest.webmanifest';
 export const OFFLINE_PATH = 'public/offline.html';
 export const SERVICE_WORKER_PATH = 'public/sw.js';
 
-/** Brand colours from src/styles/tokens.css: the government blue and white (decision 183). */
-const THEME = '#174899';
+/** Brand colours from src/styles/tokens.css: the primary green and white. */
+const THEME = '#17634b';
 const BACKGROUND = '#ffffff';
 
 export function manifestJson(): string {
@@ -55,13 +55,13 @@ export function offlineHtml(): string {
   <title>${escape(t('en', 'install.offline_title'))} · ${escape(t('en', 'app.name'))}</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <style>
-    body { margin: 0; padding: 2rem 1rem; font-family: system-ui, sans-serif; color: #222b3a; background: #ffffff; line-height: 1.5; }
+    body { margin: 0; padding: 2rem 1rem; font-family: system-ui, sans-serif; color: #17221d; background: #ffffff; line-height: 1.5; }
     main { max-width: 32rem; margin: 0 auto; }
     img { display: block; margin-bottom: 1rem; }
-    section + section { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #d1d8e3; }
+    section + section { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #d9e2dd; }
     h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
     a { color: ${THEME}; font-weight: 600; }
-    @media (prefers-color-scheme: dark) { body { color: #e7ebf3; background: #0d111b; } a { color: #85b4ff; } section + section { border-color: #35405a; } }
+    @media (prefers-color-scheme: dark) { body { color: #e6eee9; background: #101a16; } a { color: #5fd3a6; } section + section { border-color: #2a3a33; } }
   </style>
 </head>
 <body>

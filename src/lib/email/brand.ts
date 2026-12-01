@@ -1,25 +1,25 @@
-// The house style of everything the dashboard sends, in the government blue of the charte graphique
-// (decision 183; it was the user guides' green, decision 171): a blue page, light text, a running
-// header with the government's logo (decision 182) and the "GGP Component 1" pill, a small capitalised kicker, rules
-// under headings, pale blue rows and rounded cards. Email clients ignore style sheets, so it is all tables and inline
-// styles, with no web fonts or scripts. The one image is the emblem, linked from the dashboard (8 KB, PNG because
-// some email clients cannot show WebP, and linked because most will not show an image carried inside the email).
-// When images are off, the State line and the name still show. Pure.
+// The house style of everything the dashboard sends, in the green of the user guides (decision 171;
+// decision 186 put it back after decision 183's government blue): a green page, light text, a running
+// header with the programme's logo (decision 186) and the "GGP Component 1" pill, a small capitalised kicker, rules
+// under headings, pale green rows and rounded cards. Email clients ignore style sheets, so it is all tables and inline
+// styles, with no web fonts or scripts. The one image is the logo, on a white card, linked from the dashboard (5 KB,
+// PNG because some email clients cannot show WebP, and linked because most will not show an image carried inside the
+// email). When images are off, the card shows the logo's name instead. Pure.
 import { t, type Lang } from '../../i18n';
-import { STATE_LINE, govTitleLines } from '../brand/gov';
+import { LOGO_PNG_PATH, LOGO_SIZE } from '../brand/logo';
 
 /** The guide palette. The review pack's style sheet (src/styles/pack.css) uses the same values. */
 export const BRAND = {
-  page: '#174899',
-  deep: '#0f2d63',
-  card: '#2457a8',
-  rule: '#7d9fd6',
-  text: '#eef3fb',
-  muted: '#c5d5ef',
+  page: '#28483c',
+  deep: '#1f3d32',
+  card: '#345647',
+  rule: '#6f8f80',
+  text: '#e6eee9',
+  muted: '#b9cbc1',
   white: '#ffffff',
-  cell1: '#e6edf8',
-  cell2: '#d6e2f4',
-  ink: '#0f2d63',
+  cell1: '#e4ece7',
+  cell2: '#d8e4dc',
+  ink: '#1f3d32',
   font: 'Arial,Helvetica,sans-serif',
 } as const;
 
@@ -35,7 +35,7 @@ export function heading2(text: string): string {
   return `<h2 style="margin:22px 0 10px;padding:0 0 6px;font-size:17px;font-weight:normal;color:${BRAND.white};border-bottom:1px solid ${BRAND.rule}">${escapeHtml(text)}</h2>`;
 }
 
-/** A link on the blue page. */
+/** A link on the green page. */
 export function link(href: string, label: string): string {
   return `<a href="${escapeHtml(href)}" style="color:${BRAND.white};text-decoration:underline">${escapeHtml(label)}</a>`;
 }
@@ -50,7 +50,7 @@ export function callout(html: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-collapse:separate"><tr><td bgcolor="${BRAND.card}" style="background:${BRAND.card};border-radius:10px;padding:12px 16px;color:${BRAND.white}">${html}</td></tr></table>`;
 }
 
-/** Rows on pale blue, like the guide's tables: each a line of text, a link where there is one. */
+/** Rows on pale green, like the guide's tables: each a line of text, a link where there is one. */
 export function rows(items: { text: string; href: string | null }[]): string {
   if (items.length === 0) return '';
   const cells = items
@@ -59,7 +59,7 @@ export function rows(items: { text: string; href: string | null }[]): string {
       const body = item.href
         ? `<a href="${escapeHtml(item.href)}" style="color:${BRAND.ink};text-decoration:underline">${escapeHtml(item.text)}</a>`
         : escapeHtml(item.text);
-      return `<tr><td bgcolor="${bg}" style="background:${bg};color:${BRAND.ink};padding:9px 12px;font-size:14px;line-height:1.4;border-bottom:1px solid #c4d0e6">${body}</td></tr>`;
+      return `<tr><td bgcolor="${bg}" style="background:${bg};color:${BRAND.ink};padding:9px 12px;font-size:14px;line-height:1.4;border-bottom:1px solid #c4d3ca">${body}</td></tr>`;
     })
     .join('');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px;border-collapse:collapse">${cells}</table>`;
@@ -74,28 +74,19 @@ export type BrandedEmail = {
   body: string;
   /** The line at the foot of the email. */
   footer: string;
-  /** The dashboard's address, where the emblem is loaded from. */
+  /** The dashboard's address, where the logo is loaded from. */
   baseUrl: string;
 };
 
-/** Where an email loads the emblem from. */
-export const emailEmblemUrl = (baseUrl: string): string => `${baseUrl.replace(/\/+$/, '')}/brand/gov-emblem-white.png`;
+/** Where an email loads the logo from. */
+export const emailLogoUrl = (baseUrl: string): string => `${baseUrl.replace(/\/+$/, '')}${LOGO_PNG_PATH}`;
 
-/**
- * The government's logo in white on the blue page (charte p. 25): the emblem, the State line (as
- * tall as the emblem, a thirtieth of it wide, with four times that either side) and the name in
- * capitals, a sixth of the emblem's height. Table cells, so every email client draws it.
- */
+/** The programme's logo on a white card (decision 186), so its colours stay as designed on the green page. */
 export function emailLogo(lang: Lang, baseUrl: string): string {
-  const h = 60;
-  const third = h / 3;
-  const bar = (colour: string) => `<tr><td width="2" height="${third}" bgcolor="${colour}" style="width:2px;height:${third}px;background:${colour};font-size:0;line-height:0">&nbsp;</td></tr>`;
-  const line = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">${bar(STATE_LINE.blue)}${bar(STATE_LINE.yellow)}${bar(STATE_LINE.red)}</table>`;
-  const name = govTitleLines(lang).map(escapeHtml).join('<br>');
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td width="${h}" valign="middle" style="width:${h}px"><img src="${escapeHtml(emailEmblemUrl(baseUrl))}" width="${h}" height="${h}" alt="${escapeHtml(t(lang, 'gov.emblem_label'))}" style="display:block;width:${h}px;height:${h}px;border:0;color:${BRAND.muted};font-size:9px"></td>
-<td valign="middle" style="padding:0 8px">${line}</td>
-<td valign="middle" style="font-size:10px;line-height:1.15;font-weight:bold;letter-spacing:0.02em;text-transform:uppercase;color:${BRAND.white}">${name}</td>
+  const h = 44;
+  const w = Math.round((h * LOGO_SIZE.width) / LOGO_SIZE.height);
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tr>
+<td bgcolor="${BRAND.white}" style="background:${BRAND.white};border-radius:8px;padding:6px 12px"><img src="${escapeHtml(emailLogoUrl(baseUrl))}" width="${w}" height="${h}" alt="${escapeHtml(t(lang, 'logo.alt'))}" style="display:block;width:${w}px;height:${h}px;border:0;color:${BRAND.ink};font-size:12px;font-weight:bold"></td>
 </tr></table>`;
 }
 

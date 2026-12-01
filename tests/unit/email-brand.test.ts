@@ -3,8 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { alertEmail } from '../../src/lib/email/alert';
-import { BRAND, brandedEmail, emailEmblemUrl, emailLogo, rows } from '../../src/lib/email/brand';
-import { STATE_LINE } from '../../src/lib/brand/gov';
+import { BRAND, brandedEmail, emailLogoUrl, emailLogo, rows } from '../../src/lib/email/brand';
 import { signInEmailHtml } from '../../src/lib/email/sign-in-template';
 import { invitationEmail } from '../../src/lib/admin/invitation';
 import { dailyEmail, digestEmail } from '../../src/lib/jobs/messages';
@@ -13,16 +12,15 @@ import { renderPackDocument } from '../../src/lib/reviews/render';
 
 const BASE = 'https://dashboard.example.org';
 
-/** The marks of the house style: the blue page, the government's logo, the running header's pill, the guide font. */
+/** The marks of the house style: the green page, the programme's logo, the running header's pill, the guide font. */
 function expectHouseStyle(html: string, pill = 'GGP Component 1', base = BASE) {
   expect(html).toContain(`bgcolor="${BRAND.page}"`);
   expect(html).toContain(pill);
   expect(html).toContain('Arial,Helvetica,sans-serif');
   expect(html).not.toMatch(/<script|<link /);
-  // The one image is the emblem, linked from the dashboard; the State line is drawn in table cells.
+  // The one image is the programme's logo, linked from the dashboard, on a white card.
   expect(html.match(/<img /g)).toHaveLength(1);
-  expect(html).toContain(`<img src="${base}/brand/gov-emblem-white.png" width="60" height="60" alt="République démocratique du Congo, le Gouvernement"`);
-  for (const colour of [STATE_LINE.blue, STATE_LINE.yellow, STATE_LINE.red]) expect(html).toContain(`bgcolor="${colour}"`);
+  expect(html).toMatch(new RegExp(`<td bgcolor="#ffffff"[^>]*><img src="${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/brand/croissance-verte.png" width="156" height="44" alt="(Croissance Verte RDC logo|Logo Croissance Verte RDC)"`));
 }
 
 describe('the house style', () => {
@@ -47,10 +45,10 @@ describe('the house style', () => {
     expectHouseStyle(signInEmailHtml(), 'GGP Component 1', '{{ .SiteURL }}');
   });
 
-  it('names the programme beside the emblem, in the reader\'s language', () => {
-    expect(emailLogo('en', BASE)).toContain('Green Growth<br>Programme');
-    expect(emailLogo('fr', BASE)).toContain('Programme de<br>croissance verte');
-    expect(emailEmblemUrl(`${BASE}/`)).toBe(`${BASE}/brand/gov-emblem-white.png`);
+  it('describes the logo in the reader\'s language', () => {
+    expect(emailLogo('en', BASE)).toContain('alt="Croissance Verte RDC logo"');
+    expect(emailLogo('fr', BASE)).toContain('alt="Logo Croissance Verte RDC"');
+    expect(emailLogoUrl(`${BASE}/`)).toBe(`${BASE}/brand/croissance-verte.png`);
   });
 
   it('keeps the sign-in link for Supabase to fill in, unescaped, in both languages', () => {
@@ -115,9 +113,9 @@ describe('the review pack file', () => {
     expect(doc).toContain('<p class="pack-kicker">Review pack</p>');
     expect(doc).toContain('<h1>Monthly Component 1 review, 14 Nov 2026 (version 2)</h1>');
     expect(doc).toContain('<div class="pack-foot">');
-    // The government's logo in white on the cover, carried inside the file, and the tricolour strip at the foot.
-    expect(doc).toContain('<div class="xr-gov"><div class="gov-lockup gov-white" role="img" aria-label="République démocratique du Congo, le Gouvernement: Green Growth Programme"><img class="gov-emblem" src="data:image/webp;base64,');
-    expect(doc).toContain('<div class="gov-strip gov-foot" aria-hidden="true">');
+    // The programme's logo on its white card on the cover, carried inside the file.
+    expect(doc).toContain('<div class="xr-logo"><div class="cv-logo"><img src="data:image/webp;base64,');
+    expect(doc).not.toContain('gov-');
     // The file's security policy allows its style sheet only, so nothing may rely on style attributes.
     expect(doc).not.toMatch(/ style="/);
   });
