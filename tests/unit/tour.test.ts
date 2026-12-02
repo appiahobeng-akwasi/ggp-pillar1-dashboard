@@ -15,6 +15,8 @@ describe('the steps of the tour', () => {
       const steps = ids(role);
       expect(steps[0]).toBe('welcome');
       expect(steps.at(-1)).toBe('finish');
+      // Signing in opens the home page, so the tour shows it straight after the welcome.
+      expect(steps[1]).toBe('home');
     }
   });
 
@@ -24,7 +26,7 @@ describe('the steps of the tour', () => {
     expect(ids('reform_lead')).toEqual(expect.arrayContaining(['update', 'approvals']));
     expect(ids('viewer_internal')).not.toContain('update');
     expect(ids('viewer_internal')).not.toContain('approvals');
-    expect(ids('viewer_counterpart')).toEqual(['welcome', 'layout', 'executive', 'pathway', 'risks', 'decisions', 'notices', 'install', 'finish']);
+    expect(ids('viewer_counterpart')).toEqual(['welcome', 'home', 'layout', 'executive', 'pathway', 'risks', 'decisions', 'notices', 'install', 'finish']);
   });
 
   it('opens the step named in the address, or the first', () => {
