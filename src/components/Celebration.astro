@@ -1,0 +1,126 @@
+---
+// A little celebration (decision 192): after an approval completes a milestone or moves a reform
+// on to its next stage, a burst of confetti in the house colours for about two seconds, and the
+// message, as a toast. The message is on the page from the server, so it shows without JavaScript;
+// the confetti is drawn on a canvas by a small script and is left out for anyone who asks their
+// device for reduced motion. Nothing is downloaded for it.
+import Icon from './Icon.astro';
+
+interface Props {
+  message: string;
+  testId?: string;
+}
+const { message, testId } = Astro.props;
+---
+
+<p class="celebrate" role="status" data-celebrate data-toast data-testid={testId}>
+  <span class="celebrate-icon" aria-hidden="true"><Icon name="check_circle" /></span>
+  <span>{message}</span>
+</p>
+
+<script>
+  // Confetti once, then gone. Pieces fall from the top of the window with a little drift and spin.
+  const host = document.querySelector('[data-celebrate]');
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (host && !calm) {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.append(canvas);
+    const ctx = canvas.getContext('2d');
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = w * ratio;
+    canvas.height = h * ratio;
+    const colours = ['#17634b', '#2e8b6a', '#a9d8b8', '#f2c14e', '#e4ece7', '#0e3b30'];
+    const pieces = Array.from({ length: Math.min(160, Math.round(w / 6)) }, () => ({
+      x: Math.random() * w,
+      y: -20 - Math.random() * h * 0.5,
+      vx: (Math.random() - 0.5) * 3,
+      vy: 2 + Math.random() * 3,
+      size: 5 + Math.random() * 6,
+      turn: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 0.3,
+      colour: colours[Math.floor(Math.random() * colours.length)]!,
+    }));
+    const start = performance.now();
+    const LAST = 2400;
+    const frame = (now: number) => {
+      const age = now - start;
+      if (!ctx || age > LAST) {
+        canvas.remove();
+        return;
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalAlpha = age > LAST - 600 ? (LAST - age) / 600 : 1;
+      for (const p of pieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.05;
+        p.turn += p.spin;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.turn);
+        ctx.fillStyle = p.colour;
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        ctx.restore();
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+</script>
+
+<style>
+  .celebrate {
+    position: fixed;
+    z-index: 60;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    max-width: min(26rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-forest);
+    color: var(--color-primary-contrast);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-float);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    transition: opacity var(--motion);
+  }
+  .celebrate-icon {
+    display: inline-flex;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--color-forest-text);
+  }
+  .celebrate-icon :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .celebrate:global(.toast-gone) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :global(canvas.confetti) {
+    position: fixed;
+    z-index: 70;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+  }
+  @media (max-width: 767px) {
+    .celebrate {
+      left: var(--space-4);
+      right: var(--space-4);
+      bottom: calc(var(--tabbar-height) + var(--space-6));
+    }
+  }
+</style>

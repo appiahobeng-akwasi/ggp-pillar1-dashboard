@@ -19,22 +19,27 @@ import { describe, expect, it } from 'vitest';
 import rulesFile from '../../rules/dq_rules.v1.json';
 import manifest from '../../templates/template_manifest.v1.json';
 import { runGate } from '../../src/lib/gate/engine';
-import { parseRuleSet, RULE_SET_V1, type RuleSet } from '../../src/lib/gate/rules';
+import { parseRuleSet, type RuleSet } from '../../src/lib/gate/rules';
+import { RULES_ADDED_IN_1_5_0 } from '../support/ruleset-1-5-0';
 import type { GateContext, GateRow, Route } from '../../src/lib/gate/types';
 import { INSTRUMENT_TYPES } from '../support/instrument-types';
 import { RULES_THAT_CHECK_A_REFORM, withoutReformCovered } from '../support/reform-coverage';
 import { buildCase, PERSON, type Fixture } from './harness';
 
+/** Rule set 1.4.0 as it was: the file without the two stage order rules 1.5.0 adds (decision 191). */
+const FILE_1_4_0 = { ...rulesFile, ruleset_version: '1.4.0', rules: rulesFile.rules.filter((r) => !RULES_ADDED_IN_1_5_0.includes(r.id)) };
+const RULE_SET_1_4_0: RuleSet = parseRuleSet(FILE_1_4_0);
+
 /** Rule set 1.3.0 as it was: the same rules, with none of the settings 1.4.0 adds, and no general rule naming a reform. */
 const RULE_SET_1_3_0: RuleSet = parseRuleSet({
-  ...rulesFile,
+  ...FILE_1_4_0,
   ruleset_version: '1.3.0',
-  rules: withoutReformCovered(rulesFile).rules.map(({ params: _params, ...rule }: Record<string, unknown>) => rule),
+  rules: withoutReformCovered(FILE_1_4_0).rules.map(({ params: _params, ...rule }: Record<string, unknown>) => rule),
 });
 
 const run = (rows: GateRow[], options: { route?: Route; context?: Partial<GateContext>; ruleSet?: RuleSet } = {}) => {
   const { input, context } = buildCase({ route: options.route ?? 'bulk_upload', rows, ...(options.context ? { context: options.context } : {}) });
-  return runGate(input, context, options.ruleSet ?? RULE_SET_V1);
+  return runGate(input, context, options.ruleSet ?? RULE_SET_1_4_0);
 };
 const b08 = (rows: GateRow[], options: Parameters<typeof run>[1] = {}) => run(rows, options).findings.filter((f) => f.ruleId === 'B08');
 
@@ -69,14 +74,14 @@ const milestone = (fields: Record<string, unknown> = {}): GateRow => ({
 
 describe('rule set 1.4.0', () => {
   it('is the rule set in the file, with the same threshold and the same rules as 1.3.0', () => {
-    expect(RULE_SET_V1.version).toBe('1.4.0');
-    expect(RULE_SET_V1.threshold).toBe(80);
-    expect(RULE_SET_V1.rules.map((r) => r.id)).toEqual(RULE_SET_1_3_0.rules.map((r) => r.id));
-    expect(RULE_SET_V1.rules.map((r) => [r.id, r.tier, r.weight, r.routes, r.messageEn, r.messageFr])).toEqual(RULE_SET_1_3_0.rules.map((r) => [r.id, r.tier, r.weight, r.routes, r.messageEn, r.messageFr]));
+    expect(RULE_SET_1_4_0.version).toBe('1.4.0');
+    expect(RULE_SET_1_4_0.threshold).toBe(80);
+    expect(RULE_SET_1_4_0.rules.map((r) => r.id)).toEqual(RULE_SET_1_3_0.rules.map((r) => r.id));
+    expect(RULE_SET_1_4_0.rules.map((r) => [r.id, r.tier, r.weight, r.routes, r.messageEn, r.messageFr])).toEqual(RULE_SET_1_3_0.rules.map((r) => [r.id, r.tier, r.weight, r.routes, r.messageEn, r.messageFr]));
   });
 
   it('applies each rule to the records 1.3.0 did, and eleven of them to a reform as well', () => {
-    const added = RULE_SET_V1.rules.filter((r) => {
+    const added = RULE_SET_1_4_0.rules.filter((r) => {
       const before = RULE_SET_1_3_0.rules.find((b) => b.id === r.id)!.appliesTo;
       expect(r.appliesTo.filter((entity) => entity !== 'reform' || before.includes('reform')), r.id).toEqual(before);
       return r.appliesTo.length !== before.length;
@@ -85,7 +90,7 @@ describe('rule set 1.4.0', () => {
   });
 
   it('changes the check of only B08 and B14, and says how in the rules file', () => {
-    const withSettings = RULE_SET_V1.rules.filter((r) => Object.keys(r.params).length > 0).map((r) => [r.id, r.params]);
+    const withSettings = RULE_SET_1_4_0.rules.filter((r) => Object.keys(r.params).length > 0).map((r) => [r.id, r.params]);
     expect(withSettings).toEqual([
       ['B08', { owner: 'institution_or_person' }],
       ['B14', { max_length: { owner_institution: 200 } }],

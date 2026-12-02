@@ -24,6 +24,8 @@ export function baseContext(rowCount: number): GateContext {
       'milestone:MS-001',
       'milestone:MS-002',
       'reform_stage:PT-001',
+      'reform_stage:PT-002',
+      'reform_stage:PT-003',
       'risk:RK-001',
       'decision:DC-001',
       'evidence_item:EV-001',
@@ -54,6 +56,16 @@ export function baseContext(rowCount: number): GateContext {
         next_action: 'Book the venue',
       },
       'reform_stage:PT-001': { stage_record_id: 'PT-001', reform_id: 'RA1', stage: 'problem_identified', status: 'complete', exit_date: '2026-05-04' },
+      'reform_stage:PT-002': { stage_record_id: 'PT-002', reform_id: 'RA1', stage: 'reform_agreed', status: 'in_progress', entry_date: '2026-05-05' },
+      'reform_stage:PT-003': { stage_record_id: 'PT-003', reform_id: 'RA1', stage: 'technical_design', status: 'not_started' },
+    },
+    // RA1's first three stages (decision 191): stage 1 complete, stage 2 under way with its gate
+    // checklist met, stage 3 not started.
+    stageOrder: ['problem_identified', 'reform_agreed', 'technical_design', 'consultation', 'validation', 'approval', 'implementation'],
+    stages: {
+      'PT-001': { reformId: 'RA1', stage: 'problem_identified', position: 1, status: 'complete', evidence: true, risks: true, owners: true, go: true, next: 'PT-002', nextNamed: true },
+      'PT-002': { reformId: 'RA1', stage: 'reform_agreed', position: 2, status: 'in_progress', evidence: true, risks: true, owners: true, go: true, next: 'PT-003', nextNamed: false },
+      'PT-003': { reformId: 'RA1', stage: 'technical_design', position: 3, status: 'not_started', evidence: false, risks: true, owners: true, go: false, next: null, nextNamed: true },
     },
     evidenceLinked: ['milestone:MS-002'],
     evidenceWithLinks: ['EV-001'],

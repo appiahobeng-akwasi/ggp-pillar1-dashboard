@@ -31,8 +31,8 @@ import { isAddable } from '../lib/single-record';
 import { reformDetailsOpen } from '../lib/single-record-server';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import { isIsoDate, kinshasaToday } from '../lib/gate/dates';
-import { gateChecklist, gateChoiceOf, gateDecisionRow, gateMet, isGateChoice, GATE_DECISIONS, type GateChoice, type StageGate } from '../lib/stage-gate';
-import { isStageStatus, readStageForm, STAGE_STATUSES, stageUpdateRow, type StageStatus, type StageValues } from '../lib/stage-update';
+import { completionNeeds, earlierOpenStages, gateChecklist, gateChoiceOf, gateDecisionRow, gateMet, isGateChoice, GATE_DECISIONS, STAGE_ORDER_RULES, type CompletionNeed, type GateChoice, type StageGate } from '../lib/stage-gate';
+import { isStageStatus, markCompleteRows, readStageForm, STAGE_STATUSES, stageUpdateRow, type StageStatus, type StageValues } from '../lib/stage-update';
 import { sendUpdate } from '../lib/updates';
 import { approverCandidates, approverName, checkApproverChoice, readApproverChoice, type ApproverProblem } from '../lib/approvers';
 
@@ -246,7 +246,8 @@ const closeHref = pathwayLink(params, { stage: null, gate_sent: null });
 
 // --- Recording the gate decision (decision 109) ---------------------------------------------
 // Reform leads in scope and admins may send one; it goes through the gate and approval like any
-// change, so the database checks again. The decision makers may go ahead with checks still open.
+// change, so the database checks again. The stage is completed only once every check is met
+// and the decision is go (decision 191).
 const isAdmin = user.role === 'super_admin' || user.role === 'programme_admin';
 const canRecordGate = openStage !== null && (isAdmin || (user.role === 'reform_lead' && data.mine.includes(openStage.reform_id)));
 const today = kinshasaToday();
@@ -285,6 +286,18 @@ let stageForm: StageValues = openStage
       comments: openStage.comments,
     }
   : { status: 'not_started', entry_date: null, exit_date: null, responsible_person_id: null, escalation_needed: false, escalation_to: null, comments: null };
+// --- Mark stage as complete (decision 191) ----------------------------------------------------
+// As on a sales path: the stage is complete and the next one starts, in one update. The gate
+// refuses it while a stage before it is open (B18) or its checklist is not met (B19); the page
+// then says plainly what is missing. The stages before the open one, and the one after it:
+const openStages = openStage ? stagesOf(openStage.reform_id) : [];
+const earlierOpen = openStage ? earlierOpenStages(openStages, openStageNumber) : [];
+const nextStage = openStage ? (openStages[openStageNumber] ?? null) : null;
+let completeLead = '';
+let completeSnag: CompletionNeed[] | null = null;
+let completeProblems: string[] = [];
+let completeApproverChoice: string | null | undefined = null;
+let completeApproverProblem: ApproverProblem | null = null;
 let stageProblems: { field: string | null; message: string }[] = [];
 let stageNoChanges = false;
 let stageApproverChoice: string | null | undefined = null;
@@ -322,6 +335,31 @@ if (Astro.request.method === 'POST' && canRecordGate && openStage) {
         .filter((f) => f.severity !== 'fixed')
         .map((f) => ({ field: f.field, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
     }
+  } else if (form.get('form_kind') === 'stage_complete') {
+    completeLead = String(form.get('next_lead') ?? '').trim().slice(0, 60);
+    completeApproverChoice = readApproverChoice(form);
+    if (!(completeApproverProblem = checkApproverChoice(completeApproverChoice, stageApprovers))) {
+      // The versions the page showed, so a change made since it was opened is refused (W10)
+      // rather than overwritten.
+      const shownVersion = (name: string, fallback: string) => String(form.get(name) ?? '') || fallback;
+      const rows = markCompleteRows(
+        { ...openStage, version: shownVersion('base_updated_at', openStage.version) },
+        nextStage ? { ...nextStage, version: shownVersion('next_updated_at', nextStage.version) } : null,
+        today,
+        completeLead || null,
+      );
+      const chosenApprover = stageApprovers.length > 0 ? (completeApproverChoice ?? null) : null;
+      const sent = await sendUpdate(user, rows, null, null, null, chosenApprover);
+      if (sent.result.outcome === 'pass') {
+        return Astro.redirect(`${pathwayLink(params, { stage: openStage.stage_record_id, stage_sent: 'complete', gate_sent: null, to: chosenApprover })}#move-on`, 303);
+      }
+      const findings = sent.result.findings.filter((f) => f.severity === 'error');
+      // The stage order rules show as the path's snag, with what is missing in words; anything
+      // else the gate found is listed under it as the gate said it.
+      if (findings.some((f) => STAGE_ORDER_RULES.includes(f.ruleId))) completeSnag = completionNeeds(data.gate, earlierOpen, completeLead !== '');
+      completeProblems = findings.filter((f) => !STAGE_ORDER_RULES.includes(f.ruleId)).map((f) => withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn));
+      if (completeSnag === null && completeProblems.length === 0) completeProblems = [t(lang, 'path.snag_other')];
+    }
   } else {
     const text = (name: string) => String(form.get(name) ?? '').trim().slice(0, 4000);
     const choice = form.get('gate_choice');
@@ -351,9 +389,18 @@ if (Astro.request.method === 'POST' && canRecordGate && openStage) {
 }
 const gateSent = params.get('gate_sent') === '1';
 const stageSent = params.get('stage_sent') === '1';
+const completeSent = params.get('stage_sent') === 'complete';
 // "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
-const sentTo = gateSent || stageSent || params.get('sent') ? await approverName(user, params.get('to')) : null;
+const sentTo = gateSent || stageSent || completeSent || params.get('sent') ? await approverName(user, params.get('to')) : null;
 const gate = data.gate;
+// What still stands between the open stage and "complete", shown before anyone tries (decision 191).
+const openNeeds = openStage && openStage.status !== 'complete' ? completionNeeds(gate, earlierOpen) : [];
+const needText = (need: CompletionNeed): string =>
+  need === 'earlier'
+    ? t(lang, 'path.need_earlier', { stages: earlierOpen.join(', ') })
+    : need === 'next' && nextStage
+      ? t(lang, 'path.need_next', { stage: stageName(nextStage) })
+      : t(lang, `path.need_${need}` as MessageKey);
 const gateRecorded = gate ? gateChoiceOf(gate.gate_decision_type) : null;
 const gateDetail = (g: StageGate, check: string): string => {
   switch (check) {
@@ -682,6 +729,71 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
           <dd>{openStage.escalation_needed ? t(lang, 'views.pw_escalation_value', { to: openStage.escalation_to ?? '' }) : t(lang, 'views.pw_none')}</dd>
         </dl>
         {openStage.stalled && <p class="now-warn">{t(lang, 'views.stage_stalled')}</p>}
+        {openStage.status !== 'complete' && earlierOpen.length > 0 && (
+          <p class="gate-note path-lock" data-testid="stage-locked">
+            <Icon name="lock" />
+            <span>{t(lang, openStage.status === 'not_started' ? 'path.locked' : 'path.held', { stage: openStageNumber, stages: earlierOpen.join(', ') })}</span>
+          </p>
+        )}
+        {canRecordGate && openStage.status !== 'complete' && (
+          <section class="gate" id="move-on" aria-labelledby="move-on-title" data-testid="move-on">
+            <h3 id="move-on-title">{t(lang, 'path.move_title')}</h3>
+            {completeSent && (
+              <p class="gate-note" role="status" data-testid="complete-sent">
+                {sentTo ? t(lang, 'path.complete_sent_to', { name: sentTo }) : t(lang, 'path.complete_sent')}
+              </p>
+            )}
+            {completeSnag !== null && (
+              <div class="error path-snag" role="alert" data-testid="path-snag">
+                <p>
+                  <Icon name="warning" />
+                  <strong>{t(lang, 'path.snag_title', { stage: openStageNumber })}</strong>
+                </p>
+                <ul>{completeSnag.map((need) => <li data-need={need}>{needText(need)}</li>)}</ul>
+              </div>
+            )}
+            {completeProblems.length > 0 && (
+              <ul class="gate-problems" role="alert" data-testid="complete-problems">
+                {completeProblems.map((m) => <li>{m}</li>)}
+              </ul>
+            )}
+            {completeSnag === null && !completeSent && (
+              openNeeds.length > 0 ? (
+                <div data-testid="path-needs">
+                  <p class="meta">{t(lang, 'path.needs_intro')}</p>
+                  <ul>{openNeeds.map((need) => <li data-need={need}>{needText(need)}</li>)}</ul>
+                </div>
+              ) : (
+                <p class="meta" data-testid="path-ready">{t(lang, 'path.ready')}</p>
+              )
+            )}
+            {!completeSent && (
+              <div class="stage-update-form">
+              <form method="post" action={`${pathwayLink(params, { stage_sent: null, gate_sent: null })}#move-on`} data-testid="complete-form">
+                <input type="hidden" name="form_kind" value="stage_complete" />
+                <input type="hidden" name="base_updated_at" value={openStage.version} />
+                {nextStage && <input type="hidden" name="next_updated_at" value={nextStage.version} />}
+                {nextStage && !nextStage.responsible_person_id && (
+                  <label>
+                    {t(lang, 'path.next_lead', { stage: stageName(nextStage) })}
+                    <select name="next_lead">
+                      <option value="">{t(lang, 'gate.choose')}</option>
+                      {data.people.map((p) => (
+                        <option value={p.person_id} selected={completeLead === p.person_id}>{p.full_name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <ApproverPicker candidates={stageApprovers} value={completeApproverChoice ?? null} problem={completeApproverProblem} id="complete-approver" />
+                <button class="btn" type="submit" data-testid="mark-complete">
+                  <Icon name="check_circle" /> {t(lang, nextStage ? 'path.mark_complete' : 'path.mark_complete_last')}
+                </button>
+                <p class="meta">{t(lang, nextStage ? 'path.mark_complete_note' : 'path.mark_complete_last_note', nextStage ? { stage: stageName(nextStage) } : {})}</p>
+              </form>
+              </div>
+            )}
+          </section>
+        )}
         {canRecordGate && (
           <section class="gate stage-update" id="stage-update" data-testid="stage-update">
             {stageSent && (
@@ -945,6 +1057,15 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: var(--space-3);
+  }
+  /* Moving a stage on (decision 191) reuses the gate and message styles, so Pathway stays inside
+     150 KB. */
+  .path-lock,
+  .path-snag p {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    margin: 0 0 var(--space-2);
   }
   .gate-error,
   .gate-problems {

@@ -1,6 +1,8 @@
 ---
 // Small line icons for the sidebar and top bar, drawn by hand as inline SVG (docs/08: nothing
-// downloaded, no icon font). Decorative: the link or button next to it carries the text.
+// downloaded, no icon font). Decorative: the link or button next to it carries the text. The style
+// is global, not scoped: a scoped style would stamp two data-astro-cid attributes on every icon,
+// about 3.5 KB on a page of 75 icons (decision 41). The class is used by nothing else.
 export type IconName = keyof typeof PATHS;
 interface Props {
   name: IconName;
@@ -51,6 +53,7 @@ const PATHS = {
   file: 'M7 3h7l4 4v14H7zM14 3v4h4',
   warning: 'M12 4l9 16H3zm0 6v4m0 3v.5',
   clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-13v4l3 2',
+  lock: 'M6 11h12v10H6zM8 11V8a4 4 0 018 0v3m-4 4v2',
   keyboard: 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8',
   rule: 'M9 12l2 2 4-4M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z',
   coin: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-13v8m-3-5h4.5a1.5 1.5 0 010 3H9',
@@ -66,7 +69,7 @@ const { name } = Astro.props;
 
 <svg class="icon" data-icon={name} viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d={PATHS[name]}></path></svg>
 
-<style>
+<style is:global>
   .icon {
     flex: none;
   }
