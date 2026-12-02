@@ -1,6 +1,7 @@
 // The workflow restyle (decisions 78 to 82): the top bar menus, Getting started, and the approvals
-// inbox (grouped list, checks box, previews on request, J and K, Ctrl + Enter, moving on to the
-// next update). Milestones of this file's own: MS-880 to MS-883, programme-wide but for the last.
+// inbox (grouped list, checks box, previews on request and full screen (decision 195), J and K,
+// Ctrl + Enter, moving on to the next update). Milestones of this file's own: MS-880 to MS-883,
+// programme-wide but for the last.
 // Whatever is still waiting on them when a test ends is withdrawn with them, so other tests'
 // queues are unchanged.
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -64,7 +65,7 @@ test('viewers have nothing to send: no New menu, and Getting started offers only
   await expect(page.getByTestId('getting-started')).toHaveCount(0);
 });
 
-test('the approvals inbox: grouped list, checks box, preview on request, J and K, Ctrl + Enter moves on', async ({ browser }) => {
+test('the approvals inbox: grouped list, checks box, preview on request and full screen, J and K, Ctrl + Enter moves on', async ({ browser }) => {
   const sender = await createAccount('wfsender', { role: 'programme_admin' });
   const approver = await createAccount('wfapprover', { role: 'programme_admin' });
   // B08 needs a named owner on an open milestone.
@@ -115,6 +116,19 @@ test('the approvals inbox: grouped list, checks box, preview on request, J and K
   const served = await page.request.get((await image.getAttribute('src'))!);
   expect(served.status()).toBe(200);
   expect(served.headers()['content-type']).toMatch(/^image\//);
+  // Full screen (decision 195): the preview box fills the screen, the picture scaled to fit, and
+  // the button says how to leave. "Open in a new tab" opens the same checked address.
+  const box = page.getByTestId('file-preview');
+  const newTab = box.getByTestId('open-new-tab');
+  await expect(newTab).toHaveAttribute('href', (await image.getAttribute('src'))!);
+  await expect(newTab).toHaveAttribute('target', '_blank');
+  await box.getByRole('button', { name: 'Full screen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.getAttribute('data-testid') ?? null)).toBe('file-preview');
+  await expect(box.getByRole('button', { name: 'Exit full screen' })).toBeVisible();
+  expect(await image.evaluate((img) => getComputedStyle(img).objectFit)).toBe('contain');
+  await box.getByRole('button', { name: 'Exit full screen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await expect(box.getByRole('button', { name: 'Full screen' })).toBeVisible();
 
   // J and K move through the list; nothing is decided by them.
   await page.goto(`/approvals/${update}`);

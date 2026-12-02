@@ -2,7 +2,8 @@
 // Executive report view (decisions 130 and 145): the filters, the headline tiles (each a link to
 // its records), each reform's share of milestones completed with its workstreams, delivery by
 // reform, what needs management attention, the milestones overdue and next due, the open actions,
-// then programme-wide milestones (while there is one) and the quality trend.
+// then programme-wide milestones (while there is one) and the quality trend. The high risks are
+// one click from the risk register wherever they are counted (decision 194).
 // Server-rendered, no page JavaScript, and read through row-level security as the viewer.
 import RagPill from '../components/RagPill.astro';
 import ProgrammeLogo from '../components/ProgrammeLogo.astro';
@@ -20,6 +21,7 @@ import { asUser } from '../lib/server-db';
 import { loadExecutiveData, type ExecReform } from '../lib/executive-data';
 import { area } from '../lib/charts';
 import { notMarkedDone } from '../lib/pathway';
+import { riskRegisterHref } from '../lib/risk-levels';
 import { kinshasaDay } from '../lib/time';
 import {
   actionSourceHref,
@@ -38,6 +40,8 @@ import {
   quarterMonths,
   readFilter,
   reformStatusCounts,
+  riskTileHref,
+  risksByReform,
   tally,
   TILE_TARGETS,
   viewLink,
@@ -131,6 +135,8 @@ const programmeOpen = programmeCounted
   .filter((m) => m.status !== 'complete' && m.status !== 'cancelled')
   .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.object_id.localeCompare(b.object_id));
 const shownRisks = data.risks.filter((k) => linkedMatches(k, filter, reformsInStage));
+// Each reform's open high risks, for the link in its row (decision 194).
+const highRisksOf = risksByReform(data.risks);
 const shownDecisions = data.decisions.filter((d) => linkedMatches(d, filter, reformsInStage));
 const shownActions = orderActions(data.actions.filter((a) => ownedMatches(a, filter, reformsInStage)));
 // The Programme Director's list is for programme staff: the database returns no escalation to anyone else.
@@ -147,7 +153,8 @@ const RING = 2 * Math.PI * 48;
 // "No milestones yet" would be wrong when a filter has left none to count.
 const noMilestones = t(lang, filtered ? 'views.xp_none_match' : 'views.xp_no_milestones');
 const days = (kind: 'late' | 'togo', n: number) => (n === 0 ? t(lang, 'views.xp_today') : t(lang, `views.xp_${kind}_${n === 1 ? 'one' : 'many'}` as MessageKey, { n }));
-// The tiles with one figure each (the ring is drawn apart). Each figure is a link to its records on this page.
+// The tiles with one figure each (the ring is drawn apart). Each figure is a link to its records on
+// this page, except the high risks, which open the risk register showing them (decision 194).
 const tiles = [
   { key: 'reforms', tone: 'green', icon: 'reviews', label: t(lang, 'views.xp_tracked'), small: null, value: shownReforms.length, show: true },
   { key: 'risks', tone: 'red', icon: 'warning', label: t(lang, 'views.risks_high'), small: null, value: shownRisks.length, show: true },
@@ -232,7 +239,7 @@ const attention = {
           <span class="xp-ico" aria-hidden="true"><Icon name={tile.icon} /></span>
           <div>
             <dt id={`xt-${tile.key}`}>{tile.label}{tile.small && <> <small>{tile.small}</small></>}</dt>
-            <dd class="stat-value"><a id={`xv-${tile.key}`} href={`#${TILE_TARGETS[tile.key]}`} aria-labelledby={`xt-${tile.key} xv-${tile.key}`}>{tile.value}</a></dd>
+            <dd class="stat-value"><a id={`xv-${tile.key}`} href={tile.key === 'risks' ? riskTileHref(filter) : `#${TILE_TARGETS[tile.key]}`} aria-labelledby={`xt-${tile.key} xv-${tile.key}`}>{tile.value}</a></dd>
           </div>
           {tile.key === 'reforms' && (
             <dd class="xp-of xp-split" data-testid="reform-split">
@@ -268,6 +275,7 @@ const attention = {
           <ul class="xp-progress">
             {rows.map(({ reform: r, tally: n, workstreams }) => {
               const track = trackFor(r.reform_id);
+              const highRisks = highRisksOf.get(r.reform_id) ?? 0;
               return (
                 <li data-reform={r.reform_id}>
                   <span class="xp-code">{r.reform_id}</span>
@@ -293,6 +301,11 @@ const attention = {
                     <strong>{n.completed} / {n.total}</strong>
                     <span>{t(lang, 'views.xp_completed_label')}</span>
                     <span class:list={['reform-overdue', { late: n.overdue > 0 }]} data-count="overdue"><span>{n.overdue}</span> {t(lang, 'views.overdue_word')}</span>
+                    {highRisks > 0 ? (
+                      <a class="reform-risks" href={riskRegisterHref(r.reform_id, 'high')} data-count="risks">{t(lang, 'views.xp_reform_risks', { n: highRisks })}<span class="visually-hidden"> ({r.reform_id})</span></a>
+                    ) : (
+                      <span data-count="risks">{t(lang, 'views.xp_reform_risks', { n: 0 })}</span>
+                    )}
                     <a class="xp-link" href={`/pathway?reform=${r.reform_id}`}>{t(lang, 'views.open_pathway')} <Icon name="arrow_right" /></a>
                   </div>
                   {workstreams.length > 0 && (
@@ -397,7 +410,11 @@ const attention = {
                 </table>
               </div>
             )}
-            {shownRisks.length > ATTENTION_ROWS && <p class="xp-foot"><a href={viewLink('/risks', filter)}>{t(lang, 'views.xp_see_risks', { n: shownRisks.length })}</a></p>}
+            {/* The register is always one click away, not only past the five listed (decision 194). */}
+            <p class="xp-foot xp-foot-links" data-testid="risk-links">
+              {shownRisks.length > ATTENTION_ROWS && <a href={riskRegisterHref(filter.reform, 'high')} data-testid="risks-more">{t(lang, 'views.xp_see_risks', { n: shownRisks.length })}</a>}
+              <a class="xp-link" href={riskRegisterHref(filter.reform)} data-testid="open-risk-register">{t(lang, 'views.xp_open_register')} <Icon name="arrow_right" /></a>
+            </p>
             <h3 class="xp-sub s-amber" id="xp-decisions"><Icon name="governance" /> {t(lang, 'views.xp_pending', { n: shownDecisions.length })}</h3>
             {shownDecisions.length === 0 ? (
               <p class="xp-empty">{t(lang, 'views.xp_none_decisions')}</p>
@@ -911,6 +928,14 @@ const attention = {
   }
   .reform-overdue span { font-variant-numeric: tabular-nums; }
   .reform-overdue.late { color: var(--color-rag-red); }
+  /* A reform's high risks, in red, a link to them in the register (decision 194). */
+  .reform-risks { color: var(--color-rag-red); }
+  .xp-foot-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
+  }
   .xp-link {
     display: inline-flex;
     align-items: center;

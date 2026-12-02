@@ -1,0 +1,86 @@
+---
+// A file previewed in the page, such as a photo sent as evidence (decision 195). **Full screen**
+// puts the preview box on the whole screen through the browser's Fullscreen API, the picture scaled
+// to fit; the button then reads **Exit full screen**, and Esc leaves as it always does. The button
+// shows only where the browser can do it (not without JavaScript, nor on an iPhone); **Open in a
+// new tab** always works. Both use the address the page already shows the file from, which checks
+// who may open it each time (restricted evidence is never put in the page any other way).
+import Icon from './Icon.astro';
+import { t } from '../i18n';
+
+interface Props {
+  /** Where the picture is read from: an address of this site that checks who may open the file. */
+  src: string;
+  alt: string;
+  testId?: string | undefined;
+}
+const { src, alt, testId = 'file-preview' } = Astro.props;
+const { lang } = Astro.locals;
+---
+
+<div class="file-preview" data-fullscreen data-testid={testId}>
+  {/* The class "preview" is kept for the browser tests and the guide's capture tools. */}
+  <img class="preview" src={src} alt={alt} loading="lazy" />
+  <p class="file-preview-bar">
+    <button class="btn btn-secondary fs-toggle" type="button" data-fullscreen-toggle hidden>
+      <Icon name="expand" />
+      <span class="fs-enter">{t(lang, 'preview.full_screen')}</span>
+      <span class="fs-exit">{t(lang, 'preview.exit_full_screen')}</span>
+    </button>
+    <a class="btn btn-secondary" href={src} target="_blank" rel="noopener" data-testid="open-new-tab">
+      <Icon name="external" /> {t(lang, 'preview.open_new_tab')}
+    </a>
+  </p>
+</div>
+
+<script>
+  import '../scripts/fullscreen';
+</script>
+
+<style>
+  .file-preview {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .preview {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius-sm);
+  }
+  .file-preview-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .file-preview-bar .btn {
+    flex: 1 1 auto;
+  }
+  /* .btn sets a display, which would otherwise show the button before the script finds it useful. */
+  .fs-toggle[hidden] {
+    display: none;
+  }
+  /* One label at a time: Full screen, or Exit full screen while the box fills the screen. */
+  .file-preview:not(:fullscreen) .fs-exit,
+  .file-preview:fullscreen .fs-enter {
+    display: none;
+  }
+  /* Full screen: the picture takes all the room the buttons leave, scaled to fit, never cropped. */
+  .file-preview:fullscreen {
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: var(--space-4);
+    background: var(--color-surface-hover);
+  }
+  .file-preview:fullscreen .preview {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    object-fit: contain;
+  }
+  .file-preview:fullscreen .file-preview-bar {
+    justify-content: center;
+  }
+  .file-preview:fullscreen .file-preview-bar .btn {
+    flex: 0 0 auto;
+  }
+</style>

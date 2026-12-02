@@ -1,7 +1,8 @@
 // The Executive view (decisions 130 and 145): the filters, tiles that link to their records, each
 // reform's share of milestones completed with its workstreams, delivery by reform with
 // programme-wide milestones in their own row while there is one, what needs attention, the
-// milestones overdue and next due, and the open actions.
+// milestones overdue and next due, and the open actions. The high risks are one click from the
+// risk register wherever they are counted (decision 194).
 import { expect, test, type Page } from '@playwright/test';
 import { addAction, addDecision, addInstrument, addMilestone, addRisk, addWorkstream, createAccount, keepRows, query, removeTestRecords, RUN, signIn } from './helpers';
 
@@ -142,7 +143,7 @@ test('filters narrow the figures; a choice that was not offered is ignored', asy
   await expect(page.getByTestId('exec-filter-note')).toHaveCount(0);
 });
 
-test('each tile is a link to its records; the pending-decision tile leads to the decision record', async ({ page }) => {
+test('each tile is a link to its records; the high risks open the register; the pending-decision tile leads to the decision record', async ({ page }) => {
   await addMilestone('MS-750', 'RA1', null, { planned_date: '2026-09-15', status: 'delayed' });
   await addMilestone('MS-751', 'RA1', null, { planned_date: inDays(9), last_confirmed_at: new Date().toISOString() });
   await addRisk('RK-890', ['RA1']);
@@ -151,7 +152,7 @@ test('each tile is a link to its records; the pending-decision tile leads to the
   await signIn(page, await createAccount('exectile', { role: 'viewer_internal' }));
   await page.goto('/executive?reform=RA1');
   // Each tile is one labelled figure, and the figure is the link (the address keeps its filters).
-  const targets = { reforms: 'xp-progress', risks: 'xp-risks', due: 'xp-upcoming', overdue: 'xp-overdue', decisions: 'xp-decisions' };
+  const targets = { reforms: 'xp-progress', due: 'xp-upcoming', overdue: 'xp-overdue', decisions: 'xp-decisions' };
   const names = { reforms: 'Reforms tracked', risks: 'Open high risks', due: 'Milestones due', overdue: 'Milestones overdue', decisions: 'Decisions pending' };
   for (const [tile, target] of Object.entries(targets)) {
     const link = page.locator(`[data-tile="${tile}"] a`);
@@ -160,6 +161,9 @@ test('each tile is a link to its records; the pending-decision tile leads to the
     await expect(link).toHaveAccessibleName(new RegExp(`^${names[tile as keyof typeof names]}.* \\d+$`));
     await expect(page.locator(`#${target}`)).toHaveCount(1);
   }
+  // The high risks open the risk register at the risks the tile counts, the reform carried (decision 194).
+  await expect(page.locator('[data-tile="risks"] a')).toHaveAttribute('href', '/risks?reform=RA1&level=high');
+  await expect(page.locator('[data-tile="risks"] a')).toHaveAccessibleName(/^Open high risks \d+$/);
   await expect(page.locator('[data-tile="overall"] a')).toHaveAttribute('href', '#xp-progress');
   await expect(page.locator('[data-tile="overall"] a')).toHaveAccessibleName(/^Overall reform progress \d+ of \d+ milestones completed$/);
   // The whole tile is the target, not only the figure.
@@ -171,9 +175,9 @@ test('each tile is a link to its records; the pending-decision tile leads to the
   await expect(page).toHaveURL(/#xp-upcoming$/);
   await expect(page.locator('#xp-upcoming [data-milestone="MS-751"]')).toBeVisible();
   // With the keyboard too.
-  await page.locator('[data-tile="risks"] a').focus();
+  await page.locator('[data-tile="reforms"] a').focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#xp-risks$/);
+  await expect(page).toHaveURL(/#xp-progress$/);
   // Portfolio to record: the decisions tile, the list, the decision itself.
   await page.locator('[data-tile="decisions"] a').click();
   await expect(page).toHaveURL(/#xp-decisions$/);
@@ -181,6 +185,51 @@ test('each tile is a link to its records; the pending-decision tile leads to the
   await page.getByTestId('attention-decisions').getByRole('link', { name: waiting.id }).click();
   await expect(page).toHaveURL(new RegExp(`/governance\\?decision=${waiting.id}$`));
   await expect(page.getByTestId('side-panel')).toContainText(waiting.summary);
+});
+
+test('the high risks are one click from the register: the tile, the list and each reform (decision 194)', async ({ page }) => {
+  // A high risk in RA1 (5 by 4) and one under the line (10), which the register leaves out at the high level.
+  const high = await addRisk('RK-890', ['RA1']);
+  const medium = await addRisk('RK-891', ['RA1'], { likelihood: 2, impact: 5 });
+  await signIn(page, await createAccount('execrisk', { role: 'viewer_internal' }));
+  await page.goto('/executive?reform=RA1');
+  const counted = Number(await tileFigure(page, 'risks').textContent());
+  expect(counted).toBeGreaterThan(0);
+  // The list always ends with a link to the register, not only when more than five are listed.
+  await expect(page.getByTestId('open-risk-register')).toHaveAttribute('href', '/risks?reform=RA1');
+  await expect(page.getByTestId('open-risk-register')).toHaveText('Open the risk register');
+  await expect(page.getByTestId('risks-more')).toHaveCount(counted > 5 ? 1 : 0);
+  // The reform's row counts its open high risks, a link to them in the register.
+  const inRow = page.locator('[data-reform="RA1"] [data-count="risks"]');
+  await expect(inRow).toHaveAttribute('href', '/risks?reform=RA1&level=high');
+  await expect(inRow).toHaveAccessibleName(`High risks: ${counted} (RA1)`);
+
+  // The tile opens the register at exactly the risks it counts: the high one, not the medium one.
+  await page.locator('[data-tile="risks"] a').click();
+  await expect(page).toHaveURL(/\/risks\?reform=RA1&level=high$/);
+  const list = page.getByTestId('risk-list');
+  await expect(list.locator('tbody tr')).toHaveCount(counted);
+  await expect(list.locator(`tr[data-risk="${high.id}"]`)).toBeVisible();
+  await expect(list.locator(`tr[data-risk="${medium.id}"]`)).toHaveCount(0);
+  // The level in use shows twice: the High tile is selected and the Level list says High.
+  await expect(page.getByTestId('level-high')).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('select[name="level"]')).toHaveValue('high');
+  await expect(page.locator('select[name="reform"]')).toHaveValue('RA1');
+  // Selecting the tile again lists every level; the Level list chooses one too, without JavaScript.
+  await page.getByTestId('level-high').click();
+  await expect(page).toHaveURL(/\/risks\?reform=RA1&tab=register$/);
+  await expect(list.locator(`tr[data-risk="${medium.id}"]`)).toBeVisible();
+  await page.locator('select[name="level"]').selectOption('medium');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page).toHaveURL(/level=medium/);
+  await expect(list.locator(`tr[data-risk="${medium.id}"]`)).toBeVisible();
+  await expect(list.locator(`tr[data-risk="${high.id}"]`)).toHaveCount(0);
+  await expect(page.getByTestId('level-medium')).toHaveAttribute('aria-current', 'true');
+
+  // The register has no stage filter: with a stage chosen, the tile leads to the list on this page.
+  await page.goto('/executive?stage=consultation');
+  await expect(page.locator('[data-tile="risks"] a')).toHaveAttribute('href', '#xp-risks');
+  await expect(page.getByTestId('open-risk-register')).toHaveAttribute('href', '/risks');
 });
 
 test('reforms tracked: how many have not started, are ongoing and are completed, from their stage records', async ({ page }) => {
