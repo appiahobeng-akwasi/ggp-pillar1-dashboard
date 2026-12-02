@@ -10,10 +10,10 @@ export const LIMITS = {
   /** Sign-in links asked for, per email address. A link lasts an hour, so five an hour is plenty,
    * and it keeps one address from using up the programme's hourly email allowance. */
   signInEmail: { bucket: 'sign_in_email', limit: 5, windowSeconds: 3600 },
-  /** Sign-in links asked for, per network address. */
-  signInIp: { bucket: 'sign_in_ip', limit: 20, windowSeconds: 900 },
+  /** Sign-in links asked for, per network address (high enough for 50 staff sharing one office/workshop IP; signInEmail caps each address at 5/hour). */
+  signInIp: { bucket: 'sign_in_ip', limit: 80, windowSeconds: 900 },
   /** Opening a sign-in link, per network address (an office or a workshop shares one address). */
-  verify: { bucket: 'verify', limit: 60, windowSeconds: 900 },
+  verify: { bucket: 'verify', limit: 100, windowSeconds: 900 },
   /** Authenticator codes tried, per account: guessing from many addresses gains nothing. */
   mfa: { bucket: 'mfa', limit: 10, windowSeconds: 900 },
   /** The language and theme switches, per network address: the forms open to everyone. */
