@@ -2,7 +2,9 @@
   "about": {
     "title": "About this dashboard",
     "intro": "The {app} is open-source software. Anyone may use, copy, change and share it under the MIT licence.",
+    "intro_private": "The {app} is software built for the Green Growth Programme. Its source code is not published at present, while the programme confirms who owns the code and how it may be shared.",
     "data_note": "The software is open. The programme's data is not: it stays private to the programme and is only shown to the people allowed to see it.",
+    "data_note_private": "The programme's data stays private to the programme and is only shown to the people allowed to see it.",
     "source_label": "Source code",
     "source_link": "View the source code on GitHub",
     "licence_label": "Licence",
@@ -15,7 +17,9 @@
     "credits_title": "Built with open-source software",
     "credits_intro": "The dashboard is built on these open-source projects, each under its own licence.",
     "footer": "Open-source software · MIT licence · © {year} {holder}",
-    "footer_link": "About and source code"
+    "footer_link": "About and source code",
+    "footer_private": "© {year} {holder}",
+    "footer_link_private": "About"
   },
   "app": {
     "name": "Component 1 Policy Reform Dashboard",

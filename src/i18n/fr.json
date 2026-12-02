@@ -2,7 +2,9 @@
   "about": {
     "title": "À propos de ce tableau de bord",
     "intro": "Le {app} est un logiciel libre. Chacun peut l'utiliser, le copier, le modifier et le partager selon les termes de la licence MIT.",
+    "intro_private": "Le {app} est un logiciel conçu pour le Programme de croissance verte. Son code source n'est pas publié pour l'instant, le temps que le programme confirme à qui appartient le code et comment il peut être partagé.",
     "data_note": "Le logiciel est libre. Les données du programme ne le sont pas : elles restent privées au programme et ne sont montrées qu'aux personnes autorisées.",
+    "data_note_private": "Les données du programme restent privées au programme et ne sont montrées qu'aux personnes autorisées.",
     "source_label": "Code source",
     "source_link": "Voir le code source sur GitHub",
     "licence_label": "Licence",
@@ -15,7 +17,9 @@
     "credits_title": "Conçu avec des logiciels libres",
     "credits_intro": "Le tableau de bord repose sur ces projets libres, chacun sous sa propre licence.",
     "footer": "Logiciel libre · Licence MIT · © {year} {holder}",
-    "footer_link": "À propos et code source"
+    "footer_link": "À propos et code source",
+    "footer_private": "© {year} {holder}",
+    "footer_link_private": "À propos"
   },
   "app": {
     "name": "Tableau de bord des réformes de la Composante 1",

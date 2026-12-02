@@ -64,7 +64,8 @@ const envExample = join(OUT, '.env.example');
 writeFileSync(
   envExample,
   readFileSync(envExample, 'utf8').replace(/\n*$/, '\n') +
-    '\n# The data in db/seed is fictional demo data. Every page says so while this is true.\n# Set it to false once you load your own data (docs/ADOPTING.md).\nDEMO_DATA=true\n',
+    '\n# The data in db/seed is fictional demo data. Every page says so while this is true.\n# Set it to false once you load your own data (docs/ADOPTING.md).\nDEMO_DATA=true\n' +
+    '\n# This copy is open source: the footer and the About page say so, with the MIT licence.\nSOURCE_CODE_PUBLIC=true\n',
 );
 
 // 4. Scan everything that will be published.

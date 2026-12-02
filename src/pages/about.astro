@@ -1,6 +1,8 @@
 ---
-// About this dashboard (decision 97): open to everyone, signed in or not. The software is open
-// source under the MIT licence; the programme's data is not.
+// About this dashboard (decision 97): open to everyone, signed in or not. With SOURCE_CODE_PUBLIC on,
+// it says the software is open source under the MIT licence, links to the code and gives the
+// licence. Off (the default since decision 199), it says the code is not published at present and
+// keeps the copyright, the version and the credits.
 import Base from '../layouts/Base.astro';
 import { t } from '../i18n';
 import { APP_VERSION, COPYRIGHT_YEAR, CREDITS, licenceParagraphs } from '../lib/about';
@@ -9,23 +11,36 @@ import { env } from '../lib/env';
 const { lang } = Astro.locals;
 const holder = env.copyrightHolder;
 const commit = env.gitCommit;
+const open = env.sourceCodePublic;
 ---
 
 <Base title={t(lang, 'about.title')}>
   <article class="about stack" data-testid="about">
     <h1>{t(lang, 'about.title')}</h1>
-    <p class="lead">{t(lang, 'about.intro', { app: t(lang, 'app.name') })}</p>
-    <p>{t(lang, 'about.data_note')}</p>
+    <p class="lead" data-testid="about-intro">{t(lang, open ? 'about.intro' : 'about.intro_private', { app: t(lang, 'app.name') })}</p>
+    <p>{t(lang, open ? 'about.data_note' : 'about.data_note_private')}</p>
 
     <dl class="facts">
-      <div>
-        <dt>{t(lang, 'about.source_label')}</dt>
-        <dd><a href={env.sourceCodeUrl} rel="noopener" data-testid="source-link">{t(lang, 'about.source_link')}</a></dd>
-      </div>
-      <div>
-        <dt>{t(lang, 'about.licence_label')}</dt>
-        <dd>{t(lang, 'about.licence_name')}</dd>
-      </div>
+      {
+        open && (
+          <div>
+            <dt>{t(lang, 'about.source_label')}</dt>
+            <dd>
+              <a href={env.sourceCodeUrl} rel="noopener" data-testid="source-link">
+                {t(lang, 'about.source_link')}
+              </a>
+            </dd>
+          </div>
+        )
+      }
+      {
+        open && (
+          <div>
+            <dt>{t(lang, 'about.licence_label')}</dt>
+            <dd>{t(lang, 'about.licence_name')}</dd>
+          </div>
+        )
+      }
       <div>
         <dt>{t(lang, 'about.copyright_label')}</dt>
         <dd data-testid="copyright">© {COPYRIGHT_YEAR} {holder}</dd>
@@ -36,13 +51,19 @@ const commit = env.gitCommit;
       </div>
     </dl>
 
-    <section class="stack">
-      <h2>{t(lang, 'about.licence_title')}</h2>
-      {lang !== 'en' && <p>{t(lang, 'about.licence_english')}</p>}
-      <div lang="en" class="licence" data-testid="licence">
-        {licenceParagraphs(holder).map((p) => <p>{p}</p>)}
-      </div>
-    </section>
+    {
+      open && (
+        <section class="stack">
+          <h2>{t(lang, 'about.licence_title')}</h2>
+          {lang !== 'en' && <p>{t(lang, 'about.licence_english')}</p>}
+          <div lang="en" class="licence" data-testid="licence">
+            {licenceParagraphs(holder).map((p) => (
+              <p>{p}</p>
+            ))}
+          </div>
+        </section>
+      )
+    }
 
     <section class="stack">
       <h2>{t(lang, 'about.credits_title')}</h2>
