@@ -1,5 +1,11 @@
 # Design system: "Growth"
 
+## Update v0.17: Executive is the landing page again (2 Dec 2026, decision 200)
+
+Signing in and the bare address (`/`) land on Executive. The home page is unchanged but moves to
+`/home`: the house in the top bar and the dashboard's name at the top of the menu open it. Nothing
+else changes.
+
 ## Update v0.16: the home page takes GOV.UK's icons (2 Dec 2026, decisions 193 and 196)
 
 The home page now uses the icons the GOV.UK home page uses, in the dashboard's colours:
