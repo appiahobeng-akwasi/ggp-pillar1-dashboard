@@ -542,7 +542,7 @@ export function pages(): Page[] {
       part: P5,
       title: 'Executive: how the programme is doing',
       blocks: [
-        lead('Executive is the overview, one link from the home page. It answers: what has moved, what is late, and what needs a decision?'),
+        lead('Executive is the overview, and the page you land on after signing in. It answers: what has moved, what is late, and what needs a decision?'),
         who(EVERYONE),
         fig('30-executive', 'The top of the Executive view.', {
           w: 86,

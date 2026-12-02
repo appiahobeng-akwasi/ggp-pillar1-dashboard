@@ -37,8 +37,9 @@ export function tourSteps(role: string): TourStep[] {
   const a = helpAccess(role);
   return [
     step('welcome', null, null),
-    // Signing in opens the home page (decision 193), so the tour starts there.
-    step('home', 'home', '/'),
+    // The home page (decision 193) comes straight after the welcome: the house in the top bar opens it
+    // from any page. Signing in lands on Executive (decision 200), which has its own step below.
+    step('home', 'home', '/home'),
     step('layout', '05-shell', null),
     ...(a.proposes ? [step('my_items', '10-my-items', '/my-items'), step('update', '13-update-card-form', '/my-items')] : []),
     ...(a.approver ? [step('approvals', '20-approvals', '/approvals')] : []),

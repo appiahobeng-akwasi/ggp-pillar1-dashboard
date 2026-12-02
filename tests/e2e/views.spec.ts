@@ -18,9 +18,8 @@ test('the Executive view: a row per reform, programme-wide milestones apart, dat
   await addMilestone('MS-873', null, null);
   const viewer = await createAccount('exviewer', { role: 'viewer_internal' });
   await signIn(page, viewer);
-  // Signing in opens the home page (decision 193); Executive is one link away.
-  await expect(page).toHaveURL(/\/$/);
-  await page.goto('/executive');
+  // Signing in opens Executive (decision 200).
+  await expect(page).toHaveURL(/\/executive$/);
   for (const reform of ['RA1', 'RA2', 'RA3']) await expect(page.locator(`[data-reform="${reform}"]`)).toBeVisible();
   await expect(page.getByTestId('exec-tiles')).toContainText('Open high risks');
   await expect(page.getByTestId('attention')).toBeVisible();

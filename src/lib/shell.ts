@@ -81,8 +81,8 @@ export type ShellCounts = { approvals: number; unread: number; started: GettingS
  */
 export function shouldPrefetchShellCounts(method: string, pathname: string): boolean {
   if (method !== 'GET') return false;
-  // The home page (decision 193) is a shell page; signed-out visitors are redirected before this runs.
-  if (pathname === '/notices' || pathname === '/healthz' || pathname === '/sign-in') return false;
+  // The home page (/home, decision 193) is a shell page; the bare address only redirects (decision 200).
+  if (pathname === '/' || pathname === '/notices' || pathname === '/healthz' || pathname === '/sign-in') return false;
   if (
     pathname.startsWith('/api/') ||
     pathname.startsWith('/auth/') ||

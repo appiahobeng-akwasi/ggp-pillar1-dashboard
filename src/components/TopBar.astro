@@ -97,9 +97,9 @@ const shortcuts: [string, MessageKey][] = [
       <Icon name="sidebar" />
     </button>
   </form>
-  {/* The way back to the home page (decision 193), whether the menu is shown or not. On a phone the
+  {/* The way to the home page (decisions 193 and 200), whether the menu is shown or not. On a phone the
       menu's title leads home instead, so the search box keeps its room. */}
-  <a class="icon-button home-link" href="/" data-testid="nav-home" aria-label={t(lang, 'nav.home')} title={t(lang, 'nav.home')} aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>
+  <a class="icon-button home-link" href="/home" data-testid="nav-home" aria-label={t(lang, 'nav.home')} title={t(lang, 'nav.home')} aria-current={Astro.url.pathname === '/home' ? 'page' : undefined}>
     <Icon name="home" />
   </a>
   <form class="search" method="get" action="/search" role="search">
