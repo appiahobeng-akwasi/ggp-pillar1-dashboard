@@ -1,4 +1,4 @@
-// The programme's logo, Croissance Verte | RDC (decision 186), on the sign-in page and Executive,
+// The programme's logo, Croissance Verte | RDC (decision 186), on the sign-in page, Executive and the home page,
 // in both languages, on a white card in the dark theme, and on the executive report.
 import { expect, test } from '@playwright/test';
 import { createAccount, signIn } from './helpers';
@@ -34,4 +34,13 @@ test('Executive and the executive report carry the logo', async ({ page }) => {
   await page.goto('/reports/executive');
   await expect(page.locator('.xreport .cv-logo img')).toBeVisible();
   await expect(page.locator('.xreport .gov-strip')).toHaveCount(0);
+});
+
+test('the home page carries the logo on its white card, in the green band, in either theme (decision 193)', async ({ page }) => {
+  await signIn(page, await createAccount('cvhome', { role: 'viewer_internal' }));
+  const logo = page.getByTestId('home-hero').getByTestId('programme-logo');
+  await expect(logo.locator('img')).toHaveAttribute('src', '/brand/croissance-verte.webp');
+  expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+  await page.emulateMedia({ colorScheme: 'light' });
+  expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
 });
