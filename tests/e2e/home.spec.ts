@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { addMilestone, createAccount, removeTestRecords, signIn } from './helpers';
 
-// Records of this file's own: milestones MS-776 to MS-778.
+// Records of this file's own: milestones MS-776 to MS-779.
 test.afterEach(removeTestRecords);
 
 const now = () => new Date().toISOString();
@@ -186,4 +186,26 @@ test('the house in the top bar leads home from any page, with the menu shown or 
   await home.click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page');
+});
+
+test('search forgives a slip of the keyboard, and says when it shows a near spelling (decision 196)', async ({ page }) => {
+  const viewer = await createAccount('homefuzzy', { role: 'viewer_internal' });
+  const run = Date.now().toString(36);
+  const milestone = await addMilestone('MS-779', 'RA1', null, { name: `Groundnut warehouse certification pilot ${run}` });
+  await signIn(page, viewer);
+
+  // A page, typed with two letters swapped.
+  const box = page.locator('#home-q');
+  await box.pressSequentially('heatmpa');
+  await expect(page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option').first()).toContainText('Heatmap');
+
+  // A record, from the Search page, with a letter missing and no capital.
+  await page.goto(`/search?q=${encodeURIComponent(`groundnut warehose certification ${run}`)}`);
+  await expect(page.locator(`[data-hit="${milestone.id}"]`)).toBeVisible();
+  await expect(page.getByTestId('search-close')).toContainText('Nothing matches');
+
+  // Spelt right, it is found without the note.
+  await page.goto(`/search?q=${encodeURIComponent(`groundnut warehouse ${run}`)}`);
+  await expect(page.locator(`[data-hit="${milestone.id}"]`)).toBeVisible();
+  await expect(page.getByTestId('search-close')).toHaveCount(0);
 });

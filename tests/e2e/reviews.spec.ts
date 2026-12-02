@@ -7,7 +7,8 @@ test('prepare a review pack, read it, print it and download it', async ({ browse
   const admin = await createAccount('packadmin', { role: 'programme_admin' });
   const page = await (await browser.newContext()).newPage();
   await signInAdmin(page, admin);
-  await page.getByRole('link', { name: 'Reviews', exact: true }).click();
+  // From the menu: the home page, where signing in lands, has a Reviews link of its own (decision 196).
+  await page.locator('#menu').getByRole('link', { name: 'Reviews', exact: true }).click();
   // The Reviews page wears the user guides' design too (decision 171).
   await expect(page.locator('.reviews-home .pack-run')).toContainText('GGP Component 1');
   await page.getByLabel('Review', { exact: true }).selectOption('monthly_pillar_review');
@@ -26,7 +27,7 @@ test('prepare a review pack, read it, print it and download it', async ({ browse
   const viewer = await createAccount('packviewer', { role: 'viewer_internal' });
   const viewerPage = await (await browser.newContext()).newPage();
   await signIn(viewerPage, viewer);
-  await viewerPage.getByRole('link', { name: 'Reviews', exact: true }).click();
+  await viewerPage.locator('#menu').getByRole('link', { name: 'Reviews', exact: true }).click();
   await expect(viewerPage.getByTestId('prepare')).toHaveCount(0);
   await viewerPage.goto(packUrl);
   await expect(viewerPage.getByRole('heading', { name: '3. Decide' })).toBeVisible();

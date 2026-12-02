@@ -1,5 +1,22 @@
 # Design system: "Growth"
 
+## Update v0.16: the home page takes GOV.UK's icons (2 Dec 2026, decisions 193 and 196)
+
+The home page now uses the icons the GOV.UK home page uses, in the dashboard's colours:
+
+- **Popular** sits under the band, as on GOV.UK: an arrow (`arrow_right`) in a 2.5 rem pale green
+  circle (`--color-tint-green`) beside each link, bold and underlined, as many to a row as fit at
+  15 rem.
+- **Services and information** and **Recent activity** are ruled rows, as GOV.UK's Services and
+  information and Government activity: the name as a bold link, one line under it, and a chevron at
+  the end of the row, drawn as two borders of a small square turned 45 degrees in the link colour.
+  A service's other pages follow in a small line, so nothing on the page became harder to reach.
+- **Featured** is a side column, as on GOV.UK: a 3.5 rem coloured square with its icon beside each
+  item (What needs you: red tint, checklist; the report: blue tint, file; the tour: green tint,
+  play), then the title as a link and one line.
+- **More on the dashboard** is a side column of bold links beside Recent activity.
+- The two pairs of columns (two thirds and one third) start under a 2 px accent rule.
+
 ## Update v0.15: the home page (2 Dec 2026, decision 193)
 
 The home page (`/`) takes the order of the GOV.UK home page and the dashboard's own look. It is the
@@ -7,9 +24,8 @@ one view with a dark band; nothing else changes.
 
 - **Green band.** `--color-band` (#1f7d5e, lighter than the forest, asked for on 2 Dec 2026) with
   `--radius-md` corners, white type (`--color-primary-contrast`, 5:1) and `--color-band-text` (4.7:1)
-  for the lines under the title. Two columns on a wide screen: the title,
-  one line on what the dashboard is for and the search box on the left (3 parts), **Popular** on the
-  right (2 parts), a plain list of white underlined links. One column under 1024 px.
+  for the lines under the title: the title, one line on what the dashboard is for and the search
+  box (v0.16 moved **Popular** under the band).
 - **Search box.** A label above, a 3 rem field with a 2 px `--color-band-text` border, and a white
   button with the band's green type (`btn-band`), not the amber call to action. A hint under it.
   Focus rings on the band are white, so they show on the green.
@@ -18,14 +34,6 @@ one view with a dark band; nothing else changes.
   (kind, ID, reform, Sample). The option chosen with the arrows has the hover tint and a 3 px accent
   bar on its left. A hidden status line says how many there are. Every word comes from the page or
   the server; without the script the field is a plain search box.
-- **Services and information.** Ruled areas, not cards (v0.3): a hairline above each, the icon on a
-  green disc beside a 20 px title, one muted line, up to three links in a row. As many columns as
-  fit at 17 rem.
-- **Featured.** Three tinted cards (`--color-tint-green`, v0.7): title, one muted line, then a link
-  at the foot. **What needs you** lists counts as figures beside their words, each row a link.
-- **Recent activity.** Ruled rows: the date in muted text on the left (above on a phone), then what
-  happened in small muted text and the record's name as a link, cut at two lines.
-- **More on the dashboard.** A plain list in up to three columns, like a footer.
 - **Weight.** Server-rendered; two scripts, both small enough to sit inside the page, so nothing is
   downloaded. Under the Slow 3G budget of decision 41 (tested in `tests/e2e/home.spec.ts`).
 
