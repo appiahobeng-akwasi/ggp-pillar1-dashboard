@@ -1,6 +1,7 @@
 // The Executive view's figures (decisions 130 and 145): what counts as due, overdue and completed,
 // what each filter leaves in, when a reform has started or is completed, progress by workstream,
-// the order of the milestone and action lists, and where the tiles and lists lead.
+// the order of the milestone and action lists, and where the tiles and lists lead (the high risks
+// to the risk register, decision 194).
 import { describe, expect, it } from 'vitest';
 import {
   actionSourceHref,
@@ -22,6 +23,8 @@ import {
   readFilter,
   reformStatus,
   reformStatusCounts,
+  riskTileHref,
+  risksByReform,
   tally,
   TILE_TARGETS,
   viewLink,
@@ -431,5 +434,26 @@ describe('where the tiles and lists lead (decision 145)', () => {
   it('a link to Risks or Governance carries the reform only', () => {
     expect(viewLink('/risks', { ...NO_FILTER, reform: 'RA2', status: 'delayed', institution: 'ARCA' })).toBe('/risks?reform=RA2');
     expect(viewLink('/governance', NO_FILTER)).toBe('/governance');
+  });
+});
+
+describe('the high risks lead to the risk register (decision 194)', () => {
+  it('the tile opens the register at the open high risks, of the reform chosen or of every reform', () => {
+    expect(riskTileHref(NO_FILTER)).toBe('/risks?level=high');
+    expect(riskTileHref({ ...NO_FILTER, reform: 'RA2' })).toBe('/risks?reform=RA2&level=high');
+    // A workstream counts as its reform (readFilter sets it), and the milestone-only filters do not change the risks.
+    expect(riskTileHref({ ...NO_FILTER, reform: 'RA3', workstream: 'WS-RA3-02', status: 'delayed', institution: 'ARCA', period: '2026-Q3' })).toBe('/risks?reform=RA3&level=high');
+  });
+
+  it('with a stage chosen, the tile stays on this page, where the list holds exactly what it counts', () => {
+    expect(riskTileHref({ ...NO_FILTER, stage: 'consultation' })).toBe('#xp-risks');
+    expect(riskTileHref({ ...NO_FILTER, reform: 'RA1', stage: 'approval' })).toBe(`#${TILE_TARGETS.risks}`);
+  });
+
+  it('counts each reform\'s risks, a risk linked to two reforms once for each', () => {
+    const counts = risksByReform([{ reforms: ['RA1', 'RA3'] }, { reforms: ['RA1'] }, { reforms: [] }, { reforms: ['RA3', 'RA3'] }]);
+    expect(Object.fromEntries(counts)).toEqual({ RA1: 2, RA3: 2 });
+    expect(counts.get('RA2')).toBeUndefined();
+    expect(risksByReform([]).size).toBe(0);
   });
 });

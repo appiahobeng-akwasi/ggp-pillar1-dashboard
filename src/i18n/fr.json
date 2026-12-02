@@ -258,6 +258,8 @@
     "xp_none_decisions": "Aucune décision en attente.",
     "xp_not_recorded": "Non renseigné",
     "xp_see_risks": "Voir les {n} risques élevés",
+    "xp_open_register": "Ouvrir le registre des risques",
+    "xp_reform_risks": "Risques élevés : {n}",
     "xp_see_decisions": "Voir les {n} décisions en attente",
     "xp_filters": "Filtres",
     "xp_filter_stage": "Étape de la réforme",
@@ -1799,6 +1801,7 @@
     "not_allowed": "Les risques sont réservés au personnel du programme.",
     "status_active": "Ouverts ou en suivi",
     "overdue_only": "Revue en retard seulement",
+    "filter_level": "Niveau",
     "inherent": "Risque inhérent",
     "residual": "Risque résiduel",
     "likelihood": "Probabilité",
@@ -2597,5 +2600,10 @@
   },
   "logo": {
     "alt": "Logo Croissance Verte RDC"
+  },
+  "preview": {
+    "full_screen": "Plein écran",
+    "exit_full_screen": "Quitter le plein écran",
+    "open_new_tab": "Ouvrir dans un nouvel onglet"
   }
 }

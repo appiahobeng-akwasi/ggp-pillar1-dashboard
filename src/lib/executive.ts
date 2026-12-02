@@ -1,5 +1,6 @@
 // The Executive view's figures (decision 130): which milestones count, and what the filters do.
 // Pure, so the page and its tests share one definition.
+import { riskRegisterHref } from './risk-levels';
 
 export type Milestone = {
   object_id: string;
@@ -294,4 +295,20 @@ export function viewLink(path: '/pathway' | '/risks' | '/governance', filter: Ex
   }
   const text = query.toString();
   return text ? `${path}?${text}` : path;
+}
+
+/**
+ * Where the High risks tile leads (decision 194): the risk register, showing the open high risks
+ * of the reform chosen here, or of every reform. The register has no stage filter, so with a stage
+ * chosen the tile leads to the list on this page instead, which holds exactly the risks it counts.
+ */
+export function riskTileHref(filter: ExecutiveFilter): string {
+  return filter.stage ? `#${TILE_TARGETS.risks}` : riskRegisterHref(filter.reform, 'high');
+}
+
+/** How many of these risks each reform has (decision 194). A risk linked to two reforms counts for each. */
+export function risksByReform(risks: readonly { reforms: readonly string[] }[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const k of risks) for (const r of new Set(k.reforms)) counts.set(r, (counts.get(r) ?? 0) + 1);
+  return counts;
 }
