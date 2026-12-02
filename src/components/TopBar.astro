@@ -97,6 +97,11 @@ const shortcuts: [string, MessageKey][] = [
       <Icon name="sidebar" />
     </button>
   </form>
+  {/* The way back to the home page (decision 193), whether the menu is shown or not. On a phone the
+      menu's title leads home instead, so the search box keeps its room. */}
+  <a class="icon-button home-link" href="/" data-testid="nav-home" aria-label={t(lang, 'nav.home')} title={t(lang, 'nav.home')} aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>
+    <Icon name="home" />
+  </a>
   <form class="search" method="get" action="/search" role="search">
     <label for="site-search" class="visually-hidden">{t(lang, 'search.label')}</label>
     <Icon name="search" />
@@ -239,6 +244,18 @@ const shortcuts: [string, MessageKey][] = [
 <style>
   .sidebar-form {
     display: contents;
+  }
+  .home-link {
+    flex: 0 0 auto;
+  }
+  .home-link[aria-current='page'] {
+    color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+  @media (max-width: 767px) {
+    .home-link {
+      display: none;
+    }
   }
   .sidebar-toggle {
     display: inline-grid;

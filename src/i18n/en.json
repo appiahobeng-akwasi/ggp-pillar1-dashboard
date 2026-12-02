@@ -60,7 +60,8 @@
     "waiting": "waiting",
     "help_label": "Help",
     "tour": "Tour",
-    "user_guide": "User guide"
+    "user_guide": "User guide",
+    "home": "Home"
   },
   "language": {
     "label": "Language",

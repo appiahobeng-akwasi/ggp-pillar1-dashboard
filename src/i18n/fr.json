@@ -60,7 +60,8 @@
     "waiting": "en attente",
     "help_label": "Aide",
     "tour": "Visite",
-    "user_guide": "Guide de l'utilisateur"
+    "user_guide": "Guide de l'utilisateur",
+    "home": "Accueil"
   },
   "language": {
     "label": "Langue",

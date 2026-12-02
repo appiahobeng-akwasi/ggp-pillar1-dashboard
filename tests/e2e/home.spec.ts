@@ -167,3 +167,15 @@ test('on a phone over Slow 3G the home page is usable within 8 seconds, under 15
   await expect(page.getByTestId('home-services')).toBeVisible();
   await context.close();
 });
+
+test('the house in the top bar leads home from any page, with the menu shown or hidden', async ({ page }) => {
+  const email = await createAccount('homelink', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
+  await signIn(page, email);
+  await page.goto('/executive');
+  const home = page.getByTestId('nav-home');
+  await expect(home).toHaveAccessibleName('Home');
+  await expect(home).not.toHaveAttribute('aria-current', 'page');
+  await home.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page');
+});
