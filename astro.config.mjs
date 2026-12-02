@@ -16,13 +16,13 @@ export default defineConfig({
   adapter: adapterName === 'vercel' ? vercel() : node({ mode: 'standalone' }),
   integrations: [react()],
   // The one shared script (decision 70) is embedded in each page while it is under this size, so a
-  // phone on a slow line downloads no script file (decision 41). Raised from Vite's 4 KB to 6 KB
-  // when folding sections were added (decision 120).
+  // phone on a slow line downloads no script file (decision 41). Raised from 6 KB to 8 KB to keep
+  // shell.ts inlined with navigation progress feedback.
   // .xlsx is an asset: the template files are served as files and read as bytes on the server (decision 177).
   // pptxgenjs is bundled into the server code rather than loaded from node_modules at run time, so
   // the PowerPoint download works wherever the app is deployed (its package cannot be loaded as an
   // ES module by Node, and Vercel's file tracing left it out of the function).
-  vite: { build: { assetsInlineLimit: 6144 }, assetsInclude: ['**/*.xlsx'], ssr: { noExternal: ['pptxgenjs'] } },
+  vite: { build: { assetsInlineLimit: 8192 }, assetsInclude: ['**/*.xlsx'], ssr: { noExternal: ['pptxgenjs'] } },
   security: {
     checkOrigin: true,
     // Strict Content Security Policy (spec 01 section 11, decision 62): Astro hashes its own

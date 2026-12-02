@@ -140,3 +140,28 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('/sw.js').catch(() => undefined);
   });
 }
+
+// Instant tactile navigation feedback on slower links: show a thin top progress bar as soon as a
+// same-origin page navigation starts, and clear it on pageshow (including Back/Forward cache).
+const startNavProgress = () => document.documentElement.setAttribute('data-nav-pending', '');
+const clearNavProgress = () => document.documentElement.removeAttribute('data-nav-pending');
+const DOWNLOAD_PATH = /^\/((reports|reviews)\/.+\/(download|pptx)|evidence\/|approvals\/[^/]+\/file|uploads\/([^/]+\/gaps\.csv|template\.xlsx))/;
+window.addEventListener('pageshow', clearNavProgress);
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+  if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+  const href = link.getAttribute('href') ?? '';
+  if (!href || href.startsWith('#')) return;
+  try {
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || DOWNLOAD_PATH.test(url.pathname)) return;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+    startNavProgress();
+  } catch {
+    // Ignore malformed hrefs.
+  }
+});
+document.addEventListener('submit', (event) => {
+  if (!event.defaultPrevented) startNavProgress();
+});
