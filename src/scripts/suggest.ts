@@ -86,17 +86,16 @@ if (form && input) {
   };
 
   input.addEventListener('input', () => {
+    // Any change to the text drops the list and its choice at once: they answered the old text,
+    // so Enter before the new answer arrives searches what is typed now.
     clearTimeout(timer);
+    pending?.abort();
+    shown = [];
+    list.replaceChildren();
+    open(false);
+    say('');
     const q = input.value.trim();
-    if (q.length < 2) {
-      pending?.abort();
-      shown = [];
-      list.replaceChildren();
-      open(false);
-      say('');
-      return;
-    }
-    timer = setTimeout(() => void ask(q), 250);
+    if (q.length >= 2) timer = setTimeout(() => void ask(q), 250);
   });
 
   input.addEventListener('keydown', (event) => {

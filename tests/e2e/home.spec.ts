@@ -59,6 +59,14 @@ test('suggestions appear as you type, follow the arrow keys and open what is cho
   await expect(list.getByRole('option')).toHaveText(['Heatmap Page']);
   await expect(page.locator('[data-suggest-status]')).toHaveText('1 suggestion. Use the up and down arrows to choose it, then press Enter.');
 
+  // A choice made for the old text is dropped the moment the text changes, so Enter before the new
+  // answer arrives searches what is typed rather than opening the old choice.
+  await box.press('ArrowDown');
+  await expect(box).toHaveAttribute('aria-activedescendant', 'home-q-list-0');
+  await box.fill('MS-002');
+  await expect(list).toBeHidden();
+  await expect(box).not.toHaveAttribute('aria-activedescendant');
+
   await box.fill('');
   await expect(list).toBeHidden();
   await box.pressSequentially(milestone.id);
