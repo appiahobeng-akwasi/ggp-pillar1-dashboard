@@ -78,11 +78,13 @@ describe('sqlFiles()', () => {
       'migration:0048_implementation_name.sql',
       'migration:0049_super_admins_approve.sql',
       'migration:0050_performance_indexes.sql',
+      'migration:0051_stages_in_order.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',
       'seed:0110_rule_set_1_3_0.sql',
       'seed:0110_rule_set_1_4_0.sql',
+      'seed:0110_rule_set_1_5_0.sql',
       'seed:0120_revised_scope_2026_11.sql',
       'seed:0130_seven_stage_pathway.sql',
     ]);

@@ -49,3 +49,41 @@ export function stageUpdateRow(stageRecordId: string, stored: Partial<StageValue
   }
   return { entity: 'reform_stage', op: 'update', id: stageRecordId, fields, base_updated_at: version };
 }
+
+/** One stage record as "Mark stage as complete" needs it. */
+export type StageRecordRef = {
+  stage_record_id: string;
+  status: string;
+  entry_date: string | null;
+  exit_date: string | null;
+  responsible_person_id: string | null;
+  version: string;
+};
+
+/**
+ * "Mark stage as complete" (decision 191), as on a sales path: the stage is complete today and the
+ * next one starts today, in one update so they are approved together. The completion comes first,
+ * because the database applies rows in order and the next stage may only start once this one is
+ * complete. `nextLead` names who leads the next stage when nobody does yet. The last stage has no
+ * next one; a next stage already under way is left as it is.
+ */
+export function markCompleteRows(current: StageRecordRef, next: StageRecordRef | null, today: string, nextLead: string | null): GateRow[] {
+  const rows: GateRow[] = [
+    {
+      entity: 'reform_stage',
+      op: 'update',
+      id: current.stage_record_id,
+      fields: { status: 'complete', ...(current.exit_date ? {} : { exit_date: today }) },
+      base_updated_at: current.version,
+    },
+  ];
+  if (next === null) return rows;
+  const fields: Record<string, unknown> = {};
+  if (next.status === 'not_started') {
+    fields['status'] = 'in_progress';
+    if (!next.entry_date) fields['entry_date'] = today;
+  }
+  if (!next.responsible_person_id && nextLead) fields['responsible_person_id'] = nextLead;
+  if (Object.keys(fields).length > 0) rows.push({ entity: 'reform_stage', op: 'update', id: next.stage_record_id, fields, base_updated_at: next.version });
+  return rows;
+}

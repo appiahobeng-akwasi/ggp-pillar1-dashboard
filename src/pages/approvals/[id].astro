@@ -9,10 +9,11 @@ import ApprovalList from '../../components/ApprovalList.astro';
 import Icon from '../../components/Icon.astro';
 import ObjectIcon from '../../components/ObjectIcon.astro';
 import ReformChip from '../../components/ReformChip.astro';
+import Celebration from '../../components/Celebration.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
-import { approve, AUTO_RETURN_CODES, loadQueue, loadReview, PARENT_FIELDS, returnForChanges, type Change } from '../../lib/approvals';
+import { approve, AUTO_RETURN_CODES, type Change, isCheer, loadQueue, loadReview, PARENT_FIELDS, returnForChanges } from '../../lib/approvals';
 import { ENTITY_SPECS } from '../../lib/gate/entities';
 import { withoutRowPrefix } from '../../lib/gate/messages';
 import { asUser } from '../../lib/server-db';
@@ -47,7 +48,9 @@ if (Astro.request.method === 'POST') {
         : ({ ok: false, code: 'W06' } as const)
       : await approve(user, id, note || null, form.get('break_glass') === 'on', run);
   const done = action === 'return' ? 'returned' : result.ok && result.autoReturned ? `auto_${result.autoReturned}` : 'approved';
-  if (result.ok) return Astro.redirect(after ? `/approvals/${after.submissionId}?done=${done}` : `/approvals?done=${done}`, 303);
+  // An approval that moved a reform on, or completed a milestone, is celebrated (decision 192).
+  const cheer = result.ok && result.cheer ? `&cheer=${result.cheer}` : '';
+  if (result.ok) return Astro.redirect(after ? `/approvals/${after.submissionId}?done=${done}${cheer}` : `/approvals?done=${done}${cheer}`, 303);
   error = result.code;
 }
 
@@ -96,6 +99,8 @@ const fieldLabel = (field: string) => {
   }
 };
 const done = Astro.url.searchParams.get('done');
+const cheerParam = Astro.url.searchParams.get('cheer');
+const cheer = isCheer(cheerParam) ? cheerParam : null;
 // An approval refused by a live check went back to the sender (decision 190); only known codes are shown.
 const autoReturned = /^auto_([WB]\d\d)$/.exec(done ?? '')?.[1] ?? null;
 const shownAutoReturn = autoReturned && (AUTO_RETURN_CODES as readonly string[]).includes(autoReturned) ? autoReturned : null;
@@ -127,7 +132,8 @@ const title = !review
 ---
 
 <Base title={title}>
-  {done === 'approved' && <Toast message={t(lang, 'approvals.approved')} testId="done" />}
+  {done === 'approved' && !cheer && <Toast message={t(lang, 'approvals.approved')} testId="done" />}
+  {done === 'approved' && cheer && <Celebration message={t(lang, `approvals.cheer_${cheer}`)} testId="done" />}
   {done === 'returned' && <Toast message={t(lang, 'approvals.returned')} testId="done" />}
   {shownAutoReturn && <Toast message={t(lang, 'approvals.auto_returned', { reason: t(lang, `approvals.auto_reason_${shownAutoReturn}` as MessageKey) })} testId="done" />}
   <div class="inbox">

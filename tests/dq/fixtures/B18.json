@@ -1,0 +1,48 @@
+{
+  "rule": "B18",
+  "pass": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "reform_stage",
+        "op": "update",
+        "id": "PT-002",
+        "fields": {
+          "status": "complete",
+          "exit_date": "2026-11-10"
+        },
+        "evidence_ids": [
+          "EV-001"
+        ]
+      },
+      {
+        "entity": "reform_stage",
+        "op": "update",
+        "id": "PT-003",
+        "fields": {
+          "status": "in_progress",
+          "entry_date": "2026-11-10",
+          "responsible_person_id": "11111111-1111-4111-8111-111111111111"
+        }
+      }
+    ]
+  },
+  "fail": {
+    "route": "web_form",
+    "rows": [
+      {
+        "entity": "reform_stage",
+        "op": "update",
+        "id": "PT-003",
+        "fields": {
+          "status": "in_progress",
+          "entry_date": "2026-11-10"
+        }
+      }
+    ],
+    "expect": {
+      "field": "status",
+      "value": "in_progress"
+    }
+  }
+}

@@ -279,7 +279,35 @@ export async function loadReview(user: User, submissionId: string, page: number,
 }
 
 /** `autoReturned`: the approval was refused by a live check and the update went back to its sender (decision 190). */
-export type ActionResult = { ok: true; autoReturned?: string } | { ok: false; code: string };
+export type ActionResult = { ok: true; autoReturned?: string; cheer?: Cheer } | { ok: false; code: string };
+
+/**
+ * What an approval moved on, for the little celebration (decision 192): a reform's stage
+ * completed (and the next one started), the last stage completed, or a milestone completed.
+ */
+export const CHEERS = ['stage', 'pathway', 'milestone'] as const;
+export type Cheer = (typeof CHEERS)[number];
+export const isCheer = (value: unknown): value is Cheer => typeof value === 'string' && (CHEERS as readonly string[]).includes(value);
+
+/** What an approved update moved on, from what it carried; read by the server once it is applied. */
+async function cheerFor(submissionId: string): Promise<Cheer | undefined> {
+  const found = await inServerTransaction(async (db) => {
+    const { rows } = await db.query<{ last_stage: boolean; stage: boolean; milestone: boolean }>(
+      `select coalesce(bool_or(r ->> 'entity' = 'reform_stage' and r -> 'fields' ->> 'status' = 'complete'
+                               and rs.stage = (select code from pathway_stages order by sort_order desc limit 1)), false) as last_stage,
+              coalesce(bool_or(r ->> 'entity' = 'reform_stage' and r -> 'fields' ->> 'status' = 'complete'), false) as stage,
+              coalesce(bool_or(r ->> 'entity' = 'milestone' and r -> 'fields' ->> 'status' = 'complete'), false) as milestone
+         from submissions s
+         cross join lateral jsonb_array_elements(s.payload -> 'rows') r
+         left join reform_stages rs on rs.stage_record_id = btrim(r ->> 'id')
+        where s.submission_id = $1 and s.status in ('applied', 'approved')`,
+      [submissionId],
+    );
+    return rows[0];
+  }).catch(() => undefined);
+  if (!found) return undefined;
+  return found.last_stage ? 'pathway' : found.stage ? 'stage' : found.milestone ? 'milestone' : undefined;
+}
 
 /**
  * Refusals the sender has to fix (the approval's live checks and the like, each one an error whose
@@ -287,7 +315,7 @@ export type ActionResult = { ok: true; autoReturned?: string } | { ok: false; co
  * never sits waiting with nobody told. Refusals the approver can resolve (W02, W04, W05, W06,
  * W11) stay with the approver.
  */
-export const AUTO_RETURN_CODES = ['W03', 'W07', 'W08', 'W10', 'B01', 'B03', 'B11', 'B12', 'B15'] as const;
+export const AUTO_RETURN_CODES = ['W03', 'W07', 'W08', 'W10', 'B01', 'B03', 'B11', 'B12', 'B15', 'B18', 'B19'] as const;
 const isAutoReturn = (code: string) => (AUTO_RETURN_CODES as readonly string[]).includes(code);
 
 /** The return note, in the sender's language: who tried, and what the sender must do. */
@@ -296,7 +324,7 @@ export function autoReturnNote(lang: Lang, approver: string, code: string): stri
 }
 
 /** Codes the approvals screen has its own message for; any other failure gets the general one. */
-export const APPROVAL_ERROR_CODES = ['W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W10', 'W11', 'B01', 'B03', 'B11', 'B12', 'B15'] as const;
+export const APPROVAL_ERROR_CODES = ['W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W10', 'W11', 'B01', 'B03', 'B11', 'B12', 'B15', 'B18', 'B19'] as const;
 
 /** The workflow code at the start of a database error (W05, B11 ...), or 'other'. */
 export function errorCode(error: unknown): string {
@@ -314,7 +342,8 @@ export function errorCode(error: unknown): string {
 export async function approve(user: User, submissionId: string, note: string | null, breakGlass: boolean, runId: string | null = null): Promise<ActionResult> {
   try {
     await asUser(user.claims, (db) => db.query('select approve_submission($1, $2, $3, $4)', [submissionId, note, breakGlass, runId]));
-    return { ok: true };
+    const cheer = await cheerFor(submissionId);
+    return cheer ? { ok: true, cheer } : { ok: true };
   } catch (error) {
     const code = errorCode(error);
     if (!isAutoReturn(code)) return { ok: false, code };

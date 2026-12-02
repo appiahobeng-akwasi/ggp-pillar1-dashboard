@@ -99,8 +99,8 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
     await expect(link).toHaveAccessibleName(/^RA1, .+: (Complete|In progress|Not started|Blocked)/);
   }
 
-  // Decision 162: the line runs unbroken to the furthest stage reached. A stage on the way still
-  // recorded as not started says "Not marked done", and a note under the stepper points to it.
+  // Decision 162: a stage on the way still recorded as not started says "Not marked done", and a
+  // note under the stage path points to it.
   const steps = page.locator('[data-reform="RA1"] .stepper [data-stage]');
   const states = await steps.evaluateAll((els) => els.map((el) => el.getAttribute('data-state')));
   const furthest = states.reduce((at, state, i) => (state !== 'todo' ? i : at), -1);
@@ -112,7 +112,15 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
     } else {
       await expect(steps.nth(i)).not.toHaveAttribute('data-not-marked-done');
     }
-    if (i < furthest) await expect(steps.nth(i)).toHaveClass(/next-on/);
+    // Decision 191: a stage not started that cannot start yet, because a stage before it is not
+    // complete, shows a padlock and says so.
+    const locked = states[i] === 'todo' && !skipped && states.slice(0, i).some((before) => before !== 'done');
+    if (locked) {
+      await expect(steps.nth(i)).toHaveAttribute('data-locked', 'true');
+      await expect(steps.nth(i).getByRole('link')).toHaveAccessibleName(/locked until the stages before it are complete/);
+    } else {
+      await expect(steps.nth(i)).not.toHaveAttribute('data-locked');
+    }
   }
   const gaps = states.filter((state, i) => state === 'todo' && i < furthest).length;
   await expect(page.locator('[data-reform="RA1"]').getByTestId('stage-gap')).toHaveCount(gaps > 0 ? 1 : 0);

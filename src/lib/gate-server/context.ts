@@ -143,6 +143,34 @@ export async function loadGateContext(
     [instrumentIds.filter((id) => id !== null), workstreamIds.filter((id) => id !== null)],
   );
 
+  // B18 and B19 (decision 191): the stages of every reform a stage row touches, from the function
+  // the database also checks with while an approved update is applied (migration 0051).
+  const stageReforms = [
+    ...new Set(
+      rows
+        .filter((row) => row.entity === 'reform_stage')
+        .map((row) => trim(row.fields?.['reform_id']) ?? (row.op === 'update' && trim(row.id) !== null ? trim(storedByKey.get(`reform_stage:${trim(row.id)}`)?.['reform_id']) : null))
+        .filter((id): id is string => id !== null),
+    ),
+  ];
+  const stageOrder = await db.query<{ code: string }>('select code from pathway_stages order by sort_order');
+  const stages =
+    stageReforms.length === 0
+      ? { rows: [] }
+      : await db.query<{
+          stage_record_id: string;
+          reform_id: string;
+          stage: string;
+          stage_position: number;
+          status: string;
+          check_evidence: boolean;
+          check_risks: boolean;
+          check_owners: boolean;
+          check_go: boolean;
+          next_stage_record_id: string | null;
+          next_named: boolean;
+        }>('select * from stage_order_state($1::text[])', [stageReforms]);
+
   const dependencies = await db.query<{ from_key: string; to_key: string }>(
     "select from_type || ':' || from_id as from_key, to_type || ':' || to_id as to_key from dependencies",
   );
@@ -164,5 +192,23 @@ export async function loadGateContext(
     dependencies: dependencies.rows.map((r) => [r.from_key, r.to_key] as const),
     owners: Object.fromEntries(owners.rows.map((r) => [r.k, { institution: r.institution, parent: r.parent }])),
     supportedTemplateVersions: ACCEPTED_TEMPLATE_VERSIONS,
+    stageOrder: stageOrder.rows.map((r) => r.code),
+    stages: Object.fromEntries(
+      stages.rows.map((r) => [
+        r.stage_record_id,
+        {
+          reformId: r.reform_id,
+          stage: r.stage,
+          position: r.stage_position,
+          status: r.status,
+          evidence: r.check_evidence,
+          risks: r.check_risks,
+          owners: r.check_owners,
+          go: r.check_go,
+          next: r.next_stage_record_id,
+          nextNamed: r.next_named,
+        },
+      ]),
+    ),
   };
 }

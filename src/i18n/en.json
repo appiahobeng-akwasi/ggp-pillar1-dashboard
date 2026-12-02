@@ -857,7 +857,14 @@
     "auto_reason_B12": "The reporting period for one of these values has closed. A change request is needed.",
     "auto_reason_B15": "A file in this update is already attached to another record, or is attached twice. Remove the extra copy and send it again.",
     "auto_return_note": "Returned automatically when {approver} tried to approve it: {reason}",
-    "auto_returned": "This could not be approved, so it went back to the person who sent it, with the reason: {reason}"
+    "auto_returned": "This could not be approved, so it went back to the person who sent it, with the reason: {reason}",
+    "error_B18": "A stage in this update would start before the stages before it are complete. Return it.",
+    "error_B19": "A stage in this update cannot be marked complete: its gate checklist is not met. Return it.",
+    "auto_reason_B18": "A stage in this update would start before the stages before it are complete. Complete them first, then send it again.",
+    "auto_reason_B19": "A stage in this update cannot be marked complete: its gate checklist is not met. Open the stage on Pathway to see what is missing.",
+    "cheer_stage": "Approved. The reform has moved on to its next stage.",
+    "cheer_pathway": "Approved. The reform has completed its pathway.",
+    "cheer_milestone": "Approved. A milestone is complete."
   },
   "notices": {
     "title": "Notices",
@@ -1484,7 +1491,9 @@
     "Q24": "Percentage without the % unit",
     "Q25": "No acceptance criteria",
     "Q26": "Gate decision without a reason",
-    "B17": "Planned date changed without a reason"
+    "B17": "Planned date changed without a reason",
+    "B18": "Stage started before the stages before it",
+    "B19": "Stage completed with its gate checklist open"
   },
   "jobs": {
     "title": "Scheduled tasks",
@@ -2115,7 +2124,9 @@
       "canonical": "[standard spelling]",
       "status": "[status]",
       "prev": "[previous value]",
-      "row": "[row]"
+      "row": "[row]",
+      "stage": "[stage number]",
+      "stages": "[stage numbers]"
     }
   },
   "tolerance": {
@@ -2131,7 +2142,7 @@
   "gate": {
     "title": "Stage gate",
     "met": "{n} of {total} met",
-    "intro": "Before the reform leaves this stage, check these five things. The decision makers may go ahead with some still open; the record shows which were.",
+    "intro": "Before the reform leaves this stage, these five things must be met, with a go decision. Until they are, the stage cannot be marked complete.",
     "state_met": "Met",
     "state_open": "Open",
     "check_evidence": "Evidence for this stage is validated",
@@ -2597,5 +2608,28 @@
   },
   "logo": {
     "alt": "Croissance Verte RDC logo"
+  },
+  "path": {
+    "move_title": "Move this stage on",
+    "locked": "Locked. Stage {stage} can start once the stages before it are complete. Still open: stage {stages}.",
+    "held": "Stage {stage} cannot be marked complete until the stages before it are complete. Still open: stage {stages}.",
+    "locked_step": "locked until the stages before it are complete",
+    "needs_intro": "Before this stage can be marked complete:",
+    "ready": "Everything is in place. This stage can be marked complete.",
+    "need_earlier": "Complete the stages before it first (still open: stage {stages}).",
+    "need_evidence": "Link evidence to this stage and have it validated.",
+    "need_risks": "Review the reform's open risks and set their next review date.",
+    "need_owners": "Give every open item in this reform an owner.",
+    "need_next": "Name who leads the next stage, {stage}.",
+    "need_go": "Record a go decision at the stage gate below.",
+    "snag_title": "Stage {stage} cannot be marked complete yet",
+    "snag_other": "This could not be sent. Check the stage and try again.",
+    "next_lead": "Who leads the next stage, {stage}?",
+    "mark_complete": "Mark stage as complete",
+    "mark_complete_last": "Mark the last stage as complete",
+    "mark_complete_note": "The next stage, {stage}, starts today. Both changes go for approval together.",
+    "mark_complete_last_note": "This is the last stage. Once it is approved, the reform's pathway is complete.",
+    "complete_sent": "Sent for approval. The stage moves on once it is approved.",
+    "complete_sent_to": "Sent to {name} for approval. The stage moves on once it is approved."
   }
 }

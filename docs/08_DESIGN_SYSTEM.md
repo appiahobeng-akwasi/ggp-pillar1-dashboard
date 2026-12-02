@@ -1,5 +1,18 @@
 # Design system: "Growth"
 
+## Update v0.14: the stage path, and a little celebration (2 Dec 2026, decisions 191 and 192)
+
+A reform's stages on Pathway are a **stage path**, as in a sales tool: arrow-shaped segments side by
+side, separated by a thin chevron of page colour. Done is the button green with a tick, under way the
+forest green, blocked the red tint with a red top edge, a stage not marked done the amber tint, and a
+stage that cannot start yet (a stage before it is open, rule B18) the grey tint with a padlock in
+place of its number. The stage panel gains **Move this stage on**: what is still missing, as a plain
+list, then **Mark stage as complete**. When the gate refuses, the list shows as a **snag**: a red
+tinted box with a red left edge and a warning icon, the one place on the page where red frames a
+whole block. After an approval that moves a reform on or completes a milestone, the toast becomes a
+**Celebration**: the same forest toast with a tick, and two seconds of confetti in the house greens
+and the warm yellow, drawn on a canvas and skipped under reduced motion.
+
 ## Update v0.13: Needs attention as a lead figure and a list (1 Dec 2026)
 
 Replaces the to-do card rule of v0.7 (decision 163) on Data quality, at Akwasi's request: the tinted
@@ -136,9 +149,9 @@ A Congolese reader should still review new wording before it goes live.
   `order` changes, and the list holds its height (a swap that would add a row is skipped), so the
   form below never moves. It pauses under the pointer, stops once the person starts on the form,
   and never runs with reduced motion.
-- **Stages not marked done (decision 162).** On a stepper the line runs to the furthest stage
-  reached. A stage on the way still recorded as not started has a dashed amber ring and the words
-  **Not marked done**; on the Executive track, an amber striped segment. Never draw it as done.
+- **Stages not marked done (decision 162).** On the stage path, a stage on the way still recorded
+  as not started is an amber segment with a dashed ring and the words **Not marked done**; on the
+  Executive track, an amber striped segment. Never draw it as done.
 - **To-do lists (decision 163).** Where a page asks someone to act, as **Needs attention** on Data
   quality does, list numbered items, most pressing first. Each item has a bold sentence saying what
   is wrong, a muted line saying why and what to do, then one primary button and at most two text
@@ -437,7 +450,8 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | Link tile (Executive) | One headline figure that is a link to its records on the page; up to three short lines under it | Executive (decision 145) |
 | Workstream row (Executive) | A workstream's share of milestones completed: name, institution, thin bar, percentage, count | Executive, under a reform with more than one workstream |
 | PathwayBoard | Every reform against the 7 stages: one dot per stage on a thin line, green as far as reached; filled done, ringed in progress (red ring blocked), hollow to come, amber sign for escalation. A real table; each dot is a link to the stage panel named in words | Pathway (decision 89) |
-| PathwayStepper | One reform's stages as numbered circles on one line, a tick when complete; each step links to the stage panel. Stacks vertically on a phone | Pathway (decision 89) |
+| PathwayStepper | One reform's stages as a stage path: arrow-shaped segments side by side, green with a tick when complete, dark green under way, red when blocked, grey with a padlock when a stage before it is open (decision 191). Focus shows as a bar inside the segment, because the shape clips an outline. Each segment links to the stage panel. Stacks into a list on a phone | Pathway (decisions 89 and 191) |
+| Celebration | A toast with a short burst of confetti on a canvas, after an approval that completes a milestone or moves a reform on (decision 192). The message is server-rendered; no confetti when the device asks for reduced motion | Approvals |
 | DeliveryTable | Activities and milestones: ID, item, owner (the institution, with the named person under it), due with days late in red text, rating pill. Overdue first, first five then "Show more" (details). Two-line rows on a phone. No due bars. `actions={false}` leaves the row menu out, for the short table under each reform when all reforms are shown | Pathway (decisions 89, 143 and 144) |
 | InstrumentTable | A reform's instruments by workstream: name and kind, institution, stage track, milestones complete, next milestone. Stacks on a phone | Pathway (decisions 142 and 143) |
 | InstrumentTrack | One instrument's seven stages: done, under way, planned or no milestone, by shape and in words; compact (seven marks and the stage reached) or detailed (a numbered list) | Pathway, the instrument's page (decision 142) |

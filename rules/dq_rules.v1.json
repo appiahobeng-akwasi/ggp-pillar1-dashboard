@@ -1,6 +1,6 @@
 {
-  "ruleset_version": "1.4.0",
-  "effective_from": "2026-11-18",
+  "ruleset_version": "1.5.0",
+  "effective_from": "2026-12-02",
   "status": "draft for Project Lead approval",
   "pass_rule": {
     "blocking_failures_allowed": 0,
@@ -522,6 +522,34 @@
       "message_fr": "Ligne {row} : la date prévue change, alors expliquez pourquoi. Indiquez la raison de la nouvelle date."
     },
     {
+      "id": "B18",
+      "tier": "blocking",
+      "applies_to": [
+        "reform_stage"
+      ],
+      "field": "status",
+      "check": "Stages are taken in order (decision 191): a stage may start (in progress) or finish (complete) only when every stage before it in the same reform is complete, counting rows earlier in the same update.",
+      "weight": null,
+      "routes": "all",
+      "auto_fix": null,
+      "message_en": "Row {row}: stage {stage} cannot start until the stages before it are complete. Still open: stage {stages}. Complete them first.",
+      "message_fr": "Ligne {row} : l'étape {stage} ne peut pas commencer tant que les étapes précédentes ne sont pas terminées. Encore ouvertes : étape {stages}. Terminez-les d'abord."
+    },
+    {
+      "id": "B19",
+      "tier": "blocking",
+      "applies_to": [
+        "reform_stage"
+      ],
+      "field": "status",
+      "check": "A stage may be marked complete only when its gate checklist is met (decision 191): evidence linked and validated, the reform's open risks reviewed on time, every open delivery item owned, the next stage's responsible person named (here or by a row of the same update) and a go decision recorded for the stage.",
+      "weight": null,
+      "routes": "all",
+      "auto_fix": null,
+      "message_en": "Row {row}: stage {stage} cannot be marked complete until its gate checklist is met: validated evidence, risks reviewed, owners named, the next stage's lead named and a go decision. Open the stage to see what is missing.",
+      "message_fr": "Ligne {row} : l'étape {stage} ne peut pas être marquée terminée tant que sa liste de passage n'est pas remplie : preuves validées, risques revus, responsables nommés, responsable de l'étape suivante nommé et décision de poursuivre. Ouvrez l'étape pour voir ce qui manque."
+    },
+    {
       "id": "X01",
       "tier": "autofix",
       "applies_to": [
@@ -977,5 +1005,5 @@
       "message_fr": "Ligne {row} : une décision de passage doit donner sa raison. Dites pourquoi la réforme continue, est suspendue ou s'arrête."
     }
   ],
-  "checksum_sha256_of_rules": "75c02f7382e87172b0afde91952788aba6fd7bbdaac33a332ebedbf7997e79c8"
+  "checksum_sha256_of_rules": "9b1ec4964942995af7b40451b457cc06f2534479a458a137cb632209ea4e3f93"
 }

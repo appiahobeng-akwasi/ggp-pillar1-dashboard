@@ -95,3 +95,37 @@ export function gateDecisionRow(input: GateDecisionInput): GateRow {
     ],
   };
 }
+
+// --- Stages in order (decision 191) -----------------------------------------------------------
+// A stage starts only when the stages before it are complete (rule B18) and is marked complete
+// only when its checklist is met and the gate decision is go (rule B19). The gate and the database
+// decide; these helpers only say on the page what still stands in the way.
+
+/** What still stands between a stage and "complete", in the order the panel lists it. */
+export const COMPLETION_NEEDS = ['earlier', 'evidence', 'risks', 'owners', 'next', 'go'] as const;
+export type CompletionNeed = (typeof COMPLETION_NEEDS)[number];
+
+/**
+ * The needs still open for a stage. `earlierOpen` lists the numbers of the stages before it that
+ * are not complete; `nextLeadGiven` is true when the person marking it complete names the next
+ * stage's lead in the same update.
+ */
+export function completionNeeds(gate: StageGate | null, earlierOpen: readonly number[], nextLeadGiven = false): CompletionNeed[] {
+  const open: CompletionNeed[] = [];
+  if (earlierOpen.length > 0) open.push('earlier');
+  if (gate === null) return [...open, 'evidence', 'risks', 'owners', 'next', 'go'];
+  if (!gate.check_evidence) open.push('evidence');
+  if (!gate.check_risks) open.push('risks');
+  if (!gate.check_owners) open.push('owners');
+  if (!gate.check_next && !nextLeadGiven) open.push('next');
+  if (gate.gate_decision_type !== GATE_DECISIONS.go) open.push('go');
+  return open;
+}
+
+/** The numbers (1 for the first) of the stages before `position` that are not complete. */
+export function earlierOpenStages(stages: readonly { status: string }[], position: number): number[] {
+  return stages.slice(0, Math.max(0, position - 1)).flatMap((s, i) => (s.status === 'complete' ? [] : [i + 1]));
+}
+
+/** The rules whose refusal is shown as the stage path's snag (rather than a field's message). */
+export const STAGE_ORDER_RULES: readonly string[] = ['B18', 'B19'];
