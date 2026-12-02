@@ -1,6 +1,524 @@
 ---
-// The bare address has no page of its own: signed-in people land on the Executive view
-// (decision 40), everyone else on the sign-in page, which says what the dashboard is (decision 98).
-const { user } = Astro.locals;
-return Astro.redirect(user ? '/executive' : '/sign-in', 303);
+// The home page (decision 193, replacing decision 40's landing on Executive): laid out the way
+// GOV.UK lays out its home page, in the dashboard's own design (docs/08 v0.14). A green band with
+// the search box (suggestions as you type, src/scripts/suggest.ts; without JavaScript it opens
+// /search) and the pages most used in the reader's role; the dashboard's services by area; what
+// is featured, with what needs the reader; recent activity; then everything else. Every link is
+// one the reader may open (src/lib/home.ts), and every record is read through row-level security
+// as the reader. Signed-out visitors go to the sign-in page, which says what the dashboard is
+// (decision 98).
+import EmptyState from '../components/EmptyState.astro';
+import Icon from '../components/Icon.astro';
+import SampleBadge from '../components/SampleBadge.astro';
+import Base from '../layouts/Base.astro';
+import { formatDate, t } from '../i18n';
+import { homeAccess, moreLinks, popularLinks, recentEntries, serviceGroups, todos } from '../lib/home';
+import { loadHomeData } from '../lib/home-data';
+import { MAX_QUERY } from '../lib/search';
+import { asUser } from '../lib/server-db';
+import { accessFor, shellCounts } from '../lib/shell';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in', 303);
+
+const access = homeAccess(user.role);
+// Approvals waiting and unread notices are the shell's own counts: read once, for the menu and here.
+const counts = Astro.locals.shellCounts ?? shellCounts(user.claims, accessFor(user.role));
+Astro.locals.shellCounts = counts;
+const [shell, data] = await Promise.all([counts, asUser(user.claims, (db) => loadHomeData(db, access.sends))]);
+
+const popular = popularLinks(user.role, access);
+const services = serviceGroups(access);
+const more = moreLinks(access);
+const todo = todos(access, { approvals: shell.approvals, returned: data.returned, overdue: data.overdue, stale: data.stale, unread: shell.unread });
+const recent = recentEntries(lang, data.recent);
 ---
+
+<Base title={t(lang, 'home.title')}>
+  <section class="hero-band" aria-labelledby="home-title" data-testid="home-hero">
+    <div class="hero-main">
+      <p class="hero-kicker">{t(lang, 'app.programme')}</p>
+      <h1 id="home-title">{t(lang, 'app.name')}</h1>
+      <p class="hero-lead">{t(lang, 'home.lead')}</p>
+      <form
+        class="home-search"
+        method="get"
+        action="/search"
+        role="search"
+        aria-label={t(lang, 'home.search_label')}
+        data-suggest
+        data-list-label={t(lang, 'home.suggest_list')}
+        data-one={t(lang, 'home.suggest_one')}
+        data-many={t(lang, 'home.suggest_many')}
+        data-none={t(lang, 'home.suggest_none')}
+        data-testid="home-search"
+      >
+        <label for="home-q">{t(lang, 'home.search_label')}</label>
+        <div class="search-row">
+          <div class="combo">
+            <input id="home-q" name="q" type="search" autocomplete="off" spellcheck="false" maxlength={MAX_QUERY} placeholder={t(lang, 'search.placeholder')} aria-describedby="home-q-hint" />
+          </div>
+          <button class="btn btn-cta" type="submit">
+            <Icon name="search" />
+            {t(lang, 'home.search_button')}
+          </button>
+        </div>
+        <p class="search-hint" id="home-q-hint">{t(lang, 'home.search_hint')}</p>
+        <p class="visually-hidden" role="status" data-suggest-status></p>
+      </form>
+    </div>
+    <section class="popular" aria-labelledby="home-popular" data-testid="home-popular">
+      <h2 id="home-popular">{t(lang, 'home.popular_title')}</h2>
+      <ul>
+        {
+          popular.map((l) => (
+            <li>
+              <a href={l.href} data-link={l.id}>
+                {t(lang, l.key)}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </section>
+
+  <section class="band" aria-labelledby="home-services" data-testid="home-services">
+    <h2 id="home-services">{t(lang, 'home.services_title')}</h2>
+    <ul class="services">
+      {
+        services.map((s) => (
+          <li class="service" data-service={s.id}>
+            <h3>
+              <span class="service-icon" aria-hidden="true">
+                <Icon name={s.icon} />
+              </span>
+              {t(lang, s.title)}
+            </h3>
+            <p>{t(lang, s.text)}</p>
+            <ul class="service-links">
+              {s.links.map((l) => (
+                <li>
+                  <a href={l.href} data-link={l.id}>
+                    {t(lang, l.key)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="band" aria-labelledby="home-featured" data-testid="home-featured">
+    <h2 id="home-featured">{t(lang, 'home.featured_title')}</h2>
+    <div class="featured">
+      <article class="feature feature-todo" aria-labelledby="home-todo" data-testid="home-todo">
+        <h3 id="home-todo">{t(lang, 'home.todo_title')}</h3>
+        <p class="feature-text">{t(lang, 'home.todo_intro')}</p>
+        {
+          todo.length === 0 ? (
+            <p class="todo-none" data-testid="home-todo-none">
+              {t(lang, 'home.todo_none')}
+            </p>
+          ) : (
+            <ul class="todo">
+              {todo.map((x) => (
+                <li data-todo={x.id}>
+                  <a href={x.href}>
+                    <span class="todo-n">{x.n}</span>
+                    <span>{t(lang, x.key)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </article>
+      {
+        access.internal ? (
+          <article class="feature" aria-labelledby="home-report" data-testid="home-feature-report">
+            <h3 id="home-report">{t(lang, 'home.feature_report_title')}</h3>
+            <p class="feature-text">{t(lang, 'home.feature_report_text')}</p>
+            <a class="feature-link" href="/reports/executive">
+              {t(lang, 'home.feature_report_link')}
+            </a>
+          </article>
+        ) : (
+          <article class="feature" aria-labelledby="home-executive" data-testid="home-feature-executive">
+            <h3 id="home-executive">{t(lang, 'home.feature_executive_title')}</h3>
+            <p class="feature-text">{t(lang, 'home.feature_executive_text')}</p>
+            <a class="feature-link" href="/executive">
+              {t(lang, 'home.feature_executive_link')}
+            </a>
+          </article>
+        )
+      }
+      <article class="feature" aria-labelledby="home-tour" data-testid="home-feature-tour">
+        <h3 id="home-tour">{t(lang, 'home.feature_tour_title')}</h3>
+        <p class="feature-text">{t(lang, 'home.feature_tour_text')}</p>
+        <a class="feature-link" href="/start">
+          {t(lang, 'guide.tour_link')}
+        </a>
+      </article>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="home-recent" data-testid="home-recent">
+    <h2 id="home-recent">{t(lang, 'home.recent_title')}</h2>
+    <p class="band-intro">{t(lang, 'home.recent_intro')}</p>
+    {
+      recent.length === 0 ? (
+        <EmptyState message={t(lang, 'home.recent_none')} testId="home-recent-none" />
+      ) : (
+        <ol class="recent">
+          {recent.map((r) => (
+            <li data-recent={r.id}>
+              <time datetime={r.day}>{formatDate(r.day, lang)}</time>
+              <div>
+                <p class="recent-what">
+                  {r.what}
+                  {r.reform && <span class="recent-reform"> · {r.reform}</span>}
+                  {r.sample && <SampleBadge />}
+                </p>
+                <a class="recent-name" href={r.href}>
+                  {r.name}
+                </a>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+    <p class="recent-more">
+      <a href="/governance?tab=decisions">{t(lang, 'home.recent_all_decisions')}</a>
+      <a href="/pathway">{t(lang, 'home.recent_pathway')}</a>
+    </p>
+  </section>
+
+  <section class="band" aria-labelledby="home-more" data-testid="home-more">
+    <h2 id="home-more">{t(lang, 'home.more_title')}</h2>
+    <ul class="more">
+      {
+        more.map((l) => (
+          <li>
+            <a href={l.href} data-link={l.id}>
+              {t(lang, l.key)}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
+
+<script>
+  import '../scripts/suggest';
+</script>
+
+<style>
+  /* The green band (decision 193): the house green, white type, the search box and Popular. */
+  .hero-band {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-8);
+    align-items: start;
+    padding: var(--space-8);
+    border-radius: var(--radius-md);
+    background: var(--color-forest) var(--gradient-forest);
+    color: var(--color-primary-contrast);
+  }
+  .hero-kicker {
+    margin: 0 0 var(--space-2);
+    color: var(--color-forest-text);
+    font-size: var(--text-sm);
+  }
+  .hero-band h1 {
+    margin: 0 0 var(--space-2);
+    color: var(--color-primary-contrast);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+  }
+  .hero-lead {
+    margin: 0 0 var(--space-6);
+    color: var(--color-forest-text);
+    font-size: var(--text-base);
+    max-width: 40rem;
+  }
+  .home-search label {
+    color: var(--color-primary-contrast);
+    font-size: var(--text-base);
+  }
+  .search-row {
+    display: flex;
+    gap: var(--space-2);
+    max-width: 40rem;
+  }
+  .combo {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .combo input {
+    min-height: 3rem;
+    font-size: var(--text-base);
+    border: 2px solid var(--color-forest-text);
+  }
+  .combo input:focus-visible {
+    outline: 3px solid var(--color-forest-text);
+    outline-offset: 1px;
+  }
+  .search-row .btn {
+    min-height: 3rem;
+  }
+  .search-hint {
+    margin: var(--space-2) 0 0;
+    color: var(--color-forest-text);
+    font-size: var(--text-sm);
+  }
+  /* The list of suggestions, drawn by src/scripts/suggest.ts. */
+  .combo :global(.suggest-list) {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    right: 0;
+    max-height: 22rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--space-1) 0;
+    list-style: none;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+    color: var(--color-text);
+  }
+  .combo :global(.suggest-list li) {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+    font-size: var(--text-md);
+  }
+  .combo :global(.suggest-list li:hover),
+  .combo :global(.suggest-list li[aria-selected='true']) {
+    background: var(--color-tint-strong);
+    box-shadow: inset 3px 0 0 var(--color-accent);
+  }
+  .combo :global(.suggest-detail) {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .popular h2 {
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-forest-text);
+    color: var(--color-primary-contrast);
+    font-size: var(--text-lg);
+  }
+  .popular ul {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .popular a {
+    color: var(--color-primary-contrast);
+    font-size: var(--text-base);
+    text-decoration-thickness: 1px;
+  }
+  .popular a:hover {
+    text-decoration-thickness: 3px;
+  }
+  .hero-band :focus-visible {
+    outline-color: var(--color-forest-text);
+  }
+
+  .band {
+    margin-top: var(--space-8);
+  }
+  .band > h2 {
+    margin: 0 0 var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+  .band-intro {
+    margin-top: calc(-1 * var(--space-2));
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+  }
+
+  /* Services and information: ruled areas, three to a row on a wide screen (docs/08 v0.3: no boxes). */
+  .services {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: var(--space-6) var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .service {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+  .service h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    color: var(--color-heading);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-normal);
+  }
+  .service-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--color-tint-green);
+    color: var(--color-accent);
+  }
+  .service p {
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+  }
+  .service-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-md);
+  }
+
+  /* Featured: three tinted cards (docs/08 v0.7: a tint for a whole card, never long text). */
+  .featured {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-4);
+  }
+  .feature {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
+    border: 1px solid var(--color-accent-line);
+    border-radius: var(--radius-md);
+    background: var(--color-tint-green);
+  }
+  .feature h3 {
+    margin: 0;
+    color: var(--color-heading);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-normal);
+  }
+  .feature-text {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+  }
+  .feature-link {
+    margin-top: auto;
+    font-weight: var(--weight-medium);
+  }
+  .todo {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .todo a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: var(--text-md);
+  }
+  .todo-n {
+    min-width: 2ch;
+    color: var(--color-heading);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .todo-none {
+    margin: 0;
+    font-size: var(--text-md);
+  }
+
+  /* Recent activity: the day, then what happened and to what. */
+  .recent {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .recent li {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .recent li:first-child {
+    border-top: 0;
+  }
+  .recent time {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .recent-what {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .recent-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: var(--text-md);
+  }
+  .recent-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-md);
+  }
+
+  /* More on the dashboard: a plain list in columns, as a footer. */
+  .more {
+    columns: 3 14rem;
+    column-gap: var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-md);
+  }
+  .more li {
+    break-inside: avoid;
+    padding: var(--space-1) 0;
+  }
+
+  @media (max-width: 1023px) {
+    .hero-band {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 767px) {
+    .hero-band {
+      padding: var(--space-5) var(--space-4);
+      gap: var(--space-6);
+    }
+    .recent li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+  }
+</style>

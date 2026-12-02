@@ -1,5 +1,33 @@
 # Design system: "Growth"
 
+## Update v0.15: the home page (2 Dec 2026, decision 193)
+
+The home page (`/`) takes the order of the GOV.UK home page and the dashboard's own look. It is the
+one view with a dark band; nothing else changes.
+
+- **Green band.** `--color-forest` with `--radius-md` corners, white type (`--color-primary-contrast`)
+  and `--color-forest-text` for the lines under the title. Two columns on a wide screen: the title,
+  one line on what the dashboard is for and the search box on the left (3 parts), **Popular** on the
+  right (2 parts), a plain list of white underlined links. One column under 1024 px.
+- **Search box.** A label above, a 3 rem field with a 2 px `--color-forest-text` border, and the
+  call-to-action button (`btn-cta`), the page's one. A hint under it. Focus rings on the band are
+  `--color-forest-text`, so they show on the green.
+- **Suggestions (combobox).** `src/scripts/suggest.ts` turns the field into an ARIA combobox: a list box
+  under the field on the surface colour with `--shadow-float`, each option the name over a muted line
+  (kind, ID, reform, Sample). The option chosen with the arrows has the hover tint and a 3 px accent
+  bar on its left. A hidden status line says how many there are. Every word comes from the page or
+  the server; without the script the field is a plain search box.
+- **Services and information.** Ruled areas, not cards (v0.3): a hairline above each, the icon on a
+  green disc beside a 20 px title, one muted line, up to three links in a row. As many columns as
+  fit at 17 rem.
+- **Featured.** Three tinted cards (`--color-tint-green`, v0.7): title, one muted line, then a link
+  at the foot. **What needs you** lists counts as figures beside their words, each row a link.
+- **Recent activity.** Ruled rows: the date in muted text on the left (above on a phone), then what
+  happened in small muted text and the record's name as a link, cut at two lines.
+- **More on the dashboard.** A plain list in up to three columns, like a footer.
+- **Weight.** Server-rendered; two scripts, both small enough to sit inside the page, so nothing is
+  downloaded. Under the Slow 3G budget of decision 41 (tested in `tests/e2e/home.spec.ts`).
+
 ## Update v0.14: the stage path, and a little celebration (2 Dec 2026, decisions 191 and 192)
 
 A reform's stages on Pathway are a **stage path**, as in a sales tool: arrow-shaped segments side by

@@ -39,7 +39,8 @@ test('upload, see what to fix, fix it in the preview, pass; the same file again 
     },
   });
   await signIn(page, email);
-  await page.getByRole('link', { name: 'Bulk upload' }).click();
+  // The menu's link: the home page, where sign-in lands, names Bulk upload too (decision 193).
+  await page.getByTestId('nav-work').getByRole('link', { name: 'Bulk upload' }).click();
   await page.getByRole('link', { name: 'Upload and check' }).click();
   await page.getByLabel(FILE_LABEL).setInputFiles({ name: 'ra1-update.xlsx', mimeType: 'application/octet-stream', buffer: file });
   await page.getByRole('button', { name: 'Upload and check' }).click();

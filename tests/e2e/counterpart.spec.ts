@@ -27,7 +27,9 @@ async function addBoth() {
 async function signInCounterpart(page: Page, label: string): Promise<string> {
   const email = await createAccount(label, { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] });
   await signIn(page, email);
-  await expect(page).toHaveURL(/\/executive$/);
+  // Signing in opens the home page (decision 193); these tests start from Executive.
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/executive');
   return email;
 }
 
@@ -237,7 +239,8 @@ test('the menu and the pages kept for programme staff: the server refuses, whate
 test('a counterpart with no reform sees none, and the pages say so plainly', async ({ page }) => {
   await addBoth();
   await signIn(page, await createAccount('cpnoscope', { role: 'viewer_counterpart' }));
-  await expect(page).toHaveURL(/\/executive$/);
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/executive');
   await expect(page.locator('[data-reform]')).toHaveCount(0);
   await expect(page.getByTestId('attention-risks')).toHaveCount(0);
   await expect(page.getByTestId('attention')).toContainText('No open high risks.');

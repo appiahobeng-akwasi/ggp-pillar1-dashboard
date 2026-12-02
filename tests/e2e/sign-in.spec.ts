@@ -112,8 +112,8 @@ test('an admin must set up and then use an authenticator app', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
   await page.getByLabel('6-digit code').fill(await freshTotp(secret, first));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  // Signed-in people land on the Executive view (decision 40).
-  await expect(page).toHaveURL(/\/executive$/);
+  // Signed-in people land on the home page (decision 193, replacing decision 40).
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId('account-menu')).toBeVisible();
 });
 
@@ -245,12 +245,13 @@ test('the open-source notice: on sign-in, on signed-in pages in both languages, 
   await expect(page.getByText('Le texte de la licence ci-dessous est en anglais')).toBeVisible();
 });
 
-test('the bare address goes to sign-in when signed out and to the Executive view when signed in (decision 98)', async ({ page }) => {
+test('the bare address goes to sign-in when signed out and is the home page when signed in (decisions 98 and 193)', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible();
 
   await signIn(page, await createAccount('home', { role: 'viewer_internal' }));
   await page.goto('/');
-  await expect(page).toHaveURL(/\/executive$/);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('home-hero')).toBeVisible();
 });
