@@ -19,7 +19,7 @@ const params = Astro.url.searchParams;
 const q = (params.get('q') ?? '').trim().slice(0, 100);
 const openId = params.get('open');
 // Placeholders in plain words ("the value"), from the catalogue, so messages read in general.
-const WORDS = ['value', 'field', 'sheet', 'cell', 'date', 'example', 'allowed', 'min', 'max', 'existing', 'canonical', 'status', 'prev', 'row'];
+const WORDS = ['value', 'field', 'sheet', 'cell', 'date', 'example', 'allowed', 'min', 'max', 'existing', 'canonical', 'status', 'prev', 'row', 'stage', 'stages'];
 const words = Object.fromEntries(WORDS.map((w) => [w, t(lang, `rules_ref.words.${w}` as MessageKey)]));
 const message = (r: Rule) => generalMessage(lang === 'fr' ? r.messageFr : r.messageEn, words);
 const matches = (r: Rule) => !q || r.id.toLowerCase().includes(q.toLowerCase()) || message(r).toLowerCase().includes(q.toLowerCase());

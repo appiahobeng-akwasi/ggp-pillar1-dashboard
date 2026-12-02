@@ -18,14 +18,17 @@ const IMPLEMENTED: Record<string, Record<string, unknown>> = { file: FILE, block
 /** Rule IDs the code implements; must equal the rule set's (tests/dq/engine.test.ts). */
 export const IMPLEMENTED_RULE_IDS = Object.values(IMPLEMENTED).flatMap((checks) => Object.keys(checks)).sort();
 
-/** Throws if the rule set has a rule this code does not implement, or the other way round. */
+/**
+ * Throws if the rule set has a rule this code does not implement. A rule the code implements but
+ * an earlier rule set does not name is simply not run: an update checked under rule set 1.4.0 is
+ * checked the way 1.4.0 meant, without the stage order rules 1.5.0 adds (decision 191). This also
+ * lets the code that knows a new rule go live before the database publishes the rule set naming it.
+ * The rules file itself must name every rule the code implements (tests/dq/engine.test.ts).
+ */
 export function assertRuleSetSupported(ruleSet: RuleSet): void {
   for (const rule of ruleSet.rules) {
     if (!(rule.id in (IMPLEMENTED[rule.tier] ?? {}))) throw new Error(`Rule ${rule.id} (${rule.tier}) has no implementation in the gate engine.`);
   }
-  const inSet = new Set(ruleSet.rules.map((rule) => rule.id));
-  const extra = IMPLEMENTED_RULE_IDS.filter((id) => !inSet.has(id));
-  if (extra.length > 0) throw new Error(`The gate engine implements rules missing from rule set ${ruleSet.version}: ${extra.join(', ')}.`);
 }
 
 /**

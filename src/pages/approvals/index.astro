@@ -7,10 +7,11 @@ import { isUuid } from '../../lib/http';
 import ApprovalList from '../../components/ApprovalList.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import ObjectIcon from '../../components/ObjectIcon.astro';
+import Celebration from '../../components/Celebration.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
-import { AUTO_RETURN_CODES, firstItemTitle, approveConfirmations, loadQueueWithDb } from '../../lib/approvals';
+import { approveConfirmations, AUTO_RETURN_CODES, firstItemTitle, isCheer, loadQueueWithDb } from '../../lib/approvals';
 import { mayValidateEvidence } from '../../lib/evidence/validate';
 import { asUser } from '../../lib/server-db';
 
@@ -37,6 +38,8 @@ const confirmations = all.filter((q) => q.isConfirmation);
 const updates = all.filter((q) => !q.isConfirmation);
 const queue = onlyConfirmations ? confirmations : all;
 const done = Astro.url.searchParams.get('done');
+const cheerParam = Astro.url.searchParams.get('cheer');
+const cheer = isCheer(cheerParam) ? cheerParam : null;
 const autoReturned = /^auto_([WB]\d\d)$/.exec(done ?? '')?.[1] ?? null;
 const shownAutoReturn = autoReturned && (AUTO_RETURN_CODES as readonly string[]).includes(autoReturned) ? autoReturned : null;
 const approved = Astro.url.searchParams.get('approved');
@@ -50,7 +53,8 @@ const oldest = updates[0] ? days(updates[0].createdAt) : 0;
     <h1>{t(lang, 'approvals.title')}</h1>
     <p>{t(lang, 'approvals.intro')}</p>
   </div>
-  {done === 'approved' && <Toast message={t(lang, 'approvals.approved')} testId="done" />}
+  {done === 'approved' && !cheer && <Toast message={t(lang, 'approvals.approved')} testId="done" />}
+  {done === 'approved' && cheer && <Celebration message={t(lang, `approvals.cheer_${cheer}`)} testId="done" />}
   {done === 'returned' && <Toast message={t(lang, 'approvals.returned')} testId="done" />}
   {shownAutoReturn && <Toast message={t(lang, 'approvals.auto_returned', { reason: t(lang, `approvals.auto_reason_${shownAutoReturn}` as MessageKey) })} testId="done" />}
   {approved !== null && <Toast message={t(lang, 'approvals.batch_done', { approved, failed: failed ?? '0' })} testId="batch-done" />}

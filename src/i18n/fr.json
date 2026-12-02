@@ -860,7 +860,14 @@
     "auto_reason_B12": "La période de rapportage de l'une de ces valeurs est close. Une demande de modification est nécessaire.",
     "auto_reason_B15": "Un fichier de cette mise à jour est déjà joint à un autre élément, ou joint deux fois. Retirez la copie en trop et renvoyez-la.",
     "auto_return_note": "Renvoyée automatiquement quand {approver} a voulu l'approuver : {reason}",
-    "auto_returned": "Cette mise à jour n'a pas pu être approuvée ; elle a été renvoyée à la personne qui l'a envoyée, avec la raison : {reason}"
+    "auto_returned": "Cette mise à jour n'a pas pu être approuvée ; elle a été renvoyée à la personne qui l'a envoyée, avec la raison : {reason}",
+    "error_B18": "Une étape de cette mise à jour commencerait avant que les étapes précédentes soient terminées. Renvoyez-la.",
+    "error_B19": "Une étape de cette mise à jour ne peut pas être marquée terminée : sa liste de passage n'est pas remplie. Renvoyez-la.",
+    "auto_reason_B18": "Une étape de cette mise à jour commencerait avant que les étapes précédentes soient terminées. Terminez-les d'abord, puis renvoyez-la.",
+    "auto_reason_B19": "Une étape de cette mise à jour ne peut pas être marquée terminée : sa liste de passage n'est pas remplie. Ouvrez l'étape dans Parcours pour voir ce qui manque.",
+    "cheer_stage": "Approuvé. La réforme passe à l'étape suivante.",
+    "cheer_pathway": "Approuvé. La réforme a terminé son parcours.",
+    "cheer_milestone": "Approuvé. Un jalon est terminé."
   },
   "notices": {
     "title": "Notifications",
@@ -1487,7 +1494,9 @@
     "Q24": "Pourcentage sans l'unité %",
     "Q25": "Pas de critères d'acceptation",
     "Q26": "Décision de passage sans raison",
-    "B17": "Date prévue modifiée sans raison"
+    "B17": "Date prévue modifiée sans raison",
+    "B18": "Étape commencée avant les étapes précédentes",
+    "B19": "Étape terminée sans liste de passage remplie"
   },
   "jobs": {
     "title": "Tâches planifiées",
@@ -2119,7 +2128,9 @@
       "canonical": "[orthographe standard]",
       "status": "[statut]",
       "prev": "[valeur précédente]",
-      "row": "[ligne]"
+      "row": "[ligne]",
+      "stage": "[numéro d'étape]",
+      "stages": "[numéros d'étape]"
     }
   },
   "tolerance": {
@@ -2135,7 +2146,7 @@
   "gate": {
     "title": "Passage d'étape",
     "met": "{n} sur {total} remplis",
-    "intro": "Avant que la réforme quitte cette étape, vérifiez ces cinq points. Les décideurs peuvent avancer avec certains points encore ouverts ; le registre montre lesquels.",
+    "intro": "Avant que la réforme quitte cette étape, ces cinq points doivent être remplis, avec une décision de poursuivre. Tant qu'ils ne le sont pas, l'étape ne peut pas être marquée terminée.",
     "state_met": "Rempli",
     "state_open": "Ouvert",
     "check_evidence": "Les justificatifs de cette étape sont validés",
@@ -2606,6 +2617,29 @@
     "full_screen": "Plein écran",
     "exit_full_screen": "Quitter le plein écran",
     "open_new_tab": "Ouvrir dans un nouvel onglet"
+  },
+  "path": {
+    "move_title": "Faire avancer cette étape",
+    "locked": "Verrouillée. L'étape {stage} pourra commencer quand les étapes précédentes seront terminées. Encore ouvertes : étape {stages}.",
+    "held": "L'étape {stage} ne peut pas être marquée terminée tant que les étapes précédentes ne sont pas terminées. Encore ouvertes : étape {stages}.",
+    "locked_step": "verrouillée",
+    "needs_intro": "Avant que cette étape puisse être marquée terminée :",
+    "ready": "Tout est en place. Cette étape peut être marquée terminée.",
+    "need_earlier": "Terminez d'abord les étapes précédentes (encore ouvertes : étape {stages}).",
+    "need_evidence": "Liez des preuves à cette étape et faites-les valider.",
+    "need_risks": "Revoyez les risques ouverts de la réforme et fixez leur prochaine date de revue.",
+    "need_owners": "Donnez un responsable à chaque élément ouvert de cette réforme.",
+    "need_next": "Nommez la personne qui pilote l'étape suivante, {stage}.",
+    "need_go": "Enregistrez une décision de poursuivre au point de passage ci-dessous.",
+    "snag_title": "L'étape {stage} ne peut pas encore être marquée terminée",
+    "snag_other": "L'envoi n'a pas abouti. Vérifiez l'étape et réessayez.",
+    "next_lead": "Qui pilote l'étape suivante, {stage} ?",
+    "mark_complete": "Marquer l'étape comme terminée",
+    "mark_complete_last": "Marquer la dernière étape comme terminée",
+    "mark_complete_note": "L'étape suivante, {stage}, commence aujourd'hui. Les deux changements sont approuvés ensemble.",
+    "mark_complete_last_note": "C'est la dernière étape. Une fois approuvée, le parcours de la réforme est terminé.",
+    "complete_sent": "Envoyé pour approbation. L'étape avance dès qu'elle est approuvée.",
+    "complete_sent_to": "Envoyé à {name} pour approbation. L'étape avance dès qu'elle est approuvée."
   },
   "home": {
     "title": "Accueil",

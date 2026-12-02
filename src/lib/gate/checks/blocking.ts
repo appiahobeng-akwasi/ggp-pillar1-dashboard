@@ -1,4 +1,4 @@
-// Blocking rules B01 to B17. One failure rejects the submission, whatever the score.
+// Blocking rules B01 to B19. One failure rejects the submission, whatever the score.
 import { dateOf, isIsoDate } from '../dates';
 import { entityOfId, textFields } from '../entities';
 import {
@@ -15,6 +15,7 @@ import {
   status,
   text,
   UNKNOWN,
+  type CheckEnv,
   type CheckRow,
   type Failure,
   type RowCheck,
@@ -246,4 +247,55 @@ export const BLOCKING: Record<string, RowCheck> = {
     const reason = row.fields['date_change_reason'] ?? (env.route === 'bulk_upload' ? row.fields['comments'] : undefined);
     return failIf(isBlank(reason), { field: 'date_change_reason' });
   },
+
+  // Decision 191: the stages of a reform are taken in order. A stage starts or finishes only when
+  // every stage before it is complete. Rows earlier in the same update count as they will be once
+  // applied (the database applies them in order and checks again, migration 0052), and a stage
+  // before it with no record at all is not complete.
+  B18(row, env) {
+    const move = stageMove(row, env);
+    if (move === null) return NA;
+    const { stageOrder, stages } = env.context;
+    if (stageOrder === undefined || stages === undefined) return UNKNOWN;
+    const reformId = text(row.merged['reform_id']);
+    const position = stageOrder.indexOf(text(row.merged['stage']) ?? '') + 1;
+    if (reformId === null || position === 0) return NA;
+    const statusAt = new Map<number, string>();
+    for (const s of Object.values(stages)) if (s.reformId === reformId) statusAt.set(s.position, s.status);
+    for (const other of env.rows) {
+      if (other.index >= row.index || other.entity !== 'reform_stage' || text(other.merged['reform_id']) !== reformId) continue;
+      const at = stageOrder.indexOf(text(other.merged['stage']) ?? '') + 1;
+      if (at > 0) statusAt.set(at, text(other.merged['status']) ?? 'not_started');
+    }
+    const open = Array.from({ length: position - 1 }, (_, i) => i + 1).filter((at) => statusAt.get(at) !== 'complete');
+    return failIf(open.length > 0, { field: 'status', value: move, vars: { stage: position, stages: open.join(', ') } });
+  },
+
+  // Decision 191: a stage is marked complete only when its gate checklist (decision 109) is met.
+  // The next stage's responsible person may be named by a row of the same update.
+  B19(row, env) {
+    if (stageMove(row, env) !== 'complete') return NA;
+    const { stageOrder, stages } = env.context;
+    if (stageOrder === undefined || stages === undefined) return UNKNOWN;
+    const position = stageOrder.indexOf(text(row.merged['stage']) ?? '') + 1;
+    const facts = row.id === null ? undefined : stages[row.id];
+    // A stage record created already complete has nothing linked to it yet, so its checklist is open.
+    const nextNamed = facts !== undefined && (facts.nextNamed || namedInUpdate(facts.next, env));
+    const met = facts !== undefined && facts.evidence && facts.risks && facts.owners && facts.go && nextNamed;
+    return failIf(!met, { field: 'status', value: 'complete', vars: { stage: position > 0 ? position : (row.id ?? '') } });
+  },
 };
+
+/** The status a stage row moves into, when it starts or finishes the stage; null otherwise. */
+function stageMove(row: CheckRow, env: CheckEnv): 'in_progress' | 'complete' | null {
+  if (row.entity !== 'reform_stage' || env.context.mode === 'stored' || !('status' in row.fields)) return null;
+  const next = text(row.fields['status']);
+  if (next !== 'in_progress' && next !== 'complete') return null;
+  const before = row.op === 'update' && row.id !== null ? text(env.context.stored?.[`reform_stage:${row.id}`]?.['status']) : null;
+  return before === next ? null : next;
+}
+
+/** A row of the same update names the responsible person of this stage record. */
+function namedInUpdate(stageRecordId: string | null, env: CheckEnv): boolean {
+  return stageRecordId !== null && env.rows.some((other) => other.entity === 'reform_stage' && other.id === stageRecordId && !isBlank(other.fields['responsible_person_id']));
+}

@@ -107,6 +107,27 @@ export type GateContext = {
   owners?: Record<string, { institution: string | null; parent: string | null }>;
   /** Template versions accepted (current and the one before). */
   supportedTemplateVersions?: readonly string[];
+  /** Pathway stage codes, first to last (B18). */
+  stageOrder?: readonly string[];
+  /** The stage records of the reforms the rows touch, by stage record ID (B18, B19; decision 191). */
+  stages?: Record<string, StageFacts>;
+};
+
+/** One stage record as the stage order rules see it (stage_order_state(), migration 0052). */
+export type StageFacts = {
+  reformId: string;
+  stage: string;
+  /** 1 for the first stage of the pathway. */
+  position: number;
+  status: string;
+  /** The gate checklist (decision 109): evidence validated, risks reviewed, owners named, a go decision. */
+  evidence: boolean;
+  risks: boolean;
+  owners: boolean;
+  go: boolean;
+  /** The next stage's record, and whether it has a named responsible person. */
+  next: string | null;
+  nextNamed: boolean;
 };
 
 export type Severity = 'error' | 'warning' | 'fixed';
