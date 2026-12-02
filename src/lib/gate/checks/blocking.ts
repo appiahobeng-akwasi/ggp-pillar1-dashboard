@@ -249,8 +249,9 @@ export const BLOCKING: Record<string, RowCheck> = {
   },
 
   // Decision 191: the stages of a reform are taken in order. A stage starts or finishes only when
-  // every stage before it is complete, counting rows earlier in the same update (the database
-  // applies them in order and checks again, migration 0051).
+  // every stage before it is complete. Rows earlier in the same update count as they will be once
+  // applied (the database applies them in order and checks again, migration 0051), and a stage
+  // before it with no record at all is not complete.
   B18(row, env) {
     const move = stageMove(row, env);
     if (move === null) return NA;
@@ -259,10 +260,14 @@ export const BLOCKING: Record<string, RowCheck> = {
     const reformId = text(row.merged['reform_id']);
     const position = stageOrder.indexOf(text(row.merged['stage']) ?? '') + 1;
     if (reformId === null || position === 0) return NA;
-    const open = Object.entries(stages)
-      .filter(([id, s]) => s.reformId === reformId && s.position < position && s.status !== 'complete' && !completedEarlier(id, row, env))
-      .map(([, s]) => s.position)
-      .sort((a, b) => a - b);
+    const statusAt = new Map<number, string>();
+    for (const s of Object.values(stages)) if (s.reformId === reformId) statusAt.set(s.position, s.status);
+    for (const other of env.rows) {
+      if (other.index >= row.index || other.entity !== 'reform_stage' || text(other.merged['reform_id']) !== reformId) continue;
+      const at = stageOrder.indexOf(text(other.merged['stage']) ?? '') + 1;
+      if (at > 0) statusAt.set(at, text(other.merged['status']) ?? 'not_started');
+    }
+    const open = Array.from({ length: position - 1 }, (_, i) => i + 1).filter((at) => statusAt.get(at) !== 'complete');
     return failIf(open.length > 0, { field: 'status', value: move, vars: { stage: position, stages: open.join(', ') } });
   },
 
@@ -288,11 +293,6 @@ function stageMove(row: CheckRow, env: CheckEnv): 'in_progress' | 'complete' | n
   if (next !== 'in_progress' && next !== 'complete') return null;
   const before = row.op === 'update' && row.id !== null ? text(env.context.stored?.[`reform_stage:${row.id}`]?.['status']) : null;
   return before === next ? null : next;
-}
-
-/** A row before this one in the same update marks the stage record complete. */
-function completedEarlier(stageRecordId: string, row: CheckRow, env: CheckEnv): boolean {
-  return env.rows.some((other) => other.index < row.index && other.entity === 'reform_stage' && other.id === stageRecordId && text(other.fields['status']) === 'complete');
 }
 
 /** A row of the same update names the responsible person of this stage record. */

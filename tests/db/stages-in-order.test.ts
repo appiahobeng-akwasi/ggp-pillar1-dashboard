@@ -107,6 +107,24 @@ describe('stages in order at approval (decision 191)', () => {
     });
   });
 
+  it('B18 also binds a stage record the update creates: its place comes from the pathway, and a stage created earlier in the same update counts', async () => {
+    await withUsers(client, async (users) => {
+      await actAsServer(client);
+      const { rows } = await client.query<{ id: string; code: string }>(
+        `select s.stage_record_id as id, s.stage as code from reform_stages s join pathway_stages ps on ps.code = s.stage
+          where s.reform_id = 'RA1' order by ps.sort_order`,
+      );
+      // Every stage complete up to the sixth; the sixth and seventh records removed, to be created by the update.
+      const [sixth, seventh] = rows.slice(-2);
+      await client.query("update reform_stages set status = 'complete', exit_date = greatest(entry_date, date '2026-05-04') where reform_id = 'RA1' and stage_record_id <> all ($1)", [[sixth!.id, seventh!.id]]);
+      await client.query('delete from reform_stages where stage_record_id = any ($1)', [[sixth!.id, seventh!.id]]);
+      const create = (id: string, stage: string, status: string) => ({ entity: 'reform_stage', op: 'create' as const, id, fields: { reform_id: 'RA1', stage, status } });
+      const id = await propose(client, users.lead_ra1, [create('PT-898', sixth!.code, 'not_started'), create('PT-899', seventh!.code, 'in_progress')]);
+      await actAs(client, users.programme_admin);
+      expect(await refusal(id)).toBe('B18');
+    });
+  });
+
   it('binds only approved updates: the seed and maintenance scripts, which apply no update, are not refused', async () => {
     await withUsers(client, async () => {
       const [, , three] = await firstThree();

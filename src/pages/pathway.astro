@@ -339,7 +339,15 @@ if (Astro.request.method === 'POST' && canRecordGate && openStage) {
     completeLead = String(form.get('next_lead') ?? '').trim().slice(0, 60);
     completeApproverChoice = readApproverChoice(form);
     if (!(completeApproverProblem = checkApproverChoice(completeApproverChoice, stageApprovers))) {
-      const rows = markCompleteRows(openStage, nextStage, today, completeLead || null);
+      // The versions the page showed, so a change made since it was opened is refused (W10)
+      // rather than overwritten.
+      const shownVersion = (name: string, fallback: string) => String(form.get(name) ?? '') || fallback;
+      const rows = markCompleteRows(
+        { ...openStage, version: shownVersion('base_updated_at', openStage.version) },
+        nextStage ? { ...nextStage, version: shownVersion('next_updated_at', nextStage.version) } : null,
+        today,
+        completeLead || null,
+      );
       const chosenApprover = stageApprovers.length > 0 ? (completeApproverChoice ?? null) : null;
       const sent = await sendUpdate(user, rows, null, null, null, chosenApprover);
       if (sent.result.outcome === 'pass') {
@@ -762,6 +770,8 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
             {!completeSent && (
               <form method="post" action={`${pathwayLink(params, { stage_sent: null, gate_sent: null })}#move-on`} data-testid="complete-form">
                 <input type="hidden" name="form_kind" value="stage_complete" />
+                <input type="hidden" name="base_updated_at" value={openStage.version} />
+                {nextStage && <input type="hidden" name="next_updated_at" value={nextStage.version} />}
                 {nextStage && !nextStage.responsible_person_id && (
                   <label>
                     {t(lang, 'path.next_lead', { stage: stageName(nextStage) })}

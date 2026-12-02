@@ -54,6 +54,18 @@ describe('B18: a stage starts only when the stages before it are complete', () =
     expect(finding([start, finish], 'B18').map((f) => f.rowRef)).toEqual([1]);
   });
 
+  it('counts a stage record created earlier in the same update as it will be, and a missing record as not complete', () => {
+    const base = buildCase({ route: 'web_form', rows: [] }).context.stages!;
+    // Stages 1 to 3 complete; stage 4 has no record yet.
+    const done = { stages: { ...base, 'PT-002': { ...base['PT-002']!, status: 'complete' }, 'PT-003': { ...base['PT-003']!, status: 'complete' } } };
+    const create = (stage: string, status: string): GateRow => ({ entity: 'reform_stage', op: 'create', fields: { reform_id: 'RA1', stage, status } });
+    expect(finding([create('validation', 'in_progress')], 'B18', done).map((f) => f.messageEn)).toEqual([
+      'Row 1: stage 5 cannot start until the stages before it are complete. Still open: stage 4. Complete them first.',
+    ]);
+    expect(finding([create('consultation', 'not_started'), create('validation', 'in_progress')], 'B18', done).map((f) => f.rowRef)).toEqual([2]);
+    expect(finding([create('consultation', 'complete'), create('validation', 'in_progress')], 'B18', done)).toEqual([]);
+  });
+
   it('does not apply when the status does not move, or to a stage put on hold or not started', () => {
     expect(finding([stageRow('PT-002', { status: 'in_progress', comments: 'Ministry meeting held' })], 'B18')).toEqual([]);
     expect(finding([stageRow('PT-003', { status: 'blocked' })], 'B18')).toEqual([]);
