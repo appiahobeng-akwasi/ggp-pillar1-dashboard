@@ -40,7 +40,8 @@ Until you finish this step you cannot see any data. If a code is refused, wait f
 
 When you sign in you land on the home page. It is laid out like the GOV.UK home page, so you can get to what you need in one or two clicks. To come back to it, select the dashboard's name at the top of the left menu, or go to the dashboard's address. From top to bottom:
 
-- **The green band.** The dashboard's name, what it is for, and a search box. Type an ID such as MS-002, or part of a name. After two letters, suggestions appear under the box: first the pages whose name matches, then the records that match (items, risks, decisions and indicators), eight at most. Use the up and down arrows and **Enter**, or select one, to open it; **Esc** closes the list. Press **Enter** without choosing one, or select **Search**, to see every match on the Search page. Beside the box (under it on a phone), **Popular on the dashboard** lists the pages people in your role use most.
+- **The green band.** The dashboard's name, what it is for, and a search box. Type an ID such as MS-002, or part of a name. After two letters, suggestions appear under the box: first the pages whose name matches, then the records that match (items, risks, decisions and indicators), eight at most. Use the up and down arrows and **Enter**, or select one, to open it; **Esc** closes the list. Press **Enter** without choosing one, or select **Search**, to see every match on the Search page. Spelling mistakes are forgiven: a letter wrong, missing or swapped still finds what you meant, and accents and hyphens do not matter ("evaluation" finds "Évaluation", "ms002" finds MS-002). When nothing matches exactly, the Search page says it is showing near spellings.
+- **Popular on the dashboard.** Under the band, an arrow beside each of the pages people in your role use most.
 - **Services and information.** The dashboard's areas (reforms and pathway, milestones and tasks, risks, decisions, evidence, monitoring and evaluation, reviews, bulk upload, approvals, reports, help, administration), each with a line on what it is for and up to three links. You only see the areas and links you may open.
 - **Featured.** **What needs you**: updates waiting for your approval, your updates sent back to correct, your items past their due date or not confirmed for 30 days, and unread notices, each with how many and a link to the list. Only what applies to you and is not zero is listed; when nothing needs you, it says so. Then the executive report (the Executive view for government counterparts) and the tour.
 - **Recent activity.** The latest updates approved or confirmed and decisions taken, newest first, that you may see. Select one to open it.
@@ -128,7 +129,7 @@ While you are new, a **Getting started** note at the top of the menu shows your 
 
 On a phone, the bar at the bottom of the screen has My items, Approvals (if you approve updates), Views, and **Menu** for everything else.
 
-**Search** is at the top of every page: type an ID such as MS-104 or part of a name. Press Ctrl + K (Cmd + K on a Mac) or / to jump to it.
+**Search** is at the top of every page: type an ID such as MS-104 or part of a name. A small spelling mistake still finds it. Press Ctrl + K (Cmd + K on a Mac) or / to jump to it.
 
 ## My items
 

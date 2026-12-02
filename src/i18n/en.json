@@ -2032,7 +2032,8 @@
     "col_kind": "Type",
     "kind_risk": "Risk",
     "kind_decision": "Decision",
-    "kind_indicator": "Indicator"
+    "kind_indicator": "Indicator",
+    "close_note": "Nothing matches \"{q}\" exactly. These have a similar spelling."
   },
   "panel": {
     "close": "Close"

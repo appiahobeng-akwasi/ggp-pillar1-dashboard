@@ -242,14 +242,12 @@ describe('the search query shared by Search and the suggestions', () => {
     await expect(findRecords(db as never, ' a ', 'en')).resolves.toEqual([]);
   });
 
-  it('asks as the reader, with the text, the language and a limit no larger than the Search page', async () => {
+  it('reads every record the reader may see in their language, then ranks them, no more than the limit and never more than the Search page', async () => {
     const calls: unknown[][] = [];
-    const db = { query: (_sql: string, params: unknown[]) => (calls.push(params), Promise.resolve({ rows: [] })) };
-    await findRecords(db as never, ' MS-0 ', 'fr', SUGGEST_MAX);
-    await findRecords(db as never, 'MS-0', 'en', 500);
-    expect(calls).toEqual([
-      ['MS-0', 'fr', SUGGEST_MAX],
-      ['MS-0', 'en', SEARCH_LIMIT],
-    ]);
+    const rows = Array.from({ length: 60 }, (_, i) => ({ kind: 'milestone', id: `MS-${String(i + 1).padStart(3, '0')}`, name: `Milestone ${i + 1}`, reform: 'RA1', is_sample: false, words: `Milestone ${i + 1}` }));
+    const db = { query: (_sql: string, params: unknown[]) => (calls.push(params), Promise.resolve({ rows })) };
+    expect(await findRecords(db as never, ' MS-0 ', 'fr', SUGGEST_MAX)).toHaveLength(SUGGEST_MAX);
+    expect(await findRecords(db as never, 'MS-0', 'en', 500)).toHaveLength(SEARCH_LIMIT);
+    expect(calls).toEqual([['fr'], ['en']]);
   });
 });

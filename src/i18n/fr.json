@@ -2032,7 +2032,8 @@
     "col_kind": "Type",
     "kind_risk": "Risque",
     "kind_decision": "Décision",
-    "kind_indicator": "Indicateur"
+    "kind_indicator": "Indicateur",
+    "close_note": "Rien ne correspond exactement à « {q} ». Voici des résultats d'orthographe proche."
   },
   "panel": {
     "close": "Fermer"

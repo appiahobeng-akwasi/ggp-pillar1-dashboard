@@ -9,6 +9,7 @@
 import { t, type Lang, type MessageKey } from '../i18n';
 import { VALIDATOR_ROLES } from './evidence/validate';
 import { helpAccess, type HelpAccess } from './help';
+import { bestOf, matchRecord, prepareQuery, type Match } from './fuzzy';
 import { hitHref, kindLabel, MIN_QUERY, type SearchHit } from './search';
 
 export type HomeAccess = HelpAccess & {
@@ -186,19 +187,21 @@ export const fold = (text: string): string =>
  * found under two names is offered once, under the first.
  */
 export function pageSuggestions(lang: Lang, access: HomeAccess, q: string, max: number = PAGE_SUGGESTIONS): Suggestion[] {
-  const term = fold(q.trim());
-  if (term.length < MIN_QUERY) return [];
+  if (fold(q.trim()).length < MIN_QUERY) return [];
+  // Forgiving, as the records are (decision 196): "aprovals" still offers Approvals.
+  const query = prepareQuery(q);
   const seen = new Set<string>();
-  const found: { s: Suggestion; starts: boolean }[] = [];
+  const found: { s: Suggestion; match: Match }[] = [];
   for (const link of linksFor(access, Object.keys(LINKS) as LinkId[])) {
+    if (seen.has(link.href)) continue;
     const label = t(lang, link.key);
-    const name = fold(label);
-    if (!name.includes(term) || seen.has(link.href)) continue;
+    const match = matchRecord(query, { text: label });
+    if (!match) continue;
     seen.add(link.href);
-    found.push({ s: { label, detail: t(lang, 'home.suggest_page'), href: link.href }, starts: name.startsWith(term) });
+    found.push({ s: { label, detail: t(lang, 'home.suggest_page'), href: link.href }, match });
   }
-  return found
-    .sort((a, b) => Number(b.starts) - Number(a.starts))
+  return bestOf(found)
+    .sort((a, b) => b.match.score - a.match.score)
     .slice(0, max)
     .map((f) => f.s);
 }

@@ -30,6 +30,10 @@ const kindLabel = (kind: string) => kindOf(lang, kind);
       <EmptyState message={t(lang, 'search.none', { q })} />
     ) : (
       hits.length > 0 && (
+        <>
+        {hits.every((h) => h.close) && (
+          <p class="notice close-note" data-testid="search-close">{t(lang, 'search.close_note', { q })}</p>
+        )}
         <div class="table-wrap">
           <table class="data-table" data-testid="search-results">
             <thead>
@@ -56,6 +60,7 @@ const kindLabel = (kind: string) => kindOf(lang, kind);
             </tbody>
           </table>
         </div>
+        </>
       )
     )
   }
