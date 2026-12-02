@@ -5,10 +5,11 @@
 A reform's stages on Pathway are a **stage path**, as in a sales tool: arrow-shaped segments side by
 side, separated by a thin chevron of page colour. Done is the button green with a tick, under way the
 forest green, blocked the red tint with a red top edge, a stage not marked done the amber tint, and a
-stage that cannot start yet (a stage before it is open, rule B18) the grey tint with a padlock in
-place of its number. The stage panel gains **Move this stage on**: what is still missing, as a plain
-list, then **Mark stage as complete**. When the gate refuses, the list shows as a **snag**: a red
-tinted box with a red left edge and a warning icon, the one place on the page where red frames a
+stage not started the grey tint, as on a sales path; one that cannot start yet (a stage before it
+is open, rule B18) says so to screen readers, and its panel opens with a padlock and the reason. The
+stage panel gains **Move this stage on**, in the gate's own style: what is still missing, as a plain
+list, then **Mark stage as complete**. When the gate refuses, the list shows as a **snag**: the
+site's error box with a red left edge and a warning icon, the one place on the page where red frames a
 whole block. After an approval that moves a reform on or completes a milestone, the toast becomes a
 **Celebration**: the same forest toast with a tick, and two seconds of confetti in the house greens
 and the warm yellow, drawn on a canvas and skipped under reduced motion.
@@ -450,7 +451,7 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | Link tile (Executive) | One headline figure that is a link to its records on the page; up to three short lines under it | Executive (decision 145) |
 | Workstream row (Executive) | A workstream's share of milestones completed: name, institution, thin bar, percentage, count | Executive, under a reform with more than one workstream |
 | PathwayBoard | Every reform against the 7 stages: one dot per stage on a thin line, green as far as reached; filled done, ringed in progress (red ring blocked), hollow to come, amber sign for escalation. A real table; each dot is a link to the stage panel named in words | Pathway (decision 89) |
-| PathwayStepper | One reform's stages as a stage path: arrow-shaped segments side by side, green with a tick when complete, dark green under way, red when blocked, grey with a padlock when a stage before it is open (decision 191). Focus shows as a bar inside the segment, because the shape clips an outline. Each segment links to the stage panel. Stacks into a list on a phone | Pathway (decisions 89 and 191) |
+| PathwayStepper | One reform's stages as a stage path: arrow-shaped segments side by side, green with a tick when complete, dark green under way, red when blocked, grey when not started (decision 191; one that cannot start yet says so to screen readers). Focus shows as a bar inside the segment, because the shape clips an outline. Each segment links to the stage panel. Stacks into a list on a phone | Pathway (decisions 89 and 191) |
 | Celebration | A toast with a short burst of confetti on a canvas, after an approval that completes a milestone or moves a reform on (decision 192). The message is server-rendered; no confetti when the device asks for reduced motion | Approvals |
 | DeliveryTable | Activities and milestones: ID, item, owner (the institution, with the named person under it), due with days late in red text, rating pill. Overdue first, first five then "Show more" (details). Two-line rows on a phone. No due bars. `actions={false}` leaves the row menu out, for the short table under each reform when all reforms are shown | Pathway (decisions 89, 143 and 144) |
 | InstrumentTable | A reform's instruments by workstream: name and kind, institution, stage track, milestones complete, next milestone. Stacks on a phone | Pathway (decisions 142 and 143) |

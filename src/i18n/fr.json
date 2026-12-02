@@ -2613,7 +2613,7 @@
     "move_title": "Faire avancer cette étape",
     "locked": "Verrouillée. L'étape {stage} pourra commencer quand les étapes précédentes seront terminées. Encore ouvertes : étape {stages}.",
     "held": "L'étape {stage} ne peut pas être marquée terminée tant que les étapes précédentes ne sont pas terminées. Encore ouvertes : étape {stages}.",
-    "locked_step": "verrouillée jusqu'à la fin des étapes précédentes",
+    "locked_step": "verrouillée",
     "needs_intro": "Avant que cette étape puisse être marquée terminée :",
     "ready": "Tout est en place. Cette étape peut être marquée terminée.",
     "need_earlier": "Terminez d'abord les étapes précédentes (encore ouvertes : étape {stages}).",

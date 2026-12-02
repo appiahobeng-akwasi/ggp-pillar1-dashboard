@@ -1,4 +1,4 @@
-// Stages in order (decision 191): a stage that cannot start yet shows a padlock and says why, and
+// Stages in order (decision 191): a stage that cannot start yet says why in its panel, and
 // "Mark stage as complete" on a stage whose checklist is not met hits a snag that lists, in words,
 // what is still missing. The refusal comes from the gate (rules B18 and B19), so nothing is sent.
 import { expect, test } from '@playwright/test';
@@ -21,7 +21,7 @@ test('a locked stage says why, and marking a stage complete before its checklist
   const lockedAt = stages.findIndex((s, i) => i > reached && s.status === 'not_started' && stages.slice(0, i).some((b) => b.status !== 'complete'));
   if (lockedAt >= 0) {
     await page.goto(`/pathway?reform=RA1&stage=${stages[lockedAt]!.id}`);
-    await expect(page.locator(`.stepper [data-stage]`).nth(lockedAt)).toHaveAttribute('data-locked', 'true');
+    await expect(page.locator(`[data-reform="RA1"] .stepper [data-stage]`).nth(lockedAt)).toHaveClass(/step-locked/);
     await expect(page.getByTestId('stage-locked')).toContainText(`Locked. Stage ${lockedAt + 1} can start once the stages before it are complete.`);
   }
 

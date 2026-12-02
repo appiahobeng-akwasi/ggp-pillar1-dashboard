@@ -113,13 +113,13 @@ test('the Pathway view: the board, a stepper per reform, a stage in the side pan
       await expect(steps.nth(i)).not.toHaveAttribute('data-not-marked-done');
     }
     // Decision 191: a stage not started that cannot start yet, because a stage before it is not
-    // complete, shows a padlock and says so.
+    // complete, says so to screen readers.
     const locked = states[i] === 'todo' && !skipped && states.slice(0, i).some((before) => before !== 'done');
     if (locked) {
-      await expect(steps.nth(i)).toHaveAttribute('data-locked', 'true');
-      await expect(steps.nth(i).getByRole('link')).toHaveAccessibleName(/locked until the stages before it are complete/);
+      await expect(steps.nth(i)).toHaveClass(/step-locked/);
+      await expect(steps.nth(i).getByRole('link')).toHaveAccessibleName(/, locked$/);
     } else {
-      await expect(steps.nth(i)).not.toHaveAttribute('data-locked');
+      await expect(steps.nth(i)).not.toHaveClass(/step-locked/);
     }
   }
   const gaps = states.filter((state, i) => state === 'todo' && i < furthest).length;

@@ -1,8 +1,9 @@
 ---
 // One reform's pathway as a stage path (decisions 89 and 191), drawn like the stage path of a
 // sales tool: one arrow-shaped segment per stage, side by side. A completed stage is green with a
-// tick, the stage under way is dark green (red when blocked), and a stage that cannot start yet,
-// because a stage before it is not complete (rule B18), is grey with a padlock. Each segment is a
+// tick, the stage under way is dark green (red when blocked), and a stage not started is grey; one
+// that cannot start yet, because a stage before it is not complete (rule B18), says so to screen
+// readers, and its panel says why. Each segment is a
 // link to the stage in the side panel, with its status in words for screen readers. On a phone the
 // segments stack into a list. Styles are global, each under .stepper, so the segments carry no
 // per-component attributes: Pathway shows a path per reform and every byte is paid for on a slow
@@ -41,16 +42,15 @@ const locked = states.map((s, i) => s === 'todo' && !skipped[i] && states.slice(
         data-stage={s.code}
         data-state={s.state}
         data-not-marked-done={skipped[i] ? 'true' : undefined}
-        data-locked={locked[i] ? 'true' : undefined}
         aria-current={s.state === 'current' || s.state === 'blocked' ? 'step' : undefined}
       >
         <a class="step-link" href={s.href}>
           <span class="step-node" aria-hidden="true">
-            {s.state === 'done' ? <Icon name="approvals" /> : locked[i] ? <Icon name="lock" /> : i + 1}
+            {s.state === 'done' ? <Icon name="approvals" /> : i + 1}
           </span>
           <span class="step-text">
             <span class="step-name">{s.label}</span>
-            <span class="visually-hidden">: {s.statusLabel}{locked[i] ? `, ${t(lang, 'path.locked_step')}` : ''}</span>
+            <span class="visually-hidden">: {s.statusLabel}{locked[i] && `, ${t(lang, 'path.locked_step')}`}</span>
             {s.date && <span class="step-date">{s.date}</span>}
             {skipped[i] && <span class="step-skip">{t(lang, 'views.stage_not_marked')}</span>}
             {s.escalation && (
@@ -92,12 +92,11 @@ const locked = states.map((s, i) => s === 'todo' && !skipped[i] && states.slice(
     height: 100%;
     min-height: 3.25rem;
     box-sizing: border-box;
-    padding: var(--space-1) calc(var(--arrow) + var(--space-1)) var(--space-1) calc(var(--arrow) + var(--space-2));
+    padding: 0.25rem 1.1rem 0.25rem 1.35rem;
     background: var(--color-rag-grey-bg);
     color: var(--color-text-muted);
     text-decoration: none;
     clip-path: polygon(0 0, calc(100% - var(--arrow)) 0, 100% 50%, calc(100% - var(--arrow)) 100%, 0 100%, var(--arrow) 50%);
-    transition: filter var(--motion);
   }
   .stepper .step:first-child .step-link {
     padding-left: var(--space-3);
@@ -145,7 +144,6 @@ const locked = states.map((s, i) => s === 'todo' && !skipped[i] && states.slice(
     font-weight: var(--weight-bold);
     line-height: 1.25;
     overflow-wrap: anywhere;
-    hyphens: auto;
   }
   .stepper .step-date,
   .stepper .step-skip {
@@ -172,12 +170,6 @@ const locked = states.map((s, i) => s === 'todo' && !skipped[i] && states.slice(
   }
   .stepper .step-skipped .step-node {
     border-style: dashed;
-  }
-  .stepper .step-locked .step-node {
-    border-color: transparent;
-  }
-  .stepper .step-todo:not(.step-locked) .step-name {
-    color: var(--color-text);
   }
   .stepper .step-flag-icon {
     display: inline-block;

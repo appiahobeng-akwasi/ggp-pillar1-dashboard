@@ -730,13 +730,13 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
         </dl>
         {openStage.stalled && <p class="now-warn">{t(lang, 'views.stage_stalled')}</p>}
         {openStage.status !== 'complete' && earlierOpen.length > 0 && (
-          <p class="path-lock" data-testid="stage-locked">
+          <p class="gate-note path-lock" data-testid="stage-locked">
             <Icon name="lock" />
             <span>{t(lang, openStage.status === 'not_started' ? 'path.locked' : 'path.held', { stage: openStageNumber, stages: earlierOpen.join(', ') })}</span>
           </p>
         )}
         {canRecordGate && openStage.status !== 'complete' && (
-          <section class="move-on" id="move-on" aria-labelledby="move-on-title" data-testid="move-on">
+          <section class="gate" id="move-on" aria-labelledby="move-on-title" data-testid="move-on">
             <h3 id="move-on-title">{t(lang, 'path.move_title')}</h3>
             {completeSent && (
               <p class="gate-note" role="status" data-testid="complete-sent">
@@ -744,8 +744,8 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
               </p>
             )}
             {completeSnag !== null && (
-              <div class="path-snag" role="alert" data-testid="path-snag">
-                <p class="path-snag-title">
+              <div class="error path-snag" role="alert" data-testid="path-snag">
+                <p>
                   <Icon name="warning" />
                   <strong>{t(lang, 'path.snag_title', { stage: openStageNumber })}</strong>
                 </p>
@@ -759,15 +759,16 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
             )}
             {completeSnag === null && !completeSent && (
               openNeeds.length > 0 ? (
-                <div class="path-needs" data-testid="path-needs">
-                  <p>{t(lang, 'path.needs_intro')}</p>
+                <div data-testid="path-needs">
+                  <p class="meta">{t(lang, 'path.needs_intro')}</p>
                   <ul>{openNeeds.map((need) => <li data-need={need}>{needText(need)}</li>)}</ul>
                 </div>
               ) : (
-                <p class="path-ready" data-testid="path-ready"><Icon name="check_circle" /> {t(lang, 'path.ready')}</p>
+                <p class="meta" data-testid="path-ready">{t(lang, 'path.ready')}</p>
               )
             )}
             {!completeSent && (
+              <div class="stage-update-form">
               <form method="post" action={`${pathwayLink(params, { stage_sent: null, gate_sent: null })}#move-on`} data-testid="complete-form">
                 <input type="hidden" name="form_kind" value="stage_complete" />
                 <input type="hidden" name="base_updated_at" value={openStage.version} />
@@ -789,6 +790,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
                 </button>
                 <p class="meta">{t(lang, nextStage ? 'path.mark_complete_note' : 'path.mark_complete_last_note', nextStage ? { stage: stageName(nextStage) } : {})}</p>
               </form>
+              </div>
             )}
           </section>
         )}
@@ -1056,82 +1058,14 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: var(--space-3);
   }
-  /* Moving a stage on (decision 191): the stage path's "Mark stage as complete". */
-  .path-lock {
-    display: flex;
-    gap: var(--space-2);
-    align-items: flex-start;
-    margin: 0 0 var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--color-rag-grey-bg);
-    font-size: var(--text-sm);
-  }
-  .path-lock :global(svg) {
-    flex: none;
-    margin-top: 0.1rem;
-  }
-  .move-on {
-    display: grid;
-    gap: var(--space-3);
-    margin: var(--space-4) 0;
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
-  }
-  .move-on h3 {
-    margin: 0;
-  }
-  .move-on form {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .move-on label {
-    display: grid;
-    gap: var(--space-1);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-  }
-  .move-on .btn {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .move-on .meta {
-    margin: 0;
-  }
-  .path-snag {
-    padding: var(--space-3);
-    border: 1px solid var(--color-rag-red-line);
-    border-left-width: 4px;
-    border-radius: var(--radius-sm);
-    background: var(--color-rag-red-bg);
-  }
-  .path-snag-title {
+  /* Moving a stage on (decision 191) reuses the gate and message styles, so Pathway stays inside
+     150 KB. */
+  .path-lock,
+  .path-snag p {
     display: flex;
     gap: var(--space-2);
     align-items: center;
     margin: 0 0 var(--space-2);
-    color: var(--color-rag-red);
-  }
-  .path-snag ul,
-  .path-needs ul {
-    margin: 0;
-    padding-left: var(--space-4);
-    font-size: var(--text-sm);
-  }
-  .path-needs p,
-  .path-ready {
-    margin: 0 0 var(--space-1);
-    font-size: var(--text-sm);
-  }
-  .path-ready {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    color: var(--color-rag-green);
-    font-weight: var(--weight-medium);
   }
   .gate-error,
   .gate-problems {

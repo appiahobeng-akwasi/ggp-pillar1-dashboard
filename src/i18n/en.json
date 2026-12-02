@@ -2613,7 +2613,7 @@
     "move_title": "Move this stage on",
     "locked": "Locked. Stage {stage} can start once the stages before it are complete. Still open: stage {stages}.",
     "held": "Stage {stage} cannot be marked complete until the stages before it are complete. Still open: stage {stages}.",
-    "locked_step": "locked until the stages before it are complete",
+    "locked_step": "locked",
     "needs_intro": "Before this stage can be marked complete:",
     "ready": "Everything is in place. This stage can be marked complete.",
     "need_earlier": "Complete the stages before it first (still open: stage {stages}).",
