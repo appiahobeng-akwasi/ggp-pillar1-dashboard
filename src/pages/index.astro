@@ -9,6 +9,7 @@
 // (decision 98).
 import EmptyState from '../components/EmptyState.astro';
 import Icon from '../components/Icon.astro';
+import ProgrammeLogo from '../components/ProgrammeLogo.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t } from '../i18n';
@@ -36,6 +37,8 @@ const recent = recentEntries(lang, data.recent);
 
 <Base title={t(lang, 'home.title')}>
   <section class="hero-band" aria-labelledby="home-title" data-testid="home-hero">
+    {/* The programme's logo on its white card, at the head of the band (decision 193). */}
+    <ProgrammeLogo card />
     <p class="hero-kicker">{t(lang, 'app.programme')}</p>
     <h1 id="home-title">{t(lang, 'app.name')}</h1>
     <p class="hero-lead">{t(lang, 'home.lead')}</p>

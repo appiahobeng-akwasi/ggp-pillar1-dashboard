@@ -69,6 +69,15 @@ describe('what the tour shows', () => {
     }
   });
 
+  it('the narrated video has the home page, after the welcome, in its captions in both languages', () => {
+    for (const lang of ['en', 'fr'] as const) {
+      const captions = readFileSync(join(ROOT, 'public', TOUR_VIDEO[lang].captions), 'utf8');
+      const home = captions.indexOf(t(lang, 'tour.home_title'));
+      expect(home, lang).toBeGreaterThan(0);
+      expect(home, lang).toBeLessThan(captions.indexOf(t(lang, 'tour.layout_title')));
+    }
+  });
+
   it('records the guide edition with the real file sizes', () => {
     const edition = JSON.parse(readFileSync(join(ROOT, 'src', 'lib', 'guide-edition.json'), 'utf8')) as { date: string; en: number; fr: number };
     expect(edition.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);

@@ -1,18 +1,21 @@
 ---
 // The programme's logo, Croissance Verte | RDC (src/lib/brand/logo.ts, decision 186). On a light
 // page it stands on its own; in the dark theme it sits on a white card, because its dark greens
-// would vanish on a dark background. It is never recoloured.
+// would vanish on a dark background. On a coloured surface, such as the home page's green band, it
+// always sits on its white card (`card`). It is never recoloured.
 import { LOGO_SIZE, LOGO_SRC, logoAlt } from '../lib/brand/logo';
 
 interface Props {
   /** 'lg' on the sign-in pages, 'md' above a page heading. */
   size?: 'lg' | 'md';
+  /** On its white card in every theme: for a coloured background (decision 193). */
+  card?: boolean;
 }
-const { size = 'md' } = Astro.props;
+const { size = 'md', card = false } = Astro.props;
 const { lang } = Astro.locals;
 ---
 
-<div class="cv-wrap" data-size={size} data-testid="programme-logo">
+<div class="cv-wrap" data-size={size} data-card={card ? 'true' : undefined} data-testid="programme-logo">
   <img class="cv-img" src={LOGO_SRC} alt={logoAlt(lang)} width={LOGO_SIZE.width} height={LOGO_SIZE.height} decoding="async" />
 </div>
 
@@ -32,6 +35,11 @@ const { lang } = Astro.locals;
     display: block;
     height: var(--cv-h);
     width: auto;
+  }
+  /* On a coloured background, the white card in every theme. */
+  .cv-wrap[data-card] {
+    background: rgb(255 255 255);
+    padding: 0.4rem 0.75rem;
   }
   /* Dark theme: the white card, which stays white on purpose (the logo's own colours need it). Same rule twice, as tokens-dark.css does (saved choice, or the device when none is saved). */
   @media screen {

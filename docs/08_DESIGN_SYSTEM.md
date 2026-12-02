@@ -4,6 +4,9 @@
 
 The home page now uses the icons the GOV.UK home page uses, in the dashboard's colours:
 
+- **The band** opens with the programme's logo on its white card (`ProgrammeLogo card`), in either
+  theme: the logo's dark greens would vanish on the band's green (decisions 186 and 197).
+
 - **Popular** sits under the band, as on GOV.UK: an arrow (`arrow_right`) in a 2.5 rem pale green
   circle (`--color-tint-green`) beside each link, bold and underlined, as many to a row as fit at
   15 rem.
