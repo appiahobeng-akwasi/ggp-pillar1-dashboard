@@ -47,6 +47,10 @@ describe('rate limits (decision 63)', () => {
 
   it('only sending counts, never reading', () => {
     expect(ruleFor('POST', '/sign-in')?.limit).toBe(LIMITS.signInIp);
+    // Shared office/workshop NAT IP: 50 people signing in together must never lock each other out.
+    expect(LIMITS.signInIp.limit).toBeGreaterThanOrEqual(50);
+    expect(LIMITS.verify.limit).toBeGreaterThanOrEqual(50);
+    expect(LIMITS.signInEmail.limit).toBe(5);
     // Authenticator codes are counted per account; opening a link per network address.
     expect(ruleFor('POST', '/auth/mfa')).toMatchObject({ limit: LIMITS.mfa, by: 'user' });
     expect(ruleFor('POST', '/auth/confirm')).toMatchObject({ limit: LIMITS.verify, by: 'ip' });
