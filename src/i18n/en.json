@@ -258,6 +258,8 @@
     "xp_none_decisions": "No decisions pending.",
     "xp_not_recorded": "Not recorded",
     "xp_see_risks": "See all {n} high risks",
+    "xp_open_register": "Open the risk register",
+    "xp_reform_risks": "High risks: {n}",
     "xp_see_decisions": "See all {n} pending decisions",
     "xp_filters": "Filters",
     "xp_filter_stage": "Reform stage",
@@ -1799,6 +1801,7 @@
     "not_allowed": "Risks are for programme staff only.",
     "status_active": "Open or monitoring",
     "overdue_only": "Review overdue only",
+    "filter_level": "Level",
     "inherent": "Inherent risk",
     "residual": "Residual risk",
     "likelihood": "Likelihood",
@@ -2597,5 +2600,10 @@
   },
   "logo": {
     "alt": "Croissance Verte RDC logo"
+  },
+  "preview": {
+    "full_screen": "Full screen",
+    "exit_full_screen": "Exit full screen",
+    "open_new_tab": "Open in a new tab"
   }
 }
