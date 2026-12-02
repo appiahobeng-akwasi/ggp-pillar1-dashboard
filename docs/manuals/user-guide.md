@@ -429,5 +429,7 @@ Beside **EN | FR** there is a round button with a moon. Select it to turn the wh
 
 ## About the dashboard
 
-The dashboard is open-source software under the MIT licence: anyone may use, copy, change and share the software. The programme's data is not open; it stays private to the programme. The line at the bottom of every page links to **About and source code**, which shows the licence, the copyright, the version you are using and a link to the source code. You can open it without signing in.
+The line at the bottom of every page shows the copyright and links to **About**, which shows the version you are using and the open-source parts the dashboard is built on. You can open it without signing in. The programme's data stays private to the programme.
+
+The dashboard's own source code is not published at present, while the programme confirms who owns the code and how it may be shared. Once that is confirmed in writing, the line and the About page can say again that the dashboard is open-source software under the MIT licence, with a link to the code (decision 199).
 

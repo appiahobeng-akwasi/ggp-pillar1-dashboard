@@ -77,7 +77,7 @@ const LINKS = {
   guide: { href: '/guide', key: 'nav.user_guide', when: everyone },
   rules: { href: '/rules', key: 'rules_ref.help_link', when: everyone },
   search: { href: '/search', key: 'search.title', when: everyone },
-  about: { href: '/about', key: 'about.footer_link', when: everyone },
+  about: { href: '/about', key: 'about.title', when: everyone },
 } satisfies Record<string, { href: string; key: MessageKey; when: Gate }>;
 
 export type LinkId = keyof typeof LINKS;

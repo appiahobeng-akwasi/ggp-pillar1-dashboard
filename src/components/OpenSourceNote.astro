@@ -1,15 +1,18 @@
 ---
-// One line in every footer, signed in or not (decision 97): the dashboard is open-source
-// software under the MIT licence, with a link to the About page.
+// One line in every footer, signed in or not: the copyright and a link to the About page. It says
+// the dashboard is open-source software under the MIT licence only when SOURCE_CODE_PUBLIC is on
+// (decisions 97 and 199).
 import { t } from '../i18n';
 import { COPYRIGHT_YEAR } from '../lib/about';
 import { env } from '../lib/env';
 
 const { lang } = Astro.locals;
+const open = env.sourceCodePublic;
+const vars = { year: COPYRIGHT_YEAR, holder: env.copyrightHolder };
 ---
 
 <p class="oss-note" data-testid="oss-note">
-  {t(lang, 'about.footer', { year: COPYRIGHT_YEAR, holder: env.copyrightHolder })} · <a href="/about">{t(lang, 'about.footer_link')}</a>
+  {t(lang, open ? 'about.footer' : 'about.footer_private', vars)} · <a href="/about">{t(lang, open ? 'about.footer_link' : 'about.footer_link_private')}</a>
 </p>
 
 <style>

@@ -32,6 +32,15 @@ export const env = {
     return optional('COPYRIGHT_HOLDER') ?? 'Green Growth Programme';
   },
 
+  /**
+   * Whether the footer and the About page say the software is open source, with the MIT licence
+   * and a link to the code (decisions 97 and 199). Off unless set to "true": the notice waits for
+   * written confirmation from the code's owner under the contract. Public copies turn it on.
+   */
+  get sourceCodePublic(): boolean {
+    return optional('SOURCE_CODE_PUBLIC') === 'true';
+  },
+
   /** Where the source code is published (decision 97). */
   get sourceCodeUrl(): string {
     const url = optional('SOURCE_CODE_URL') ?? 'https://github.com/appiahobeng-akwasi/policy-reform-dashboard';
