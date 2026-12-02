@@ -18,7 +18,8 @@ There is no password. The link works once and lasts one hour. Only people an adm
 
 ## 2. Find your way
 
-- **Home page:** where you land after signing in. A search box with suggestions as you type, the pages your role uses most, every area of the dashboard with its main links, what needs you, and recent activity. The dashboard's name at the top of the left menu brings you back to it.
+- **Executive:** where you land after signing in: the overview of every reform.
+- **Home page:** the house at the top of every page opens it. A search box with suggestions as you type, the pages your role uses most, every area of the dashboard with its main links, what needs you, and recent activity. The dashboard's name at the top of the left menu opens it too.
 - **Left menu, Work:** My items, Approvals, Bulk upload, Reviews.
 - **Left menu, Views:** Executive, Portfolio, Pathway, Risks, Monitoring & Evaluation, Decisions and actions.
 - **Left menu, Admin:** administrators only.

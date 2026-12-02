@@ -15,7 +15,7 @@ describe('the steps of the tour', () => {
       const steps = ids(role);
       expect(steps[0]).toBe('welcome');
       expect(steps.at(-1)).toBe('finish');
-      // Signing in opens the home page, so the tour shows it straight after the welcome.
+      // The home page comes straight after the welcome (decisions 193 and 200).
       expect(steps[1]).toBe('home');
     }
   });

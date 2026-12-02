@@ -9,15 +9,16 @@ test.afterEach(removeTestRecords);
 
 const now = () => new Date().toISOString();
 
-test('signing in opens the home page: search, popular pages, services, what needs you, recent activity and more', async ({ page }) => {
+test('the home page: search, popular pages, services, what needs you, recent activity and more', async ({ page }) => {
   const email = await createAccount('homelead', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
   // Owned by the lead, past its date and not confirmed since July: overdue and not confirmed for 30 days.
   await addMilestone('MS-776', 'RA1', email);
   // Confirmed just now, so it is the newest activity.
   const confirmed = await addMilestone('MS-777', 'RA1', null, { last_confirmed_at: now() });
   await signIn(page, email);
-
-  await expect(page).toHaveURL(/\/$/);
+  // Signing in lands on Executive (decision 200); the home page is at /home.
+  await expect(page).toHaveURL(/\/executive$/);
+  await page.goto('/home');
   await expect(page).toHaveTitle(/^Home · /);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Component 1 Policy Reform Dashboard');
   await expect(page.getByRole('search', { name: 'Search the dashboard' })).toBeVisible();
@@ -51,6 +52,7 @@ test('suggestions appear as you type, follow the arrow keys and open what is cho
   const viewer = await createAccount('homesuggest', { role: 'viewer_internal' });
   const milestone = await addMilestone('MS-776', 'RA1', null);
   await signIn(page, viewer);
+  await page.goto('/home');
 
   const box = page.locator('#home-q');
   await expect(box).toHaveAttribute('role', 'combobox');
@@ -85,7 +87,7 @@ test('suggestions appear as you type, follow the arrow keys and open what is cho
   await expect(page).toHaveURL(new RegExp(`/items/milestone/${milestone.id}$`));
 
   // Enter with nothing chosen searches, as without JavaScript.
-  await page.goto('/');
+  await page.goto('/home');
   await page.locator('#home-q').pressSequentially('MS-002');
   await page.locator('#home-q').press('Enter');
   await expect(page).toHaveURL(/\/search\?q=MS-002$/);
@@ -100,7 +102,7 @@ test('without JavaScript the box is a plain search form', async ({ browser }) =>
   const context = await browser.newContext({ javaScriptEnabled: false });
   await context.addCookies(cookies);
   const page = await context.newPage();
-  await page.goto('/');
+  await page.goto('/home');
   await expect(page.locator('#home-q')).not.toHaveAttribute('role', 'combobox');
   await page.locator('#home-q').fill('MS-002');
   await page.locator('#home-q').press('Enter');
@@ -113,7 +115,9 @@ test('a government counterpart is offered their reform only, and no page for pro
   // RA2's newest activity and a record of RA2: neither may reach an RA1 counterpart.
   const theirs = await addMilestone('MS-778', 'RA2', null, { last_confirmed_at: now() });
   await signIn(page, await createAccount('homecp', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
-  await expect(page).toHaveURL(/\/$/);
+  // A counterpart lands on Executive too (decision 200).
+  await expect(page).toHaveURL(/\/executive$/);
+  await page.goto('/home');
 
   const main = page.locator('main');
   for (const staffOnly of ['/portfolio', '/merl', '/reviews', '/reports/executive', '/approvals', '/uploads', '/admin']) {
@@ -153,7 +157,7 @@ test('on a phone over Slow 3G the home page is usable within 8 seconds, under 15
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 2000, downloadThroughput: 50_000, uploadThroughput: 50_000 });
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
 
-  await page.goto('/', { waitUntil: 'load', timeout: 30_000 });
+  await page.goto('/home', { waitUntil: 'load', timeout: 30_000 });
   const measured = await page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
     const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
@@ -184,7 +188,7 @@ test('the house in the top bar leads home from any page, with the menu shown or 
   await expect(home).toHaveAccessibleName('Home');
   await expect(home).not.toHaveAttribute('aria-current', 'page');
   await home.click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page');
 });
 
@@ -193,6 +197,7 @@ test('search forgives a slip of the keyboard, and says when it shows a near spel
   const run = Date.now().toString(36);
   const milestone = await addMilestone('MS-779', 'RA1', null, { name: `Groundnut warehouse certification pilot ${run}` });
   await signIn(page, viewer);
+  await page.goto('/home');
 
   // A page, typed with two letters swapped.
   const box = page.locator('#home-q');

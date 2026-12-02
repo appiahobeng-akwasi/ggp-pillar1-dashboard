@@ -38,6 +38,7 @@ test('Executive and the executive report carry the logo', async ({ page }) => {
 
 test('the home page carries the logo on its white card, in the green band, in either theme (decision 193)', async ({ page }) => {
   await signIn(page, await createAccount('cvhome', { role: 'viewer_internal' }));
+  await page.goto('/home');
   const logo = page.getByTestId('home-hero').getByTestId('programme-logo');
   await expect(logo.locator('img')).toHaveAttribute('src', '/brand/croissance-verte.webp');
   expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
