@@ -25,6 +25,12 @@ test('a new contributor takes the tour, finishes it and downloads the user guide
   await page.goto('/start?step=approvals');
   await expect(page.getByTestId('tour')).toHaveAttribute('data-step', 'welcome');
 
+  // The home page, where signing in lands, is the step after the welcome (decision 193).
+  await page.goto('/start?step=home');
+  await expect(page.getByTestId('tour')).toHaveAttribute('data-step', 'home');
+  await expect(page.getByTestId('tour')).toContainText('Home: start here');
+  expect((await page.request.get('/tour/en/home.jpg')).ok()).toBe(true);
+
   // Installing the dashboard as an app has its own step, with the guide's picture of how.
   await page.goto('/start?step=install');
   await expect(page.getByTestId('tour')).toHaveAttribute('data-step', 'install');

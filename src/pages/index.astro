@@ -58,7 +58,7 @@ const recent = recentEntries(lang, data.recent);
           <div class="combo">
             <input id="home-q" name="q" type="search" autocomplete="off" spellcheck="false" maxlength={MAX_QUERY} placeholder={t(lang, 'search.placeholder')} aria-describedby="home-q-hint" />
           </div>
-          <button class="btn btn-cta" type="submit">
+          <button class="btn btn-band" type="submit">
             <Icon name="search" />
             {t(lang, 'home.search_button')}
           </button>
@@ -218,7 +218,8 @@ const recent = recentEntries(lang, data.recent);
 </script>
 
 <style>
-  /* The green band (decision 193): the house green, white type, the search box and Popular. */
+  /* The green band (decision 193): a lighter green than the forest, white type, the search box with
+     a white button, and Popular. */
   .hero-band {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -226,12 +227,12 @@ const recent = recentEntries(lang, data.recent);
     align-items: start;
     padding: var(--space-8);
     border-radius: var(--radius-md);
-    background: var(--color-forest) var(--gradient-forest);
+    background: var(--color-band);
     color: var(--color-primary-contrast);
   }
   .hero-kicker {
     margin: 0 0 var(--space-2);
-    color: var(--color-forest-text);
+    color: var(--color-band-text);
     font-size: var(--text-sm);
   }
   .hero-band h1 {
@@ -241,7 +242,7 @@ const recent = recentEntries(lang, data.recent);
   }
   .hero-lead {
     margin: 0 0 var(--space-6);
-    color: var(--color-forest-text);
+    color: var(--color-band-text);
     font-size: var(--text-base);
     max-width: 40rem;
   }
@@ -262,18 +263,28 @@ const recent = recentEntries(lang, data.recent);
   .combo input {
     min-height: 3rem;
     font-size: var(--text-base);
-    border: 2px solid var(--color-forest-text);
+    border: 2px solid var(--color-band-text);
   }
   .combo input:focus-visible {
-    outline: 3px solid var(--color-forest-text);
+    outline: 3px solid var(--color-primary-contrast);
     outline-offset: 1px;
   }
   .search-row .btn {
     min-height: 3rem;
   }
+  /* The search button: white on the green, in the band's green. */
+  .btn-band {
+    background: rgb(255 255 255);
+    color: var(--color-band);
+    border-color: transparent;
+    font-weight: var(--weight-bold);
+  }
+  .btn-band:hover {
+    background: var(--color-band-text);
+  }
   .search-hint {
     margin: var(--space-2) 0 0;
-    color: var(--color-forest-text);
+    color: var(--color-band-text);
     font-size: var(--text-sm);
   }
   /* The list of suggestions, drawn by src/scripts/suggest.ts. */
@@ -313,7 +324,7 @@ const recent = recentEntries(lang, data.recent);
   .popular h2 {
     margin: 0 0 var(--space-3);
     padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--color-forest-text);
+    border-bottom: 1px solid var(--color-band-text);
     color: var(--color-primary-contrast);
     font-size: var(--text-lg);
   }
@@ -333,7 +344,7 @@ const recent = recentEntries(lang, data.recent);
     text-decoration-thickness: 3px;
   }
   .hero-band :focus-visible {
-    outline-color: var(--color-forest-text);
+    outline-color: var(--color-primary-contrast);
   }
 
   .band {

@@ -62,6 +62,8 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-rag-red', 'color-bg'],
     ['color-rag-amber', 'color-bg'],
     ['color-forest-text', 'color-forest'],
+    ['color-primary-contrast', 'color-band'],
+    ['color-band-text', 'color-band'],
     ['color-ra1', 'color-bg'],
     ['color-ra2', 'color-bg'],
     ['color-ra3', 'color-bg'],

@@ -5,13 +5,14 @@
 The home page (`/`) takes the order of the GOV.UK home page and the dashboard's own look. It is the
 one view with a dark band; nothing else changes.
 
-- **Green band.** `--color-forest` with `--radius-md` corners, white type (`--color-primary-contrast`)
-  and `--color-forest-text` for the lines under the title. Two columns on a wide screen: the title,
+- **Green band.** `--color-band` (#1f7d5e, lighter than the forest, asked for on 2 Dec 2026) with
+  `--radius-md` corners, white type (`--color-primary-contrast`, 5:1) and `--color-band-text` (4.7:1)
+  for the lines under the title. Two columns on a wide screen: the title,
   one line on what the dashboard is for and the search box on the left (3 parts), **Popular** on the
   right (2 parts), a plain list of white underlined links. One column under 1024 px.
-- **Search box.** A label above, a 3 rem field with a 2 px `--color-forest-text` border, and the
-  call-to-action button (`btn-cta`), the page's one. A hint under it. Focus rings on the band are
-  `--color-forest-text`, so they show on the green.
+- **Search box.** A label above, a 3 rem field with a 2 px `--color-band-text` border, and a white
+  button with the band's green type (`btn-band`), not the amber call to action. A hint under it.
+  Focus rings on the band are white, so they show on the green.
 - **Suggestions (combobox).** `src/scripts/suggest.ts` turns the field into an ARIA combobox: a list box
   under the field on the surface colour with `--shadow-float`, each option the name over a muted line
   (kind, ID, reform, Sample). The option chosen with the arrows has the hover tint and a 3 px accent
