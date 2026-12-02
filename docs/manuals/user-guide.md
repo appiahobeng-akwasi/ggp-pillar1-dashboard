@@ -36,9 +36,21 @@ If you are a programme administrator or super administrator, you also need an au
 
 Until you finish this step you cannot see any data. If a code is refused, wait for the next one (codes change every 30 seconds) and check that your phone sets its time automatically. Lost your phone? Ask a super administrator to reset your authenticator app; you set up a new one at your next sign-in.
 
+## The home page
+
+When you sign in you land on the home page. It is laid out like the GOV.UK home page, so you can get to what you need in one or two clicks. To come back to it, select the dashboard's name at the top of the left menu, or go to the dashboard's address. From top to bottom:
+
+- **The green band.** The dashboard's name, what it is for, and a search box. Type an ID such as MS-002, or part of a name. After two letters, suggestions appear under the box: first the pages whose name matches, then the records that match (items, risks, decisions and indicators), eight at most. Use the up and down arrows and **Enter**, or select one, to open it; **Esc** closes the list. Press **Enter** without choosing one, or select **Search**, to see every match on the Search page. Beside the box (under it on a phone), **Popular on the dashboard** lists the pages people in your role use most.
+- **Services and information.** The dashboard's areas (reforms and pathway, milestones and tasks, risks, decisions, evidence, monitoring and evaluation, reviews, bulk upload, approvals, reports, help, administration), each with a line on what it is for and up to three links. You only see the areas and links you may open.
+- **Featured.** **What needs you**: updates waiting for your approval, your updates sent back to correct, your items past their due date or not confirmed for 30 days, and unread notices, each with how many and a link to the list. Only what applies to you and is not zero is listed; when nothing needs you, it says so. Then the executive report (the Executive view for government counterparts) and the tour.
+- **Recent activity.** The latest updates approved or confirmed and decisions taken, newest first, that you may see. Select one to open it.
+- **More on the dashboard.** Your account, your data quality, notices, the checks in plain words, Search, and About.
+
+Without JavaScript the search box still works: it opens the Search page.
+
 ## The six views
 
-When you sign in you land on the **Executive** view. At the top, beside the title, is **Latest confirmed update** and its date: the last day anyone confirmed a milestone or had an update approved. It is not today's date, so it stays the same until something is confirmed. Then, from top to bottom:
+Select **Executive** in the left menu, or on the home page, to open the Executive view. At the top, beside the title, is **Latest confirmed update** and its date: the last day anyone confirmed a milestone or had an update approved. It is not today's date, so it stays the same until something is confirmed. Then, from top to bottom:
 
 - **Filters.** They come first because they change everything under them. Choose a reform, a workstream, a reform stage, a milestone status, an institutional owner or a reporting period (a calendar quarter), then select **Apply**. **Clear filters** puts everything back. Each workstream is listed with its reform's code; once a reform is chosen, only its workstreams are offered, and choosing a workstream also chooses its reform. **Institutional owner** lists the institutions the milestones name, and **Not set** for milestones that name none. Only the update quality score is not filtered; a line under the filters says so.
 - **Tiles.** Reforms tracked, open high risks, milestones due in the next 30 days, milestones overdue, decisions pending, and overall progress as a ring (the share of milestones completed). Under **Reforms tracked**, three lines say how many reforms have not started, are ongoing and are completed. Select a tile to go to its records further down the page: the reforms, the high risks, the pending decisions, or the milestones overdue or next due. From there, select an ID to open the record itself.

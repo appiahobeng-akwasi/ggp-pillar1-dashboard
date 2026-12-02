@@ -23,7 +23,8 @@ test('an owner finds their item, is told what to fix next to each field, fixes i
   const { name } = await addMilestone('MS-850', 'RA1', email);
   await signIn(page, email);
 
-  await page.getByRole('link', { name: 'My items' }).click();
+  // The menu's link: the home page, where sign-in lands, names My items too (decision 193).
+  await page.getByTestId('nav-work').getByRole('link', { name: 'My items' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'MS-850' })).toContainText('days overdue');
   // The row opens the side panel; Update opens the full card (decision 69).
   await page.getByRole('link', { name }).click();

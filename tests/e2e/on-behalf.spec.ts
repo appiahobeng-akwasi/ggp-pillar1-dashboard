@@ -16,7 +16,8 @@ test('an admin enters an update for a focal point, with proof of the instruction
   const { name } = await addMilestone('MS-835', 'RA1', focal.email);
   await signInAdmin(page, admin);
 
-  await page.getByRole('link', { name: 'For someone else' }).click();
+  // The menu's link: the home page, where sign-in lands, offers it too (decision 193).
+  await page.getByTestId('nav-work').getByRole('link', { name: 'For someone else' }).click();
   await page.getByLabel('Person').selectOption(focal.personId);
   await page.getByRole('button', { name: 'Show their items' }).click();
   await page.getByRole('link', { name }).click();
