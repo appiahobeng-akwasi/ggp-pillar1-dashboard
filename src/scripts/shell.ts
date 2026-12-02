@@ -141,27 +141,17 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 }
 
-// Instant tactile navigation feedback on slower links: show a thin top progress bar as soon as a
-// same-origin page navigation starts, and clear it on pageshow (including Back/Forward cache).
-const startNavProgress = () => document.documentElement.setAttribute('data-nav-pending', '');
-const clearNavProgress = () => document.documentElement.removeAttribute('data-nav-pending');
-const DOWNLOAD_PATH = /^\/((reports|reviews)\/.+\/(download|pptx)|evidence\/|approvals\/[^/]+\/file|uploads\/([^/]+\/gaps\.csv|template\.xlsx))/;
-window.addEventListener('pageshow', clearNavProgress);
-document.addEventListener('click', (event) => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
-  if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
-  const href = link.getAttribute('href') ?? '';
-  if (!href || href.startsWith('#')) return;
-  try {
-    const url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || DOWNLOAD_PATH.test(url.pathname)) return;
-    if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
-    startNavProgress();
-  } catch {
-    // Ignore malformed hrefs.
-  }
+// Instant navigation progress bar on slower links; cleared on pageshow (including bfcache).
+const nav = (on: boolean) => document.documentElement.toggleAttribute('data-nav-pending', on);
+window.addEventListener('pageshow', () => nav(false));
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="/"]') : null;
+  if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;
+  const u = new URL(a.href, location.href);
+  if (u.hash && u.pathname === location.pathname && u.search === location.search) return;
+  if (!/^\/((reports|reviews)\/.+\/(download|pptx)|evidence\/|approvals\/[^/]+\/file|uploads\/([^/]+\/gaps\.csv|template\.xlsx))/.test(u.pathname)) nav(true);
 });
-document.addEventListener('submit', (event) => {
-  if (!event.defaultPrevented) startNavProgress();
+document.addEventListener('submit', (e) => {
+  if (!e.defaultPrevented) nav(true);
 });
