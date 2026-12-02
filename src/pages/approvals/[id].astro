@@ -2,10 +2,12 @@
 // One submission in the approvals inbox (spec 01 section 7.2, decision 79): the waiting list on
 // the left; in the middle the item, what the checks found (decision 34) and the current and
 // proposed values in plain words; the evidence on the right, previewed only when asked (decision
-// 35, 82); and a fixed bar to return or approve, then move to the next one. Approvers cannot
-// edit: they approve or return (four-eyes). The database decides who may approve (decision 14).
+// 35, 82) and then shown full screen if wanted (decision 195); and a fixed bar to return or
+// approve, then move to the next one. Approvers cannot edit: they approve or return (four-eyes).
+// The database decides who may approve (decision 14).
 import { isUuid, pageNumber } from '../../lib/http';
 import ApprovalList from '../../components/ApprovalList.astro';
+import FilePreview from '../../components/FilePreview.astro';
 import Icon from '../../components/Icon.astro';
 import ObjectIcon from '../../components/ObjectIcon.astro';
 import ReformChip from '../../components/ReformChip.astro';
@@ -369,7 +371,7 @@ const title = !review
                       </span>
                     </p>
                     {preview === f.path && image ? (
-                      <img class="preview" src={`${href}&inline=1`} alt={t(lang, 'approvals.preview_alt', { name: f.label })} loading="lazy" />
+                      <FilePreview src={`${href}&inline=1`} alt={t(lang, 'approvals.preview_alt', { name: f.label })} />
                     ) : image ? (
                       <a class="btn btn-secondary preview-link" href={`/approvals/${id}?preview=${encodeURIComponent(f.path)}`}>
                         {t(lang, 'approvals.preview')}
@@ -736,11 +738,6 @@ const title = !review
     display: block;
     font-size: var(--text-xs);
     color: var(--color-text-muted);
-  }
-  .preview {
-    display: block;
-    width: 100%;
-    border-radius: var(--radius-sm);
   }
   .preview-link {
     width: 100%;

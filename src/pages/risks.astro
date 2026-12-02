@@ -5,6 +5,8 @@
 // or overdue items by owner and by institution. Read through the views that give each reader what
 // they may read (migration 0038): programme staff every risk; an institutional viewer the risks of
 // their own reforms, with no owner and without the bottlenecks tab, which groups by named person.
+// The register also lists one level only (`level=high`, decision 194): the level tiles choose it,
+// and the Executive view links here with it.
 import { pageNumber } from '../lib/http';
 import BarList from '../components/BarList.astro';
 import DataAsOf from '../components/DataAsOf.astro';
@@ -26,6 +28,7 @@ import { foldId } from '../lib/folds';
 import { formatDate, t } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { makeLabeller, type LookupRow } from '../lib/views';
+import { LEVEL_SCORES, readRiskLevel, riskLevel, RISK_LEVELS } from '../lib/risk-levels';
 
 const PAGE_SIZE = 50;
 const { lang, user } = Astro.locals;
@@ -41,6 +44,8 @@ const filter = {
   // Active (open or monitoring) unless asked otherwise.
   status: status === 'open' || status === 'monitoring' || status === 'closed' || status === 'all' ? status : 'active',
   overdue: params.get('overdue') === '1',
+  // One level only (high, medium or low by the inherent score), or every level.
+  level: readRiskLevel(params.get('level')),
   cell: cell ? { kind: cell[1] as 'inherent' | 'residual', likelihood: Number(cell[2]), impact: Number(cell[3]) } : null,
   page: pageNumber(params.get('page')),
 };
@@ -125,6 +130,7 @@ const data = await asUser(user.claims, async (db) => {
                 and (case $2 when 'all' then true when 'active' then k.status <> 'closed' else k.status = $2 end)
                 and (not $3 or (k.status <> 'closed' and k.review_date < kinshasa_today()))
                 and ($4::text is null or ($4 = 'inherent' and k.likelihood = $5 and k.impact = $6) or ($4 = 'residual' and k.residual_likelihood = $5 and k.residual_impact = $6))
+                and ($11::int is null or k.inherent_score between $11 and $12::int)
               order by k.inherent_score desc nulls last, k.risk_id
               limit ${PAGE_SIZE} offset $7
            ) t), '[]'::json) as list,
@@ -172,6 +178,8 @@ const data = await asUser(user.claims, async (db) => {
           openRiskId,
           loadStuck,
           loadBottleneckCount,
+          filter.level ? LEVEL_SCORES[filter.level][0] : null,
+          filter.level ? LEVEL_SCORES[filter.level][1] : null,
         ],
       );
       const raw = rows[0]!;
@@ -230,7 +238,7 @@ const link = (changes: Record<string, string | null>) => {
   const query = p.toString();
   return `/risks${query ? `?${query}` : ''}`;
 };
-const level = (score: number | null) => (score === null ? 'none' : score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low');
+const level = (score: number | null) => riskLevel(score) ?? 'none';
 const scoreDetail = (score: number | null, l: number | null, i: number | null) =>
   score === null ? t(lang, 'risks.not_scored') : l !== null && i !== null ? t(lang, 'risks.score_detail', { score, likelihood: l, impact: i }) : String(score);
 const total = data.list[0]?.total ?? 0;
@@ -238,8 +246,7 @@ const total = data.list[0]?.total ?? 0;
 const levels = { high: 0, medium: 0, low: 0 };
 for (const g of data.grid) {
   if (g.kind !== 'inherent') continue;
-  const score = g.l * g.i;
-  levels[score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low'] += g.n;
+  levels[riskLevel(g.l * g.i) ?? 'low'] += g.n;
 }
 const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 // On-screen entry (decision 123): administrators and reform leads add and update risks here.
@@ -285,6 +292,13 @@ const sentMessage =
               <option value="all" selected={filter.status === 'all'}>{t(lang, 'views.all')}</option>
             </select>
           </div>
+          <div>
+            <label for="level">{t(lang, 'risks.filter_level')}</label>
+            <select id="level" name="level">
+              <option value="">{t(lang, 'views.all')}</option>
+              {RISK_LEVELS.map((l) => <option value={l} selected={filter.level === l}>{t(lang, `risks.level_${l}`)}</option>)}
+            </select>
+          </div>
           <label class="inline">
             <input type="checkbox" name="overdue" value="1" checked={filter.overdue} />
             {t(lang, 'risks.overdue_only')}
@@ -293,9 +307,17 @@ const sentMessage =
         </form>
 
         <ul class="stats" data-testid="risk-levels" aria-label={t(lang, 'risks.levels_label', { high: levels.high, medium: levels.medium, low: levels.low })}>
-          <StatCard label={t(lang, 'risks.level_high')} value={levels.high} dot="red" testId="level-high" />
-          <StatCard label={t(lang, 'risks.level_medium')} value={levels.medium} dot="amber" testId="level-medium" />
-          <StatCard label={t(lang, 'risks.level_low')} value={levels.low} dot="green" testId="level-low" />
+          {/* Each level lists its risks in the register; selected again, every level (decision 194). */}
+          {(['high', 'medium', 'low'] as const).map((l) => (
+            <StatCard
+              label={t(lang, `risks.level_${l}`)}
+              value={levels[l]}
+              dot={({ high: 'red', medium: 'amber', low: 'green' } as const)[l]}
+              href={link({ tab: 'register', level: filter.level === l ? null : l, cell: null })}
+              selected={filter.level === l}
+              testId={`level-${l}`}
+            />
+          ))}
           <StatCard
             label={t(lang, 'risks.reviews_overdue')}
             value={data.reviewsOverdue}
@@ -400,7 +422,7 @@ const sentMessage =
                 <RiskHeatmap
                   counts={matrix(map)}
                   title={t(lang, map === 'inherent' ? 'risks.inherent' : 'risks.residual')}
-                  href={(l, i) => link({ tab: 'register', map: null, cell: `${map}-${l}-${i}` })}
+                  href={(l, i) => link({ tab: 'register', map: null, level: null, cell: `${map}-${l}-${i}` })}
                   testId={`heatmap-${map}`}
                 />
               </div>
