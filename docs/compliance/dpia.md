@@ -145,13 +145,16 @@ Likelihood and severity are this draft's assessment before the extra measures in
 
 ## 7. Related compliance points (not data protection, for the same review)
 
-- **Open-source copy.** A public copy of the code (fictional demo data only; an automatic check
-  refuses it if any wording from the source data appears) is at
+- **Open-source copy.** From 5 November 2026 a public copy of the code (fictional demo data only;
+  an automatic check refuses it if any wording from the source data appears) was at
   github.com/appiahobeng-akwasi/policy-reform-dashboard under the MIT licence, and the dashboard's
-  footer and About page say the software is open source. Decision 95 made publishing it conditional
-  on written confirmation from the owner of the code under the contract (FCDO / ASI); no such
-  confirmation is recorded. **[ASI: confirm in writing, or the copy is made private and the notice
-  removed until then.]**
+  footer and About page said the software was open source. Decision 95 made publishing it
+  conditional on written confirmation from the owner of the code under the contract (FCDO / ASI).
+  Decision 96 records the Project Lead's confirmation; no written confirmation from FCDO or ASI is
+  on file. On 2 December 2026 the copy was made private, and the dashboard no longer says it is
+  open source unless a setting is turned on (decision 199). Copies anyone made while it was public
+  cannot be recalled. **[ASI: confirm in writing whether the code may be published, and under which
+  licence and copyright holder; or confirm it stays private.]**
 - **Branding.** FCDO's guidance for ODA-funded programmes makes the UK International Development
   logo the primary brand; the dashboard shows only the Croissance Verte logo, at the client's
   request. **[ASI / FCDO senior responsible owner: agree an exception or add the logo.]**

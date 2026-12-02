@@ -27,8 +27,11 @@ how long comes from the code and the hosting set-up.
    at least two administrators.
 7. **Hosting plan.** Moving Supabase from the free plan to one with its own daily backups, as a
    second copy beside the dashboard's daily encrypted export.
-8. **Open-source copy.** Written confirmation for the public MIT-licensed copy of the code (decision
-   95 made publishing it conditional on this), or it is made private until then.
+8. **Open-source copy.** Written confirmation of whether the code may be published as open source,
+   and under which licence and copyright holder (decision 95 made publishing conditional on this;
+   decision 96 records the Project Lead's confirmation, not the contract owner's). Until then the
+   public copy is private and the dashboard does not say it is open source (decision 199); both can
+   be switched back without a code change.
 9. **Branding.** An exception from the UK International Development logo, or adding it.
 10. **Cyber Essentials, digital spend controls, AI tools.** Whether the contract requires Cyber
     Essentials of the delivery chain; whether the dashboard is under FCDO's digital spend
