@@ -72,8 +72,10 @@ programme financé par le FCDO, ou l'exécution du contrat avec le FCDO]**.
 Ce que chaque personne peut voir dépend de son rôle, et c'est la base de données elle-même qui
 l'impose :
 
-- Le personnel du programme voit les registres des réformes sur lesquelles il travaille ; les
-  administrateurs les voient toutes.
+- Le personnel du programme (ASI, TBI et partenaires, dans tous les rôles internes) peut lire les
+  registres de toutes les réformes, y compris les personnes qui y sont nommées. Il ne peut proposer
+  des modifications que pour les réformes sur lesquelles il travaille ; les administrateurs peuvent
+  toutes les modifier.
 - Les homologues gouvernementaux ne voient que leurs propres réformes. Leurs vues nomment les
   institutions, pas les personnes.
 - Les preuves à accès restreint ne peuvent être ouvertes que par les personnes autorisées, au moyen

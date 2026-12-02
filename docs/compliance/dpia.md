@@ -61,16 +61,18 @@ joint controller) **[ASI]**.
 | Supabase | Database, sign-in, files | London (AWS eu-west-2) | Within the UK; **[ASI: DPA signed?]** |
 | Vercel Inc. | Runs the app | Functions in London (`lhr1`); US company; global network and logs | **[ASI: DPA; UK Extension to the EU-US Data Privacy Framework (DPF) listing or IDTA]** |
 | Resend | Email | United States | **[ASI: DPA; DPF listing or IDTA]** |
-| GitHub (Microsoft) | Code, scheduled jobs, encrypted weekly backups (kept 30 days) | United States | **[ASI: DPA; DPF listing or IDTA]**. Backups are encrypted (AES-256) before upload; the passphrase is held as a repository secret |
+| GitHub (Microsoft) | Code, scheduled jobs, encrypted daily backups (kept 30 days) | United States | **[ASI: DPA; DPF listing or IDTA]**. Backups are encrypted (AES-256) before upload; the passphrase is held as a repository secret |
 | Google | Sign-in, when chosen | United States and elsewhere | **[ASI]** |
 
 **Accounts.** The GitHub repository, the Vercel team, the Supabase project and the domain are held
 under the dashboard specialist's personal accounts. **[ASI: move to organisation-owned accounts
 with two or more administrators, before handover.]**
 
-**Hosting plan.** The Supabase project is on the free plan: no daily backups and no point-in-time
-recovery from Supabase; the only backup is the weekly encrypted export to GitHub. **[ASI: move to
-a paid plan with daily backups before the dashboard is relied on for reporting.]**
+**Hosting plan.** The Supabase project is on the free plan: Supabase itself keeps no backups and
+offers no point-in-time recovery. The dashboard's own daily encrypted export (04:00 Kinshasa,
+`.github/workflows/backup.yml`, kept 30 days on GitHub) is the only backup, so up to a day of
+changes could be lost, and the export depends on GitHub. **[ASI: move to a paid plan with
+Supabase's own daily backups (and point-in-time recovery if wanted) as a second copy.]**
 
 ## 4. Necessity and proportionality
 
@@ -78,7 +80,9 @@ a paid plan with daily backups before the dashboard is relied on for reporting.]
   tracking, no analytics or advertising trackers. Counterparts' views name institutions, not
   people. Rate-limit counters store hashes, not emails or IP addresses.
 - **Access by role, enforced by the database.** Row-level security on every table; the interface
-  only hides buttons. Counterparts see their own reforms only. A person's data quality results are
+  only hides buttons. Every internal role (programme staff of ASI, TBI and partners) can read every
+  reform, including the people named in its records; reform scope limits only who may propose and
+  approve changes. Counterparts see their own reforms only. A person's data quality results are
   visible to them and to administrators only. Restricted evidence is served only through links that
   expire after a short time.
 - **Accuracy.** Every change passes a published set of data quality rules and someone else's
@@ -102,7 +106,7 @@ Likelihood and severity are this draft's assessment before the extra measures in
 | R1 | Someone gains access to an account and reads or changes records (personal Gmail accounts, phishing of sign-in links) | Possible | Significant | Medium |
 | R2 | Politically sensitive content (risks, decisions, escalations naming officials) is disclosed, harming the people named or the reforms | Remote | Severe | Medium |
 | R3 | Data sent to US processors is accessed under foreign law, without a valid transfer safeguard in place | Possible | Significant | Medium |
-| R4 | Data is lost or unavailable (free hosting plan, weekly backups only, the project pausing after a week without use) | Possible | Significant | Medium |
+| R4 | Data is lost or unavailable (free hosting plan: no Supabase backups, only the dashboard's daily export to GitHub, so up to a day's changes could be lost; the project pausing after a week without use) | Possible | Significant | Medium |
 | R5 | Loss of control at handover or if one person leaves (accounts held personally) | Probable | Significant | High |
 | R6 | Data is kept longer than needed (no retention schedule for accounts, logs and records) | Probable | Minimal | Low |
 | R7 | DRC law requirements (declaration to the data protection authority, transfers abroad) are not met | Possible | Significant | Medium |
@@ -130,9 +134,9 @@ Likelihood and severity are this draft's assessment before the extra measures in
 | Risk | Measure | Owner | Status |
 |---|---|---|---|
 | R1 | Consider two-step sign-in for reform leads and approvers too, not only administrators; brief users on sign-in link phishing | **[ASI]** | Open |
-| R2 | Agree the classification of the data (OFFICIAL, or OFFICIAL-SENSITIVE for parts); review which roles see risk and escalation text | **[ASI / FCDO]** | Open |
+| R2 | Agree the classification of the data (OFFICIAL, or OFFICIAL-SENSITIVE for parts); review whether every internal role should read every reform's risk and escalation text | **[ASI / FCDO]** | Open |
 | R3 | Sign the providers' DPAs; check each US provider's DPF listing, else put an IDTA in place; record a transfer risk assessment | **[ASI]** | Open |
-| R4 | Move Supabase to a paid plan with daily backups; test a restore each quarter | **[ASI]** | Open |
+| R4 | Move Supabase to a paid plan with its own daily backups as a second copy; test a restore each quarter | **[ASI]** | Open |
 | R5 | Move GitHub, Vercel, Supabase and the domain to organisation-owned accounts with at least two administrators | **[ASI]** | Open |
 | R6 | Adopt a retention schedule and a yearly clean-up | **[ASI]** | Open |
 | R7 | Take local advice on the Code du numérique: declaration or authorisation, and transfers outside the DRC, before handover | **[ASI]** | Open |

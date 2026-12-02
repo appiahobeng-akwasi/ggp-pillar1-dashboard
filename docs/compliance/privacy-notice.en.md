@@ -65,7 +65,9 @@ contract with FCDO]**.
 
 What each person can see is set by their role and enforced by the database itself:
 
-- Programme staff see the records of the reforms they work on, and administrators see all of them.
+- Programme staff (ASI, TBI and partners, in every internal role) can read the records of every
+  reform, including the people named in them. They can propose changes only to the reforms they
+  work on; administrators can change all of them.
 - Government counterparts see their own reforms only. Their views name institutions, not people.
 - Restricted evidence can only be opened by people allowed to, through links that expire after a
   short time.

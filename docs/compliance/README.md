@@ -25,7 +25,8 @@ how long comes from the code and the hosting set-up.
    before handover to counterparts.
 6. **Accounts.** Moving GitHub, Vercel, Supabase and the domain to organisation-owned accounts with
    at least two administrators.
-7. **Hosting plan.** Moving Supabase from the free plan to one with daily backups.
+7. **Hosting plan.** Moving Supabase from the free plan to one with its own daily backups, as a
+   second copy beside the dashboard's daily encrypted export.
 8. **Open-source copy.** Written confirmation for the public MIT-licensed copy of the code (decision
    95 made publishing it conditional on this), or it is made private until then.
 9. **Branding.** An exception from the UK International Development logo, or adding it.
