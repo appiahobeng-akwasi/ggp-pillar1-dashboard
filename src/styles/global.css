@@ -1050,3 +1050,23 @@ fieldset {
   margin: 0 0 var(--space-3);
   font-size: var(--text-sm);
 }
+
+/* Thin top progress bar while navigating between views (pure CSS, CSP-safe). */
+html[data-nav-pending]::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--color-primary);
+  transform-origin: 0 50%;
+  animation: nav-progress 2.2s ease-out forwards;
+  z-index: 9999;
+  pointer-events: none;
+}
+@keyframes nav-progress {
+  0% { transform: scaleX(0.15); }
+  100% { transform: scaleX(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav-pending]::before { animation: none; opacity: 0.65; }
+}

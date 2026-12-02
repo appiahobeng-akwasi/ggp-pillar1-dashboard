@@ -250,7 +250,7 @@ export const BLOCKING: Record<string, RowCheck> = {
 
   // Decision 191: the stages of a reform are taken in order. A stage starts or finishes only when
   // every stage before it is complete. Rows earlier in the same update count as they will be once
-  // applied (the database applies them in order and checks again, migration 0051), and a stage
+  // applied (the database applies them in order and checks again, migration 0052), and a stage
   // before it with no record at all is not complete.
   B18(row, env) {
     const move = stageMove(row, env);

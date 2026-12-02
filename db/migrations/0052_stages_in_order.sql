@@ -1,4 +1,4 @@
--- 0051: the stages of a reform are taken in order (decision 191, rule set 1.5.0, rules B18 and B19).
+-- 0052: the stages of a reform are taken in order (decision 191, rule set 1.5.0, rules B18 and B19).
 --
 -- Until now the pathway only showed a stage that was skipped (decision 162) and the stage gate
 -- checklist only advised (decision 109): the decision makers could go ahead with gaps. The

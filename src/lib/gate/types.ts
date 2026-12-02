@@ -113,7 +113,7 @@ export type GateContext = {
   stages?: Record<string, StageFacts>;
 };
 
-/** One stage record as the stage order rules see it (stage_order_state(), migration 0051). */
+/** One stage record as the stage order rules see it (stage_order_state(), migration 0052). */
 export type StageFacts = {
   reformId: string;
   stage: string;

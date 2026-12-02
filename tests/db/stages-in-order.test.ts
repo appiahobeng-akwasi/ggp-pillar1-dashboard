@@ -1,4 +1,4 @@
-// Stages in order (decision 191, migration 0051): while an approved update is applied, the
+// Stages in order (decision 191, migration 0052): while an approved update is applied, the
 // database refuses a stage that starts before the stages behind it are complete (B18), or is
 // marked complete with its gate checklist open (B19). The gate checks the same before sending
 // (tests/dq/ruleset-1-5-0.test.ts); this is the check at approval, when records may have changed.

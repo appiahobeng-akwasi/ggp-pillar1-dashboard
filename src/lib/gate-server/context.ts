@@ -144,7 +144,7 @@ export async function loadGateContext(
   );
 
   // B18 and B19 (decision 191): the stages of every reform a stage row touches, from the function
-  // the database also checks with while an approved update is applied (migration 0051).
+  // the database also checks with while an approved update is applied (migration 0052).
   const stageReforms = [
     ...new Set(
       rows

@@ -140,3 +140,18 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('/sw.js').catch(() => undefined);
   });
 }
+
+// Instant navigation progress bar on slower links; cleared on pageshow (including bfcache).
+const nav = (on: boolean) => document.documentElement.toggleAttribute('data-nav-pending', on);
+window.addEventListener('pageshow', () => nav(false));
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="/"]') : null;
+  if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;
+  const u = new URL(a.href, location.href);
+  if (u.hash && u.pathname === location.pathname && u.search === location.search) return;
+  if (!/^\/((reports|reviews)\/.+\/(download|pptx)|evidence\/|approvals\/[^/]+\/file|uploads\/([^/]+\/gaps\.csv|template\.xlsx))/.test(u.pathname)) nav(true);
+});
+document.addEventListener('submit', (e) => {
+  if (!e.defaultPrevented) nav(true);
+});
