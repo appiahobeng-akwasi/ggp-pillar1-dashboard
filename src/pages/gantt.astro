@@ -196,8 +196,8 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
                       <span class="id">
                         {line.row.source.object_id}
                         {line.row.continued && <span class="continued">({t(lang, 'gantt.continued')})</span>}
+                        {line.row.level === 2 && <RagPill rag={line.row.source.rag} label={rating(line.row.source.rag)} />}
                       </span>
-                      {line.row.level === 2 && <RagPill rag={line.row.source.rag} label={rating(line.row.source.rag)} />}
                       {line.row.source.is_sample && <SampleBadge />}
                     </th>
                     <td>
@@ -338,9 +338,10 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
     font-size: var(--text-xs, 0.75rem);
   }
   .gantt .name :global(.rag) {
-    display: inline-block;
-    margin-top: 2px;
+    margin-left: var(--space-2);
+    padding-block: 0;
     font-size: var(--text-xs, 0.75rem);
+    line-height: 1.4;
   }
   .gantt .name .continued {
     margin-left: var(--space-1);
