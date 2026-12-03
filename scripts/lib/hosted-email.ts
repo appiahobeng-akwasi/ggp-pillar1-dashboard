@@ -44,28 +44,6 @@ export function emailFrom(s: Pick<EmailSettings, 'senderName' | 'senderAddress'>
  * app's bilingual sign-in email for both new and returning people, one-hour links and the
  * project-wide hourly email limit.
  */
-/**
- * Only the sign-in email, for both "Magic link" and "Confirm signup": what npm run
- * hosted:sign-in-email sends after the email's look or wording changes (decision 201).
- */
-export function signInTemplateConfig(): Record<string, string> {
-  const subject = signInEmailSubject();
-  const html = signInEmailHtml();
-  return {
-    mailer_subjects_magic_link: subject,
-    mailer_templates_magic_link_content: html,
-    mailer_subjects_confirmation: subject,
-    mailer_templates_confirmation_content: html,
-  };
-}
-
-/** What differs between Supabase's settings, read back, and the app's sign-in email. Empty when they match. */
-export function signInTemplateProblems(config: Record<string, unknown>): string[] {
-  return Object.entries(signInTemplateConfig())
-    .filter(([key, value]) => config[key] !== value)
-    .map(([key]) => `Supabase did not keep ${key}.`);
-}
-
 export function supabaseAuthEmailConfig(s: EmailSettings): Record<string, string | number | boolean> {
   checkSettings(s);
   return {
@@ -79,7 +57,7 @@ export function supabaseAuthEmailConfig(s: EmailSettings): Record<string, string
     smtp_sender_name: s.senderName.trim(),
     rate_limit_email_sent: s.emailsPerHour,
     mailer_otp_exp: SIGN_IN_LINK_SECONDS,
-    ...signInTemplateConfig(),
+    ...supabaseAuthTemplateConfig(),
   };
 }
 
@@ -199,4 +177,28 @@ export function planDns(wanted: DnsRecord[], existing: ExistingDnsRecord[]): { a
     else add.push(record);
   }
   return { add, conflicts };
+}
+
+/**
+ * Only the sign-in email's subject and look, for when the email's design changes (decisions 183, 186 and 201)
+ * but nothing else about sending does: no SMTP settings, sender or limits, so no key is needed
+ * but a Supabase access token. The same subject and HTML as supabaseAuthEmailConfig sends.
+ */
+export function supabaseAuthTemplateConfig(): Record<string, string> {
+  const subject = signInEmailSubject();
+  const html = signInEmailHtml();
+  return {
+    mailer_subjects_magic_link: subject,
+    mailer_templates_magic_link_content: html,
+    mailer_subjects_confirmation: subject,
+    mailer_templates_confirmation_content: html,
+  };
+}
+
+/** What differs in GET /config/auth after the template update. Empty when it matches. */
+export function authTemplateProblems(config: Record<string, unknown>): string[] {
+  const want = supabaseAuthTemplateConfig();
+  return Object.keys(want)
+    .filter((key) => config[key] !== want[key])
+    .map((key) => `Supabase still has a different ${key.startsWith('mailer_subjects') ? 'subject' : 'email'} (${key}).`);
 }

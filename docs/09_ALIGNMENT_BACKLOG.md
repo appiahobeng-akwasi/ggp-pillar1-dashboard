@@ -60,5 +60,5 @@ Proposed from common usage; **not in the source data**. Nothing changes in the d
 
 ## Waiting on Akwasi
 
-- Run `npm run hosted:sign-in-email` so the live sign-in email uses the new green design with the logo (decision 201).
+- Run `npm run hosted:email-template` so the live sign-in email uses the new green design with the logo (decision 201).
 - Decide whether the tour's narration is good enough for the walkthrough, or record a voice over the same script.
