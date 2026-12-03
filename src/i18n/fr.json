@@ -684,11 +684,17 @@
       "parent_title": "Choisissez dans la liste",
       "parent_prompt": "Choisissez l'un des identifiants de la feuille {sheet}.",
       "parent_error_title": "Absent de {sheet}",
-      "parent_error": "Choisissez un identifiant de la liste {sheet} sur laquelle vous travaillez. Pour un élément ajouté depuis, téléchargez une nouvelle copie.",
+      "parent_error": "Cet identifiant n'est pas dans votre liste {sheet}. Gardez-le seulement si vous ajoutez cet élément plus haut dans ce fichier : l'importation le vérifie. Sinon, téléchargez une nouvelle copie.",
       "new_id_title": "Nouvel élément",
       "new_id_prompt": "Pour un nouvel élément, choisissez un identifiant libre dans la liste (aussi dans la feuille New_IDs).",
       "new_id_error_title": "Identifiant non libre",
-      "new_id_error": "Cet identifiant n'est pas un identifiant libre de New_IDs. Choisissez Non et prenez-en un dans la liste, ou Oui si vous êtes sûr qu'il est libre."
+      "new_id_error": "Cet identifiant n'est pas un identifiant libre de New_IDs. Choisissez Non et prenez-en un dans la liste, ou Oui si vous êtes sûr qu'il est libre.",
+      "lists_my_workstream_id": "Vos axes de travail",
+      "lists_my_deliverable_id": "Vos livrables",
+      "lists_free_workstream_id": "Identifiants d'axe libres",
+      "lists_free_deliverable_id": "Identifiants de livrable libres",
+      "lists_free_activity_id": "Identifiants d'activité libres",
+      "lists_free_milestone_id": "Identifiants de jalon libres"
     },
     "title": "Importation groupée",
     "intro": "Utilisez le modèle Excel pour ajouter ou mettre à jour de nombreux éléments à la fois. Remplissez seulement les feuilles nécessaires. Le fichier est vérifié tout de suite ; vous pouvez corriger les cellules ici et vérifier à nouveau.",
@@ -765,7 +771,8 @@
     "approver_cannot": "La personne choisie ne peut pas approuver toutes les lignes de ce fichier ({rows} lignes). Rien n'a encore été vérifié ni envoyé. Choisissez quelqu'un qui le peut, ou toute personne qui peut l'approuver.",
     "check_and_send": "Vérifier et envoyer",
     "sent_to": "Envoyé à {name} pour approbation. Vous serez averti(e) quand il sera approuvé.",
-    "sent_to_anyone": "Envoyé à toutes les personnes qui peuvent l'approuver. La première à agir décide."
+    "sent_to_anyone": "Envoyé à toutes les personnes qui peuvent l'approuver. La première à agir décide.",
+    "form_unreadable": "Le fichier n'est pas arrivé en entier. Choisissez-le de nouveau et sélectionnez Importer et vérifier."
   },
   "workplan": {
     "title": "Convertir un plan de travail",

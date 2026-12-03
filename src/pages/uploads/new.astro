@@ -25,8 +25,16 @@ async function ownPrevious(value: unknown): Promise<string | null> {
 }
 
 let tooBig = false;
+let unreadable = false;
+// A corrected file keeps its link to the earlier upload when the page is shown again (too big).
+let previousField: unknown = null;
 if (Astro.request.method === 'POST' && allowed) {
   const form = await Astro.request.formData().catch(() => null);
+  if (form === null) {
+    Astro.response.status = 400;
+    unreadable = true;
+  }
+  previousField = form?.get('previous') ?? null;
   const file = form?.get('file');
   if (form && file instanceof File && file.size > 0) {
     if (file.size > MAX_UPLOAD_BYTES) {
@@ -43,7 +51,7 @@ if (Astro.request.method === 'POST' && allowed) {
   }
 }
 const approvers = allowed ? await uploadApprovers(user) : [];
-const previous = await ownPrevious(Astro.url.searchParams.get('previous'));
+const previous = await ownPrevious(previousField || Astro.url.searchParams.get('previous'));
 ---
 
 <Base title={t(lang, 'bulk.title')}>
@@ -52,7 +60,7 @@ const previous = await ownPrevious(Astro.url.searchParams.get('previous'));
     <h1>{t(lang, 'bulk.title')}</h1>
     {allowed && <p>{t(lang, previous ? 'bulk.corrected_intro' : 'bulk.intro')}</p>}
   </div>
-  {allowed ? <BulkUploadPanel approvers={approvers} previous={previous} tooBig={tooBig} /> : <p class="notice">{t(lang, 'bulk.not_allowed')}</p>}
+  {allowed ? <BulkUploadPanel approvers={approvers} previous={previous} tooBig={tooBig} unreadable={unreadable} /> : <p class="notice">{t(lang, 'bulk.not_allowed')}</p>}
 </Base>
 
 <style>

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as XLSX from 'xlsx';
 import { describe, expect, it } from 'vitest';
-import { BASELINE_SHEET, buildPersonalTemplate, excelDate, LOCK_WORKBOOK, LOCKED_COLUMNS, LOCKED_FILL, NEW_IDS_SHEET, OPEN_FILL, PREFILLED_MARK, PROTECT, setCell } from '../../src/lib/bulk/personal-template';
+import { BASELINE_SHEET, buildPersonalTemplate, esc, excelDate, LOCK_WORKBOOK, LOCKED_COLUMNS, LOCKED_FILL, NEW_IDS_SHEET, OPEN_FILL, PREFILLED_MARK, PROTECT, setCell } from '../../src/lib/bulk/personal-template';
 import { idsFrom } from '../../src/lib/bulk/personal-template-data';
 import { againstBaseline, unchangedRow } from '../../src/lib/bulk/process';
 import type { GateRow } from '../../src/lib/gate/types';
@@ -113,7 +113,11 @@ describe('the pre-filled template', () => {
     const lists = files.get('xl/worksheets/sheet2.xml')!.toString('utf8');
     const name = (n: string) => new RegExp(`<definedName name="${n}">Lists!\\$([A-Z]+)\\$2:\\$[A-Z]+\\$(\\d+)</definedName>`).exec(workbook);
     const workstreams = name('L_my_workstream_id')!;
-    expect(lists).toContain(`<c r="${workstreams[1]}1"`);
+    expect(lists).toMatch(new RegExp(`<c r="${workstreams[1]}1"[^>]*><is><t xml:space="preserve">Your workstreams</t>`));
+    // The sheet's used range takes in the new columns, or readers that trust it miss them.
+    const dimension = /<dimension ref="A1:([A-Z]+)(\d+)"\/>/.exec(lists)!;
+    const lastListCol = [...workbook.matchAll(/Lists!\$([A-Z]+)\$2/g)].map((m) => m[1]!).sort((x, y) => x.length - y.length || x.localeCompare(y)).pop()!;
+    expect(dimension[1]!.length > lastListCol.length || (dimension[1]!.length === lastListCol.length && dimension[1]! >= lastListCol)).toBe(true);
     expect(lists).toMatch(new RegExp(`<c r="${workstreams[1]}2"[^>]*><is><t xml:space="preserve">WS-RA1-01</t>`));
     expect(workstreams[2]).toBe('2');
     expect(name('L_free_workstream_id')![2]).toBe('3');
@@ -121,10 +125,11 @@ describe('the pre-filled template', () => {
     // No deliverables listed for this person, so no deliverable drop-down that would refuse every ID.
     expect(name('L_my_deliverable_id')).toBeNull();
     const checks = (path: string) => [...files.get(path)!.toString('utf8').matchAll(/<dataValidation\b[^>]*>[\s\S]*?<\/dataValidation>/g)].map((m) => m[0]);
-    // Deliverables: the parent workstream must be one of the person's; Workstreams: a new ID is a free one, with a warning.
+    // Deliverables: the parent workstream is one of the person's; Workstreams: a new ID is a free one.
+    // Both only warn: a parent may be added further up the same file.
     const parent = checks('xl/worksheets/sheet4.xml').find((c) => c.includes('L_my_workstream_id'))!;
     expect(parent).toContain('sqref="B2:B2001"');
-    expect(parent).not.toContain('errorStyle');
+    expect(parent).toContain('errorStyle="warning"');
     expect(parent).toContain('Choose one of the IDs on the Workstreams sheet.');
     const freeId = checks('xl/worksheets/sheet3.xml').find((c) => c.includes('L_free_workstream_id'))!;
     expect(freeId).toContain('errorStyle="warning"');
@@ -225,6 +230,11 @@ describe('pieces of it', () => {
     const offered = templateBytes();
     expect(offered.version).toBe('1.1.0');
     expect(Buffer.from(offered.bytes).equals(Buffer.from(template))).toBe(true);
+  });
+
+  it('keeps only the characters XML 1.0 allows, by code point', () => {
+    expect(esc('a\u0001b\uFFFEc\uFFFFd\uD800e')).toBe('abcde');
+    expect(esc('tab\tline\nok \u00e9 \uD83C\uDF31 <&>"')).toBe('tab\tline\nok \u00e9 \uD83C\uDF31 &lt;&amp;&gt;&quot;');
   });
 
   it('counts Excel days from 30 December 1899', () => {

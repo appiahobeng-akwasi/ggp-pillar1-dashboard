@@ -684,11 +684,17 @@
       "parent_title": "Choose from the list",
       "parent_prompt": "Choose one of the IDs on the {sheet} sheet.",
       "parent_error_title": "Not one of your {sheet}",
-      "parent_error": "Choose an ID from the list of the {sheet} you work on. For one added since this file was made, download a fresh copy.",
+      "parent_error": "This is not one of the {sheet} you work on. Keep it only if you are adding that item further up this file; the upload checks it. For one added since this file was made, download a fresh copy.",
       "new_id_title": "New item",
       "new_id_prompt": "For a new item, choose a free ID from the list (also on the New_IDs sheet).",
       "new_id_error_title": "Not a free ID",
-      "new_id_error": "This ID is not one of the free IDs on New_IDs. Choose No and pick one from the list, or Yes if you are sure it is free."
+      "new_id_error": "This ID is not one of the free IDs on New_IDs. Choose No and pick one from the list, or Yes if you are sure it is free.",
+      "lists_my_workstream_id": "Your workstreams",
+      "lists_my_deliverable_id": "Your deliverables",
+      "lists_free_workstream_id": "Free workstream IDs",
+      "lists_free_deliverable_id": "Free deliverable IDs",
+      "lists_free_activity_id": "Free activity IDs",
+      "lists_free_milestone_id": "Free milestone IDs"
     },
     "title": "Bulk upload",
     "intro": "Use the Excel template to add or update many items at once. Fill only the sheets you need. The file is checked straight away; you can fix cells here and check again.",
@@ -765,7 +771,8 @@
     "approver_cannot": "The person you chose cannot approve every row in this file ({rows} rows). Nothing has been checked or sent yet. Choose someone who can, or anyone who may approve it.",
     "check_and_send": "Check and send",
     "sent_to": "Sent to {name} for approval. You will be notified when it is approved.",
-    "sent_to_anyone": "Sent to everyone who may approve it. The first to act on it decides."
+    "sent_to_anyone": "Sent to everyone who may approve it. The first to act on it decides.",
+    "form_unreadable": "The file did not arrive whole. Choose it again and select Upload and check."
   },
   "workplan": {
     "title": "Convert a work plan",

@@ -14,8 +14,10 @@ interface Props {
   /** The upload a corrected file replaces. */
   previous?: string | null;
   tooBig?: boolean;
+  /** The form arrived broken (the connection dropped while sending, for example). */
+  unreadable?: boolean;
 }
-const { approvers, previous = null, tooBig = false } = Astro.props;
+const { approvers, previous = null, tooBig = false, unreadable = false } = Astro.props;
 const { lang, user } = Astro.locals;
 const template = templateDownload();
 const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'evidence.uploading'), paused: t(lang, 'evidence.paused'), failed: t(lang, 'evidence.failed') };
@@ -65,7 +67,14 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
         </p>
       )
     }
-    <form method="post" action="/uploads/new" enctype="multipart/form-data" class="stack" id="bulk-form" data-strings={JSON.stringify(strings)}>
+    {
+      unreadable && (
+        <p class="error" role="alert">
+          {t(lang, 'bulk.form_unreadable')}
+        </p>
+      )
+    }
+    <form method="post" action={previous ? `/uploads/new?previous=${encodeURIComponent(previous)}` : '/uploads/new'} enctype="multipart/form-data" class="stack" id="bulk-form" data-strings={JSON.stringify(strings)}>
       <input type="hidden" name="previous" value={previous ?? ''} />
       <div class="drop">
         <label for="file">{t(lang, 'bulk.choose_file')}</label>
@@ -109,8 +118,8 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 50%;
-    background: var(--color-accent);
-    color: #fff;
+    background: var(--color-primary);
+    color: var(--color-primary-contrast);
     font-size: var(--text-sm);
     font-weight: 700;
   }

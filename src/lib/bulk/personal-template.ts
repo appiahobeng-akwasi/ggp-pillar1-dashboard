@@ -75,10 +75,11 @@ export type PersonalTemplateInput = {
   lang?: Lang;
 };
 
-// XML 1.0 has no place for control characters other than tab, line feed and carriage return.
+// The characters XML 1.0 allows (section 2.2): tab, line feed, carriage return and the rest of
+// Unicode except lone surrogates, U+FFFE and U+FFFF. Anything else makes the sheet unreadable.
 const allowedInXml = (ch: string) => {
-  const code = ch.charCodeAt(0);
-  return code >= 0x20 || code === 0x09 || code === 0x0a || code === 0x0d;
+  const code = ch.codePointAt(0)!;
+  return code === 0x09 || code === 0x0a || code === 0x0d || (code >= 0x20 && code <= 0xd7ff) || (code >= 0xe000 && code <= 0xfffd) || code >= 0x10000;
 };
 export const esc = (s: string) =>
   [...s]
@@ -309,21 +310,26 @@ function addListCheck(sheet: string, column: string, listName: string, text: Che
 }
 
 /** The person's own lists behind the new drop-downs: on the Lists sheet, each with a name. */
-type OwnList = { name: string; heading: string; values: string[] };
+type OwnList = { name: string; heading: MessageKey; values: string[] };
 function ownLists(input: PersonalTemplateInput): OwnList[] {
   const ids = (sheet: PrefilledSheet) => (input.rows[sheet] ?? []).map((r) => r[ID_COLUMNS[sheet]]).filter((v): v is string => typeof v === 'string' && v !== '');
   const free = (sheet: string) => input.nextIds.filter((n) => n.sheet === sheet).flatMap((n) => n.ids);
-  return [
-    { name: 'L_my_workstream_id', heading: 'my_workstream_id', values: ids('Workstreams') },
-    { name: 'L_my_deliverable_id', heading: 'my_deliverable_id', values: ids('Deliverables') },
-    { name: 'L_free_workstream_id', heading: 'free_workstream_id', values: free('Workstreams') },
-    { name: 'L_free_deliverable_id', heading: 'free_deliverable_id', values: free('Deliverables') },
-    { name: 'L_free_activity_id', heading: 'free_activity_id', values: free('Activities') },
-    { name: 'L_free_milestone_id', heading: 'free_milestone_id', values: free('Milestones') },
-  ].filter((l) => l.values.length > 0);
+  const lists: OwnList[] = [
+    { name: 'L_my_workstream_id', heading: 'bulk.workbook.lists_my_workstream_id', values: ids('Workstreams') },
+    { name: 'L_my_deliverable_id', heading: 'bulk.workbook.lists_my_deliverable_id', values: ids('Deliverables') },
+    { name: 'L_free_workstream_id', heading: 'bulk.workbook.lists_free_workstream_id', values: free('Workstreams') },
+    { name: 'L_free_deliverable_id', heading: 'bulk.workbook.lists_free_deliverable_id', values: free('Deliverables') },
+    { name: 'L_free_activity_id', heading: 'bulk.workbook.lists_free_activity_id', values: free('Activities') },
+    { name: 'L_free_milestone_id', heading: 'bulk.workbook.lists_free_milestone_id', values: free('Milestones') },
+  ];
+  return lists.filter((l) => l.values.length > 0);
 }
 
-/** Which column of which sheet each list is for; a parent list stops a wrong ID, a free-ID list warns. */
+/**
+ * Which column of which sheet each list is for. Both kinds only warn: a parent may be a workstream
+ * or deliverable added further up the same file, and a new ID may be typed. The upload checks the
+ * parent and the person's reforms (B03, B11) whatever Excel let through.
+ */
 const OWN_CHECKS: { sheet: PrefilledSheet; column: string; list: string; kind: 'parent' | 'new_id'; of?: PrefilledSheet }[] = [
   { sheet: 'Deliverables', column: 'workstream_id', list: 'L_my_workstream_id', kind: 'parent', of: 'Workstreams' },
   { sheet: 'Activities', column: 'deliverable_id', list: 'L_my_deliverable_id', kind: 'parent', of: 'Deliverables' },
@@ -433,7 +439,7 @@ export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
     const names: string[] = [];
     ownLists(input).forEach((list, i) => {
       const col = columnLetters(used + 1 + i);
-      xml = setCell(xml, `${col}1`, textCell(`${col}1`, list.heading, Number(headerStyle)));
+      xml = setCell(xml, `${col}1`, textCell(`${col}1`, t(lang, list.heading), Number(headerStyle)));
       list.values.forEach((value, r) => {
         xml = setCell(xml, `${col}${r + 2}`, textCell(`${col}${r + 2}`, value, 0));
       });
@@ -442,9 +448,14 @@ export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
         const path = paths.get(check.sheet);
         if (!path) continue;
         const message = check.kind === 'parent' ? checkText(lang, 'parent', { sheet: check.of! }) : checkText(lang, 'new_id');
-        put(path, addListCheck(text(path), check.column, list.name, message, check.kind === 'new_id'));
+        put(path, addListCheck(text(path), check.column, list.name, message, true));
       }
     });
+    // The used range grows to take the new columns, or readers that trust it miss them.
+    const cells = [...xml.matchAll(/<c r="([A-Z]+)(\d+)"/g)];
+    const lastCol = Math.max(1, ...cells.map((m) => columnNumber(m[1]!)));
+    const lastRow = Math.max(1, ...cells.map((m) => Number(m[2])));
+    xml = xml.replace(/<dimension ref="[^"]*"\s*\/>/, `<dimension ref="A1:${columnLetters(lastCol)}${lastRow}"/>`);
     if (names.length > 0) workbook = workbook.replace('</definedNames>', () => `${names.join('')}</definedNames>`);
     put(lists, protect(xml));
   }
