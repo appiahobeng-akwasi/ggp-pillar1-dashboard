@@ -737,6 +737,55 @@
     "sent_to": "Sent to {name} for approval. You will be notified when it is approved.",
     "sent_to_anyone": "Sent to everyone who may approve it. The first to act on it decides."
   },
+  "workplan": {
+    "title": "Convert a work plan",
+    "intro": "Turn a work plan in the programme's Excel format (the Calendrier sheet) into a filled bulk upload file. Nothing changes on the dashboard: you check the file, complete it, then upload it as usual, and someone else approves it.",
+    "file_label": "Work plan file (.xlsx)",
+    "deliverable_label": "Deliverable for rows with an empty Livrable column",
+    "deliverable_hint": "Optional. A row that names a deliverable in its Livrable column, by its ID (such as DL-RA3-001) or its exact name, goes to that deliverable.",
+    "deliverable_none": "None: I will fill it in",
+    "submit": "Convert",
+    "after": "You get a bulk upload file. Its Work_plan_check sheet says what happened to each row of the work plan and what you still need to fill in.",
+    "error_unreadable": "This file could not be read. Save it as an Excel workbook (.xlsx) and try again.",
+    "error_not_a_workplan": "This file has no Calendrier sheet with the work plan headings (N°, Axe, Activité, Livrable, Responsable, Début, Fin, Avancement). Use the programme's work plan template.",
+    "error_nothing": "No row of the work plan could be converted: every row is missing an activity name.",
+    "error_too_big": "This file is too large. A work plan should be well under 10 MB.",
+    "link_from_upload": "Have a work plan in the programme's Excel format? Convert it into an upload file first.",
+    "report": {
+      "title": "What happened to each row of the work plan",
+      "source": "Work plan: {file}. Converted on {date}.",
+      "summary": "{activities} activities and {milestones} milestones converted. {skipped} rows not converted.",
+      "how": "Nothing is on the dashboard yet. Check the Activities and Milestones sheets, fill in what this sheet asks for, then upload the file. Status comes from the dates and Avancement, as in the work plan: 100 % is complete, a passed end date is delayed, a started activity is on track, and anything else is not started. A row with the same start and end date is a milestone.",
+      "col_row": "Work plan row",
+      "col_name": "Activity",
+      "col_outcome": "Result",
+      "col_id": "ID",
+      "col_deliverable": "Deliverable",
+      "col_check": "To check",
+      "file_notes": "About the file",
+      "not_in_plan_title": "On the dashboard but not in the work plan",
+      "outcome": {
+        "new_activity": "New activity",
+        "update_activity": "Update to an existing activity",
+        "new_milestone": "New milestone",
+        "update_milestone": "Update to an existing milestone",
+        "skipped": "Not converted"
+      },
+      "issue": {
+        "sample_note": "The file still says it holds sample data (MODÈLE). Check that this is the final work plan.",
+        "no_name": "No activity name, so the row was not converted.",
+        "deliverable_unknown": "The Livrable column ({value}) names no deliverable you can see. Put the deliverable's ID in deliverable_id.",
+        "deliverable_missing": "No deliverable. Put the deliverable's ID in deliverable_id.",
+        "bad_date": "{column} is not a date ({value}). Fill in the date.",
+        "dates_missing": "The start or end date is missing. Fill it in.",
+        "end_before_start": "The end date is before the start date.",
+        "bad_progress": "Avancement is not a percentage ({value}). Fill in progress_pct.",
+        "owner_needed": "The Responsable is {name}. Put that person's email in owner_email.",
+        "milestone_details": "Choose milestone_type and pathway_stage.",
+        "not_in_plan": "{id} {name} is under {deliverable} on the dashboard but not in the work plan. Check whether a row of the work plan is the same item under another name."
+      }
+    }
+  },
   "approvals": {
     "title": "Approvals",
     "intro": "Updates waiting for your approval, grouped by who sent them, oldest first.",
