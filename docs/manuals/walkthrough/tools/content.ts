@@ -857,7 +857,7 @@ export function pages(): Page[] {
         cols(
           list([
             'Fill only the sheets you need.',
-            'Do not rename sheets or change the headings.',
+            'Yellow cells are yours to fill in. Grey cells are locked, and so are the sheets.',
             'Pick values from the drop-down lists. Type dates as dates. Do not use formulas.',
           ]),
           list([
@@ -895,7 +895,7 @@ export function pages(): Page[] {
         lead('Turn a partner’s work plan, in the programme’s Excel template, into a filled bulk upload file.'),
         who('Super administrators', ADMINS, 'Monitoring & Evaluation officers', 'Reform leads'),
         steps([
-          'Open <b>Bulk upload</b> and select <b>Upload and check</b>. Follow the work plan link to open <b>Convert a work plan</b>.',
+          'Open <b>Bulk upload</b>. Under <b>Get your template</b>, follow the work plan link to open <b>Convert a work plan</b>.',
           'Choose the workbook under <b>Work plan file (.xlsx)</b>. If every row with an empty <b>Livrable</b> cell belongs to the same deliverable, choose it under <b>Deliverable for rows with an empty Livrable column</b>. A filled <b>Livrable</b> cell must give the deliverable’s ID or its exact name.',
           'Select <b>Convert</b>. The download uses bulk upload template 1.2.0. It opens on <b>Work_plan_check</b>, which shows what happened to each row and what to fill in.',
           'Make the changes it asks for in <b>Activities</b> and <b>Milestones</b>. Fill in missing deliverables and IDs. For a missing owner, give the person’s registered email in <b>owner_email</b> or the institution that owns the item in <b>owner_institution</b>. For a new milestone, choose <b>milestone_type</b> and <b>pathway_stage</b>. Fix flagged dates. For an item at 100 %, put the completion date in <b>actual_date</b> and make sure it has evidence.',
