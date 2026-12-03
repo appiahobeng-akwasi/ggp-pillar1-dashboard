@@ -21,8 +21,9 @@ export type ReadResult = {
   baseline?: Record<string, Baseline>;
 };
 
-// New_IDs is the pre-filled template's list of free IDs (decision 177), not data.
-const NOT_DATA = new Set(['README', 'Lists', 'New_IDs', 'Baseline']);
+// New_IDs is the pre-filled template's list of free IDs (decision 177), and Work_plan_check a
+// converted work plan's notes (decision 202): neither is data.
+const NOT_DATA = new Set(['README', 'Lists', 'New_IDs', 'Baseline', 'Work_plan_check']);
 const MAX_ROWS_READ = 2001;
 const MAX_TEMPLATE_COLUMNS = Math.max(...Object.values(TEMPLATE_SHEETS).map((columns) => columns.length));
 const MAX_HEADING_LENGTH = Math.max(...Object.values(TEMPLATE_SHEETS).flat().map((column) => column.length));

@@ -704,6 +704,23 @@ export function pages(): Page[] {
     },
     {
       part: P7,
+      title: 'Convertir un plan de travail',
+      blocks: [
+        lead("Transformez le plan de travail d'un partenaire, au format Excel du programme, en fichier d'importation groupée rempli."),
+        who('Super-administrateurs', ADMINS, 'Chargé(e)s de suivi-évaluation', 'Responsables de réforme'),
+        steps([
+          "Ouvrez <b>Importation groupée</b> et sélectionnez <b>Importer et vérifier</b>. Suivez le lien du plan de travail pour ouvrir <b>Convertir un plan de travail</b>.",
+          "Choisissez le classeur dans <b>Fichier du plan de travail (.xlsx)</b>. Si toutes les lignes où <b>Livrable</b> est vide relèvent du même livrable, choisissez-le dans <b>Livrable pour les lignes dont la colonne Livrable est vide</b>. Une cellule <b>Livrable</b> remplie doit contenir l'identifiant ou le nom exact du livrable.",
+          "Sélectionnez <b>Convertir</b>. Le fichier téléchargé utilise le modèle d'importation 1.2.0. Il s'ouvre sur <b>Work_plan_check</b>, qui indique le résultat de chaque ligne et ce qu'il faut compléter.",
+          "Faites les corrections demandées dans <b>Activities</b> et <b>Milestones</b>. Renseignez les livrables et les identifiants manquants. Pour un responsable manquant, indiquez l'adresse e-mail enregistrée dans <b>owner_email</b> ou l'institution responsable dans <b>owner_institution</b>. Pour un nouveau jalon, choisissez <b>milestone_type</b> et <b>pathway_stage</b>. Corrigez les dates signalées. Pour un élément à 100 %, renseignez la date d'achèvement dans <b>actual_date</b> et vérifiez qu'il a une preuve.",
+          "Enregistrez le fichier et importez-le depuis <b>Importation groupée</b>. La feuille <b>Work_plan_check</b> peut rester dans le fichier. Corrigez les problèmes signalés lors de l'importation. Une autre personne doit approuver le fichier pour que le tableau de bord change.",
+        ]),
+        p("Le convertisseur lit la feuille <b>Calendrier</b>. Une ligne qui a un nom d'activité et deux dates identiques devient un jalon. Les autres lignes qui ont un nom deviennent des activités. Les lignes sans nom d'activité sont ignorées."),
+        p("Le mois suivant, gardez les mêmes noms, les mêmes livrables et les mêmes types d'éléments pour mettre à jour les éléments existants. Lisez <b>Sur le tableau de bord mais pas dans le plan de travail</b>, surtout si le partenaire a renommé une activité. La conversion ne change rien sur le tableau de bord."),
+      ],
+    },
+    {
+      part: P7,
       title: "Saisir une mise à jour pour quelqu'un d'autre",
       blocks: [
         lead("Utilisez cette fonction quand quelqu'un vous donne une mise à jour par téléphone, WhatsApp, en réunion ou par courrier, sans la saisir lui-même."),

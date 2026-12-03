@@ -69,7 +69,7 @@ const allowedInXml = (ch: string) => {
   const code = ch.charCodeAt(0);
   return code >= 0x20 || code === 0x09 || code === 0x0a || code === 0x0d;
 };
-const esc = (s: string) =>
+export const esc = (s: string) =>
   [...s]
     .filter(allowedInXml)
     .join('')
@@ -91,8 +91,13 @@ export function excelDate(iso: string): number {
   return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000;
 }
 
-const textCell = (ref: string, value: string, style: number) => `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
-const numberCell = (ref: string, value: number, style: number) => `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+/**
+ * Text as Excel stores it: Excel reads _x0041_ in a cell as the character it codes (here A), so a
+ * literal one is written with its underscore coded as _x005F_.
+ */
+const excelText = (s: string) => esc(s).replace(/_(x[0-9A-Fa-f]{4}_)/g, '_x005F_$1');
+export const textCell = (ref: string, value: string, style: number) => `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${excelText(value)}</t></is></c>`;
+export const numberCell = (ref: string, value: number, style: number) => `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
 const emptyCell = (ref: string, style: number) => `<c r="${ref}" s="${style}"/>`;
 
 /** Puts a cell into a sheet's XML, replacing the one there or adding it (and its row) in order. */
@@ -106,7 +111,8 @@ export function setCell(sheet: string, ref: string, cellXml: string): string {
     const next = rows.find((m) => Number(m[1]) > row);
     const rowXml = `<row r="${row}">${cellXml}</row>`;
     if (next) return sheet.slice(0, next.index) + rowXml + sheet.slice(next.index);
-    return sheet.replace('</sheetData>', `${rowXml}</sheetData>`).replace('<sheetData/>', `<sheetData>${rowXml}</sheetData>`);
+    // Replacer functions: a value holding $& or $' must go in as written.
+    return sheet.replace('</sheetData>', () => `${rowXml}</sheetData>`).replace('<sheetData/>', () => `<sheetData>${rowXml}</sheetData>`);
   }
   const open = found[0].replace(/\/>$/, '>').replace(/>[\s\S]*$/, '>');
   const cells = [...(found[1] ?? '').matchAll(/<c r="([A-Z]+)\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)].map((m) => ({ col: m[1]!, xml: m[0] }));
@@ -117,13 +123,13 @@ export function setCell(sheet: string, ref: string, cellXml: string): string {
 }
 
 /** The headings of row 1, by column letter, in order. */
-function headings(sheet: string): { col: string; name: string }[] {
+export function headings(sheet: string): { col: string; name: string }[] {
   const row = /<row r="1"[^>]*>([\s\S]*?)<\/row>/.exec(sheet)?.[1] ?? '';
   return [...row.matchAll(/<c r="([A-Z]+)1"[^>]*>[\s\S]*?<t[^>]*>([^<]*)<\/t>/g)].map((m) => ({ col: m[1]!, name: m[2]! }));
 }
 
 /** Where each sheet's XML is, by sheet name. */
-function sheetPaths(files: Map<string, Buffer>): Map<string, string> {
+export function sheetPaths(files: Map<string, Buffer>): Map<string, string> {
   const workbook = files.get('xl/workbook.xml')!.toString('utf8');
   const rels = files.get('xl/_rels/workbook.xml.rels')!.toString('utf8');
   const targets = new Map([...rels.matchAll(/<Relationship\b[^>]*?Id="([^"]+)"[^>]*?Target="([^"]+)"/g)].map((m) => [m[1]!, m[2]!.replace(/^\//, '')]));
@@ -181,7 +187,7 @@ function fillSheet(sheet: string, name: PrefilledSheet, rows: Record<string, Pre
     });
     const rowXml = `<row r="${r}">${cells.join('')}</row>`;
     const existing = new RegExp(`<row r="${r}"[^>]*?(?:/>|>[\\s\\S]*?</row>)`);
-    xml = existing.test(xml) ? xml.replace(existing, rowXml) : xml.replace('</sheetData>', `${rowXml}</sheetData>`);
+    xml = existing.test(xml) ? xml.replace(existing, () => rowXml) : xml.replace('</sheetData>', () => `${rowXml}</sheetData>`);
   });
   return xml.replace('</sheetData>', `</sheetData>${PROTECT}`);
 }
@@ -224,7 +230,7 @@ function baselineSheet(input: PersonalTemplateInput, headingsBySheet: Map<Prefil
 }
 
 /** Adds a sheet at the end of the workbook. */
-function addSheet(files: Map<string, Buffer>, name: string, xml: string, relId: string, hidden: boolean): void {
+export function addSheet(files: Map<string, Buffer>, name: string, xml: string, relId: string, hidden: boolean): void {
   const text = (path: string) => files.get(path)!.toString('utf8');
   const put = (path: string, content: string) => files.set(path, Buffer.from(content, 'utf8'));
   const workbook = text('xl/workbook.xml');

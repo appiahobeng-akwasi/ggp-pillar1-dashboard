@@ -1,0 +1,121 @@
+---
+import Base from '../../layouts/Base.astro';
+import { intlLocale, t, type MessageKey } from '../../i18n';
+import { BULK_ROLES } from '../../lib/bulk/roles';
+import { convertWorkplanFor, MAX_WORKPLAN_BYTES, workplanDeliverables } from '../../lib/workplan';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fuploads%2Fworkplan', 303);
+const allowed = BULK_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
+
+const deliverables = allowed ? await workplanDeliverables(user) : [];
+const errors = {
+  unreadable: 'workplan.error_unreadable',
+  not_a_workplan: 'workplan.error_not_a_workplan',
+  nothing_to_convert: 'workplan.error_nothing',
+} as const;
+
+let error: MessageKey | null = null;
+let defaultDeliverableId: string | null = null;
+// A form the browser could not have sent (a broken multipart body) is answered as a bad request.
+const form = Astro.request.method === 'POST' && allowed ? await Astro.request.formData().catch(() => null) : undefined;
+if (form === null) {
+  Astro.response.status = 400;
+  error = errors.unreadable;
+} else if (form) {
+  const choice = form.get('deliverable');
+  defaultDeliverableId = deliverables.find(({ id }) => id === choice)?.id ?? null;
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0) {
+    error = errors.unreadable;
+  } else if (file.size > MAX_WORKPLAN_BYTES) {
+    error = 'workplan.error_too_big';
+  } else {
+    const result = await convertWorkplanFor(user, {
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      fileName: file.name,
+      defaultDeliverableId,
+      lang,
+    });
+    if (result.ok) {
+      const fallbackName = result.fileName.replace(/[^\w. -]+/g, '_');
+      let disposition = `attachment; filename="${fallbackName}"`;
+      if (fallbackName !== result.fileName) {
+        const encodedName = encodeURIComponent(result.fileName).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+        disposition += `; filename*=UTF-8''${encodedName}`;
+      }
+      return new Response(new Uint8Array(result.file), {
+        headers: {
+          'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'content-disposition': disposition,
+          'cache-control': 'private, no-store',
+        },
+      });
+    }
+    error = errors[result.error];
+  }
+}
+
+const { compare } = new Intl.Collator(intlLocale(lang));
+const choices = [...deliverables].sort((a, b) => compare(a.reformId, b.reformId) || compare(a.workstreamName, b.workstreamName) || compare(a.id, b.id));
+---
+
+<Base title={t(lang, 'workplan.title')}>
+  <div class="reading">
+    <p class="crumb"><a href="/uploads">{t(lang, 'bulk.back')}</a></p>
+    <div class="page-head">
+      <h1>{t(lang, 'workplan.title')}</h1>
+      {allowed && <p>{t(lang, 'workplan.intro')}</p>}
+    </div>
+    {
+      !allowed ? (
+        <p class="notice">{t(lang, 'bulk.not_allowed')}</p>
+      ) : (
+        <div class="card stack">
+          {error && <p class="error" role="alert">{t(lang, error)}</p>}
+          <form method="post" action="/uploads/workplan" enctype="multipart/form-data" class="stack" data-download>
+            <div class="drop">
+              <label for="file">{t(lang, 'workplan.file_label')}</label>
+              <input id="file" name="file" type="file" accept=".xlsx" required />
+            </div>
+            <div>
+              <label for="deliverable">{t(lang, 'workplan.deliverable_label')}</label>
+              <select id="deliverable" name="deliverable" aria-describedby="deliverable-hint">
+                <option value="" selected={defaultDeliverableId === null}>{t(lang, 'workplan.deliverable_none')}</option>
+                {choices.map(({ id, name }) => (
+                  <option value={id} selected={id === defaultDeliverableId}>{id} · {name}</option>
+                ))}
+              </select>
+              <p class="hint" id="deliverable-hint">{t(lang, 'workplan.deliverable_hint')}</p>
+            </div>
+            <button class="btn" type="submit">{t(lang, 'workplan.submit')}</button>
+          </form>
+          <p class="hint">{t(lang, 'workplan.after')}</p>
+        </div>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .crumb {
+    font-size: var(--text-sm);
+    margin-bottom: var(--space-2);
+  }
+  .drop {
+    padding: var(--space-6) var(--space-4);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    text-align: center;
+  }
+  .drop label {
+    margin-bottom: var(--space-3);
+  }
+  .drop input {
+    max-width: 100%;
+  }
+  #deliverable-hint {
+    margin: var(--space-1) 0 0;
+  }
+</style>
