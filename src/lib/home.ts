@@ -43,7 +43,7 @@ const LINKS = {
   confirmations: { href: '/approvals?show=confirmations', key: 'approvals.filter_confirmations', when: (a) => a.approver },
   on_behalf: { href: '/on-behalf', key: 'items.action_on_behalf', when: (a) => a.admin },
   uploads: { href: '/uploads', key: 'nav.uploads', when: (a) => a.bulk },
-  upload_new: { href: '/uploads/new', key: 'new.upload', when: (a) => a.bulk },
+  upload_new: { href: '/uploads', key: 'new.upload', when: (a) => a.bulk },
   upload_history: { href: '/uploads', key: 'home.link_upload_history', when: (a) => a.bulk },
   reviews: { href: '/reviews', key: 'reviews.title', when: internal },
   review_calendar: { href: '/governance?tab=reviews', key: 'home.link_review_calendar', when: internal },

@@ -291,8 +291,8 @@ const range = (f: Fact) => {
           label={t(lang, 'merl.tabs_label')}
           current={tab}
           tabs={[
-            { key: 'indicators', label: t(lang, 'merl.indicators'), count: indicators.length, href: link({ tab: 'indicators' }) },
-            { key: 'breakdowns', label: t(lang, 'merl.breakdowns'), count: groups.length, href: link({ tab: 'breakdowns' }) },
+            { key: 'indicators', label: t(lang, 'merl.indicators'), count: indicators.length, quiet: true, href: link({ tab: 'indicators' }) },
+            { key: 'breakdowns', label: t(lang, 'merl.breakdowns'), count: groups.length, quiet: true, href: link({ tab: 'breakdowns' }) },
             { key: 'learning', label: t(lang, 'merl.learning'), count: data.learning.length, href: link({ tab: 'learning' }) },
           ]}
         />
@@ -306,7 +306,7 @@ const range = (f: Fact) => {
               levelsShown.map((level) => (
                 <div class="level-block">
                   <h2 class="level-title">
-                    {t(lang, `merl.level_${level}` as MessageKey)} <span class="tab-pill">{indicators.filter((i) => i.result_level === level).length}</span>
+                    {t(lang, `merl.level_${level}` as MessageKey)} <span class="tab-pill quiet">{indicators.filter((i) => i.result_level === level).length}</span>
                   </h2>
                   <div class="table-wrap">
                     <table class="data-table quiet">

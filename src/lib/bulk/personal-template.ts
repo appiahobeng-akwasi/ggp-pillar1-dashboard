@@ -12,8 +12,17 @@
 //   - the decision status list has In progress and On hold (decision 175).
 //   - the stage list has the seven stages: Institutionalised, merged into stage 7, is left out
 //     (decision 184).
-// Excel's protection has no password: it prevents slips, not determined edits. The upload's checks
-// stay the safety net. Pure: the route that serves it reads the data.
+// Hardened (3 Dec 2026), with no macros (an upload refuses a file with macros, rule F01):
+//   - colours: yellow cells are for the person to fill in, grey cells are locked;
+//   - every sheet is protected and the workbook's structure is locked, with a password nobody
+//     holds, so sheets cannot be added, renamed, deleted or unhidden (the Baseline stays hidden);
+//   - drop-downs are linked to the person's own lists: the deliverables and workstreams they
+//     work on, and the free IDs for new items; every check has a prompt and an alert in the
+//     person's language.
+// Excel's protection stops slips and casual edits, not someone who edits the file's XML: the
+// upload's checks and the approval by someone else stay the real safeguard. Pure: the route that
+// serves it reads the data.
+import { t, type Lang, type MessageKey } from '../../i18n';
 import { readZip, writeZip } from './xlsx-zip';
 
 export const PREFILLED_SHEETS = ['Workstreams', 'Deliverables', 'Activities', 'Milestones'] as const;
@@ -62,12 +71,15 @@ export type PersonalTemplateInput = {
   preparedFor: string;
   /** YYYY-MM-DD */
   preparedOn: string;
+  /** The language of the prompts and alerts on the drop-downs and checks; the README has both. */
+  lang?: Lang;
 };
 
-// XML 1.0 has no place for control characters other than tab, line feed and carriage return.
+// The characters XML 1.0 allows (section 2.2): tab, line feed, carriage return and the rest of
+// Unicode except lone surrogates, U+FFFE and U+FFFF. Anything else makes the sheet unreadable.
 const allowedInXml = (ch: string) => {
-  const code = ch.charCodeAt(0);
-  return code >= 0x20 || code === 0x09 || code === 0x0a || code === 0x0d;
+  const code = ch.codePointAt(0)!;
+  return code === 0x09 || code === 0x0a || code === 0x0d || (code >= 0x20 && code <= 0xd7ff) || (code >= 0xe000 && code <= 0xfffd) || code >= 0x10000;
 };
 export const esc = (s: string) =>
   [...s]
@@ -142,38 +154,71 @@ export function sheetPaths(files: Map<string, Buffer>): Map<string, string> {
   return out;
 }
 
+/** The workbook's colours: yellow to fill in, grey locked (shown in the key on the upload page). */
+export const OPEN_FILL = 'FFFFF2CC';
+export const LOCKED_FILL = 'FFD9D9D9';
+
+type Styles = { open: number; openDate: number; locked: number };
+
 /** Adds the styles the pre-filled file needs; returns their numbers. */
-function addStyles(styles: string): { xml: string; open: number; openDate: number; locked: number } {
+function addStyles(styles: string): { xml: string } & Styles {
   const fills = /<fills count="(\d+)">/.exec(styles);
+  const borders = /<borders count="(\d+)">/.exec(styles);
   const xfs = /<cellXfs count="(\d+)">/.exec(styles);
-  if (!fills || !xfs) throw new Error('The template has no fills or cell formats');
-  const fill = Number(fills[1]);
+  if (!fills || !borders || !xfs) throw new Error('The template has no fills, borders or cell formats');
+  const yellow = Number(fills[1]);
+  const grey = yellow + 1;
+  // A filled cell hides Excel's grid, so filled cells get a light grid of their own.
+  const border = Number(borders[1]);
   const first = Number(xfs[1]);
   const added = [
-    // Open text and numbers.
-    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyProtection="1"><protection locked="0"/></xf>',
-    // Open dates (the template's yyyy-mm-dd).
-    '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyProtection="1"><protection locked="0"/></xf>',
-    // Locked, on pale sage, so people see at once what they cannot change.
-    `<xf numFmtId="0" fontId="0" fillId="${fill}" borderId="0" xfId="0" applyFill="1" applyProtection="1"><protection locked="1"/></xf>`,
+    // Open text and numbers, on yellow.
+    `<xf numFmtId="0" fontId="0" fillId="${yellow}" borderId="${border}" xfId="0" applyFill="1" applyBorder="1" applyProtection="1"><protection locked="0"/></xf>`,
+    // Open dates (the template's yyyy-mm-dd), on yellow.
+    `<xf numFmtId="164" fontId="0" fillId="${yellow}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyProtection="1"><protection locked="0"/></xf>`,
+    // Locked, on grey, so people see at once what they cannot change.
+    `<xf numFmtId="0" fontId="0" fillId="${grey}" borderId="${border}" xfId="0" applyFill="1" applyBorder="1" applyProtection="1"><protection locked="1"/></xf>`,
   ];
+  const solid = (rgb: string) => `<fill><patternFill patternType="solid"><fgColor rgb="${rgb}"/><bgColor indexed="64"/></patternFill></fill>`;
+  const side = (name: string) => `<${name} style="thin"><color rgb="FFBFBFBF"/></${name}>`;
   const xml = styles
-    .replace(/<fills count="\d+">([\s\S]*?)<\/fills>/, (_m, inner: string) => `<fills count="${fill + 1}">${inner}<fill><patternFill patternType="solid"><fgColor rgb="FFE4ECE7"/><bgColor indexed="64"/></patternFill></fill></fills>`)
+    .replace(/<fills count="\d+">([\s\S]*?)<\/fills>/, (_m, inner: string) => `<fills count="${grey + 1}">${inner}${solid(OPEN_FILL)}${solid(LOCKED_FILL)}</fills>`)
+    .replace(/<borders count="\d+">([\s\S]*?)<\/borders>/, (_m, inner: string) => `<borders count="${border + 1}">${inner}<border>${['left', 'right', 'top', 'bottom'].map(side).join('')}<diagonal/></border></borders>`)
     .replace(/<cellXfs count="\d+">([\s\S]*?)<\/cellXfs>/, (_m, inner: string) => `<cellXfs count="${first + added.length}">${inner}${added.join('')}</cellXfs>`);
   return { xml, open: first, openDate: first + 1, locked: first + 2 };
 }
 
-const PROTECT = '<sheetProtection sheet="1" objects="1" scenarios="1" formatCells="0" formatColumns="0" formatRows="0" insertRows="0" sort="0" autoFilter="0"/>';
+/**
+ * The protection's password was made at random, hashed (SHA-512, as Excel does) and thrown away
+ * on 3 Dec 2026: nobody holds it, so nobody can lift the protection in Excel. A fresh copy comes
+ * from Bulk upload.
+ */
+const LOCK = { algorithm: 'SHA-512', hash: 'FZ0QjsaNcXIY3M7f8sAlJJVAPIuMNF/ljIfgPv/FQwVKxRM7AXYJ04MZYVzmdlj3FfoODBqhGtHoVsyWFXc4PQ==', salt: 'S8XLkQR9QWdY1Xzj85BqCA==', spin: 100000 };
 
-/** Fills one data sheet: the person's rows on top, locked where they name the item. */
-function fillSheet(sheet: string, name: PrefilledSheet, rows: Record<string, PrefillValue>[], s: { open: number; openDate: number; locked: number }): string {
+/**
+ * Every sheet: protected, with column widths and row heights free to change, and sorting and
+ * filtering allowed. Cells, rows and columns cannot be formatted, inserted or deleted, so the
+ * colours and the headings stay as they are.
+ */
+export const PROTECT = `<sheetProtection algorithmName="${LOCK.algorithm}" hashValue="${LOCK.hash}" saltValue="${LOCK.salt}" spinCount="${LOCK.spin}" sheet="1" objects="1" scenarios="1" formatColumns="0" formatRows="0" sort="0" autoFilter="0"/>`;
+/** The workbook: no sheet added, removed, renamed, moved, hidden or shown. */
+export const LOCK_WORKBOOK = `<workbookProtection workbookAlgorithmName="${LOCK.algorithm}" workbookHashValue="${LOCK.hash}" workbookSaltValue="${LOCK.salt}" workbookSpinCount="${LOCK.spin}" lockStructure="1"/>`;
+
+/** Puts the sheet's protection in its place: straight after the cell data. */
+const protect = (sheet: string) => sheet.replace(/<sheetProtection\b[^>]*\/>/, '').replace('</sheetData>', () => `</sheetData>${PROTECT}`);
+
+/**
+ * Prepares one data sheet: the person's rows on top, locked where they name the item; every other
+ * cell under a heading open, on yellow; the rest of the sheet locked.
+ */
+function fillSheet(sheet: string, name: PrefilledSheet | null, rows: Record<string, PrefillValue>[], s: Styles): string {
   const heads = headings(sheet);
   const dateStyle = /<c r="[A-Z]+2" s="(\d+)"/.exec(sheet)?.[1];
   // Empty cells below stay open: columns default to the open style, and the template's date
   // cells keep their format but open.
   let xml = sheet.replace(/<col\b([^>]*?)\/>/g, (m, attrs: string) => (attrs.includes(' style=') ? m : `<col${attrs} style="${s.open}"/>`));
   if (dateStyle !== undefined) xml = xml.replace(new RegExp(`(<c r="[A-Z]+(?:[2-9]|\\d{2,})" )s="${dateStyle}"`, 'g'), `$1s="${s.openDate}"`);
-  const locked = new Set(LOCKED_COLUMNS[name]);
+  const locked = new Set(name ? LOCKED_COLUMNS[name] : []);
   rows.forEach((values, i) => {
     const r = i + 2;
     const cells = heads.map(({ col, name: column }) => {
@@ -189,7 +234,7 @@ function fillSheet(sheet: string, name: PrefilledSheet, rows: Record<string, Pre
     const existing = new RegExp(`<row r="${r}"[^>]*?(?:/>|>[\\s\\S]*?</row>)`);
     xml = existing.test(xml) ? xml.replace(existing, () => rowXml) : xml.replace('</sheetData>', () => `${rowXml}</sheetData>`);
   });
-  return xml.replace('</sheetData>', `</sheetData>${PROTECT}`);
+  return protect(xml);
 }
 
 /** The New_IDs sheet: what it is for, in both languages, then the next free IDs. */
@@ -229,6 +274,72 @@ function baselineSheet(input: PersonalTemplateInput, headingsBySheet: Map<Prefil
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.join('')}</sheetData>${PROTECT}</worksheet>`;
 }
 
+const columnLetters = (n: number): string => (n <= 0 ? '' : columnLetters(Math.floor((n - 1) / 26)) + String.fromCharCode(65 + ((n - 1) % 26)));
+
+type CheckText = { promptTitle: string; prompt: string; errorTitle: string; error: string };
+const checkText = (lang: Lang, kind: 'list' | 'date' | 'whole' | 'parent' | 'new_id', params: Record<string, string> = {}): CheckText => {
+  const key = (part: string) => t(lang, `bulk.workbook.${kind}_${part}` as MessageKey, params);
+  return { promptTitle: key('title'), prompt: key('prompt'), errorTitle: key('error_title'), error: key('error') };
+};
+const checkAttrs = (text: CheckText) =>
+  ` showInputMessage="1" showErrorMessage="1" promptTitle="${esc(text.promptTitle)}" prompt="${esc(text.prompt)}" errorTitle="${esc(text.errorTitle)}" error="${esc(text.error)}"`;
+
+/** The template's own checks, each with a prompt and an alert in the person's language. */
+function explainChecks(sheet: string, lang: Lang): string {
+  return sheet.replace(/<dataValidation\b([^>]*)>([\s\S]*?)<\/dataValidation>/g, (whole, attrs: string, body: string) => {
+    const type = /\btype="(\w+)"/.exec(attrs)?.[1];
+    const min = /<formula1>([^<]*)<\/formula1>/.exec(body)?.[1] ?? '';
+    const max = /<formula2>([^<]*)<\/formula2>/.exec(body)?.[1] ?? '';
+    const text = type === 'list' ? checkText(lang, 'list') : type === 'date' ? checkText(lang, 'date') : type === 'whole' ? checkText(lang, 'whole', { min, max }) : null;
+    if (!text) return whole;
+    const kept = attrs.replace(/\s(?:showInputMessage|showErrorMessage|errorTitle|error|promptTitle|prompt|errorStyle)="[^"]*"/g, '');
+    return `<dataValidation${kept}${checkAttrs(text)}>${body}</dataValidation>`;
+  });
+}
+
+/** Adds a drop-down to a column of a sheet, for the rows the template has. */
+function addListCheck(sheet: string, column: string, listName: string, text: CheckText, warning: boolean): string {
+  const col = headings(sheet).find((h) => h.name === column)?.col;
+  if (!col) return sheet;
+  const last = /<dimension ref="[A-Z]+\d+:[A-Z]+(\d+)"/.exec(sheet)?.[1] ?? '2001';
+  const check = `<dataValidation type="list"${warning ? ' errorStyle="warning"' : ''} allowBlank="1"${checkAttrs(text)} sqref="${col}2:${col}${last}"><formula1>${listName}</formula1></dataValidation>`;
+  if (/<dataValidations\b/.test(sheet)) {
+    return sheet.replace(/<dataValidations count="(\d+)">/, (_m, n: string) => `<dataValidations count="${Number(n) + 1}">`).replace('</dataValidations>', () => `${check}</dataValidations>`);
+  }
+  return sheet.replace(/<pageMargins\b/, (m) => `<dataValidations count="1">${check}</dataValidations>${m}`);
+}
+
+/** The person's own lists behind the new drop-downs: on the Lists sheet, each with a name. */
+type OwnList = { name: string; heading: MessageKey; values: string[] };
+function ownLists(input: PersonalTemplateInput): OwnList[] {
+  const ids = (sheet: PrefilledSheet) => (input.rows[sheet] ?? []).map((r) => r[ID_COLUMNS[sheet]]).filter((v): v is string => typeof v === 'string' && v !== '');
+  const free = (sheet: string) => input.nextIds.filter((n) => n.sheet === sheet).flatMap((n) => n.ids);
+  const lists: OwnList[] = [
+    { name: 'L_my_workstream_id', heading: 'bulk.workbook.lists_my_workstream_id', values: ids('Workstreams') },
+    { name: 'L_my_deliverable_id', heading: 'bulk.workbook.lists_my_deliverable_id', values: ids('Deliverables') },
+    { name: 'L_free_workstream_id', heading: 'bulk.workbook.lists_free_workstream_id', values: free('Workstreams') },
+    { name: 'L_free_deliverable_id', heading: 'bulk.workbook.lists_free_deliverable_id', values: free('Deliverables') },
+    { name: 'L_free_activity_id', heading: 'bulk.workbook.lists_free_activity_id', values: free('Activities') },
+    { name: 'L_free_milestone_id', heading: 'bulk.workbook.lists_free_milestone_id', values: free('Milestones') },
+  ];
+  return lists.filter((l) => l.values.length > 0);
+}
+
+/**
+ * Which column of which sheet each list is for. Both kinds only warn: a parent may be a workstream
+ * or deliverable added further up the same file, and a new ID may be typed. The upload checks the
+ * parent and the person's reforms (B03, B11) whatever Excel let through.
+ */
+const OWN_CHECKS: { sheet: PrefilledSheet; column: string; list: string; kind: 'parent' | 'new_id'; of?: PrefilledSheet }[] = [
+  { sheet: 'Deliverables', column: 'workstream_id', list: 'L_my_workstream_id', kind: 'parent', of: 'Workstreams' },
+  { sheet: 'Activities', column: 'deliverable_id', list: 'L_my_deliverable_id', kind: 'parent', of: 'Deliverables' },
+  { sheet: 'Milestones', column: 'deliverable_id', list: 'L_my_deliverable_id', kind: 'parent', of: 'Deliverables' },
+  { sheet: 'Workstreams', column: 'workstream_id', list: 'L_free_workstream_id', kind: 'new_id' },
+  { sheet: 'Deliverables', column: 'deliverable_id', list: 'L_free_deliverable_id', kind: 'new_id' },
+  { sheet: 'Activities', column: 'activity_id', list: 'L_free_activity_id', kind: 'new_id' },
+  { sheet: 'Milestones', column: 'milestone_id', list: 'L_free_milestone_id', kind: 'new_id' },
+];
+
 /** Adds a sheet at the end of the workbook. */
 export function addSheet(files: Map<string, Buffer>, name: string, xml: string, relId: string, hidden: boolean): void {
   const text = (path: string) => files.get(path)!.toString('utf8');
@@ -248,15 +359,18 @@ export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
   const text = (path: string) => files.get(path)!.toString('utf8');
   const put = (path: string, xml: string) => files.set(path, Buffer.from(xml, 'utf8'));
 
+  const lang = input.lang ?? 'en';
   const styles = addStyles(text('xl/styles.xml'));
   put('xl/styles.xml', styles.xml);
 
+  // Every data sheet: the person's rows on the four pre-filled ones, open yellow cells under the
+  // headings, the rest locked; the template's checks explained in the person's language.
   const headingsBySheet = new Map<PrefilledSheet, string[]>();
-  for (const name of PREFILLED_SHEETS) {
-    const path = paths.get(name);
-    if (!path) continue;
-    headingsBySheet.set(name, headings(text(path)).map((h) => h.name));
-    put(path, fillSheet(text(path), name, input.rows[name] ?? [], styles));
+  for (const [name, path] of paths) {
+    if (name === 'README' || name === 'Lists') continue;
+    const prefilled = (PREFILLED_SHEETS as readonly string[]).includes(name) ? (name as PrefilledSheet) : null;
+    if (prefilled) headingsBySheet.set(prefilled, headings(text(path)).map((h) => h.name));
+    put(path, explainChecks(fillSheet(text(path), prefilled, prefilled ? (input.rows[prefilled] ?? []) : [], styles), lang));
   }
 
   // README: the title, how IDs work in this file, and the mark the upload reads.
@@ -268,7 +382,10 @@ export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
     xml = setCell(xml, 'B4', textCell('B4', `${input.preparedFor}, ${input.preparedOn}`, 0));
     xml = setCell(xml, 'A7', textCell('A7', '2. Your items are already listed. Their ID, reform, parent and name are locked (grey). Change what has changed; a row you leave exactly as it is is not sent. For a new item, add a row at the bottom with an ID from the New_IDs sheet.', 0));
     xml = setCell(xml, 'A15', textCell('A15', "2. Vos éléments sont déjà listés. L'identifiant, la réforme, l'élément parent et le nom sont verrouillés (en gris). Modifiez ce qui a changé ; une ligne laissée telle quelle n'est pas envoyée. Pour un nouvel élément, ajoutez une ligne en bas avec un identifiant de la feuille New_IDs.", 0));
-    put(readme, xml);
+    // The colours and the protection, in both languages, under each part.
+    xml = setCell(xml, 'A12', textCell('A12', t('en', 'bulk.workbook.legend'), 0));
+    xml = setCell(xml, 'A20', textCell('A20', t('fr', 'bulk.workbook.legend'), 0));
+    put(readme, protect(xml));
   }
 
   // Decision statuses In progress and On hold (decision 175), in the list behind the drop-down.
@@ -314,6 +431,39 @@ export function buildPersonalTemplate(input: PersonalTemplateInput): Buffer {
     }
   }
 
+  // The person's own lists, after the template's on the Lists sheet, and the drop-downs on them.
+  if (lists) {
+    let xml = text(lists);
+    const used = Math.max(0, ...[...xml.matchAll(/<c r="([A-Z]+)\d+"/g)].map((m) => columnNumber(m[1]!)));
+    const headerStyle = /<c r="A1" s="(\d+)"/.exec(xml)?.[1] ?? '0';
+    const names: string[] = [];
+    ownLists(input).forEach((list, i) => {
+      const col = columnLetters(used + 1 + i);
+      xml = setCell(xml, `${col}1`, textCell(`${col}1`, t(lang, list.heading), Number(headerStyle)));
+      list.values.forEach((value, r) => {
+        xml = setCell(xml, `${col}${r + 2}`, textCell(`${col}${r + 2}`, value, 0));
+      });
+      names.push(`<definedName name="${list.name}">Lists!$${col}$2:$${col}$${list.values.length + 1}</definedName>`);
+      for (const check of OWN_CHECKS.filter((c) => c.list === list.name)) {
+        const path = paths.get(check.sheet);
+        if (!path) continue;
+        const message = check.kind === 'parent' ? checkText(lang, 'parent', { sheet: check.of! }) : checkText(lang, 'new_id');
+        put(path, addListCheck(text(path), check.column, list.name, message, true));
+      }
+    });
+    // The used range grows to take the new columns, or readers that trust it miss them.
+    const cells = [...xml.matchAll(/<c r="([A-Z]+)(\d+)"/g)];
+    const lastCol = Math.max(1, ...cells.map((m) => columnNumber(m[1]!)));
+    const lastRow = Math.max(1, ...cells.map((m) => Number(m[2])));
+    xml = xml.replace(/<dimension ref="[^"]*"\s*\/>/, `<dimension ref="A1:${columnLetters(lastCol)}${lastRow}"/>`);
+    if (names.length > 0) workbook = workbook.replace('</definedNames>', () => `${names.join('')}</definedNames>`);
+    put(lists, protect(xml));
+  }
+
+  // The structure locked: no sheet added, removed, renamed or shown (the Baseline stays hidden).
+  workbook = /<workbookProtection\b[^>]*\/>/.test(workbook)
+    ? workbook.replace(/<workbookProtection\b[^>]*\/>/, LOCK_WORKBOOK)
+    : workbook.replace(/(<workbookPr\b[^>]*\/>)/, (m) => `${m}${LOCK_WORKBOOK}`);
   put('xl/workbook.xml', workbook);
   // New_IDs and the hidden Baseline, last, so no other sheet moves.
   addSheet(files, NEW_IDS_SHEET, newIdsSheet(input, 3), 'rIdNewIds', false);

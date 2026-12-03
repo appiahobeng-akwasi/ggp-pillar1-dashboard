@@ -60,14 +60,14 @@ const oldest = updates[0] ? days(updates[0].createdAt) : 0;
   {approved !== null && <Toast message={t(lang, 'approvals.batch_done', { approved, failed: failed ?? '0' })} testId="batch-done" />}
   <nav class="tabs" aria-label={t(lang, 'approvals.title')}>
     <a href="/approvals" aria-current={!onlyConfirmations ? 'page' : undefined}>
-      {t(lang, 'approvals.filter_all')} <span class="tab-pill">{all.length}</span>
+      {t(lang, 'approvals.filter_all')} <span class:list={['tab-pill', { zero: (all.length) === 0 }]}>{all.length}</span>
     </a>
     <a href="/approvals?show=confirmations" aria-current={onlyConfirmations ? 'page' : undefined}>
-      {t(lang, 'approvals.filter_confirmations')} <span class="tab-pill">{confirmations.length}</span>
+      {t(lang, 'approvals.filter_confirmations')} <span class:list={['tab-pill', { zero: (confirmations.length) === 0 }]}>{confirmations.length}</span>
     </a>
     {canValidateEvidence && (
       <a href="/evidence" data-testid="evidence-validation-link">
-        {t(lang, 'evidence.validation_tab')} <span class="tab-pill">{pendingEvidence}</span>
+        {t(lang, 'evidence.validation_tab')} <span class:list={['tab-pill', { zero: (pendingEvidence) === 0 }]}>{pendingEvidence}</span>
       </a>
     )}
   </nav>

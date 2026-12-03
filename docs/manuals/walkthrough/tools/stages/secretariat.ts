@@ -5,7 +5,7 @@ import { go, open, scrollTo, shot, L, PEOPLE, K } from '../lib';
 export default async function secretariat(): Promise<void> {
   const { page, ctx } = await open('admin', { height: 900 });
 
-  await go(page, '/uploads/new');
+  await go(page, '/uploads');
   await shot(page, '60-bulk-upload', [
     { n: 1, on: '[data-testid="template-download"]', at: 'l' },
     { n: 2, on: page.locator('input[type="file"]'), at: 'l', pad: 8 },

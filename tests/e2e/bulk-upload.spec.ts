@@ -12,7 +12,8 @@ test.afterEach(removeTestRecords);
 
 const FILE_LABEL = 'Excel file (.xlsx) or CSV, up to 5 MB';
 async function uploadFile(page: Page, name: string, buffer: Buffer): Promise<string> {
-  await page.goto('/uploads/new');
+  // The Bulk upload page holds the template, the form and the person's uploads in one view.
+  await page.goto('/uploads');
   await page.getByLabel(FILE_LABEL).setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
   await page.getByRole('button', { name: 'Upload and check' }).click();
   await page.waitForURL(/\/uploads\/[0-9a-f-]{36}$/);
@@ -39,9 +40,10 @@ test('upload, see what to fix, fix it in the preview, pass; the same file again 
     },
   });
   await signIn(page, email);
-  // The menu's link: the home page, where sign-in lands, names Bulk upload too (decision 193).
+  // The menu's link opens Bulk upload, with the template and the upload form on the same page
+  // (decision 203): no second step before the file can be chosen.
   await page.getByTestId('nav-work').getByRole('link', { name: 'Bulk upload' }).click();
-  await page.getByRole('link', { name: 'Upload and check' }).click();
+  await expect(page).toHaveURL(/\/uploads$/);
   await page.getByLabel(FILE_LABEL).setInputFiles({ name: 'ra1-update.xlsx', mimeType: 'application/octet-stream', buffer: file });
   await page.getByRole('button', { name: 'Upload and check' }).click();
   await page.waitForURL(/\/uploads\/[0-9a-f-]{36}$/);
@@ -295,7 +297,10 @@ test('Send to on a bulk upload: a person who cannot approve every row is caught,
   // Anyone who may approve it is the default; both leads are on the list.
   await expect(page.locator('#approver')).toHaveValue('');
   await page.locator('#approver').selectOption(await idOf(ra1Lead));
-  await page.getByLabel(FILE_LABEL).setInputFiles({ name: 'send-to.xlsx', mimeType: 'application/octet-stream', buffer: workbook({ template: '1.2.0', sheets: newInstrument(INSTITUTION) }) });
+  // Its own institution, so the file is not byte for byte the one approved by the 1.2.0 test above:
+  // that one would be refused here as already accepted (F08).
+  const file = workbook({ template: '1.2.0', sheets: newInstrument(`${INSTITUTION} (send to)`) });
+  await page.getByLabel(FILE_LABEL).setInputFiles({ name: 'send-to.xlsx', mimeType: 'application/octet-stream', buffer: file });
   await page.getByRole('button', { name: 'Upload and check' }).click();
   await page.waitForURL(/\/uploads\/[0-9a-f-]{36}\?problem=approver_not_allowed$/);
   const id = uploadIdFrom(page.url());

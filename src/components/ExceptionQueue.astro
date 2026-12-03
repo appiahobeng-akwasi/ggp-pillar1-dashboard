@@ -28,20 +28,20 @@ const { lang } = Astro.locals;
       <>
         <section class="card" aria-labelledby="exc-owner" data-exception="no-owner">
           <h2 id="exc-owner">
-            {t(lang, 'items.exceptions_no_owner')} <span class="tab-pill">{unassigned.length}</span>
+            {t(lang, 'items.exceptions_no_owner')} <span class:list={['tab-pill', { zero: (unassigned.length) === 0 }]}>{unassigned.length}</span>
           </h2>
           {unassigned.length === 0 ? <p class="meta">{t(lang, 'items.exceptions_no_owner_none')}</p> : <DeliveryTable rows={unassigned} ragLabel={ragLabel} showType />}
         </section>
         <section class="card" aria-labelledby="exc-beyond" data-exception="beyond">
           <h2 id="exc-beyond">
-            {t(lang, 'items.exceptions_beyond')} <span class="tab-pill">{beyond.length}</span>
+            {t(lang, 'items.exceptions_beyond')} <span class:list={['tab-pill', { zero: (beyond.length) === 0 }]}>{beyond.length}</span>
           </h2>
           <p class="meta">{t(lang, 'tolerance.rule', { owner: TOLERANCE_DAYS.owner })}</p>
           {beyond.length === 0 ? <p class="meta">{t(lang, 'items.exceptions_beyond_none')}</p> : <DeliveryTable rows={beyond} ragLabel={ragLabel} showType />}
         </section>
         <section class="card" aria-labelledby="exc-late" data-exception="overdue">
           <h2 id="exc-late">
-            {t(lang, 'items.exceptions_overdue')} <span class="tab-pill">{overdue.length}</span>
+            {t(lang, 'items.exceptions_overdue')} <span class:list={['tab-pill', { zero: (overdue.length) === 0 }]}>{overdue.length}</span>
           </h2>
           {overdue.length === 0 ? <p class="meta">{t(lang, 'items.exceptions_overdue_none')}</p> : <DeliveryTable rows={overdue} ragLabel={ragLabel} showType />}
         </section>
