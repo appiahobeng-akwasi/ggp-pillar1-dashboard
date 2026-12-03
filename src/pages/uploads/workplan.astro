@@ -18,8 +18,12 @@ const errors = {
 
 let error: MessageKey | null = null;
 let defaultDeliverableId: string | null = null;
-if (Astro.request.method === 'POST' && allowed) {
-  const form = await Astro.request.formData();
+// A form the browser could not have sent (a broken multipart body) is answered as a bad request.
+const form = Astro.request.method === 'POST' && allowed ? await Astro.request.formData().catch(() => null) : undefined;
+if (form === null) {
+  Astro.response.status = 400;
+  error = errors.unreadable;
+} else if (form) {
   const choice = form.get('deliverable');
   defaultDeliverableId = deliverables.find(({ id }) => id === choice)?.id ?? null;
   const file = form.get('file');

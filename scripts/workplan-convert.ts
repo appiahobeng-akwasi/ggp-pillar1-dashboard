@@ -37,6 +37,10 @@ if (!source || args.length > 1) fail('Usage: npm run workplan:convert -- "<work 
 if (!isLang(langOption)) fail('--lang is en or fr.');
 const lang = langOption as 'en' | 'fr';
 
+// Never over the partner's own file.
+const target = out ? resolve(out) : null;
+if (target !== null && target === resolve(source!)) fail('--out names the work plan itself. Choose another file name.');
+
 let bytes: Uint8Array;
 try {
   bytes = new Uint8Array(readFileSync(resolve(source!)));
@@ -66,8 +70,9 @@ if (!result.ok) {
   const key = { unreadable: 'workplan.error_unreadable', not_a_workplan: 'workplan.error_not_a_workplan', nothing_to_convert: 'workplan.error_nothing' }[result.error] as MessageKey;
   fail(t(lang, key));
 } else {
-  const target = out ? resolve(out) : join(dirname(resolve(source!)), result.fileName);
-  writeFileSync(target, result.file);
+  const written = target ?? join(dirname(resolve(source!)), result.fileName);
+  if (written === resolve(source!)) fail('The file to write has the work plan\'s own name. Give another with --out.');
+  writeFileSync(written, result.file);
   console.log(t(lang, 'workplan.report.summary', { ...result.counts }));
   for (const line of result.lines) {
     if (line.outcome === 'skipped') continue;
@@ -85,5 +90,5 @@ if (!result.ok) {
     i = j;
   }
   if (ranges.length > 0) console.log(`  ${t(lang, 'workplan.report.outcome.skipped')}: ${ranges.join(', ')}`);
-  console.log(`\n${target}`);
+  console.log(`\n${written}`);
 }

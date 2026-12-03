@@ -113,7 +113,10 @@ function progress(cell: Cell): { value: number | null; raw: string | null } {
   // 0 to 1 is the template's fraction; above 1 someone typed the percentage itself, unless the
   // cell is shown as a percentage.
   const pct = percentFormat || (isFraction && n <= 1) ? n * 100 : n;
-  return pct > 100 ? { value: null, raw } : { value: Math.round(pct), raw: null };
+  if (pct > 100) return { value: null, raw };
+  // Whole percentages, but never 100 for an unfinished item: 99.5 % stays 99, not complete.
+  const whole = Math.round(pct);
+  return { value: whole === 100 && pct < 100 ? 99 : whole, raw: null };
 }
 
 export type ReadWorkplan = { ok: true; workplan: Workplan } | { ok: false; error: 'unreadable' | 'not_a_workplan' };
@@ -143,8 +146,11 @@ export function readWorkplan(bytes: Uint8Array): ReadWorkplan {
   }
 
   const date1904 = Boolean(book.Workbook?.WBProps?.date1904);
-  // The Calendrier sheet, or failing that the first sheet with the work plan headings.
-  const names = [...book.SheetNames].sort((a, b) => Number(fold(b) === 'calendrier') - Number(fold(a) === 'calendrier'));
+  // The Calendrier sheet when there is one, even when its headings are broken: the Gantt sheet
+  // carries the same headings over calculated rows. Only a workbook without a Calendrier sheet
+  // is searched for the first sheet with the work plan headings.
+  const calendrier = book.SheetNames.filter((n) => fold(n) === 'calendrier');
+  const names = calendrier.length > 0 ? calendrier : book.SheetNames;
   for (const name of names) {
     const sheet = book.Sheets[name];
     const grid = (sheet?.['!data'] ?? []) as Cell[][];

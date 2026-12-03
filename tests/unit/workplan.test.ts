@@ -8,7 +8,7 @@ import manifest from '../../templates/template_manifest.v1.json';
 import { readUpload } from '../../src/lib/bulk/read';
 import { setCell, textCell } from '../../src/lib/bulk/personal-template';
 import { runGate } from '../../src/lib/gate/engine';
-import { convertWorkplan, nextId, statusFor, type WorkplanContext } from '../../src/lib/workplan/convert';
+import { convertWorkplan, inSampleRange, nextId, statusFor, type WorkplanContext } from '../../src/lib/workplan/convert';
 import { convertWorkplanFile, uploadFileName } from '../../src/lib/workplan/pipeline';
 import { readWorkplan } from '../../src/lib/workplan/read';
 import type { Workplan, WorkplanConversion } from '../../src/lib/workplan/types';
@@ -175,7 +175,7 @@ describe('converting a work plan', () => {
   it('finds the deliverable by ID or exact name in Livrable, else takes the chosen one', () => {
     expect(activity('Priorisation des normes (test)').deliverable_id).toBe('DL-RA3-001');
     expect(line('Livrable inconnu (test)')).toMatchObject({ id: null, deliverableId: null });
-    expect(codes(line('Livrable inconnu (test)').issues)).toEqual(['deliverable_unknown', 'needs_parent_activity']);
+    expect(codes(line('Livrable inconnu (test)').issues)).toEqual(['deliverable_unknown', 'owner_missing', 'needs_parent_activity']);
     expect(line('Livrable inconnu (test)').issues[0]!.params).toEqual({ value: 'DL-RA9-999' });
   });
 
@@ -206,9 +206,10 @@ describe('converting a work plan', () => {
 
   it('flags finished rows without a completion date, missing dates and dates the wrong way round', () => {
     expect(activity('Activité terminée (test)')).toMatchObject({ status: 'complete', progress_pct: 100 });
-    expect(codes(line('Activité terminée (test)').issues)).toEqual(['completion_date']);
-    expect(codes(line('Dates inversées (test)').issues)).toEqual(['end_before_start']);
-    expect(codes(line('Dates en texte (test)').issues)).toEqual(['bad_date']);
+    // These rows name no Responsable, so they also ask for an owner (check B08).
+    expect(codes(line('Activité terminée (test)').issues)).toEqual(['completion_date', 'owner_missing']);
+    expect(codes(line('Dates inversées (test)').issues)).toEqual(['end_before_start', 'owner_missing']);
+    expect(codes(line('Dates en texte (test)').issues)).toEqual(['bad_date', 'owner_missing']);
   });
 
   it('lists the free IDs left and the items of the deliverables used that the plan does not mention', () => {
@@ -315,6 +316,51 @@ describe('awkward cells and values', () => {
     expect(lines.map((l) => l.deliverableId)).toEqual([null, null, 'DL-RA3-002']);
     expect(codes(lines[0]!.issues)).toContain('deliverable_unknown');
     expect(codes(lines[1]!.issues)).toContain('deliverable_unknown');
+  });
+
+  it('never hands out an ID from the range kept for sample data', () => {
+    expect([inSampleRange('MS-899'), inSampleRange('MS-900'), inSampleRange('AC-RA3-8999'), inSampleRange('AC-RA3-9001')]).toEqual([false, true, false, true]);
+    const rows = [1, 2, 3].map((i) => ({ activity: `Jalon ${i} (test)`, responsible: 'chef@example.org', start: '2026-12-15', end: '2026-12-15' }));
+    const near = convertWorkplan(plan(workplanWorkbook(rows)), context({ nextMilestoneId: 'MS-899', nextActivityIds: { RA3: 'AC-RA3-8999' } }));
+    expect(near.milestones.map((m) => m.milestone_id)).toEqual(['MS-899', null, null]);
+    expect(codes(near.lines[1]!.issues)).toContain('no_free_id');
+    expect(near.notes.find((n) => n.code === 'free_ids')!.params!.ids).toBe('AC-RA3-8999');
+  });
+
+  it('matches two items of one name one row each, and asks the person to check which is which', () => {
+    const activities = [
+      { id: 'AC-RA3-0005', name: 'Revue', deliverableId: 'DL-RA3-001' },
+      { id: 'AC-RA3-0006', name: 'Revue', deliverableId: 'DL-RA3-001' },
+    ];
+    const rows = [0, 1, 2].map(() => ({ activity: 'Revue', responsible: 'chef@example.org', start: '2026-12-01', end: '2026-12-31' }));
+    const { lines } = convertWorkplan(plan(workplanWorkbook(rows)), context({ activities }));
+    expect(lines.map((l) => [l.outcome, l.id])).toEqual([
+      ['update_activity', 'AC-RA3-0005'],
+      ['update_activity', 'AC-RA3-0006'],
+      ['new_activity', 'AC-RA3-0004'],
+    ]);
+    expect(lines[0]!.issues).toEqual([{ code: 'same_name', params: { ids: 'AC-RA3-0005, AC-RA3-0006', id: 'AC-RA3-0005' } }]);
+    expect(codes(lines[2]!.issues)).toEqual([]);
+  });
+
+  it('reads only the Calendrier sheet when there is one, even with its headings broken', () => {
+    const book = XLSX.read(workplanWorkbook(SAMPLE_ROWS.slice(0, 1), { headings: WORKPLAN_HEADINGS.filter((h) => h !== 'Début') }), { type: 'buffer' });
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Activité', 'Début', 'Fin'], ['Ligne du Gantt', '2026-12-01', '2026-12-31']]), 'Gantt 2');
+    expect(readWorkplan(new Uint8Array(XLSX.write(book, { type: 'buffer', bookType: 'xlsx' })))).toEqual({ ok: false, error: 'not_a_workplan' });
+  });
+
+  it('never rounds an unfinished item up to 100 %', () => {
+    const rows = ['99,5 %', 0.996, '100 %'].map((progress, i) => ({ activity: `Presque fini ${i} (test)`, start: '2026-11-01', end: '2026-12-31', progress }));
+    expect(plan(workplanWorkbook(rows)).rows.map((r) => r.progress)).toEqual([99, 99, 100]);
+  });
+
+  it('writes text that looks like an Excel character code so that Excel shows it as typed', () => {
+    // Excel reads _x0041_ in a cell as A, decoding once; a literal one keeps its underscore coded.
+    const cell = textCell('A1', 'Code _x0041_ & _x005F_ (test)', 0);
+    const stored = /<t[^>]*>(.*)<\/t>/.exec(cell)![1]!;
+    expect(stored).toBe('Code _x005F_x0041_ &amp; _x005F_x005F_ (test)');
+    const excelShows = stored.replace(/&amp;/g, '&').replace(/_x([0-9A-Fa-f]{4})_/g, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
+    expect(excelShows).toBe('Code _x0041_ & _x005F_ (test)');
   });
 
   it('puts text holding $ signs into a sheet as written', () => {

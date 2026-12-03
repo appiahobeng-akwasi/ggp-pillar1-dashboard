@@ -48,6 +48,17 @@ export function nextId(id: string): string {
   return `${m[1]}${String(Number(m[2]) + 1).padStart(m[2]!.length, '0')}`;
 }
 
+/**
+ * Whether an ID falls in the top of its range, which is kept for sample data (decision 139):
+ * MS-900 to MS-999, AC-RA3-9000 to AC-RA3-9999. The converter never hands one out, because an
+ * upload reads an ID already in use as an update.
+ */
+export function inSampleRange(id: string): boolean {
+  const m = /(\d+)$/.exec(id);
+  if (!m) return false;
+  return Number(m[1]) >= 9 * 10 ** (m[1]!.length - 1);
+}
+
 /** Names compared without case, accents, extra spaces or a closing full stop. */
 const sameName = (name: string) => fold(name).replace(/[.;:]+$/, '');
 
@@ -70,20 +81,40 @@ export function convertWorkplan(plan: Workplan, ctx: WorkplanContext): Converted
   }
   const fallback = ctx.defaultDeliverableId ? (deliverables.get(ctx.defaultDeliverableId.toUpperCase()) ?? null) : null;
 
-  // Existing items by deliverable and name; each can be claimed by one row only.
+  // Existing items by deliverable and name; each can be claimed by one row only. Two items can
+  // share a name under one deliverable: a row then takes the first not yet claimed, and the check
+  // sheet asks the person to make sure it is the right one.
   const key = (deliverableId: string | null, name: string) => `${deliverableId ?? ''}|${sameName(name)}`;
-  const existingActivities = new Map<string, ContextItem>();
-  for (const a of ctx.activities) if (!existingActivities.has(key(a.deliverableId, a.name))) existingActivities.set(key(a.deliverableId, a.name), a);
-  const existingMilestones = new Map<string, ContextItem>();
-  for (const m of ctx.milestones) if (!existingMilestones.has(key(m.deliverableId, m.name))) existingMilestones.set(key(m.deliverableId, m.name), m);
+  const byKey = (items: ContextItem[]) => {
+    const out = new Map<string, ContextItem[]>();
+    for (const item of items) out.set(key(item.deliverableId, item.name), [...(out.get(key(item.deliverableId, item.name)) ?? []), item]);
+    return out;
+  };
+  const existingActivities = byKey(ctx.activities);
+  const existingMilestones = byKey(ctx.milestones);
   const claimed = new Set<string>();
+  const claim = (kind: 'a' | 'm', candidates: ContextItem[] | undefined, issues: WorkplanIssue[]): ContextItem | undefined => {
+    const item = candidates?.find((c) => !claimed.has(`${kind}:${c.id}`));
+    if (!item) return undefined;
+    claimed.add(`${kind}:${item.id}`);
+    if (candidates!.length > 1) issues.push({ code: 'same_name', params: { ids: candidates!.map((c) => c.id).join(', '), id: item.id } });
+    return item;
+  };
 
+  // Free IDs, read once and counted on; none from the range kept for sample data.
   const nextActivity = { ...ctx.nextActivityIds };
-  let nextMilestone = ctx.nextMilestoneId;
+  let nextMilestone: string | null = inSampleRange(ctx.nextMilestoneId) ? null : ctx.nextMilestoneId;
   const takeActivityId = (reformId: string): string | null => {
     const id = nextActivity[reformId];
-    if (!id) return null;
+    if (!id || inSampleRange(id)) return null;
     nextActivity[reformId] = nextId(id);
+    return id;
+  };
+  const takeMilestoneId = (): string | null => {
+    const id = nextMilestone;
+    if (id === null) return null;
+    const after = nextId(id);
+    nextMilestone = inSampleRange(after) ? null : after;
     return id;
   };
 
@@ -122,18 +153,14 @@ export function convertWorkplan(plan: Workplan, ctx: WorkplanContext): Converted
     if (status === 'complete') issues.push({ code: 'completion_date' });
     const email = row.responsible !== null && EMAIL.test(row.responsible) ? row.responsible.toLowerCase() : null;
     if (row.responsible !== null && email === null) issues.push({ code: 'owner_needed', params: { name: row.responsible } });
+    const existing = deliverable ? claim(isMilestone ? 'm' : 'a', (isMilestone ? existingMilestones : existingActivities).get(key(deliverable.id, row.activity)), issues) : undefined;
+    const update = existing !== undefined;
+    // A new item needs an owner (check B08); an item already on the dashboard has one.
+    if (!update && row.responsible === null) issues.push({ code: 'owner_missing' });
 
     if (isMilestone) {
-      const existing = deliverable ? existingMilestones.get(key(deliverable.id, row.activity)) : undefined;
-      const update = existing !== undefined && !claimed.has(`m:${existing.id}`);
-      let id: string;
-      if (update) {
-        id = existing.id;
-        claimed.add(`m:${id}`);
-      } else {
-        id = nextMilestone;
-        nextMilestone = nextId(nextMilestone);
-      }
+      const id = update ? existing.id : takeMilestoneId();
+      if (id === null) issues.push({ code: 'no_free_id' });
       if (!deliverable) issues.push({ code: 'needs_parent_milestone' });
       if (!update) issues.push({ code: 'milestone_details' });
       milestones.push({
@@ -151,16 +178,9 @@ export function convertWorkplan(plan: Workplan, ctx: WorkplanContext): Converted
       continue;
     }
 
-    const existing = deliverable ? existingActivities.get(key(deliverable.id, row.activity)) : undefined;
-    const update = existing !== undefined && !claimed.has(`a:${existing.id}`);
-    let id: string | null;
-    if (update) {
-      id = existing.id;
-      claimed.add(`a:${id}`);
-    } else {
-      id = deliverable ? takeActivityId(deliverable.reformId) : null;
-    }
+    const id = update ? existing.id : deliverable ? takeActivityId(deliverable.reformId) : null;
     if (!deliverable) issues.push({ code: 'needs_parent_activity' });
+    else if (id === null) issues.push({ code: 'no_free_id' });
     activities.push({
       activity_id: id,
       deliverable_id: deliverable?.id ?? null,
@@ -180,7 +200,7 @@ export function convertWorkplan(plan: Workplan, ctx: WorkplanContext): Converted
   const notes: WorkplanIssue[] = [];
   if (plan.sampleNote) notes.push({ code: 'sample_note' });
   if (plan.cutAfterRow !== null) notes.push({ code: 'rows_not_read', params: { row: String(plan.cutAfterRow) } });
-  const free = [...Object.keys(nextActivity).sort().map((r) => nextActivity[r]!), nextMilestone];
+  const free = [...Object.keys(nextActivity).sort().map((r) => nextActivity[r]!), nextMilestone].filter((id): id is string => id !== null && !inSampleRange(id));
   notes.push({ code: 'free_ids', params: { ids: free.join(', ') } });
   for (const [kind, items] of [
     ['a', ctx.activities],

@@ -91,7 +91,12 @@ export function excelDate(iso: string): number {
   return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000;
 }
 
-export const textCell = (ref: string, value: string, style: number) => `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
+/**
+ * Text as Excel stores it: Excel reads _x0041_ in a cell as the character it codes (here A), so a
+ * literal one is written with its underscore coded as _x005F_.
+ */
+const excelText = (s: string) => esc(s).replace(/_(x[0-9A-Fa-f]{4}_)/g, '_x005F_$1');
+export const textCell = (ref: string, value: string, style: number) => `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${excelText(value)}</t></is></c>`;
 export const numberCell = (ref: string, value: number, style: number) => `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
 const emptyCell = (ref: string, style: number) => `<c r="${ref}" s="${style}"/>`;
 
