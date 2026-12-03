@@ -101,6 +101,26 @@ describe('reading a work plan', () => {
     expect(read.rows[0]!.activity).toBe('DL-RA3-001');
   });
 
+  it('reads dates as the workbook counts them, in the 1904 date system too', () => {
+    // A workbook saved with the 1904 date system counts 1,462 fewer days to the same date.
+    const book = XLSX.read(workplanWorkbook(SAMPLE_ROWS.slice(0, 1)), { type: 'buffer', cellNF: true });
+    const sheet = book.Sheets['Calendrier']!;
+    for (const ref of ['G8', 'H8']) sheet[ref]!.v = (sheet[ref]!.v as number) - 1462;
+    book.Workbook = { ...book.Workbook, WBProps: { ...book.Workbook?.WBProps, date1904: true } };
+    const row = plan(XLSX.write(book, { type: 'buffer', bookType: 'xlsx' })).rows[0]!;
+    expect([row.start, row.end]).toEqual(['2026-11-01', '2027-01-31']);
+  });
+
+  it('says when the sheet goes on past the rows it reads', () => {
+    expect(plan().cutAfterRow).toBeNull();
+    // Headings in row 7, so 2,000 rows run to row 2007; the reader stops at row 2001.
+    const rows = Array.from({ length: 2000 }, (_, i) => ({ activity: `Activité ${i + 1} (test)`, start: '2026-12-01', end: '2026-12-31' }));
+    const long = plan(workplanWorkbook(rows));
+    expect(long.cutAfterRow).toBe(2001);
+    expect(long.rows.at(-1)!.row).toBe(2001);
+    expect(codes(convertWorkplan(long, context()).notes)).toContain('rows_not_read');
+  });
+
   it('refuses a file that is not a workbook and a workbook without the work plan headings', () => {
     expect(readWorkplan(new TextEncoder().encode('N°,Axe,Activité'))).toEqual({ ok: false, error: 'unreadable' });
     expect(readWorkplan(new Uint8Array(workbook({ sheets: {} })))).toEqual({ ok: false, error: 'not_a_workplan' });

@@ -773,6 +773,7 @@
       },
       "issue": {
         "sample_note": "The file still says it holds sample data (MODÈLE). Check that this is the final work plan.",
+        "rows_not_read": "The Calendrier sheet goes on past row {row}, and only rows up to {row} were read. If rows after that hold activities, split the work plan into two files and convert each one.",
         "no_name": "No activity name, so the row was not converted.",
         "deliverable_unknown": "The Livrable column ({value}) names no deliverable you can see.",
         "deliverable_missing": "The Livrable column is empty and no deliverable was chosen for such rows.",

@@ -773,6 +773,7 @@
       },
       "issue": {
         "sample_note": "Le fichier indique encore qu'il contient des données fictives (MODÈLE). Vérifiez qu'il s'agit du plan de travail final.",
+        "rows_not_read": "La feuille Calendrier continue après la ligne {row}, et seules les lignes jusqu'à la ligne {row} ont été lues. Si des lignes plus bas contiennent des activités, partagez le plan de travail en deux fichiers et convertissez-les l'un après l'autre.",
         "no_name": "Pas de nom d'activité : la ligne n'a pas été convertie.",
         "deliverable_unknown": "La colonne Livrable ({value}) ne nomme aucun livrable que vous pouvez voir.",
         "deliverable_missing": "La colonne Livrable est vide et aucun livrable n'a été choisi pour ces lignes.",

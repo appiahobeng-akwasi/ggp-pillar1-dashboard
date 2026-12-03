@@ -26,10 +26,13 @@ export type Workplan = {
   rows: WorkplanRow[];
   /** The template's note that its rows are sample data ("MODÈLE — données fictives") is still there. */
   sampleNote: boolean;
+  /** The sheet goes on past the last row the reader reads: that row's number, so the check sheet can say so. */
+  cutAfterRow: number | null;
 };
 
 export type WorkplanIssueCode =
   | 'sample_note'
+  | 'rows_not_read'
   | 'no_name'
   | 'deliverable_unknown'
   | 'deliverable_missing'

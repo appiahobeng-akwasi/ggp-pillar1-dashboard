@@ -173,10 +173,11 @@ export function convertWorkplan(plan: Workplan, ctx: WorkplanContext): Converted
     lines.push({ row: row.row, name: row.activity, outcome: update ? 'update_activity' : 'new_activity', id, deliverableId: deliverable?.id ?? null, issues });
   }
 
-  // The file as a whole: the template's sample note, the free IDs left, and the items of the
-  // deliverables used that no row matched (perhaps renamed in the work plan).
+  // The file as a whole: the template's sample note, rows past what was read, the free IDs left,
+  // and the items of the deliverables used that no row matched (perhaps renamed in the work plan).
   const notes: WorkplanIssue[] = [];
   if (plan.sampleNote) notes.push({ code: 'sample_note' });
+  if (plan.cutAfterRow !== null) notes.push({ code: 'rows_not_read', params: { row: String(plan.cutAfterRow) } });
   const free = [...Object.keys(nextActivity).sort().map((r) => nextActivity[r]!), nextMilestone];
   notes.push({ code: 'free_ids', params: { ids: free.join(', ') } });
   for (const [kind, items] of [

@@ -56,14 +56,19 @@ const iso = (y: number, m: number, d: number): string | null => {
   return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 };
 
+/** Days between Excel's two date systems: a workbook saved with the 1904 system counts from 1 Jan 1904. */
+const DAYS_1900_TO_1904 = 1462;
+
 /** A date cell as YYYY-MM-DD; text in the French order (15/03/2027) or as 2027-03-15 is read too. */
-function date(cell: Cell): { value: string | null; raw: string | null } {
+function date(cell: Cell, date1904: boolean): { value: string | null; raw: string | null } {
   if (!cell || cell.t === 'z') return { value: null, raw: null };
   if (cell.t === 'n' && typeof cell.v === 'number') {
-    // A date the template stores as a day number. A bare number in a date column is still a day
-    // number when it is in a sensible range (1990 to 2100), as when the date format was lost.
-    if (isDateCell(cell) || (cell.v > 32_874 && cell.v < 73_051)) {
-      const d = XLSX.SSF.parse_date_code(cell.v);
+    // A date the template stores as a day number, counted as the 1900 system counts it. A bare
+    // number in a date column is still a day number when it is in a sensible range (1990 to
+    // 2100), as when the date format was lost.
+    const serial = date1904 ? cell.v + DAYS_1900_TO_1904 : cell.v;
+    if (isDateCell(cell) || (serial > 32_874 && serial < 73_051)) {
+      const d = XLSX.SSF.parse_date_code(serial);
       return { value: iso(d.y, d.m, d.d), raw: String(cell.v) };
     }
     return { value: null, raw: String(cell.v) };
@@ -125,10 +130,12 @@ export function readWorkplan(bytes: Uint8Array): ReadWorkplan {
     return { ok: false, error: 'unreadable' };
   }
 
+  const date1904 = Boolean(book.Workbook?.WBProps?.date1904);
   // The Calendrier sheet, or failing that the first sheet with the work plan headings.
   const names = [...book.SheetNames].sort((a, b) => Number(fold(b) === 'calendrier') - Number(fold(a) === 'calendrier'));
   for (const name of names) {
-    const grid = (book.Sheets[name]?.['!data'] ?? []) as Cell[][];
+    const sheet = book.Sheets[name];
+    const grid = (sheet?.['!data'] ?? []) as Cell[][];
     const found = headingRow(grid);
     if (!found) continue;
     const at = (cells: Cell[] | undefined, field: Field) => {
@@ -145,8 +152,8 @@ export function readWorkplan(bytes: Uint8Array): ReadWorkplan {
     grid.slice(found.row + 1).forEach((cells, i) => {
       const activity = text(at(cells, 'activity'));
       const deliverable = text(at(cells, 'deliverable'));
-      const start = date(at(cells, 'start'));
-      const end = date(at(cells, 'end'));
+      const start = date(at(cells, 'start'), date1904);
+      const end = date(at(cells, 'end'), date1904);
       // A row counts when it says what is done or when: the template's other columns (axis,
       // owner, status) are filled in ahead on empty rows.
       if (activity === null && deliverable === null && start.raw === null && start.value === null && end.raw === null && end.value === null) return;
@@ -169,7 +176,12 @@ export function readWorkplan(bytes: Uint8Array): ReadWorkplan {
         issues,
       });
     });
-    return { ok: true, workplan: { rows, sampleNote } };
+    // The reader stops at MAX_ROWS_READ rows. If the sheet goes on (its full range is longer), say
+    // so rather than hand back what looks like the whole plan. The range can also be long because
+    // empty rows are formatted, so this is a note to check, not a refusal.
+    const full = sheet?.['!fullref'];
+    const cutAfterRow = full && XLSX.utils.decode_range(full).e.r + 1 > MAX_ROWS_READ ? MAX_ROWS_READ : null;
+    return { ok: true, workplan: { rows, sampleNote, cutAfterRow } };
   }
   return { ok: false, error: 'not_a_workplan' };
 }
