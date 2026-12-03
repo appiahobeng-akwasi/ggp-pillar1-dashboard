@@ -63,16 +63,16 @@ const total = data ? data.counts.pending + data.counts.validated + data.counts.r
       <>
         <nav class="tabs" aria-label={t(lang, 'evidence.validation_title')}>
           <a href="/evidence?status=pending" aria-current={status === 'pending' ? 'page' : undefined}>
-            {t(lang, 'evidence.status_pending')} <span class="tab-pill">{data.counts.pending}</span>
+            {t(lang, 'evidence.status_pending')} <span class:list={['tab-pill', { zero: data.counts.pending === 0 }]}>{data.counts.pending}</span>
           </a>
           <a href="/evidence?status=validated" aria-current={status === 'validated' ? 'page' : undefined}>
-            {t(lang, 'evidence.status_validated')} <span class="tab-pill">{data.counts.validated}</span>
+            {t(lang, 'evidence.status_validated')} <span class="tab-pill quiet">{data.counts.validated}</span>
           </a>
           <a href="/evidence?status=rejected" aria-current={status === 'rejected' ? 'page' : undefined}>
-            {t(lang, 'evidence.status_rejected')} <span class="tab-pill">{data.counts.rejected}</span>
+            {t(lang, 'evidence.status_rejected')} <span class:list={['tab-pill', { zero: data.counts.rejected === 0 }]}>{data.counts.rejected}</span>
           </a>
           <a href="/evidence?status=all" aria-current={status === 'all' ? 'page' : undefined}>
-            {t(lang, 'views.all')} <span class="tab-pill">{total}</span>
+            {t(lang, 'views.all')} <span class="tab-pill quiet">{total}</span>
           </a>
         </nav>
 

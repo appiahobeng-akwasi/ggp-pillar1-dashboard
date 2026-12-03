@@ -678,7 +678,7 @@ export function pages(): Page[] {
         }),
         h2('Remplir le modèle'),
         cols(
-          list(['Ne remplissez que les feuilles dont vous avez besoin.', 'Ne renommez pas les feuilles et ne changez pas les en-têtes.', 'Choisissez les valeurs dans les listes déroulantes. Saisissez les dates comme des dates. Pas de formules.']),
+          list(['Ne remplissez que les feuilles dont vous avez besoin.', 'Les cellules jaunes sont à remplir. Les cellules grises sont verrouillées, tout comme les feuilles.', 'Choisissez les valeurs dans les listes déroulantes. Saisissez les dates comme des dates. Pas de formules.']),
           list(["Pour mettre à jour un élément, donnez son identifiant et seulement les cellules qui changent. <b>Une cellule vide laisse la valeur enregistrée telle quelle.</b>", "Tout élément ouvert a besoin d'un responsable. Dans le modèle 1.1.0, c'est une personne, par son adresse e-mail dans <b>owner_email</b>."]),
         ),
         note("Pour l'instant, les nouveaux éléments importés ont besoin d'un identifiant", "Le modèle dit de laisser l'identifiant vide pour un nouvel axe de travail, livrable, activité ou action, mais les contrôles ne le permettent pas encore. Pour ajouter un élément sans identifiant, ajoutez-le à l'écran."),
@@ -709,7 +709,7 @@ export function pages(): Page[] {
         lead("Transformez le plan de travail d'un partenaire, au format Excel du programme, en fichier d'importation groupée rempli."),
         who('Super-administrateurs', ADMINS, 'Chargé(e)s de suivi-évaluation', 'Responsables de réforme'),
         steps([
-          "Ouvrez <b>Importation groupée</b> et sélectionnez <b>Importer et vérifier</b>. Suivez le lien du plan de travail pour ouvrir <b>Convertir un plan de travail</b>.",
+          "Ouvrez <b>Importation groupée</b>. Sous <b>Obtenez votre modèle</b>, suivez le lien du plan de travail pour ouvrir <b>Convertir un plan de travail</b>.",
           "Choisissez le classeur dans <b>Fichier du plan de travail (.xlsx)</b>. Si toutes les lignes où <b>Livrable</b> est vide relèvent du même livrable, choisissez-le dans <b>Livrable pour les lignes dont la colonne Livrable est vide</b>. Une cellule <b>Livrable</b> remplie doit contenir l'identifiant ou le nom exact du livrable.",
           "Sélectionnez <b>Convertir</b>. Le fichier téléchargé utilise le modèle d'importation 1.2.0. Il s'ouvre sur <b>Work_plan_check</b>, qui indique le résultat de chaque ligne et ce qu'il faut compléter.",
           "Faites les corrections demandées dans <b>Activities</b> et <b>Milestones</b>. Renseignez les livrables et les identifiants manquants. Pour un responsable manquant, indiquez l'adresse e-mail enregistrée dans <b>owner_email</b> ou l'institution responsable dans <b>owner_institution</b>. Pour un nouveau jalon, choisissez <b>milestone_type</b> et <b>pathway_stage</b>. Corrigez les dates signalées. Pour un élément à 100 %, renseignez la date d'achèvement dans <b>actual_date</b> et vérifiez qu'il a une preuve.",

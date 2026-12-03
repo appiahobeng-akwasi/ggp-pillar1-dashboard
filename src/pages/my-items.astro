@@ -295,7 +295,7 @@ const exceptionsCount = exceptionsTab ? exceptionRows.length : (data.tabCounts.e
 const ragOf = (rag: string) => label('rag', rag);
 ---
 
-<Base title={t(lang, 'items.title')} action={BULK_ROLES.includes(user.role) ? { href: '/uploads/new', label: t(lang, 'items.action_upload') } : undefined}>
+<Base title={t(lang, 'items.title')} action={BULK_ROLES.includes(user.role) ? { href: '/uploads', label: t(lang, 'items.action_upload') } : undefined}>
   {params.get('withdrawn') === '1' && <Toast message={t(lang, 'submissions.withdrawn_toast')} testId="withdrawn" />}
   <div class="page-head">
     <p class="greeting" data-testid="greeting">{greeting}</p>
@@ -311,13 +311,13 @@ const ragOf = (rag: string) => label('rag', rag);
     canSeeReforms && (
       <nav class="tabs" aria-label={t(lang, 'items.title')}>
         <a href="/my-items" aria-current={tab === 'mine' && !exceptionsTab ? 'page' : undefined}>
-          {t(lang, 'items.tab_mine')} <span class="tab-pill">{data.tabCounts.mine}</span>
+          {t(lang, 'items.tab_mine')} <span class:list={['tab-pill', { zero: (data.tabCounts.mine) === 0 }]}>{data.tabCounts.mine}</span>
         </a>
         <a href="/my-items?tab=reforms" aria-current={tab === 'reforms' ? 'page' : undefined}>
-          {t(lang, 'items.tab_reforms')} <span class="tab-pill">{data.tabCounts.reforms ?? 0}</span>
+          {t(lang, 'items.tab_reforms')} <span class:list={['tab-pill', { zero: (data.tabCounts.reforms ?? 0) === 0 }]}>{data.tabCounts.reforms ?? 0}</span>
         </a>
         <a href="/my-items?tab=exceptions" aria-current={exceptionsTab ? 'page' : undefined} data-tab="exceptions">
-          {t(lang, 'items.tab_exceptions')} <span class="tab-pill">{exceptionsCount}</span>
+          {t(lang, 'items.tab_exceptions')} <span class:list={['tab-pill', { zero: (exceptionsCount) === 0 }]}>{exceptionsCount}</span>
         </a>
       </nav>
     )

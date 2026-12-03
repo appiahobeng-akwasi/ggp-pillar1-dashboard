@@ -1,0 +1,177 @@
+---
+// Bulk upload in one view: get the template, fill it in, upload it. Shown on the Bulk upload page
+// above the person's uploads, and on /uploads/new for a corrected file (?previous=). The form posts
+// to /uploads/new, which reads a file sent without JavaScript; with JavaScript the file goes by
+// resumable upload (scripts/bulk-upload.ts).
+import ApproverPicker from './ApproverPicker.astro';
+import { t } from '../i18n';
+import type { ApproverCandidate } from '../lib/approvers';
+import { templateDownload } from '../lib/bulk/template-download';
+import { mayPropose } from '../lib/single-record-server';
+
+interface Props {
+  approvers: ApproverCandidate[];
+  /** The upload a corrected file replaces. */
+  previous?: string | null;
+  tooBig?: boolean;
+  /** The form arrived broken (the connection dropped while sending, for example). */
+  unreadable?: boolean;
+}
+const { approvers, previous = null, tooBig = false, unreadable = false } = Astro.props;
+const { lang, user } = Astro.locals;
+const template = templateDownload();
+const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'evidence.uploading'), paused: t(lang, 'evidence.paused'), failed: t(lang, 'evidence.failed') };
+---
+
+<ol class="upload-steps" data-testid="upload-steps">
+  <li class="card step">
+    <h2><span class="step-no" aria-hidden="true">1</span>{t(lang, 'bulk.step_template')}</h2>
+    <p>
+      <a class="btn btn-cta" href="/uploads/template.xlsx" data-testid="template-prefilled">
+        {t(lang, 'bulk.download_prefilled', { version: template.version })}
+      </a>
+    </p>
+    <p class="hint">{t(lang, 'bulk.prefilled_note')}</p>
+    <p class="hint">
+      <a href={template.url} download={template.fileName} data-testid="template-download">
+        {t(lang, 'bulk.download_template', { version: template.version })}
+      </a>
+    </p>
+    <p class="hint"><a href="/uploads/workplan">{t(lang, 'workplan.link_from_upload')}</a></p>
+  </li>
+  <li class="card step">
+    <h2><span class="step-no" aria-hidden="true">2</span>{t(lang, 'bulk.step_fill')}</h2>
+    <p class="hint">{t(lang, 'bulk.step_fill_body')}</p>
+    <p class="key">
+      <span class="swatch swatch-open" aria-hidden="true"></span>{t(lang, 'bulk.key_open')}
+      <span class="swatch swatch-locked" aria-hidden="true"></span>{t(lang, 'bulk.key_locked')}
+    </p>
+    <p class="hint" data-testid="single-record-note">
+      {t(lang, 'bulk.single_note')} <a href="/pathway">{t(lang, 'bulk.single_note_pathway')}</a> · <a href="/search">{t(lang, 'bulk.single_note_search')}</a>
+      {
+        user && mayPropose(user) && (
+          <>
+            {' · '}
+            <a href="/items/deliverable/new">{t(lang, 'bulk.single_note_add')}</a>
+          </>
+        )
+      }
+    </p>
+  </li>
+  <li class="card step step-upload">
+    <h2><span class="step-no" aria-hidden="true">3</span>{t(lang, 'bulk.step_upload')}</h2>
+    {
+      tooBig && (
+        <p class="error" role="alert">
+          {t(lang, 'evidence.bad_size')}
+        </p>
+      )
+    }
+    {
+      unreadable && (
+        <p class="error" role="alert">
+          {t(lang, 'bulk.form_unreadable')}
+        </p>
+      )
+    }
+    <form method="post" action={previous ? `/uploads/new?previous=${encodeURIComponent(previous)}` : '/uploads/new'} enctype="multipart/form-data" class="stack" id="bulk-form" data-strings={JSON.stringify(strings)}>
+      <input type="hidden" name="previous" value={previous ?? ''} />
+      <div class="drop">
+        <label for="file">{t(lang, 'bulk.choose_file')}</label>
+        <input id="file" name="file" type="file" accept=".xlsx,.csv" required />
+      </div>
+      <ApproverPicker candidates={approvers} optional />
+      <button class="btn" type="submit">
+        {t(lang, 'bulk.upload')}
+      </button>
+      <div id="bulk-status" role="status" aria-live="polite"></div>
+    </form>
+  </li>
+</ol>
+
+<style>
+  .upload-steps {
+    list-style: none;
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    align-items: start;
+  }
+  .step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .step h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-lg);
+  }
+  .step-no {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: var(--color-primary-contrast);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+  .step p {
+    margin: 0;
+  }
+  .hint {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .swatch {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 2px;
+  }
+  /* The workbook's own fills (OPEN_FILL and LOCKED_FILL in src/lib/bulk/personal-template.ts):
+     the same in both themes, since they show what Excel shows. */
+  .key {
+    --excel-open: #fff2cc;
+    --excel-locked: #d9d9d9;
+  }
+  .swatch-open {
+    background: var(--excel-open);
+  }
+  .swatch-locked {
+    background: var(--excel-locked);
+  }
+  .drop {
+    padding: var(--space-5) var(--space-4);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: transparent;
+    text-align: center;
+  }
+  .drop label {
+    margin-bottom: var(--space-3);
+  }
+  #bulk-status {
+    font-size: var(--text-md);
+    color: var(--color-text-muted);
+  }
+</style>
+
+<script>
+  import '../scripts/bulk-upload';
+</script>

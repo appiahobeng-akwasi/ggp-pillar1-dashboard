@@ -13,7 +13,7 @@ export const GET: APIRoute = async ({ locals }) => {
   if (!BULK_ROLES.includes(user.role)) return new Response(null, { status: 403 });
   const { version, bytes } = templateBytes();
   const preparedOn = new Date(Date.now() + 3_600_000).toISOString().slice(0, 10); // Kinshasa today
-  const file = buildPersonalTemplate({ template: bytes, preparedOn, ...(await personalTemplateData(user)) });
+  const file = buildPersonalTemplate({ template: bytes, preparedOn, lang: locals.lang, ...(await personalTemplateData(user)) });
   return new Response(new Uint8Array(file), {
     headers: {
       'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
