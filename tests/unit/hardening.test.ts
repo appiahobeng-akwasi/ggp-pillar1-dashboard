@@ -1,4 +1,5 @@
 // Build step 14: security headers, rate-limit rules, and what the error log keeps.
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { clean, newReference, plainPage } from '../../src/lib/errors';
 import { documentPolicy, withSecurityHeaders } from '../../src/lib/security/headers';
@@ -20,6 +21,18 @@ describe('security headers (decision 62)', () => {
     const secure = withSecurityHeaders(new Response('x'), { https: true, personal: true });
     expect(secure.headers.get('strict-transport-security')).toContain('max-age=31536000');
     expect(secure.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('lets other sites show the logo, which emails load from the dashboard, and nothing else (decision 201)', () => {
+    type Rule = { source: string; headers: { key: string; value: string }[] };
+    const rules = (JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as { headers: Rule[] }).headers;
+    // Vercel applies every rule whose source matches; here a source is a plain regular expression.
+    const corp = (path: string) =>
+      rules.filter((r) => new RegExp(`^${r.source}$`).test(path)).flatMap((r) => r.headers.filter((h) => h.key === 'Cross-Origin-Resource-Policy').map((h) => h.value));
+    expect(corp('/brand/croissance-verte.png')).toEqual(['cross-origin']);
+    for (const path of ['/', '/executive', '/sign-in', '/tour/tour-en.mp4', '/guides/user-guide-en.pdf', '/favicon.svg', '/branding']) {
+      expect(corp(path)).toEqual(['same-origin']);
+    }
   });
 
   it('works on responses whose headers cannot change (redirects)', () => {

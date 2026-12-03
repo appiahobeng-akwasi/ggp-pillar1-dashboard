@@ -1,5 +1,24 @@
 # Design system: "Growth"
 
+## Update v0.18: a richer email layout (3 Dec 2026, decision 201)
+
+Every email keeps the green page of v0.9 and changes its parts, top to bottom:
+
+- **Letterhead:** white, rounded at the top, with the programme's logo centred at 56 px
+  (`emailLogo()`) and the GGP Component 1 pill under it.
+- **A leaf-green line** (`BRAND.leaf`, `#8fb15a`), 5 px.
+- **Title band:** deep green (`#1f3d32`), the kicker in pale lime capitals (`BRAND.lime`,
+  `#c5dc9a`), the title in 26 px bold white.
+- **Message card:** the lighter green (`#345647`), rounded at the bottom. Section titles are
+  18 px bold over a thin rule. The key line sits in a deep green card with a leaf-green left edge
+  (`callout`). Buttons are white pills with deep green text, on a white table cell as well, so
+  Outlook on Windows still shows them. `tag()` makes a small lime-on-deep label; `divider()` a rule
+  across the card.
+- **Footer:** centred under the card, in small muted type.
+
+The two accents come from the logo's greens. Emails link the logo from `/brand/`, which is served
+with `Cross-Origin-Resource-Policy: cross-origin` so an email can show it.
+
 ## Update v0.17: Executive is the landing page again (2 Dec 2026, decision 200)
 
 Signing in and the bare address (`/`) land on Executive. The home page is unchanged but moves to

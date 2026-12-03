@@ -12,6 +12,8 @@ import {
   isTestSender,
   planDns,
   RESEND_TEST_SENDER,
+  signInTemplateConfig,
+  signInTemplateProblems,
   supabaseAuthEmailConfig,
   type EmailSettings,
   type ResendRecord,
@@ -59,6 +61,25 @@ describe('Supabase Auth email settings', () => {
       'The hourly email limit did not change.',
       'Supabase still uses its own sign-in link, which email scanners can use up.',
     ]);
+  });
+});
+
+describe('npm run hosted:sign-in-email (decision 201)', () => {
+  it('sends only the sign-in email, the same one npm run hosted:email sends, and no secret', () => {
+    const only = signInTemplateConfig();
+    expect(Object.keys(only).sort()).toEqual([
+      'mailer_subjects_confirmation',
+      'mailer_subjects_magic_link',
+      'mailer_templates_confirmation_content',
+      'mailer_templates_magic_link_content',
+    ]);
+    expect(supabaseAuthEmailConfig(settings)).toMatchObject(only);
+  });
+
+  it('reports a template Supabase did not keep', () => {
+    const only = signInTemplateConfig();
+    expect(signInTemplateProblems({ ...only, smtp_host: 'smtp.resend.com' })).toEqual([]);
+    expect(signInTemplateProblems({ ...only, mailer_templates_confirmation_content: '<p>old</p>' })).toEqual(['Supabase did not keep mailer_templates_confirmation_content.']);
   });
 });
 

@@ -26,6 +26,7 @@
     "users:link": "tsx scripts/users-link.ts",
     "hosted:setup": "tsx scripts/hosted-setup.ts",
     "hosted:email": "tsx scripts/hosted-email.ts",
+    "hosted:sign-in-email": "tsx scripts/hosted-sign-in-email.ts",
     "test:e2e": "playwright test",
     "storage:setup": "tsx scripts/storage-setup.ts",
     "people:add": "tsx scripts/people-add.ts",

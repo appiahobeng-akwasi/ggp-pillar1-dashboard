@@ -44,10 +44,30 @@ export function emailFrom(s: Pick<EmailSettings, 'senderName' | 'senderAddress'>
  * app's bilingual sign-in email for both new and returning people, one-hour links and the
  * project-wide hourly email limit.
  */
-export function supabaseAuthEmailConfig(s: EmailSettings): Record<string, string | number | boolean> {
-  checkSettings(s);
+/**
+ * Only the sign-in email, for both "Magic link" and "Confirm signup": what npm run
+ * hosted:sign-in-email sends after the email's look or wording changes (decision 201).
+ */
+export function signInTemplateConfig(): Record<string, string> {
   const subject = signInEmailSubject();
   const html = signInEmailHtml();
+  return {
+    mailer_subjects_magic_link: subject,
+    mailer_templates_magic_link_content: html,
+    mailer_subjects_confirmation: subject,
+    mailer_templates_confirmation_content: html,
+  };
+}
+
+/** What differs between Supabase's settings, read back, and the app's sign-in email. Empty when they match. */
+export function signInTemplateProblems(config: Record<string, unknown>): string[] {
+  return Object.entries(signInTemplateConfig())
+    .filter(([key, value]) => config[key] !== value)
+    .map(([key]) => `Supabase did not keep ${key}.`);
+}
+
+export function supabaseAuthEmailConfig(s: EmailSettings): Record<string, string | number | boolean> {
+  checkSettings(s);
   return {
     site_url: s.siteUrl.replace(/\/$/, ''),
     external_email_enabled: true,
@@ -59,10 +79,7 @@ export function supabaseAuthEmailConfig(s: EmailSettings): Record<string, string
     smtp_sender_name: s.senderName.trim(),
     rate_limit_email_sent: s.emailsPerHour,
     mailer_otp_exp: SIGN_IN_LINK_SECONDS,
-    mailer_subjects_magic_link: subject,
-    mailer_templates_magic_link_content: html,
-    mailer_subjects_confirmation: subject,
-    mailer_templates_confirmation_content: html,
+    ...signInTemplateConfig(),
   };
 }
 

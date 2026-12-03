@@ -3,16 +3,18 @@
 // `npm run build:email-templates` writes supabase/templates/sign_in.html from this function.
 // {{ .SiteURL }} and {{ .TokenHash }} are filled in by Supabase when the email is sent.
 import { LANGUAGES, t, type Lang } from '../../i18n';
-import { brandedEmail, button, escapeHtml, heading2, para } from './brand';
+import { brandedEmail, button, divider, escapeHtml, heading2, para, tag } from './brand';
 
 export const SIGN_IN_TEMPLATE_PATH = 'supabase/templates/sign_in.html';
 
 const LINK = '{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email';
 
+/** One language's part of the email, under a label with the language's name. */
 function section(lang: Lang): string {
   return [
     `<div lang="${lang}">`,
-    heading2(t(lang, 'email.heading')),
+    tag(t(lang, lang === 'en' ? 'language.en_name' : 'language.fr_name')),
+    heading2(t(lang, 'email.heading'), 6),
     para(t(lang, 'email.body')),
     button(LINK, t(lang, 'email.button')),
     para(t(lang, 'email.ignore'), true),
@@ -29,7 +31,7 @@ export function signInEmailHtml(): string {
     lang: 'en',
     kicker: LANGUAGES.map((lang) => t(lang, 'email.kicker_sign_in')).join(' · '),
     title: signInEmailSubject(),
-    body: LANGUAGES.map(section).join('\n'),
+    body: LANGUAGES.map(section).join(`\n${divider()}\n`),
     footer: t('en', 'app.programme'),
     baseUrl: '{{ .SiteURL }}',
   });

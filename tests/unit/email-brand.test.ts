@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { alertEmail } from '../../src/lib/email/alert';
-import { BRAND, brandedEmail, emailLogoUrl, emailLogo, rows } from '../../src/lib/email/brand';
+import { BRAND, brandedEmail, button, emailLogoUrl, emailLogo, rows } from '../../src/lib/email/brand';
 import { signInEmailHtml } from '../../src/lib/email/sign-in-template';
 import { invitationEmail } from '../../src/lib/admin/invitation';
 import { dailyEmail, digestEmail } from '../../src/lib/jobs/messages';
@@ -18,9 +18,13 @@ function expectHouseStyle(html: string, pill = 'GGP Component 1', base = BASE) {
   expect(html).toContain(pill);
   expect(html).toContain('Arial,Helvetica,sans-serif');
   expect(html).not.toMatch(/<script|<link /);
-  // The one image is the programme's logo, linked from the dashboard, on a white card.
+  // The one image is the programme's logo, linked from the dashboard, on the white letterhead.
   expect(html.match(/<img /g)).toHaveLength(1);
-  expect(html).toMatch(new RegExp(`<td bgcolor="#ffffff"[^>]*><img src="${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/brand/croissance-verte.png" width="156" height="44" alt="(Croissance Verte RDC logo|Logo Croissance Verte RDC)"`));
+  expect(html).toMatch(new RegExp(`<td align="center" bgcolor="#ffffff"[^>]*><img src="${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/brand/croissance-verte.png" width="199" height="56" alt="(Croissance Verte RDC logo|Logo Croissance Verte RDC)"`));
+  // The title sits on the deep green band, under the leaf-green line, and the message on the lighter card.
+  expect(html).toContain(`<td height="5" bgcolor="${BRAND.leaf}"`);
+  expect(html).toMatch(new RegExp(`<td bgcolor="${BRAND.deep}"[^>]*>\\s*<p[^>]*>[^<]+</p>\\s*<h1 `));
+  expect(html).toContain(`<td bgcolor="${BRAND.card}" style="background:${BRAND.card};border-radius:0 0 16px 16px`);
 }
 
 describe('the house style', () => {
@@ -55,6 +59,16 @@ describe('the house style', () => {
     const html = signInEmailHtml();
     expect(html.match(/href="\{\{ \.SiteURL \}\}\/auth\/confirm\?token_hash=\{\{ \.TokenHash \}\}&type=email"/g)).toHaveLength(2);
     expect(html).toContain('lang="fr"');
+    // Each language's part is labelled with its name, and a rule separates them.
+    expect(html).toMatch(/<div lang="en">\s*<p[^>]*><span[^>]*>English<\/span>/);
+    expect(html).toMatch(/<div lang="fr">\s*<p[^>]*><span[^>]*>Français<\/span>/);
+    expect(html.indexOf('<td height="1"')).toBeGreaterThan(html.indexOf('<div lang="en">'));
+    expect(html.indexOf('<td height="1"')).toBeLessThan(html.indexOf('<div lang="fr">'));
+  });
+
+  it('draws the button on a white table cell too, so Outlook on Windows still shows it', () => {
+    const html = button('https://x.test/a?b=1&c=2', 'Go & see');
+    expect(html).toMatch(/<td bgcolor="#ffffff"[^>]*><a href="https:\/\/x\.test\/a\?b=1&amp;c=2"[^>]*>Go &amp; see<\/a><\/td>/);
   });
 
   it('gives the review pack the same colours, a cover and a footer', () => {
