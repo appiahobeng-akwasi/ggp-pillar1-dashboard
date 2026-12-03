@@ -1,6 +1,6 @@
 # Walkthrough guide (with annotated screenshots)
 
-The user guide people can follow screen by screen: 47 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the dashboard's house style in the programme green (decisions 171 and 186): green pages, pale green tables.
+The user guide people can follow screen by screen: 48 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the dashboard's house style in the programme green (decisions 171 and 186): green pages, pale green tables.
 
 | What | Where |
 |---|---|

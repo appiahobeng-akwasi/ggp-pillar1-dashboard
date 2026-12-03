@@ -134,7 +134,7 @@ export function pages(): Page[] {
         fig('05-shell', 'Le cadre de chaque page, ici sur Mes éléments.', {
           legend: [
             ['Travail.', "Ce que vous faites : Mes éléments et, selon le rôle, Approbations, Importation groupée, Pour quelqu'un d'autre et Revues."],
-            ['Vues.', 'Ce que vous lisez : Synthèse, Portefeuille, Parcours, Risques, Suivi-évaluation et Décisions et actions.'],
+            ['Vues.', 'Ce que vous lisez : Synthèse, Portefeuille, Parcours, Diagramme de Gantt, Risques, Suivi-évaluation et Décisions et actions.'],
             ['Recherche.', "Saisissez un identifiant comme MS-002, ou une partie d'un nom. Ctrl + K (Cmd + K sur Mac) ou / y mène directement."],
             ['EN | FR.', 'Change la langue. Votre choix est enregistré dans votre profil.'],
             ['Clair ou sombre.', 'La lune passe le site en mode sombre. Le soleil le remet en clair.'],
@@ -529,6 +529,7 @@ export function pages(): Page[] {
         h2("Les cinq contrôles du passage d'étape"),
         list(["Les preuves de l'étape sont validées.", "Les risques de la réforme sont revus : aucun risque ouvert n'a dépassé sa date de revue.", 'Chaque élément ouvert a un responsable nommé.', "L'étape suivante a une personne responsable nommée.", 'La décision de passage est enregistrée.']),
         p("Les contrôles ne bloquent pas la décision. Les décideurs peuvent avancer malgré des manques, et l'enregistrement montre lesquels restaient ouverts."),
+        p("Le <b>Diagramme de Gantt</b> montre les mêmes éléments mois par mois : les activités en barres, du début à l'échéance, les jalons en losanges, et une ligne pour aujourd'hui. Choisissez une réforme en haut, ou les jalons de l'ensemble du programme."),
         note('Une évaluation porte toujours son nom', "Bleu terminé, vert dans les délais, orange à risque, rouge hors délai ou au point mort, gris non démarré. La couleur n'est jamais le seul signal."),
       ],
     },
@@ -850,10 +851,10 @@ export function pages(): Page[] {
       title: 'Si vous représentez la partie gouvernementale',
       blocks: [
         lead("Le compte d'une institution lit ses propres réformes et ne modifie rien."),
-        fig('90-counterpart', 'La Synthèse pour la partie gouvernementale de RA1.', { w: 74, legend: [['Vos vues.', "Synthèse, Parcours, Risques et Décisions et actions. Le groupe Travail ne propose rien à envoyer ni à approuver."]], one: true }),
+        fig('90-counterpart', 'La Synthèse pour la partie gouvernementale de RA1.', { w: 74, legend: [['Vos vues.', "Synthèse, Parcours, Diagramme de Gantt, Risques et Décisions et actions. Le groupe Travail ne propose rien à envoyer ni à approuver."]], one: true }),
         fig('91-counterpart-note', 'La ligne en bas de chaque page.', { w: 74, legend: [['Limitée à vos réformes.', 'Les pages nomment des institutions, pas des personnes.']], one: true }),
         cols(
-          h2('Ce que vous voyez') + list(["<b>Synthèse</b> et <b>Parcours</b> : les instruments, jalons et étapes de vos réformes.", '<b>Risques</b> : les risques de vos réformes, en registre et en carte de chaleur.', '<b>Décisions et actions</b> : les décisions et actions de suivi de vos réformes.', "Les preuves d'un élément sont listées. Un fichier ne s'ouvre que s'il a été marqué comme partagé avec vous."]),
+          h2('Ce que vous voyez') + list(["<b>Synthèse</b>, <b>Parcours</b> et <b>Diagramme de Gantt</b> : les instruments, jalons, étapes et calendrier de vos réformes.", '<b>Risques</b> : les risques de vos réformes, en registre et en carte de chaleur.', '<b>Décisions et actions</b> : les décisions et actions de suivi de vos réformes.', "Les preuves d'un élément sont listées. Un fichier ne s'ouvre que s'il a été marqué comme partagé avec vous."]),
           h2('Ce que vous ne voyez pas') + list(['Les autres réformes.', 'Le Portefeuille, le Suivi-évaluation, les adaptations, Qui fait quoi et les dossiers de revue.', 'La qualité des données de quiconque.']) +
             p("Pour corriger un élément, adressez-vous à votre responsable de réforme ou au Secrétariat. Si une page n'affiche aucune réforme, aucune n'a encore été attribuée à votre compte : demandez à l'administrateur du programme."),
         ),
@@ -883,6 +884,7 @@ export function pages(): Page[] {
           [
             ['Voir où en est le programme', '<b>Synthèse</b>', 'Partie 5'],
             ['Voir où en est une réforme dans son parcours', '<b>Parcours</b>', 'Partie 5'],
+            ['Voir le calendrier d’une réforme mois par mois', '<b>Diagramme de Gantt</b>', 'Partie 5'],
             ['Voir les risques, ou les décisions et actions', '<b>Risques</b>, <b>Décisions et actions</b>', 'Partie 5'],
             ['Voir les indicateurs', '<b>Suivi-évaluation</b>', 'Partie 5'],
             ['Trouver un élément', 'La recherche, en haut', 'Partie 2'],
