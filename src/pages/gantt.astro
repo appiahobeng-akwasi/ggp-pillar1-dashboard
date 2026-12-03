@@ -45,7 +45,7 @@ const scale = ganttScale(data.items, today);
 const nowX = todayX(scale, today);
 const ROW_H = 28;
 const MID = ROW_H / 2;
-const HEAD_H = 38;
+const HEAD_H = 44;
 
 const monthName = new Intl.DateTimeFormat(intlLocale(lang), { month: 'short', timeZone: 'UTC' });
 const months = scale.months.map((m, i) => ({
@@ -139,12 +139,12 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
                     <path class="grid" d={scale.months.map((m) => `M${m.x + 0.5} 0V${HEAD_H}`).join('')} />
                     {months.map((m) => (
                       <>
-                        {m.showYear && <text class="year" x={m.x + 4} y="13">{m.year}</text>}
-                        <text class="month" x={m.x + 4} y="31">{m.label}</text>
+                        {m.showYear && <text class="year" x={m.x + 4} y="12">{m.year}</text>}
+                        <text class="month" x={m.x + 4} y="39">{m.label}</text>
                       </>
                     ))}
                     <line class="today" x1={nowX} x2={nowX} y1="0" y2={HEAD_H} />
-                    <text class="today-label" x={Math.min(nowX + 3, Math.max(0, scale.width - 60))} y="22">{t(lang, 'gantt.today')}</text>
+                    <text class="today-label" x={Math.min(nowX + 3, Math.max(0, scale.width - 60))} y="25">{t(lang, 'gantt.today')}</text>
                   </svg>
                 </th>
               </tr>

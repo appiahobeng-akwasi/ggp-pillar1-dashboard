@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barFor, diamondFor, GANTT_PAGE_SIZE, ganttPage, ganttRows, ganttScale, looseItem, MAX_MONTHS, MONTH_PX, todayX, type GanttSource } from '../../src/lib/gantt';
+import { barFor, diamondFor, GANTT_PAGE_SIZE, ganttPage, ganttRows, ganttScale, looseItem, MAX_MONTHS, monthWidth, todayX, type GanttSource } from '../../src/lib/gantt';
 
 const base: Omit<GanttSource, 'object_type' | 'object_id'> = {
   reform_id: 'RA3',
@@ -24,11 +24,12 @@ describe('Gantt scale', () => {
   it('runs from the earliest month to the latest, today included', () => {
     const scale = ganttScale([ac('AC-RA3-0001', null, { start_date: '2027-02-10', due_date: '2027-04-20' })], '2026-12-03');
     expect(scale.months.map((m) => m.key)).toEqual(['2026-12', '2027-01', '2027-02', '2027-03', '2027-04']);
-    expect(scale.width).toBe(5 * MONTH_PX);
+    expect(scale.monthPx).toBe(monthWidth(5));
+    expect(scale.width).toBe(5 * scale.monthPx);
     expect(scale.x('2026-12-01')).toBe(0);
     expect(scale.xEnd('2027-04-30')).toBe(scale.width);
     // Every month is as wide: the 1st of a month starts its column.
-    expect(scale.x('2027-03-01')).toBe(3 * MONTH_PX);
+    expect(scale.x('2027-03-01')).toBe(3 * scale.monthPx);
   });
 
   it('shows only the current month when nothing has a date', () => {
@@ -45,19 +46,24 @@ describe('Gantt scale', () => {
     expect(scale.x('2040-01-01')).toBe(scale.width);
   });
 
+  it('gives a short chart wider months, so it fills the screen', () => {
+    expect([monthWidth(9), monthWidth(18), monthWidth(40)]).toEqual([80, 60, 48]);
+  });
+
   it('refuses a today that is not a date', () => {
     expect(() => ganttScale([], 'today')).toThrow();
   });
 
   it('puts today in the middle of its day', () => {
     const scale = ganttScale([], '2026-12-16');
-    expect(todayX(scale, '2026-12-16')).toBeCloseTo((15.5 / 31) * MONTH_PX);
+    expect(todayX(scale, '2026-12-16')).toBeCloseTo((15.5 / 31) * scale.monthPx);
   });
 });
 
 describe('Gantt bars and diamonds', () => {
   const scale = ganttScale([], '2027-01-15');
-  // January 2027 only: 31 days over MONTH_PX pixels.
+  // January 2027 only: 31 days over one month's width.
+  const MONTH_PX = scale.monthPx;
   const day = MONTH_PX / 31;
 
   it('draws an activity from the start of its start day to the end of its due day, with progress', () => {
@@ -80,8 +86,8 @@ describe('Gantt bars and diamonds', () => {
     const row = { start_date: '2027-01-01', due_date: '2027-01-31', forecast_date: '2027-02-28', progress_pct: 50, status: 'delayed' };
     const scale2 = ganttScale([ac('AC-RA3-0001', null, row)], '2027-02-01');
     const bar = barFor(row, scale2)!;
-    expect(bar.slip!.x).toBeCloseTo(MONTH_PX);
-    expect(bar.slip!.w).toBeCloseTo(MONTH_PX);
+    expect(bar.slip!.x).toBeCloseTo(scale2.monthPx);
+    expect(bar.slip!.w).toBeCloseTo(scale2.monthPx);
   });
 
   it('draws an activity with one date as a short bar, and none without dates', () => {

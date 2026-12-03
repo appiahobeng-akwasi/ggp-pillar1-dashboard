@@ -26,8 +26,13 @@ export type GanttSource = {
   is_sample: boolean;
 };
 
-/** Width of one month on the chart, in pixels. Every month is as wide, whatever its days. */
-export const MONTH_PX = 48;
+/**
+ * Width of one month on the chart, in pixels: every month is as wide, whatever its days. A short
+ * chart gets wider months so it fills a laptop screen; a long one scrolls sideways.
+ */
+export function monthWidth(months: number): number {
+  return months <= 12 ? 80 : months <= 24 ? 60 : 48;
+}
 /** Rows on one page (non-negotiable 9: paginate at 50). */
 export const GANTT_PAGE_SIZE = 50;
 /** The most months drawn. A chart longer than this starts two years before today. */
@@ -53,6 +58,8 @@ export type GanttMonth = { key: string; year: number; month: number; x: number }
 export type GanttScale = {
   /** The first month drawn, as an index (year * 12 + month - 1). */
   first: number;
+  /** The width of each month, in pixels. */
+  monthPx: number;
   months: GanttMonth[];
   width: number;
   /** Where a date starts on the chart, clamped to it; null for no date. */
@@ -83,22 +90,24 @@ export function ganttScale(rows: GanttSource[], today: string): GanttScale {
     first = Math.max(first, monthIndex(now) - 24);
     last = first + MAX_MONTHS - 1;
   }
+  const px = monthWidth(last - first + 1);
   const months: GanttMonth[] = [];
   for (let i = first; i <= last; i += 1) {
     const year = Math.floor(i / 12);
     const month = (i % 12) + 1;
-    months.push({ key: `${year}-${String(month).padStart(2, '0')}`, year, month, x: (i - first) * MONTH_PX });
+    months.push({ key: `${year}-${String(month).padStart(2, '0')}`, year, month, x: (i - first) * px });
   }
-  const width = months.length * MONTH_PX;
+  const width = months.length * px;
   const raw = (date: string | null, endOfDay: boolean): number | null => {
     const p = parse(date);
     if (!p) return null;
     const dim = daysIn(p.y, p.m);
-    return (monthIndex(p) - first) * MONTH_PX + ((p.d - (endOfDay ? 0 : 1)) / dim) * MONTH_PX;
+    return (monthIndex(p) - first) * px + ((p.d - (endOfDay ? 0 : 1)) / dim) * px;
   };
   const clamp = (v: number | null) => (v === null ? null : Math.min(width, Math.max(0, v)));
   return {
     first,
+    monthPx: px,
     months,
     width,
     x: (date) => clamp(raw(date, false)),
