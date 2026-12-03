@@ -6,6 +6,8 @@ interface Tab {
   key: string;
   label: string;
   count?: number | null;
+  /** A count that only describes (red is for something happening). */
+  quiet?: boolean;
   href: string;
 }
 interface Props {
@@ -26,7 +28,7 @@ const { tabs, current, label, shaded = false, id } = Astro.props;
     tabs.map((tab) => (
       <a href={tab.href} aria-current={tab.key === current ? 'page' : undefined} data-tab={tab.key}>
         {tab.label}
-        {tab.count != null && <span class="tab-pill">{tab.count}</span>}
+        {tab.count != null && <span class:list={['tab-pill', { zero: tab.count === 0, quiet: tab.quiet }]}>{tab.count}</span>}
       </a>
     ))
   }
@@ -55,7 +57,8 @@ const { tabs, current, label, shaded = false, id } = Astro.props;
 
   /* Folder tabs (decision 106) are plain underlined tabs since v0.3 (decision 115): the shaded
      variant keeps its name but takes the same quiet look as .tabs. */
-  .link-tabs.shaded a[aria-current='page'] .tab-pill {
+  .link-tabs.shaded a[aria-current='page'] .tab-pill.zero,
+  .link-tabs.shaded a[aria-current='page'] .tab-pill.quiet {
     background: var(--color-accent-soft);
     color: var(--color-accent);
   }

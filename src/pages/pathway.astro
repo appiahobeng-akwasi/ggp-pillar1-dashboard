@@ -861,7 +861,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
           gate && (
             <section class="gate" id="gate" aria-labelledby="gate-title" data-testid="stage-gate">
               <h3 id="gate-title">
-                {t(lang, 'gate.title')} <span class="tab-pill" data-testid="gate-met">{t(lang, 'gate.met', { n: gateMet(gate), total: 5 })}</span>
+                {t(lang, 'gate.title')} <span class="tab-pill quiet" data-testid="gate-met">{t(lang, 'gate.met', { n: gateMet(gate), total: 5 })}</span>
               </h3>
               <p class="meta">{t(lang, 'gate.intro')}</p>
               <ul class="gate-list">

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as XLSX from 'xlsx';
 import { describe, expect, it } from 'vitest';
-import { BASELINE_SHEET, buildPersonalTemplate, excelDate, LOCKED_COLUMNS, NEW_IDS_SHEET, PREFILLED_MARK, setCell } from '../../src/lib/bulk/personal-template';
+import { BASELINE_SHEET, buildPersonalTemplate, excelDate, LOCK_WORKBOOK, LOCKED_COLUMNS, LOCKED_FILL, NEW_IDS_SHEET, OPEN_FILL, PREFILLED_MARK, PROTECT, setCell } from '../../src/lib/bulk/personal-template';
 import { idsFrom } from '../../src/lib/bulk/personal-template-data';
 import { againstBaseline, unchangedRow } from '../../src/lib/bulk/process';
 import type { GateRow } from '../../src/lib/gate/types';
@@ -57,14 +57,89 @@ describe('the pre-filled template', () => {
     expect(xfs[2]).toContain('locked="1"');
     const workbook = XLSX.read(file, { type: 'buffer', cellStyles: true });
     const sheet = files.get('xl/worksheets/sheet6.xml')!.toString('utf8');
-    expect(sheet).toContain('<sheetProtection sheet="1"');
-    expect(sheet).toContain('insertRows="0"');
+    expect(sheet).toContain(PROTECT);
+    // Rows cannot be inserted among the listed items, and cells cannot be reformatted or unlocked.
+    expect(PROTECT).not.toContain('insertRows');
+    expect(PROTECT).not.toContain('formatCells');
     const lockedStyle = /<cellXfs count="(\d+)"/.exec(styles)![1]!;
     const locked = String(Number(lockedStyle) - 1);
     for (const ref of ['A2', 'B2', 'C2', 'D2']) expect(sheet).toMatch(new RegExp(`<c r="${ref}" s="${locked}"`));
     expect(sheet).not.toMatch(new RegExp(`<c r="E2" s="${locked}"`));
     expect(LOCKED_COLUMNS.Milestones).toEqual(['milestone_id', 'reform_id', 'deliverable_id', 'name']);
     expect(workbook.SheetNames.slice(-2)).toEqual([NEW_IDS_SHEET, BASELINE_SHEET]);
+  });
+
+  it('protects every sheet and the workbook with a password nobody holds', () => {
+    const files = readZip(file);
+    const sheets = [...files.keys()].filter((path) => /^xl\/worksheets\/sheet\d+\.xml$/.test(path));
+    expect(sheets).toHaveLength(14);
+    for (const path of sheets) {
+      const xml = files.get(path)!.toString('utf8');
+      expect(xml.match(/<sheetProtection\b/g), path).toHaveLength(1);
+      expect(xml, path).toContain(PROTECT);
+      // Straight after the cells, where Excel looks for it.
+      expect(xml, path).toContain(`</sheetData>${PROTECT}`);
+    }
+    expect(PROTECT).toMatch(/algorithmName="SHA-512" hashValue="[A-Za-z0-9+/]{86}==" saltValue="[A-Za-z0-9+/]{22}==" spinCount="100000"/);
+    const workbook = files.get('xl/workbook.xml')!.toString('utf8');
+    expect(workbook.match(/<workbookProtection\b/g)).toHaveLength(1);
+    expect(workbook).toContain(`<workbookPr/>${LOCK_WORKBOOK}<bookViews>`);
+    expect(LOCK_WORKBOOK).toContain('lockStructure="1"');
+    // The Baseline stays hidden: with the structure locked, it cannot be shown.
+    expect(workbook).toMatch(new RegExp(`name="${BASELINE_SHEET}"[^>]*state="hidden"`));
+  });
+
+  it('colours what people fill in yellow and what is locked grey, on every data sheet', () => {
+    const files = readZip(file);
+    const styles = files.get('xl/styles.xml')!.toString('utf8');
+    const fills = [...styles.matchAll(/<fill>[\s\S]*?<\/fill>/g)].map((m) => m[0]);
+    const xfs = [...styles.matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)].map((m) => m[0]).slice(-3);
+    const fillOf = (xf: string) => fills[Number(/fillId="(\d+)"/.exec(xf)![1])]!;
+    expect(fillOf(xfs[0]!)).toContain(OPEN_FILL);
+    expect(fillOf(xfs[1]!)).toContain(OPEN_FILL);
+    expect(xfs[1]).toContain('numFmtId="164"');
+    expect(fillOf(xfs[2]!)).toContain(LOCKED_FILL);
+    const open = String(Number(/<cellXfs count="(\d+)"/.exec(styles)![1]) - 3);
+    // Risks is not pre-filled: its columns are open and yellow too, and only up to its last heading.
+    const risks = files.get('xl/worksheets/sheet8.xml')!.toString('utf8');
+    const cols = [...risks.matchAll(/<col\b[^>]*\/>/g)].map((m) => m[0]);
+    expect(cols.length).toBeGreaterThan(5);
+    for (const col of cols) expect(col).toContain(`style="${open}"`);
+  });
+
+  it('links drop-downs to the person’s own lists, and explains every check in their language', () => {
+    const files = readZip(file);
+    const workbook = files.get('xl/workbook.xml')!.toString('utf8');
+    const lists = files.get('xl/worksheets/sheet2.xml')!.toString('utf8');
+    const name = (n: string) => new RegExp(`<definedName name="${n}">Lists!\\$([A-Z]+)\\$2:\\$[A-Z]+\\$(\\d+)</definedName>`).exec(workbook);
+    const workstreams = name('L_my_workstream_id')!;
+    expect(lists).toContain(`<c r="${workstreams[1]}1"`);
+    expect(lists).toMatch(new RegExp(`<c r="${workstreams[1]}2"[^>]*><is><t xml:space="preserve">WS-RA1-01</t>`));
+    expect(workstreams[2]).toBe('2');
+    expect(name('L_free_workstream_id')![2]).toBe('3');
+    expect(name('L_free_milestone_id')).not.toBeNull();
+    // No deliverables listed for this person, so no deliverable drop-down that would refuse every ID.
+    expect(name('L_my_deliverable_id')).toBeNull();
+    const checks = (path: string) => [...files.get(path)!.toString('utf8').matchAll(/<dataValidation\b[^>]*>[\s\S]*?<\/dataValidation>/g)].map((m) => m[0]);
+    // Deliverables: the parent workstream must be one of the person's; Workstreams: a new ID is a free one, with a warning.
+    const parent = checks('xl/worksheets/sheet4.xml').find((c) => c.includes('L_my_workstream_id'))!;
+    expect(parent).toContain('sqref="B2:B2001"');
+    expect(parent).not.toContain('errorStyle');
+    expect(parent).toContain('Choose one of the IDs on the Workstreams sheet.');
+    const freeId = checks('xl/worksheets/sheet3.xml').find((c) => c.includes('L_free_workstream_id'))!;
+    expect(freeId).toContain('errorStyle="warning"');
+    expect(freeId).toContain('sqref="A2:A2001"');
+    // Every check prompts and alerts, the template's own included.
+    for (const path of ['xl/worksheets/sheet3.xml', 'xl/worksheets/sheet8.xml']) {
+      const xml = files.get(path)!.toString('utf8');
+      expect(Number(/<dataValidations count="(\d+)">/.exec(xml)![1])).toBe(checks(path).length);
+      for (const check of checks(path)) expect(check).toMatch(/showInputMessage="1" showErrorMessage="1" promptTitle="[^"]+" prompt="[^"]+" errorTitle="[^"]+" error="[^"]+"/);
+    }
+    const whole = checks('xl/worksheets/sheet8.xml').find((c) => c.includes('type="whole"'))!;
+    expect(whole).toContain('prompt="A whole number from 1 to 5."');
+    // In French for a French speaker.
+    const fr = readZip(buildPersonalTemplate({ template, preparedFor: 'x@example.org', preparedOn: '2026-11-26', rows: {}, nextIds: [], lang: 'fr' }));
+    expect(fr.get('xl/worksheets/sheet3.xml')!.toString('utf8')).toContain('prompt="Une date du 1er janvier 2026 au 31 décembre 2031, par exemple 2026-11-14."');
   });
 
   it('says how IDs work, lists the free ones, and offers In progress and On hold for decisions', () => {

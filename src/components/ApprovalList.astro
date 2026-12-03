@@ -29,7 +29,7 @@ const groups = [...new Set(queue.map((q) => q.submittedBy))].map((name) => ({ na
       <section class="group">
         <h2 class="group-name">
           {g.name}
-          <span class="tab-pill">{g.items.length}</span>
+          <span class:list={['tab-pill', { zero: (g.items.length) === 0 }]}>{g.items.length}</span>
         </h2>
         <ul>
           {g.items.map((q) => {

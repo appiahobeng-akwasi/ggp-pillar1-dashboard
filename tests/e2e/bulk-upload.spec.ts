@@ -12,7 +12,8 @@ test.afterEach(removeTestRecords);
 
 const FILE_LABEL = 'Excel file (.xlsx) or CSV, up to 5 MB';
 async function uploadFile(page: Page, name: string, buffer: Buffer): Promise<string> {
-  await page.goto('/uploads/new');
+  // The Bulk upload page holds the template, the form and the person's uploads in one view.
+  await page.goto('/uploads');
   await page.getByLabel(FILE_LABEL).setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
   await page.getByRole('button', { name: 'Upload and check' }).click();
   await page.waitForURL(/\/uploads\/[0-9a-f-]{36}$/);

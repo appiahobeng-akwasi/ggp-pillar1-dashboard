@@ -1,14 +1,14 @@
 ---
-// Upload a filled-in template. With JavaScript the file goes by resumable upload; without, with the form.
+// Reads a workbook sent by the upload form without JavaScript, and shows the upload panel on its
+// own for a corrected file (?previous=). The Bulk upload page (/uploads) shows the same panel.
 import { isUuid } from '../../lib/http';
 import Base from '../../layouts/Base.astro';
+import BulkUploadPanel from '../../components/BulkUploadPanel.astro';
 import { t } from '../../i18n';
 import { BULK_ROLES, MAX_UPLOAD_BYTES, processUpload } from '../../lib/bulk/process';
-import { templateDownload } from '../../lib/bulk/template-download';
+import { uploadApprovers } from '../../lib/bulk/upload-panel';
 import { asUser } from '../../lib/server-db';
-import { mayPropose } from '../../lib/single-record-server';
-import ApproverPicker from '../../components/ApproverPicker.astro';
-import { approverCandidatesForAny, bulkApproverProbes, readApproverChoice, type ApproverCandidate } from '../../lib/approvers';
+import { readApproverChoice } from '../../lib/approvers';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fuploads%2Fnew', 303);
@@ -26,9 +26,9 @@ async function ownPrevious(value: unknown): Promise<string | null> {
 
 let tooBig = false;
 if (Astro.request.method === 'POST' && allowed) {
-  const form = await Astro.request.formData();
-  const file = form.get('file');
-  if (file instanceof File && file.size > 0) {
+  const form = await Astro.request.formData().catch(() => null);
+  const file = form?.get('file');
+  if (form && file instanceof File && file.size > 0) {
     if (file.size > MAX_UPLOAD_BYTES) {
       tooBig = true;
     } else {
@@ -42,79 +42,17 @@ if (Astro.request.method === 'POST' && allowed) {
     }
   }
 }
-const template = templateDownload();
-// "Send to" (decision 181): everyone who may approve something here, for one reform or another,
-// or indicator values. Which of them may approve this file is known once it is read.
-const approvers: ApproverCandidate[] = allowed
-  ? await approverCandidatesForAny(
-      user,
-      bulkApproverProbes((await asUser(user.claims, (db) => db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id'))).rows.map((r) => r.reform_id)),
-    )
-  : [];
+const approvers = allowed ? await uploadApprovers(user) : [];
 const previous = await ownPrevious(Astro.url.searchParams.get('previous'));
-const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'evidence.uploading'), paused: t(lang, 'evidence.paused'), failed: t(lang, 'evidence.failed') };
 ---
 
 <Base title={t(lang, 'bulk.title')}>
-  <div class="reading">
-    <p class="crumb"><a href="/uploads">{t(lang, 'bulk.back')}</a></p>
-    <div class="page-head">
-      <h1>{t(lang, 'bulk.title')}</h1>
-      {allowed && <p>{t(lang, 'bulk.intro')}</p>}
-    </div>
-    {allowed && <p class="single-note"><a href="/uploads/workplan">{t(lang, 'workplan.link_from_upload')}</a></p>}
-    {
-      allowed && (
-        <p class="single-note" data-testid="single-record-note">
-          {t(lang, 'bulk.single_note')} <a href="/pathway">{t(lang, 'bulk.single_note_pathway')}</a> · <a href="/search">{t(lang, 'bulk.single_note_search')}</a>
-          {mayPropose(user) && (
-            <>
-              {' · '}
-              <a href="/items/deliverable/new">{t(lang, 'bulk.single_note_add')}</a>
-            </>
-          )}
-        </p>
-      )
-    }
-    {
-      !allowed ? (
-        <p class="notice">{t(lang, 'bulk.not_allowed')}</p>
-      ) : (
-        <div class="card stack">
-          <div class="template">
-            <p>
-              <a class="btn btn-cta" href="/uploads/template.xlsx" data-testid="template-prefilled">
-                {t(lang, 'bulk.download_prefilled', { version: template.version })}
-              </a>
-            </p>
-            <p class="hint">{t(lang, 'bulk.prefilled_note')}</p>
-            <p class="hint">
-              <a href={template.url} download={template.fileName} data-testid="template-download">
-                {t(lang, 'bulk.download_template', { version: template.version })}
-              </a>
-            </p>
-          </div>
-          {tooBig && (
-            <p class="error" role="alert">
-              {t(lang, 'evidence.bad_size')}
-            </p>
-          )}
-          <form method="post" enctype="multipart/form-data" class="stack" id="bulk-form" data-strings={JSON.stringify(strings)}>
-            <input type="hidden" name="previous" value={previous ?? ''} />
-            <div class="drop">
-              <label for="file">{t(lang, 'bulk.choose_file')}</label>
-              <input id="file" name="file" type="file" accept=".xlsx,.csv" required />
-            </div>
-            <ApproverPicker candidates={approvers} optional />
-            <button class="btn" type="submit">
-              {t(lang, 'bulk.upload')}
-            </button>
-            <div id="bulk-status" role="status" aria-live="polite"></div>
-          </form>
-        </div>
-      )
-    }
+  <p class="crumb"><a href="/uploads">{t(lang, 'bulk.back')}</a></p>
+  <div class="page-head">
+    <h1>{t(lang, 'bulk.title')}</h1>
+    {allowed && <p>{t(lang, previous ? 'bulk.corrected_intro' : 'bulk.intro')}</p>}
   </div>
+  {allowed ? <BulkUploadPanel approvers={approvers} previous={previous} tooBig={tooBig} /> : <p class="notice">{t(lang, 'bulk.not_allowed')}</p>}
 </Base>
 
 <style>
@@ -122,36 +60,4 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
     font-size: var(--text-sm);
     margin-bottom: var(--space-2);
   }
-  .template p {
-    margin: 0 0 var(--space-2);
-  }
-  .template .hint {
-    max-width: 46rem;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  /* Decision 155: one record does not need a workbook. */
-  .single-note {
-    margin: 0 0 var(--space-4);
-    color: var(--color-text-muted);
-    font-size: var(--text-md);
-  }
-  .drop {
-    padding: var(--space-6) var(--space-4);
-    border: 1px dashed var(--color-border-strong);
-    border-radius: var(--radius-md);
-    background: transparent;
-    text-align: center;
-  }
-  .drop label {
-    margin-bottom: var(--space-3);
-  }
-  #bulk-status {
-    font-size: var(--text-md);
-    color: var(--color-text-muted);
-  }
 </style>
-
-<script>
-  import '../../scripts/bulk-upload';
-</script>

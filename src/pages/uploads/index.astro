@@ -1,11 +1,14 @@
 ---
-// Your bulk uploads and where each one stands.
+// Bulk upload in one view: get the template, fill it in and upload it, then your uploads and
+// where each one stands.
+import BulkUploadPanel from '../../components/BulkUploadPanel.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import StatusPill from '../../components/StatusPill.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
 import { BULK_ROLES } from '../../lib/bulk/process';
+import { uploadApprovers } from '../../lib/bulk/upload-panel';
 import { asUser } from '../../lib/server-db';
 import { loadWaitingFor, waitingForText, type WaitingFor } from '../../lib/waiting-for';
 
@@ -29,9 +32,10 @@ const uploads = allowed
       return rows;
     })
   : [];
+const approvers = allowed ? await uploadApprovers(user) : [];
 ---
 
-<Base title={t(lang, 'bulk.title')} action={allowed ? { href: '/uploads/new', label: t(lang, 'bulk.upload') } : undefined}>
+<Base title={t(lang, 'bulk.title')}>
   <div class="page-head">
     <h1>{t(lang, 'bulk.title')}</h1>
     {allowed && <p>{t(lang, 'bulk.intro')}</p>}
@@ -42,6 +46,7 @@ const uploads = allowed
       <p class="notice">{t(lang, 'bulk.not_allowed')}</p>
     ) : (
       <>
+        <BulkUploadPanel approvers={approvers} />
         <h2>{t(lang, 'bulk.my_uploads')}</h2>
         {uploads.length === 0 ? (
           <EmptyState message={t(lang, 'bulk.none')} />

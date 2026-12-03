@@ -67,7 +67,7 @@ const link = (changes: Record<string, string | null>) => {
       groups.map((g) => (
         <section class="tier" aria-labelledby={`tier-${g.tier}`}>
           <h2 id={`tier-${g.tier}`}>
-            {t(lang, `rules_ref.tier_${g.tier}` as MessageKey)} <span class="tab-pill">{g.rules.length}</span>
+            {t(lang, `rules_ref.tier_${g.tier}` as MessageKey)} <span class="tab-pill quiet">{g.rules.length}</span>
           </h2>
           <p class="muted">{t(lang, `rules_ref.tier_${g.tier}_text` as MessageKey)}</p>
           <ul class="rules">
