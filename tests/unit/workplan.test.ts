@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import manifest from '../../templates/template_manifest.v1.json';
 import { readUpload } from '../../src/lib/bulk/read';
+import { setCell, textCell } from '../../src/lib/bulk/personal-template';
 import { runGate } from '../../src/lib/gate/engine';
 import { convertWorkplan, nextId, statusFor, type WorkplanContext } from '../../src/lib/workplan/convert';
 import { convertWorkplanFile, uploadFileName } from '../../src/lib/workplan/pipeline';
@@ -85,7 +86,15 @@ describe('reading a work plan', () => {
 
   it('reads Avancement as the template keeps it (0 to 1) or as a typed percentage', () => {
     const rows = plan(workplanWorkbook([1, 0.25, 0, 50, '30 %', '0,5'].map((progress, i) => ({ activity: `A${i}`, start: '2026-12-01', end: '2026-12-31', progress })))).rows;
-    expect(rows.map((r) => r.progress)).toEqual([100, 25, 0, 50, 30, 50]);
+    // The fixture shows numbers as percentages, as the template does: 50 there is 5,000 %, not 50 %.
+    expect(rows.map((r) => r.progress)).toEqual([100, 25, 0, null, 30, 50]);
+    expect(codes(rows[3]!.issues)).toEqual(['bad_progress']);
+  });
+
+  it('takes a plain number above 1 as the percentage someone typed', () => {
+    const book = XLSX.read(workplanWorkbook(SAMPLE_ROWS.slice(0, 1)), { type: 'buffer', cellNF: true });
+    book.Sheets['Calendrier']!['I8'] = { t: 'n', v: 50 };
+    expect(plan(XLSX.write(book, { type: 'buffer', bookType: 'xlsx' })).rows[0]!.progress).toBe(50);
   });
 
   it('skips the rows the template fills in ahead (axis, owner, status) when nothing else is there', () => {
@@ -276,5 +285,42 @@ describe('the upload file', () => {
     expect(convertWorkplanFile({ bytes: new Uint8Array(workplanWorkbook([{ start: '2026-12-01', end: '2026-12-31' }])), fileName: 'x.xlsx', context: context_, template: TEMPLATE, lang: 'en' })).toEqual({ ok: false, error: 'nothing_to_convert' });
     expect(convertWorkplanFile({ bytes: new Uint8Array(workbook({ sheets: {} })), fileName: 'x.xlsx', context: context_, template: TEMPLATE, lang: 'en' })).toEqual({ ok: false, error: 'not_a_workplan' });
     expect(uploadFileName('???.xlsx', '2026-12-03')).toBe('work_plan_upload_2026-12-03.xlsx');
+  });
+});
+
+describe('awkward cells and values', () => {
+  it('flags a mistyped year and a percentage over 100 instead of guessing', () => {
+    // 0206 for 2026; 1.5 shown as 150 % (the fixture writes numbers with a percentage format).
+    const row = plan(workplanWorkbook([{ activity: 'Année tapée de travers (test)', start: '15/03/0206', end: '2027-01-31', progress: 1.5 }])).rows[0]!;
+    expect([row.start, row.end, row.progress]).toEqual([null, '2027-01-31', null]);
+    expect(codes(row.issues)).toEqual(['bad_date', 'bad_progress']);
+  });
+
+  it('reports a formula error or an impossible day number rather than reading it as empty', () => {
+    const book = XLSX.read(workplanWorkbook(SAMPLE_ROWS.slice(0, 1)), { type: 'buffer', cellNF: true });
+    const sheet = book.Sheets['Calendrier']!;
+    sheet['G8'] = { t: 'n', v: 3_000_000, z: 'dd/mm/yyyy' };
+    sheet['I8'] = { t: 'e', v: 0x07, w: '#DIV/0!' };
+    const row = plan(XLSX.write(book, { type: 'buffer', bookType: 'xlsx' })).rows[0]!;
+    expect([row.start, row.progress]).toEqual([null, null]);
+    expect(row.issues).toEqual([
+      { code: 'bad_date', params: { column: 'Début', value: '3000000' } },
+      { code: 'bad_progress', params: { value: '#DIV/0!' } },
+    ]);
+  });
+
+  it('takes a deliverable ID only when it stands alone and is the only one', () => {
+    const rows = ['DL-RA3-0010', 'DL-RA3-001, DL-RA3-002', 'dl-ra3-002 (feuille de route)'].map((deliverable, i) => ({ activity: `Livrable ${i} (test)`, deliverable, start: '2026-12-01', end: '2026-12-31' }));
+    const { lines } = convertWorkplan(plan(workplanWorkbook(rows)), context());
+    expect(lines.map((l) => l.deliverableId)).toEqual([null, null, 'DL-RA3-002']);
+    expect(codes(lines[0]!.issues)).toContain('deliverable_unknown');
+    expect(codes(lines[1]!.issues)).toContain('deliverable_unknown');
+  });
+
+  it('puts text holding $ signs into a sheet as written', () => {
+    // String.replace reads $& and $' in replacement text as patterns.
+    const cell = textCell('A3', "Audit $& revue $' (test)", 0);
+    expect(setCell('<worksheet><sheetData><row r="1"/></sheetData></worksheet>', 'A3', cell)).toBe(`<worksheet><sheetData><row r="1"/><row r="3">${cell}</row></sheetData></worksheet>`);
+    expect(setCell('<worksheet><sheetData/></worksheet>', 'A3', cell)).toBe(`<worksheet><sheetData><row r="3">${cell}</row></sheetData></worksheet>`);
   });
 });

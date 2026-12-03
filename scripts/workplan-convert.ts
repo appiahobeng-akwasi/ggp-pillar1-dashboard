@@ -48,18 +48,20 @@ const template = new Uint8Array(readFileSync(join(ROOT, `templates/Bulk_Upload_T
 
 loadEnv();
 const db = await connect(databaseUrl());
-let context;
+let items: Awaited<ReturnType<typeof visibleItems>>;
+let ids: Awaited<ReturnType<typeof freeIds>>;
 try {
   await db.query('begin transaction read only');
-  const items = await visibleItems(db);
-  if (deliverable && !items.deliverables.some((d) => d.id === deliverable)) fail(`${deliverable} is not a live deliverable on this database.`);
-  context = { ...items, ...(await freeIds(db, items.reforms)), today: kinshasaDay(new Date().toISOString()), defaultDeliverableId: deliverable };
+  items = await visibleItems(db);
+  ids = await freeIds(db, items.reforms);
 } finally {
   await db.query('rollback').catch(() => undefined);
   await db.end();
 }
+if (deliverable && !items.deliverables.some((d) => d.id === deliverable)) fail(`${deliverable} is not a live deliverable on this database.`);
+const context = { ...items, ...ids, today: kinshasaDay(new Date().toISOString()), defaultDeliverableId: deliverable };
 
-const result = convertWorkplanFile({ bytes: bytes!, fileName: source!.split(/[\\/]/).pop()!, context: context!, template, lang });
+const result = convertWorkplanFile({ bytes: bytes!, fileName: source!.split(/[\\/]/).pop()!, context, template, lang });
 if (!result.ok) {
   const key = { unreadable: 'workplan.error_unreadable', not_a_workplan: 'workplan.error_not_a_workplan', nothing_to_convert: 'workplan.error_nothing' }[result.error] as MessageKey;
   fail(t(lang, key));

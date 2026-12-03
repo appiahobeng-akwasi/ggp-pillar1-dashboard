@@ -46,6 +46,7 @@ export const RULES: Rule[] = [
   { method: 'POST', path: /^\/api\/uploads\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/api\/(evidence|bulk)\/receive\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/uploads\/new\/?$/, limit: LIMITS.upload, by: 'user' },
+  { method: 'POST', path: /^\/uploads\/workplan\/?$/, limit: LIMITS.upload, by: 'user' },
   { method: 'POST', path: /^\/items\/[a-z_]+\/[^/]+\/?$/, limit: LIMITS.submit, by: 'user' },
   { method: 'POST', path: /^\/uploads\/[0-9a-f-]{36}\/?$/, limit: LIMITS.submit, by: 'user' },
   // The on-screen forms for risks and decisions, and the stage-gate form on Pathway (each send

@@ -37,7 +37,8 @@ export type Converted = {
   counts: WorkplanCounts;
 };
 
-const DELIVERABLE_ID = /DL-RA\d-\d{3}/i;
+/** A deliverable ID standing on its own, not the start of a longer code (DL-RA3-0010). */
+const DELIVERABLE_ID = /(?<![A-Z0-9-])DL-RA\d-\d{3}(?![A-Z0-9-])/gi;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The ID after this one, keeping its prefix and width: AC-RA3-0009 gives AC-RA3-0010. */
@@ -101,8 +102,9 @@ export function convertWorkplan(plan: Workplan, ctx: WorkplanContext): Converted
     // Which deliverable.
     let deliverable: ContextDeliverable | null;
     if (row.deliverable !== null) {
-      const id = DELIVERABLE_ID.exec(row.deliverable)?.[0]?.toUpperCase();
-      deliverable = (id ? deliverables.get(id) : byName.get(sameName(row.deliverable))) ?? null;
+      // One ID, or the exact name. Two different IDs name no single deliverable, so neither is taken.
+      const ids = [...new Set([...row.deliverable.matchAll(DELIVERABLE_ID)].map((m) => m[0].toUpperCase()))];
+      deliverable = (ids.length === 0 ? byName.get(sameName(row.deliverable)) : ids.length === 1 ? deliverables.get(ids[0]!) : undefined) ?? null;
       if (!deliverable) issues.push({ code: 'deliverable_unknown', params: { value: row.deliverable } });
     } else {
       deliverable = fallback;

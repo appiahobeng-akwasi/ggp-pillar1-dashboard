@@ -106,7 +106,8 @@ export function setCell(sheet: string, ref: string, cellXml: string): string {
     const next = rows.find((m) => Number(m[1]) > row);
     const rowXml = `<row r="${row}">${cellXml}</row>`;
     if (next) return sheet.slice(0, next.index) + rowXml + sheet.slice(next.index);
-    return sheet.replace('</sheetData>', `${rowXml}</sheetData>`).replace('<sheetData/>', `<sheetData>${rowXml}</sheetData>`);
+    // Replacer functions: a value holding $& or $' must go in as written.
+    return sheet.replace('</sheetData>', () => `${rowXml}</sheetData>`).replace('<sheetData/>', () => `<sheetData>${rowXml}</sheetData>`);
   }
   const open = found[0].replace(/\/>$/, '>').replace(/>[\s\S]*$/, '>');
   const cells = [...(found[1] ?? '').matchAll(/<c r="([A-Z]+)\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)].map((m) => ({ col: m[1]!, xml: m[0] }));
@@ -181,7 +182,7 @@ function fillSheet(sheet: string, name: PrefilledSheet, rows: Record<string, Pre
     });
     const rowXml = `<row r="${r}">${cells.join('')}</row>`;
     const existing = new RegExp(`<row r="${r}"[^>]*?(?:/>|>[\\s\\S]*?</row>)`);
-    xml = existing.test(xml) ? xml.replace(existing, rowXml) : xml.replace('</sheetData>', `${rowXml}</sheetData>`);
+    xml = existing.test(xml) ? xml.replace(existing, () => rowXml) : xml.replace('</sheetData>', () => `${rowXml}</sheetData>`);
   });
   return xml.replace('</sheetData>', `</sheetData>${PROTECT}`);
 }

@@ -50,7 +50,12 @@ function text(cell: Cell): string | null {
 
 const isDateCell = (cell: XLSX.CellObject) => cell.t === 'n' && cell.z !== undefined && XLSX.SSF.is_date(cell.z);
 
+/**
+ * YYYY-MM-DD, or null for a day that does not exist or a year outside 1990 to 2100: in a work plan
+ * that is a typo (0206 for 2026), and the upload file could not hold it as a date.
+ */
 const iso = (y: number, m: number, d: number): string | null => {
+  if (y < 1990 || y > 2100) return null;
   const date = new Date(Date.UTC(y, m - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
   return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -62,6 +67,7 @@ const DAYS_1900_TO_1904 = 1462;
 /** A date cell as YYYY-MM-DD; text in the French order (15/03/2027) or as 2027-03-15 is read too. */
 function date(cell: Cell, date1904: boolean): { value: string | null; raw: string | null } {
   if (!cell || cell.t === 'z') return { value: null, raw: null };
+  if (cell.t === 'e') return { value: null, raw: cell.w ?? '#ERROR' };
   if (cell.t === 'n' && typeof cell.v === 'number') {
     // A date the template stores as a day number, counted as the 1900 system counts it. A bare
     // number in a date column is still a day number when it is in a sensible range (1990 to
@@ -69,7 +75,7 @@ function date(cell: Cell, date1904: boolean): { value: string | null; raw: strin
     const serial = date1904 ? cell.v + DAYS_1900_TO_1904 : cell.v;
     if (isDateCell(cell) || (serial > 32_874 && serial < 73_051)) {
       const d = XLSX.SSF.parse_date_code(serial);
-      return { value: iso(d.y, d.m, d.d), raw: String(cell.v) };
+      return { value: d ? iso(d.y, d.m, d.d) : null, raw: String(cell.v) };
     }
     return { value: null, raw: String(cell.v) };
   }
@@ -86,10 +92,15 @@ function date(cell: Cell, date1904: boolean): { value: string | null; raw: strin
 /** Avancement as a whole percentage: the template keeps 0 to 1 (0.5 shows as 50 %). */
 function progress(cell: Cell): { value: number | null; raw: string | null } {
   if (!cell || cell.t === 'z') return { value: null, raw: null };
+  if (cell.t === 'e') return { value: null, raw: cell.w ?? '#ERROR' };
   let n: number;
   let isFraction = true;
-  if (cell.t === 'n' && typeof cell.v === 'number') n = cell.v;
-  else {
+  // A number shown as a percentage holds a fraction whatever its size: 1.5 is 150 %.
+  let percentFormat = false;
+  if (cell.t === 'n' && typeof cell.v === 'number') {
+    n = cell.v;
+    percentFormat = String(cell.z ?? '').includes('%');
+  } else {
     const raw = text(cell);
     if (raw === null) return { value: null, raw: null };
     const m = /^(\d+(?:[.,]\d+)?)\s*(%?)$/.exec(raw);
@@ -99,8 +110,9 @@ function progress(cell: Cell): { value: number | null; raw: string | null } {
   }
   const raw = String(cell.v);
   if (!Number.isFinite(n) || n < 0) return { value: null, raw };
-  // 0 to 1 is the template's fraction; above 1 someone typed the percentage itself.
-  const pct = isFraction && n <= 1 ? n * 100 : n;
+  // 0 to 1 is the template's fraction; above 1 someone typed the percentage itself, unless the
+  // cell is shown as a percentage.
+  const pct = percentFormat || (isFraction && n <= 1) ? n * 100 : n;
   return pct > 100 ? { value: null, raw } : { value: Math.round(pct), raw: null };
 }
 
