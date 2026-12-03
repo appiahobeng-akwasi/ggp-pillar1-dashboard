@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { barFor, diamondFor, GANTT_PAGE_SIZE, ganttPage, ganttRows, ganttScale, looseItem, MAX_MONTHS, monthWidth, todayX, type GanttSource } from '../../src/lib/gantt';
+import {
+  barDates,
+  barFor,
+  diamondFor,
+  GANTT_PAGE_SIZE,
+  ganttPage,
+  ganttRows,
+  ganttScale,
+  looseItem,
+  MAX_MONTHS,
+  milestoneDate,
+  monthWidth,
+  orphanDeliverable,
+  todayX,
+  type GanttSource,
+} from '../../src/lib/gantt';
 
 const base: Omit<GanttSource, 'object_type' | 'object_id'> = {
   reform_id: 'RA3',
@@ -107,6 +122,28 @@ describe('Gantt bars and diamonds', () => {
     expect(d.planX).toBeNull();
   });
 
+  it('draws a forecast with no due date dashed, never as the plan', () => {
+    const row = { start_date: '2027-01-05', due_date: null, forecast_date: '2027-01-25', progress_pct: null, status: 'on_track' };
+    const bar = barFor(row, scale)!;
+    expect(bar.planned).toBe(false);
+    expect(bar.slip).toBeNull();
+    expect(barDates(row)).toMatchObject({ from: '2027-01-05', to: '2027-01-25', end: '2027-01-25', planned: false });
+    expect(barFor({ ...row, due_date: '2027-01-20' }, scale)!.planned).toBe(true);
+  });
+
+  it('keeps a one-day bar on the last day of a month inside that month', () => {
+    const scale2 = ganttScale([ac('AC-RA3-0001', null, { start_date: '2027-01-31', due_date: '2027-02-28' })], '2027-01-15');
+    const bar = barFor({ start_date: '2027-01-31', due_date: '2027-01-31', forecast_date: null, progress_pct: null, status: 'on_track' }, scale2)!;
+    expect(bar.w).toBe(4);
+    expect(bar.x + bar.w).toBeCloseTo(scale2.monthPx);
+  });
+
+  it('dates a slip by its forecast, and not a complete item', () => {
+    const row = { start_date: '2027-01-01', due_date: '2027-01-10', forecast_date: '2027-01-20', progress_pct: null, status: 'delayed' };
+    expect(barDates(row)).toMatchObject({ end: '2027-01-20', slips: true });
+    expect(barDates({ ...row, status: 'complete' })).toMatchObject({ end: '2027-01-10', slips: false });
+  });
+
   it('has no diamond for a milestone without a date', () => {
     expect(diamondFor({ due_date: null, forecast_date: null, actual_date: null, status: 'not_started' }, scale)).toBeNull();
   });
@@ -141,9 +178,18 @@ describe('Gantt rows', () => {
     expect(rows.filter((r) => looseItem(r, rows)).map((r) => r.source.object_id)).toEqual(['AC-RA3-0005', 'MS-020']);
   });
 
-  it('shows a deliverable whose workstream cannot be seen', () => {
-    const rows = ganttRows([dl('DL-RA3-001', 'WS-99'), ac('AC-RA3-0001', 'DL-RA3-001')]);
-    expect(rows.map((r) => r.source.object_id)).toEqual(['DL-RA3-001', 'AC-RA3-0001']);
+  it('shows a deliverable whose workstream cannot be seen, marked so the page heads it apart', () => {
+    const rows = ganttRows([ws('WS-31'), dl('DL-RA3-002', 'WS-31'), dl('DL-RA3-001', 'WS-99'), ac('AC-RA3-0001', 'DL-RA3-001')]);
+    expect(rows.map((r) => r.source.object_id)).toEqual(['WS-31', 'DL-RA3-002', 'DL-RA3-001', 'AC-RA3-0001']);
+    expect(rows.filter((r) => orphanDeliverable(r, rows)).map((r) => r.source.object_id)).toEqual(['DL-RA3-001']);
+  });
+
+  it('orders a complete milestone by the day it was completed, where its diamond is', () => {
+    const done = ms('MS-030', 'DL-RA3-001', { due_date: '2027-06-01', actual_date: '2026-12-01', status: 'complete' });
+    const next = ms('MS-031', 'DL-RA3-001', { due_date: '2027-01-15' });
+    expect(milestoneDate(done)).toBe('2026-12-01');
+    const rows = ganttRows([dl('DL-RA3-001', 'WS-31'), next, done]);
+    expect(rows.map((r) => r.source.object_id)).toEqual(['DL-RA3-001', 'MS-030', 'MS-031']);
   });
 });
 

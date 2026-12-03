@@ -124,6 +124,11 @@ export function ganttScale(rows: GanttSource[], today: string): GanttScale {
 export type GanttBar = {
   x: number;
   w: number;
+  /**
+   * False when the item has a forecast but no due date: the bar then runs to the forecast and is
+   * drawn dashed, like a slip, so a forecast is never shown as the plan.
+   */
+  planned: boolean;
   /** Width of the part done (progress), or null when progress is not known. */
   done: number | null;
   /** A forecast later than the due date: drawn dashed after the bar. */
@@ -133,33 +138,62 @@ export type GanttBar = {
 /** A milestone: where it sits, and where it was planned when the forecast moved it. */
 export type GanttDiamond = { x: number; planX: number | null };
 
-/** The bar for an activity, deliverable or workstream; null when it has no date at all. */
-export function barFor(row: Pick<GanttSource, 'start_date' | 'due_date' | 'forecast_date' | 'progress_pct' | 'status'>, scale: GanttScale): GanttBar | null {
+type BarSource = Pick<GanttSource, 'start_date' | 'due_date' | 'forecast_date' | 'progress_pct' | 'status'>;
+
+/**
+ * The dates a bar is drawn from: where it starts, where its bar ends, where its drawing ends (the
+ * forecast, when it slips), and whether the bar is the plan. One place, so the chart, the words read
+ * out and the note that a date is off the chart always agree.
+ */
+export function barDates(row: BarSource): { from: string | null; to: string | null; end: string | null; planned: boolean; slips: boolean } {
   const from = row.start_date ?? row.due_date ?? row.forecast_date;
   const to = row.due_date ?? row.forecast_date ?? row.start_date;
+  const planned = row.due_date !== null || row.forecast_date === null;
+  const slips = row.status !== 'complete' && row.due_date !== null && row.forecast_date !== null && row.forecast_date > row.due_date;
+  return { from, to, end: slips ? row.forecast_date : to, planned, slips };
+}
+
+/** The bar for an activity, deliverable or workstream; null when it has no date at all. */
+export function barFor(row: BarSource, scale: GanttScale): GanttBar | null {
+  const { from, to, planned, slips } = barDates(row);
   const x0 = scale.x(from);
   const x1 = scale.xEnd(to);
   if (x0 === null || x1 === null) return null;
-  const x = Math.min(x0, x1);
-  const w = Math.max(MIN_BAR_PX, Math.abs(x1 - x0));
+  let x = Math.min(x0, x1);
+  let w = Math.abs(x1 - x0);
+  if (w < MIN_BAR_PX) {
+    // Too short to see: widen it backwards from its end, so a bar on the last day of a month stays
+    // in that month.
+    x = Math.max(0, Math.min(x, Math.max(x0, x1) - MIN_BAR_PX));
+    w = MIN_BAR_PX;
+  }
   const pct = row.status === 'complete' ? 100 : row.progress_pct;
   const done = pct === null || pct === undefined ? null : (w * Math.max(0, Math.min(100, pct))) / 100;
   let slip: GanttBar['slip'] = null;
-  if (row.status !== 'complete' && row.due_date && row.forecast_date && row.forecast_date > row.due_date) {
+  if (slips) {
     const s0 = scale.xEnd(row.due_date)!;
     const s1 = scale.xEnd(row.forecast_date)!;
     if (s1 > s0) slip = { x: s0, w: s1 - s0 };
   }
-  return { x, w, done, slip };
+  return { x, w, planned, done, slip };
+}
+
+type MilestoneSource = Pick<GanttSource, 'due_date' | 'forecast_date' | 'actual_date' | 'status'>;
+
+/**
+ * The date a milestone is shown on: the day it was completed once complete, else its forecast,
+ * else its planned date. The diamond, the order of rows and the words read out all use it.
+ */
+export function milestoneDate(row: MilestoneSource): string | null {
+  return (row.status === 'complete' ? row.actual_date : null) ?? row.forecast_date ?? row.due_date ?? row.actual_date;
 }
 
 /**
- * The diamond for a milestone: at its completion date once complete, else at its forecast date,
- * else at its planned date. When a forecast has moved it, planX marks where it was planned.
+ * The diamond for a milestone, on milestoneDate. When a forecast has moved it, planX marks where
+ * it was planned.
  */
-export function diamondFor(row: Pick<GanttSource, 'due_date' | 'forecast_date' | 'actual_date' | 'status'>, scale: GanttScale): GanttDiamond | null {
-  const complete = row.status === 'complete';
-  const at = (complete ? row.actual_date : null) ?? row.forecast_date ?? row.due_date ?? row.actual_date;
+export function diamondFor(row: MilestoneSource, scale: GanttScale): GanttDiamond | null {
+  const at = milestoneDate(row);
   const x = scale.x(at);
   if (x === null) return null;
   const mid = (d: string | null) => {
@@ -168,7 +202,7 @@ export function diamondFor(row: Pick<GanttSource, 'due_date' | 'forecast_date' |
     return a === null || b === null ? null : (a + b) / 2;
   };
   const centre = mid(at)!;
-  const moved = !complete && row.forecast_date && row.due_date && row.forecast_date !== row.due_date;
+  const moved = row.status !== 'complete' && row.forecast_date && row.due_date && row.forecast_date !== row.due_date;
   return { x: centre, planX: moved ? mid(row.due_date) : null };
 }
 
@@ -188,9 +222,13 @@ export type GanttRow = {
   continued: boolean;
 };
 
-/** A key that sorts items by when they start, then by ID. Undated items go last. */
+/**
+ * A key that sorts items by when they start (a milestone by the date its diamond is on), then by
+ * ID. Undated items go last.
+ */
 function when(row: GanttSource): string {
-  return `${row.start_date ?? row.forecast_date ?? row.due_date ?? row.actual_date ?? '9999-99-99'} ${row.object_id}`;
+  const date = row.object_type === 'milestone' ? milestoneDate(row) : (row.start_date ?? row.forecast_date ?? row.due_date ?? row.actual_date);
+  return `${date ?? '9999-99-99'} ${row.object_id}`;
 }
 
 /**
@@ -231,6 +269,16 @@ export function looseItem(row: GanttRow, rows: GanttRow[]): boolean {
   if (row.level !== 2) return false;
   const shown = rows.some((r) => r.kind === 'deliverable' && r.source.object_id === row.source.deliverable_id);
   return !shown;
+}
+
+/**
+ * True for a deliverable whose workstream is not on the chart (cancelled, or one the person cannot
+ * see). The page puts a heading before the first, so it never looks as if it sits under the
+ * workstream above it.
+ */
+export function orphanDeliverable(row: GanttRow, rows: GanttRow[]): boolean {
+  if (row.kind !== 'deliverable') return false;
+  return !rows.some((r) => r.kind === 'workstream' && r.source.object_id === row.source.workstream_id);
 }
 
 export type GanttPage = { rows: GanttRow[]; page: number; pages: number; total: number; from: number; to: number };

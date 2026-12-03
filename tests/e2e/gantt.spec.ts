@@ -28,7 +28,9 @@ test('a reform on the chart: its workstream, instrument and milestones, a moved 
   const row = chart.locator(`tr[data-id="${moved.id}"]`);
   await expect(row.getByRole('link', { name: moved.name })).toHaveAttribute('href', `/items/milestone/${moved.id}`);
   await expect(row.locator('path.planned')).toHaveCount(1);
-  await expect(row.getByRole('img')).toHaveAttribute('aria-label', /Planned for/);
+  await expect(row.getByRole('img')).toHaveAttribute('aria-label', /Rating: \w+\..*Planned for/);
+  // The rating is named in words, not left to the colour of the diamond.
+  await expect(row.locator('.rag')).toHaveCount(1);
   // A milestone under no deliverable comes after its own heading.
   await expect(chart.getByRole('rowheader', { name: 'Not under a deliverable' })).toBeVisible();
   // Programme-wide milestones are never under a reform.

@@ -2786,7 +2786,7 @@
     "legend_title": "How to read the chart",
     "legend_bar": "Activity, from start to due date. The darker part is how much is done.",
     "legend_summary": "Deliverable or workstream, from its own start to due date.",
-    "legend_slip": "Dashed: the forecast date is later than the due date.",
+    "legend_slip": "Dashed: a forecast date later than the due date, or with no due date.",
     "legend_milestone": "Milestone, on its forecast date (or the day it was completed).",
     "legend_moved": "Hollow diamond: the date the milestone was planned for before it moved.",
     "legend_today": "The line marks today.",
@@ -2805,6 +2805,9 @@
     "aria_slip": "Forecast {date}.",
     "aria_milestone": "{name}, {id}: {date}. {status}.",
     "aria_planned": "Planned for {date}.",
-    "aria_no_dates": "{name}, {id}: no dates yet."
+    "aria_no_dates": "{name}, {id}: no dates yet.",
+    "aria_rating": "Rating: {rating}.",
+    "aria_bar_forecast": "{name}, {id}: {from} to {to}, forecast, with no due date. {status}.",
+    "no_workstream": "Not under a workstream on this chart"
   }
 }

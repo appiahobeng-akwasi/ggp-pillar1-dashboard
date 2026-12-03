@@ -2786,7 +2786,7 @@
     "legend_title": "Comment lire le diagramme",
     "legend_bar": "Activité, du début à l'échéance. La partie plus foncée montre l'avancement.",
     "legend_summary": "Livrable ou axe de travail, de son propre début à son échéance.",
-    "legend_slip": "En pointillé : la date prévue est plus tardive que l'échéance.",
+    "legend_slip": "En pointillé : une date prévue plus tardive que l'échéance, ou sans échéance.",
     "legend_milestone": "Jalon, à sa date prévue (ou au jour où il a été terminé).",
     "legend_moved": "Losange vide : la date initialement prévue d'un jalon déplacé.",
     "legend_today": "La ligne marque aujourd'hui.",
@@ -2805,6 +2805,9 @@
     "aria_slip": "Date prévue : {date}.",
     "aria_milestone": "{name}, {id} : {date}. {status}.",
     "aria_planned": "Initialement prévu le {date}.",
-    "aria_no_dates": "{name}, {id} : pas encore de dates."
+    "aria_no_dates": "{name}, {id} : pas encore de dates.",
+    "aria_rating": "Évaluation : {rating}.",
+    "aria_bar_forecast": "{name}, {id} : du {from} au {to}, date prévue, sans échéance. {status}.",
+    "no_workstream": "Hors des axes de travail de ce diagramme"
   }
 }

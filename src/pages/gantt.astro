@@ -5,9 +5,26 @@
 // Server-rendered, hand-written SVG, no script; row-level security decides what each person sees,
 // so a government counterpart sees their own reforms. 50 rows a page (non-negotiable 9).
 import Base from '../layouts/Base.astro';
+import RagPill from '../components/RagPill.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import { formatDate, intlLocale, t } from '../i18n';
-import { barFor, diamondFor, ganttPage, ganttRows, ganttScale, looseItem, todayX, type GanttBar, type GanttDiamond, type GanttRow, type GanttSource } from '../lib/gantt';
+import {
+  barDates,
+  barFor,
+  diamondFor,
+  ganttPage,
+  ganttRows,
+  ganttScale,
+  looseItem,
+  milestoneDate,
+  orphanDeliverable,
+  todayX,
+  type GanttBar,
+  type GanttDiamond,
+  type GanttRow,
+  type GanttSource,
+} from '../lib/gantt';
+import type { MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { kinshasaDay } from '../lib/time';
 import { makeLabeller, type LookupRow } from '../lib/views';
@@ -34,7 +51,7 @@ const data = await asUser(user.claims, async (db) => {
         and case when $1 = 'programme' then object_type = 'milestone' and reform_id is null else reform_id = $1 end`,
     [chosen],
   );
-  const { rows: lookups } = await db.query<LookupRow>("select list_name, code, label_en, label_fr from lookup_values where list_name = 'delivery_status'");
+  const { rows: lookups } = await db.query<LookupRow>("select list_name, code, label_en, label_fr from lookup_values where list_name in ('delivery_status', 'rag')");
   return { reforms, chosen, items, label: makeLabeller(lookups, lang) };
 });
 
@@ -56,25 +73,26 @@ const months = scale.months.map((m, i) => ({
 const grid = scale.months.map((m) => `M${m.x + 0.5} 0V${ROW_H}`).join('');
 const date = (d: string | null) => (d ? formatDate(d, lang) : '');
 const status = (code: string) => data.label('delivery_status', code);
+// The rating is named in words beside the bar and read out, never left to colour (docs/01 section 11).
+const rating = (rag: string) => data.label('rag', rag);
 
 type Line =
-  | { type: 'loose' }
+  | { type: 'heading'; key: MessageKey }
   | { type: 'row'; row: GanttRow; bar: GanttBar | null; diamond: GanttDiamond | null; aria: string; outside: string | null };
 
 function describe(row: GanttRow, bar: GanttBar | null, diamond: GanttDiamond | null): string {
   const s = row.source;
   const base = { name: s.name, id: s.object_id };
+  const rated = t(lang, 'gantt.aria_rating', { rating: rating(s.rag) });
   if (s.object_type === 'milestone') {
     if (!diamond) return t(lang, 'gantt.aria_no_dates', base);
-    const at = s.status === 'complete' && s.actual_date ? s.actual_date : (s.forecast_date ?? s.due_date ?? s.actual_date);
-    const parts = [t(lang, 'gantt.aria_milestone', { ...base, date: date(at), status: status(s.status) })];
+    const parts = [t(lang, 'gantt.aria_milestone', { ...base, date: date(milestoneDate(s)), status: status(s.status) }), rated];
     if (diamond.planX !== null) parts.push(t(lang, 'gantt.aria_planned', { date: date(s.due_date) }));
     return parts.join(' ');
   }
   if (!bar) return t(lang, 'gantt.aria_no_dates', base);
-  const from = s.start_date ?? s.due_date ?? s.forecast_date;
-  const to = s.due_date ?? s.forecast_date ?? s.start_date;
-  const parts = [t(lang, 'gantt.aria_bar', { ...base, from: date(from), to: date(to), status: status(s.status) })];
+  const { from, to } = barDates(s);
+  const parts = [t(lang, bar.planned ? 'gantt.aria_bar' : 'gantt.aria_bar_forecast', { ...base, from: date(from), to: date(to), status: status(s.status) }), rated];
   const pct = s.status === 'complete' ? 100 : s.progress_pct;
   if (pct !== null && s.object_type === 'activity') parts.push(t(lang, 'gantt.aria_progress', { pct }));
   if (bar.slip) parts.push(t(lang, 'gantt.aria_slip', { date: date(s.forecast_date) }));
@@ -83,16 +101,24 @@ function describe(row: GanttRow, bar: GanttBar | null, diamond: GanttDiamond | n
 
 const lines: Line[] = [];
 let looseShown = false;
+let orphanShown = false;
 for (const row of page.rows) {
+  // Headings for rows that would otherwise look as if they sat under the heading above them.
+  if (!orphanShown && orphanDeliverable(row, rows)) {
+    lines.push({ type: 'heading', key: 'gantt.no_workstream' });
+    orphanShown = true;
+  }
   if (!looseShown && looseItem(row, rows) && data.chosen !== PROGRAMME) {
-    lines.push({ type: 'loose' });
+    lines.push({ type: 'heading', key: 'gantt.loose' });
     looseShown = true;
   }
   const isMilestone = row.kind === 'milestone';
   const bar = isMilestone ? null : barFor(row.source, scale);
   const diamond = isMilestone ? diamondFor(row.source, scale) : null;
-  const begins = isMilestone ? (row.source.forecast_date ?? row.source.due_date) : (row.source.start_date ?? row.source.due_date);
-  const ends = isMilestone ? begins : (row.source.forecast_date ?? row.source.due_date);
+  // The dates checked against the months shown are the ones the bar or diamond is drawn on.
+  const span = barDates(row.source);
+  const begins = isMilestone ? milestoneDate(row.source) : span.from;
+  const ends = isMilestone ? begins : span.end;
   const outside = scale.outside(begins) === 'before' ? t(lang, 'gantt.before') : scale.outside(ends) === 'after' ? t(lang, 'gantt.after') : null;
   lines.push({ type: 'row', row, bar, diamond, aria: [describe(row, bar, diamond), outside].filter(Boolean).join(' '), outside });
 }
@@ -151,9 +177,9 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
             </thead>
             <tbody>
               {lines.map((line) =>
-                line.type === 'loose' ? (
+                line.type === 'heading' ? (
                   <tr class="lvl-1 loose-head">
-                    <th scope="row" class="name lvl-1">{t(lang, 'gantt.loose')}</th>
+                    <th scope="row" class="name lvl-1">{t(lang, line.key)}</th>
                     <td>
                       <svg width={scale.width} height={ROW_H} aria-hidden="true">
                         <path class="grid" d={grid} />
@@ -171,6 +197,7 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
                         {line.row.source.object_id}
                         {line.row.continued && <span class="continued">({t(lang, 'gantt.continued')})</span>}
                       </span>
+                      {line.row.level === 2 && <RagPill rag={line.row.source.rag} label={rating(line.row.source.rag)} />}
                       {line.row.source.is_sample && <SampleBadge />}
                     </th>
                     <td>
@@ -183,7 +210,7 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
                           {line.bar && line.row.level === 2 && (
                             <>
                               {line.bar.slip && <rect class={`slip rag-${line.row.source.rag}`} x={line.bar.slip.x} y={MID - 6} width={line.bar.slip.w} height="12" rx="2" />}
-                              <rect class={`bar rag-${line.row.source.rag}`} x={line.bar.x} y={MID - 6} width={line.bar.w} height="12" rx="2" />
+                              <rect class={`${line.bar.planned ? 'bar' : 'slip'} rag-${line.row.source.rag}`} x={line.bar.x} y={MID - 6} width={line.bar.w} height="12" rx="2" />
                               {line.bar.done !== null && line.bar.done > 0 && (
                                 <rect class={`done rag-${line.row.source.rag}`} x={line.bar.x} y={MID - 6} width={line.bar.done} height="12" rx="2" />
                               )}
@@ -310,6 +337,11 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
     color: var(--color-text-muted);
     font-size: var(--text-xs, 0.75rem);
   }
+  .gantt .name :global(.rag) {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: var(--text-xs, 0.75rem);
+  }
   .gantt .name .continued {
     margin-left: var(--space-1);
   }
@@ -352,12 +384,13 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
     fill: var(--color-text-muted);
     font-size: 11px;
   }
+  /* The rating red, which keeps 4.5:1 against the chart in light and dark themes. */
   .today {
-    stroke: var(--color-danger);
+    stroke: var(--color-rag-red);
     stroke-width: 1.5;
   }
   .today-label {
-    fill: var(--color-danger);
+    fill: var(--color-rag-red);
     font-size: 10px;
     font-weight: 700;
   }
