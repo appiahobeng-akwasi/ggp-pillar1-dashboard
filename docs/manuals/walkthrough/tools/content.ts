@@ -138,7 +138,7 @@ export function pages(): Page[] {
         fig('05-shell', 'The frame of every page, here on My items.', {
           legend: [
             ['Work.', 'What you do: My items, and for some roles Approvals, Bulk upload, For someone else and Reviews.'],
-            ['Views.', 'What you read: Executive, Portfolio, Pathway, Risks, Monitoring & Evaluation and Decisions and actions.'],
+            ['Views.', 'What you read: Executive, Portfolio, Pathway, Gantt chart, Risks, Monitoring & Evaluation and Decisions and actions.'],
             ['Search.', 'Type an ID such as MS-002, or part of a name. Ctrl + K (Cmd + K on a Mac) or / jumps here.'],
             ['EN | FR.', 'Switches language. Your choice is saved to your profile.'],
             ['Light or dark.', 'The moon turns the site dark. The sun turns it light again.'],
@@ -631,6 +631,7 @@ export function pages(): Page[] {
           'The gate decision is recorded.',
         ]),
         p('The checks do not block a decision. The decision makers may go ahead with gaps, and the record shows which were open.'),
+        p('<b>Gantt chart</b> shows the same items month by month: activities as bars from start to due date, milestones as diamonds, and a line for today. Choose a reform at the top, or the programme-wide milestones.'),
         note('Ratings always carry their name', 'Blue is complete, green on track, amber at risk, red off track or stalled, grey not started. Colour is never the only signal.'),
       ],
     },
@@ -1127,7 +1128,7 @@ export function pages(): Page[] {
         lead('An institution’s account reads its own reforms, and changes nothing.'),
         fig('90-counterpart', 'Executive for a counterpart of RA1.', {
           w: 74,
-          legend: [['Your views.', 'Executive, Pathway, Risks and Decisions and actions. The Work group has no entries to send or approve.']],
+          legend: [['Your views.', 'Executive, Pathway, Gantt chart, Risks and Decisions and actions. The Work group has no entries to send or approve.']],
           one: true,
         }),
         fig('91-counterpart-note', 'The line at the foot of each page.', {
@@ -1138,7 +1139,7 @@ export function pages(): Page[] {
         cols(
           h2('What you see') +
             list([
-              '<b>Executive</b> and <b>Pathway:</b> your reforms’ instruments, milestones and stages.',
+              '<b>Executive</b>, <b>Pathway</b> and <b>Gantt chart:</b> your reforms’ instruments, milestones, stages and timeline.',
               '<b>Risks:</b> your reforms’ risks, as a register and a heatmap.',
               '<b>Decisions and actions:</b> your reforms’ decisions and follow-up actions.',
               'An item’s evidence is listed. A file opens only when it has been marked for sharing with you.',
@@ -1173,6 +1174,7 @@ export function pages(): Page[] {
           [
             ['See how the programme is doing', '<b>Executive</b>', 'Part 5'],
             ['See where a reform is on its pathway', '<b>Pathway</b>', 'Part 5'],
+            ['See a reform’s plan month by month', '<b>Gantt chart</b>', 'Part 5'],
             ['See the risks, or decisions and actions', '<b>Risks</b>, <b>Decisions and actions</b>', 'Part 5'],
             ['See indicators', '<b>Monitoring & Evaluation</b>', 'Part 5'],
             ['Find one record', 'Search, at the top', 'Part 2'],

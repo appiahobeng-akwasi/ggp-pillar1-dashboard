@@ -65,7 +65,8 @@
     "help_label": "Aide",
     "tour": "Visite",
     "user_guide": "Guide de l'utilisateur",
-    "home": "Accueil"
+    "home": "Accueil",
+    "gantt": "Diagramme de Gantt"
   },
   "language": {
     "label": "Langue",
@@ -2781,7 +2782,7 @@
     "feature_tour_title": "Nouveau sur le tableau de bord ?",
     "feature_tour_text": "La visite présente les pages que vous utiliserez, étape par étape, selon votre rôle.",
     "svc_reforms": "Réformes et parcours",
-    "svc_reforms_text": "Où en est chaque réforme sur son parcours, avec ses instruments et ses jalons.",
+    "svc_reforms_text": "Où en est chaque réforme sur son parcours, avec ses instruments et ses jalons, et un diagramme de Gantt de ses travaux.",
     "svc_tasks": "Jalons et tâches",
     "svc_tasks_text": "Les éléments dont vous êtes responsable, ce qui arrive à échéance et ce qui est en retard.",
     "svc_risks": "Risques et goulots d'étranglement",
@@ -2811,5 +2812,39 @@
     "link_risk_register": "Registre des risques",
     "link_attach_evidence": "Joindre une preuve à un élément",
     "link_admin_all": "Toutes les pages d'administration"
+  },
+  "gantt": {
+    "title": "Diagramme de Gantt",
+    "question": "Quand chaque travail est-il prévu, et respecte-t-il les délais ?",
+    "intro": "Les activités sont des barres, de leur date de début à leur date d'échéance, et les jalons sont des losanges, mois par mois. Les couleurs sont les mêmes évaluations que partout ailleurs dans le tableau de bord.",
+    "programme_note": "Les jalons de l'ensemble du programme n'appartiennent à aucune réforme : ils ont leur propre diagramme.",
+    "col_item": "Axe de travail, livrable ou élément",
+    "today": "Aujourd'hui",
+    "legend_title": "Comment lire le diagramme",
+    "legend_bar": "Activité, du début à l'échéance. La partie plus foncée montre l'avancement.",
+    "legend_summary": "Livrable ou axe de travail, de son propre début à son échéance.",
+    "legend_slip": "En pointillé : une date prévue plus tardive que l'échéance, ou sans échéance.",
+    "legend_milestone": "Jalon, à sa date prévue (ou au jour où il a été terminé).",
+    "legend_moved": "Losange vide : la date initialement prévue d'un jalon déplacé.",
+    "legend_today": "La ligne marque aujourd'hui.",
+    "no_dates": "Pas encore de dates",
+    "none": "Rien à afficher ici pour l'instant.",
+    "no_reforms": "Vous ne voyez encore aucune réforme. Demandez à l'administrateur du programme.",
+    "loose": "Hors livrable",
+    "continued": "suite",
+    "rows": "Lignes {from} à {to} sur {total}",
+    "scroll_hint": "Faites défiler sur le côté pour voir tous les mois.",
+    "months_label": "Mois de {from} à {to}",
+    "before": "Commence avant les mois affichés.",
+    "after": "Se termine après les mois affichés.",
+    "aria_bar": "{name}, {id} : du {from} au {to}. {status}.",
+    "aria_progress": "Avancement : {pct} %.",
+    "aria_slip": "Date prévue : {date}.",
+    "aria_milestone": "{name}, {id} : {date}. {status}.",
+    "aria_planned": "Initialement prévu le {date}.",
+    "aria_no_dates": "{name}, {id} : pas encore de dates.",
+    "aria_rating": "Évaluation : {rating}.",
+    "aria_bar_forecast": "{name}, {id} : du {from} au {to}, date prévue, sans échéance. {status}.",
+    "no_workstream": "Hors des axes de travail de ce diagramme"
   }
 }

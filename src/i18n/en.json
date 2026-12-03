@@ -65,7 +65,8 @@
     "help_label": "Help",
     "tour": "Tour",
     "user_guide": "User guide",
-    "home": "Home"
+    "home": "Home",
+    "gantt": "Gantt chart"
   },
   "language": {
     "label": "Language",
@@ -2781,7 +2782,7 @@
     "feature_tour_title": "New to the dashboard?",
     "feature_tour_text": "The tour shows the pages you will use, one step at a time, for your role.",
     "svc_reforms": "Reforms and pathway",
-    "svc_reforms_text": "Where each reform is on its pathway, with its instruments and milestones.",
+    "svc_reforms_text": "Where each reform is on its pathway, with its instruments and milestones, and a Gantt chart of its work.",
     "svc_tasks": "Milestones and tasks",
     "svc_tasks_text": "The items you own, what is due and what is late.",
     "svc_risks": "Risks and bottlenecks",
@@ -2811,5 +2812,39 @@
     "link_risk_register": "Risk register",
     "link_attach_evidence": "Attach evidence to an item",
     "link_admin_all": "All administration pages"
+  },
+  "gantt": {
+    "title": "Gantt chart",
+    "question": "When is each piece of work planned, and is it on time?",
+    "intro": "Activities are bars from their start to their due date, and milestones are diamonds, month by month. Colours are the same ratings as everywhere else on the dashboard.",
+    "programme_note": "Programme-wide milestones belong to no reform, so they have a chart of their own.",
+    "col_item": "Workstream, deliverable or item",
+    "today": "Today",
+    "legend_title": "How to read the chart",
+    "legend_bar": "Activity, from start to due date. The darker part is how much is done.",
+    "legend_summary": "Deliverable or workstream, from its own start to due date.",
+    "legend_slip": "Dashed: a forecast date later than the due date, or with no due date.",
+    "legend_milestone": "Milestone, on its forecast date (or the day it was completed).",
+    "legend_moved": "Hollow diamond: the date the milestone was planned for before it moved.",
+    "legend_today": "The line marks today.",
+    "no_dates": "No dates yet",
+    "none": "Nothing to show here yet.",
+    "no_reforms": "You cannot see any reform yet. Ask the programme administrator.",
+    "loose": "Not under a deliverable",
+    "continued": "continued",
+    "rows": "Rows {from} to {to} of {total}",
+    "scroll_hint": "Scroll sideways to see every month.",
+    "months_label": "Months from {from} to {to}",
+    "before": "Starts before the months shown.",
+    "after": "Ends after the months shown.",
+    "aria_bar": "{name}, {id}: {from} to {to}. {status}.",
+    "aria_progress": "{pct}% done.",
+    "aria_slip": "Forecast {date}.",
+    "aria_milestone": "{name}, {id}: {date}. {status}.",
+    "aria_planned": "Planned for {date}.",
+    "aria_no_dates": "{name}, {id}: no dates yet.",
+    "aria_rating": "Rating: {rating}.",
+    "aria_bar_forecast": "{name}, {id}: {from} to {to}, forecast, with no due date. {status}.",
+    "no_workstream": "Not under a workstream on this chart"
   }
 }

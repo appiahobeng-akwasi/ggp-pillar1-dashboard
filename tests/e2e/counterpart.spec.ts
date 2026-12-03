@@ -188,8 +188,8 @@ test('the menu and the pages kept for programme staff: the server refuses, whate
   const milestone = await addMilestone('MS-885', 'RA1', null, { planned_date: '2027-06-30', last_confirmed_at: new Date().toISOString() });
   const email = await signInCounterpart(page, 'cpclosed');
   const views = page.getByTestId('nav-views');
-  await expect(views.getByRole('link')).toHaveCount(4);
-  for (const name of ['Executive', 'Pathway', 'Risks', 'Decisions and actions']) await expect(views.getByRole('link', { name })).toBeVisible();
+  await expect(views.getByRole('link')).toHaveCount(5);
+  for (const name of ['Executive', 'Pathway', 'Gantt chart', 'Risks', 'Decisions and actions']) await expect(views.getByRole('link', { name })).toBeVisible();
   const work = page.getByTestId('nav-work');
   for (const name of ['Approvals', 'Bulk upload', 'For someone else', 'Reviews']) await expect(work.getByRole('link', { name, exact: true })).toHaveCount(0);
   await expect(page.getByTestId('nav-admin')).toHaveCount(0);

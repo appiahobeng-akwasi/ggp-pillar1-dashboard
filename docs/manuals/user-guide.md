@@ -49,7 +49,7 @@ When you sign in you land on the Executive view (below). The home page is one cl
 
 Without JavaScript the search box still works: it opens the Search page.
 
-## The six views
+## The views
 
 Signing in opens the Executive view, and so does the dashboard's address. To come back to it, select **Executive** in the left menu, or on the home page. At the top, beside the title, is **Latest confirmed update** and its date: the last day anyone confirmed a milestone or had an update approved. It is not today's date, so it stays the same until something is confirmed. Then, from top to bottom:
 
@@ -90,6 +90,15 @@ On a phone, the steps run down the screen.
 
 Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stalled, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 
+**Gantt chart** answers "when is each piece of work planned, and is it on time?". Select **Gantt chart** in the left menu or on the home page.
+- Choose a reform (or **Programme-wide milestones**) and select **Apply**. The chart shows one reform at a time: each workstream, then its deliverables, then each deliverable's activities and milestones in date order. Items that are not under a deliverable come last, under **Not under a deliverable**. A deliverable whose workstream is not on the chart (for example a cancelled workstream) comes under **Not under a workstream on this chart**.
+- Each month is a column. An activity is a bar from its start date to its due date; the darker part is how much is done. When the forecast date is later than the due date, a dashed bar shows the slip. An item with a forecast date but no due date is drawn dashed all the way, because a forecast is not the plan. A bar of a single day is drawn a little wider so you can see it, but it stays in its month. Deliverables and workstreams have a thin bar from their own dates.
+- A milestone is a diamond on its forecast date, or on the day it was completed. When the forecast has moved it, a hollow diamond marks the date it was planned for. A line marks today.
+- Colours are the same ratings as everywhere else: blue complete, green on track, amber at risk, red off track or stalled, grey not started. Each activity and milestone also names its rating in words, under its ID, and screen readers hear it with its dates and status. An item with no dates says **No dates yet**. Cancelled items are not shown.
+- Select an item's name to open it. The names stay on the left while you scroll sideways through the months. **How to read the chart**, under it, explains each mark.
+- The chart shows 50 rows a page. When a page starts part way through a deliverable, its workstream and deliverable are repeated at the top, marked continued.
+- Programme-wide milestones belong to no reform, so they have a chart of their own.
+
 **Portfolio** answers "which reform is ready?" (programme staff only). It shows each reform's readiness score in a ring, with the ring and its label coloured by the score: green and Ready from 75, amber and Getting there from 50, red and Not ready below 50 (proposed cut-offs). Then come its ratings on six dimensions, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so. Below, **What each reform delivers and needs** gives one section per reform: the outcome indicators it contributes to with the latest approved value and Year 1 target, the open financial and delivery-capacity risks that constrain it, and its stakeholders (lead institutions, who is consulted and informed, and open stakeholder risks). Where each reform is on its pathway is on **Executive** (the track in each reform card) and **Pathway**.
 
 **Risks** opens with four tiles: open risks that are high (15 and over), medium (8 to 14) and low (under 8), and reviews overdue. Select **Reviews overdue** to list only those. Select **High**, **Medium** or **Low** to list only the risks at that level, and select it again to list them all; the **Level** filter does the same. Below are three tabs:
@@ -111,6 +120,7 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 
 **If you are a government counterpart** (an institutional viewer), you see your own reforms only. This is proposed and waits for the Project Lead's confirmation.
 - **Executive** and **Pathway** show your reforms: their instruments, milestones and stages, the open high risks, the pending decisions and the open actions.
+- **Gantt chart** shows your reforms' activities and milestones month by month.
 - **Risks** shows your reforms' risks, as a register and a heatmap. Select a risk to read its likelihood, impact, trigger and mitigation.
 - **Decisions and actions** shows your reforms' decisions and follow-up actions. Select a decision to read why it was taken and what follows.
 - An item's page lists its evidence. You can open a file only when it has been marked for sharing with you; otherwise you see what the evidence is, not the file.
@@ -119,7 +129,7 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - You do not see other reforms, Portfolio, Monitoring & Evaluation, adaptations, who does what, review packs or anyone's data quality.
 - If a page shows no reform, no reform has been set for your account yet. Ask the programme administrator.
 
-**Finding your way.** The dashboard opens full screen: each time you sign in, the menu on the left is hidden on a computer and the button at the top left glows to show where it is. Select it to show the menu; it stops glowing. Select it again to hide the menu, and it glows again. Your choice holds on every page until you next sign in. The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews), the six **Views**, and for administrators **Admin**. A red number beside Approvals says how many updates wait for you. Numbers on tabs work the same way: red when there is something to look at, grey when there is nothing, and grey for numbers that only count things (such as how many indicators there are).
+**Finding your way.** The dashboard opens full screen: each time you sign in, the menu on the left is hidden on a computer and the button at the top left glows to show where it is. Select it to show the menu; it stops glowing. Select it again to hide the menu, and it glows again. Your choice holds on every page until you next sign in. The menu on the left has your **Work** (My items, Approvals, Bulk upload, Reviews), the **Views** (seven for programme staff, five for government counterparts), and for administrators **Admin**. A red number beside Approvals says how many updates wait for you. Numbers on tabs work the same way: red when there is something to look at, grey when there is nothing, and grey for numbers that only count things (such as how many indicators there are).
 
 The bar at the top has search, the language switch (EN | FR), the light or dark switch, the bell for **Notices**, **+** for everything you can start (update an item, upload a workbook, and so on), **?** for help and keyboard shortcuts, and your initials for **My account**, **My data quality** and **Sign out**.
 

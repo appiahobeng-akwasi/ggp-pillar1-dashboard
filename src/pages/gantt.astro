@@ -1,0 +1,520 @@
+---
+// The Gantt chart (decision 204): one reform's work on a timeline of months, as in the partners'
+// work plans. Workstreams and deliverables head their activities (bars from start to due date) and
+// milestones (diamonds). Programme-wide milestones have a chart of their own, never under a reform.
+// Server-rendered, hand-written SVG, no script; row-level security decides what each person sees,
+// so a government counterpart sees their own reforms. 50 rows a page (non-negotiable 9).
+import Base from '../layouts/Base.astro';
+import RagPill from '../components/RagPill.astro';
+import SampleBadge from '../components/SampleBadge.astro';
+import { formatDate, intlLocale, t } from '../i18n';
+import {
+  barDates,
+  barFor,
+  diamondFor,
+  ganttPage,
+  ganttRows,
+  ganttScale,
+  looseItem,
+  milestoneDate,
+  orphanDeliverable,
+  todayX,
+  type GanttBar,
+  type GanttDiamond,
+  type GanttRow,
+  type GanttSource,
+} from '../lib/gantt';
+import type { MessageKey } from '../i18n';
+import { asUser } from '../lib/server-db';
+import { kinshasaDay } from '../lib/time';
+import { makeLabeller, type LookupRow } from '../lib/views';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fgantt', 303);
+
+const PROGRAMME = 'programme';
+const asked = Astro.url.searchParams.get('reform') || null;
+const pageAsked = Number(Astro.url.searchParams.get('page') ?? '1');
+const today = kinshasaDay(new Date().toISOString());
+
+const data = await asUser(user.claims, async (db) => {
+  const { rows: reforms } = await db.query<{ reform_id: string; name_en: string; name_fr: string | null }>(
+    'select reform_id, name_en, name_fr from reforms order by reform_id',
+  );
+  const chosen = asked === PROGRAMME ? PROGRAMME : (reforms.find((r) => r.reform_id === asked)?.reform_id ?? reforms[0]?.reform_id ?? PROGRAMME);
+  // Cancelled work is not planned work, so it is left off the chart.
+  const { rows: items } = await db.query<GanttSource>(
+    `select object_type, object_id, reform_id, name, start_date::text, due_date::text, forecast_date::text, actual_date::text,
+            status, progress_pct, rag, workstream_id, deliverable_id, is_sample
+       from v_delivery_items
+      where status <> 'cancelled'
+        and case when $1 = 'programme' then object_type = 'milestone' and reform_id is null else reform_id = $1 end`,
+    [chosen],
+  );
+  const { rows: lookups } = await db.query<LookupRow>("select list_name, code, label_en, label_fr from lookup_values where list_name in ('delivery_status', 'rag')");
+  return { reforms, chosen, items, label: makeLabeller(lookups, lang) };
+});
+
+const rows = ganttRows(data.items);
+const page = ganttPage(rows, pageAsked);
+// One scale for every page, so a reform's chart does not shift from page to page.
+const scale = ganttScale(data.items, today);
+const nowX = todayX(scale, today);
+const ROW_H = 28;
+const MID = ROW_H / 2;
+const HEAD_H = 44;
+
+const monthName = new Intl.DateTimeFormat(intlLocale(lang), { month: 'short', timeZone: 'UTC' });
+const months = scale.months.map((m, i) => ({
+  ...m,
+  label: monthName.format(new Date(Date.UTC(m.year, m.month - 1, 1))),
+  showYear: i === 0 || m.month === 1,
+}));
+const grid = scale.months.map((m) => `M${m.x + 0.5} 0V${ROW_H}`).join('');
+const date = (d: string | null) => (d ? formatDate(d, lang) : '');
+const status = (code: string) => data.label('delivery_status', code);
+// The rating is named in words beside the bar and read out, never left to colour (docs/01 section 11).
+const rating = (rag: string) => data.label('rag', rag);
+
+type Line =
+  | { type: 'heading'; key: MessageKey }
+  | { type: 'row'; row: GanttRow; bar: GanttBar | null; diamond: GanttDiamond | null; aria: string; outside: string | null };
+
+function describe(row: GanttRow, bar: GanttBar | null, diamond: GanttDiamond | null): string {
+  const s = row.source;
+  const base = { name: s.name, id: s.object_id };
+  const rated = t(lang, 'gantt.aria_rating', { rating: rating(s.rag) });
+  if (s.object_type === 'milestone') {
+    if (!diamond) return t(lang, 'gantt.aria_no_dates', base);
+    const parts = [t(lang, 'gantt.aria_milestone', { ...base, date: date(milestoneDate(s)), status: status(s.status) }), rated];
+    if (diamond.planX !== null) parts.push(t(lang, 'gantt.aria_planned', { date: date(s.due_date) }));
+    return parts.join(' ');
+  }
+  if (!bar) return t(lang, 'gantt.aria_no_dates', base);
+  const { from, to } = barDates(s);
+  const parts = [t(lang, bar.planned ? 'gantt.aria_bar' : 'gantt.aria_bar_forecast', { ...base, from: date(from), to: date(to), status: status(s.status) }), rated];
+  const pct = s.status === 'complete' ? 100 : s.progress_pct;
+  if (pct !== null && s.object_type === 'activity') parts.push(t(lang, 'gantt.aria_progress', { pct }));
+  if (bar.slip) parts.push(t(lang, 'gantt.aria_slip', { date: date(s.forecast_date) }));
+  return parts.join(' ');
+}
+
+const lines: Line[] = [];
+let looseShown = false;
+let orphanShown = false;
+for (const row of page.rows) {
+  // Headings for rows that would otherwise look as if they sat under the heading above them.
+  if (!orphanShown && orphanDeliverable(row, rows)) {
+    lines.push({ type: 'heading', key: 'gantt.no_workstream' });
+    orphanShown = true;
+  }
+  if (!looseShown && looseItem(row, rows) && data.chosen !== PROGRAMME) {
+    lines.push({ type: 'heading', key: 'gantt.loose' });
+    looseShown = true;
+  }
+  const isMilestone = row.kind === 'milestone';
+  const bar = isMilestone ? null : barFor(row.source, scale);
+  const diamond = isMilestone ? diamondFor(row.source, scale) : null;
+  // The dates checked against the months shown are the ones the bar or diamond is drawn on.
+  const span = barDates(row.source);
+  const begins = isMilestone ? milestoneDate(row.source) : span.from;
+  const ends = isMilestone ? begins : span.end;
+  const outside = scale.outside(begins) === 'before' ? t(lang, 'gantt.before') : scale.outside(ends) === 'after' ? t(lang, 'gantt.after') : null;
+  lines.push({ type: 'row', row, bar, diamond, aria: [describe(row, bar, diamond), outside].filter(Boolean).join(' '), outside });
+}
+
+const reformName = (r: { reform_id: string; name_en: string; name_fr: string | null }) => `${r.reform_id}: ${lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}`;
+const link = (p: number) => `/gantt?reform=${encodeURIComponent(data.chosen)}${p > 1 ? `&page=${p}` : ''}`;
+const diamondPath = (x: number, size: number) => `M${x} ${MID - size}L${x + size} ${MID}L${x} ${MID + size}L${x - size} ${MID}Z`;
+const firstMonth = months[0]!;
+const lastMonth = months[months.length - 1]!;
+const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} ${firstMonth.year}`, to: `${lastMonth.label} ${lastMonth.year}` });
+---
+
+<Base title={t(lang, 'gantt.title')}>
+  <h1>{t(lang, 'gantt.title')}</h1>
+  <p class="question">{t(lang, 'gantt.question')}</p>
+  <p class="muted">{t(lang, 'gantt.intro')}</p>
+
+  <form method="get" class="filters" data-testid="gantt-filter">
+    <div>
+      <label for="reform">{t(lang, 'views.filter_reform')}</label>
+      <select id="reform" name="reform">
+        {data.reforms.map((r) => <option value={r.reform_id} selected={data.chosen === r.reform_id}>{reformName(r)}</option>)}
+        <option value={PROGRAMME} selected={data.chosen === PROGRAMME}>{t(lang, 'views.programme')}</option>
+      </select>
+    </div>
+    <button class="button" type="submit">{t(lang, 'views.apply')}</button>
+  </form>
+
+  {data.chosen === PROGRAMME && <p class="muted">{t(lang, 'gantt.programme_note')}</p>}
+
+  {
+    rows.length === 0 ? (
+      <p class="notice" data-testid="gantt-empty">{t(lang, data.reforms.length === 0 && data.chosen === PROGRAMME ? 'gantt.no_reforms' : 'gantt.none')}</p>
+    ) : (
+      <>
+        <p class="muted small scroll-hint">{t(lang, 'gantt.scroll_hint')}</p>
+        <div class="gantt-wrap" data-testid="gantt">
+          <table class="gantt">
+            <thead>
+              <tr>
+                <th scope="col" class="name">{t(lang, 'gantt.col_item')}</th>
+                <th scope="col" class="months">
+                  <svg width={scale.width} height={HEAD_H} viewBox={`0 0 ${scale.width} ${HEAD_H}`} role="img" aria-label={monthsLabel}>
+                    <path class="grid" d={scale.months.map((m) => `M${m.x + 0.5} 0V${HEAD_H}`).join('')} />
+                    {months.map((m) => (
+                      <>
+                        {m.showYear && <text class="year" x={m.x + 4} y="12">{m.year}</text>}
+                        <text class="month" x={m.x + 4} y="39">{m.label}</text>
+                      </>
+                    ))}
+                    <line class="today" x1={nowX} x2={nowX} y1="0" y2={HEAD_H} />
+                    <text class="today-label" x={Math.min(nowX + 3, Math.max(0, scale.width - 60))} y="25">{t(lang, 'gantt.today')}</text>
+                  </svg>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((line) =>
+                line.type === 'heading' ? (
+                  <tr class="lvl-1 loose-head">
+                    <th scope="row" class="name lvl-1">{t(lang, line.key)}</th>
+                    <td>
+                      <svg width={scale.width} height={ROW_H} aria-hidden="true">
+                        <path class="grid" d={grid} />
+                        <line class="today" x1={nowX} x2={nowX} y1="0" y2={ROW_H} />
+                      </svg>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr class:list={[`lvl-${line.row.level}`, `kind-${line.row.kind}`]} data-id={line.row.source.object_id}>
+                    <th scope="row" class:list={['name', `lvl-${line.row.level}`]}>
+                      <a href={`/items/${line.row.kind}/${encodeURIComponent(line.row.source.object_id)}`} title={line.row.source.name}>
+                        {line.row.source.name}
+                      </a>
+                      <span class="id">
+                        {line.row.source.object_id}
+                        {line.row.continued && <span class="continued">({t(lang, 'gantt.continued')})</span>}
+                        {line.row.level === 2 && <RagPill rag={line.row.source.rag} label={rating(line.row.source.rag)} />}
+                      </span>
+                      {line.row.source.is_sample && <SampleBadge />}
+                    </th>
+                    <td>
+                      {line.row.level === 2 && !line.bar && !line.diamond ? (
+                        <span class="no-dates">{t(lang, 'gantt.no_dates')}</span>
+                      ) : (
+                        <svg width={scale.width} height={ROW_H} viewBox={`0 0 ${scale.width} ${ROW_H}`} role="img" aria-label={line.aria}>
+                          <path class="grid" d={grid} />
+                          {line.bar && line.row.level < 2 && <rect class="summary" x={line.bar.x} y={MID - 3} width={line.bar.w} height="6" rx="1" />}
+                          {line.bar && line.row.level === 2 && (
+                            <>
+                              {line.bar.slip && <rect class={`slip rag-${line.row.source.rag}`} x={line.bar.slip.x} y={MID - 6} width={line.bar.slip.w} height="12" rx="2" />}
+                              <rect class={`${line.bar.planned ? 'bar' : 'slip'} rag-${line.row.source.rag}`} x={line.bar.x} y={MID - 6} width={line.bar.w} height="12" rx="2" />
+                              {line.bar.done !== null && line.bar.done > 0 && (
+                                <rect class={`done rag-${line.row.source.rag}`} x={line.bar.x} y={MID - 6} width={line.bar.done} height="12" rx="2" />
+                              )}
+                            </>
+                          )}
+                          {line.diamond && line.diamond.planX !== null && (
+                            <>
+                              <line class="moved" x1={line.diamond.planX} x2={line.diamond.x} y1={MID} y2={MID} />
+                              <path class="planned" d={diamondPath(line.diamond.planX, 5)} />
+                            </>
+                          )}
+                          {line.diamond && <path class={`diamond rag-${line.row.source.rag}`} d={diamondPath(line.diamond.x, 7)} />}
+                          <line class="today" x1={nowX} x2={nowX} y1="0" y2={ROW_H} />
+                        </svg>
+                      )}
+                    </td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pager" aria-label={t(lang, 'gantt.rows', { from: page.from, to: page.to, total: page.total })}>
+          <span class="muted">{t(lang, 'gantt.rows', { from: page.from, to: page.to, total: page.total })}</span>
+          {page.page > 1 && <a href={link(page.page - 1)}>{t(lang, 'items.previous')}</a>}
+          {page.pages > 1 && <span>{t(lang, 'items.page_of', { n: page.page, pages: page.pages })}</span>}
+          {page.page < page.pages && <a href={link(page.page + 1)}>{t(lang, 'items.next')}</a>}
+        </nav>
+
+        <section class="legend-box" aria-labelledby="gantt-legend">
+          <h2 id="gantt-legend">{t(lang, 'gantt.legend_title')}</h2>
+          <ul class="legend">
+            <li>
+              <svg width="40" height="16" aria-hidden="true"><rect class="bar rag-green" x="2" y="2" width="36" height="12" rx="2" /><rect class="done rag-green" x="2" y="2" width="18" height="12" rx="2" /></svg>
+              {t(lang, 'gantt.legend_bar')}
+            </li>
+            <li>
+              <svg width="40" height="16" aria-hidden="true"><rect class="summary" x="2" y="5" width="36" height="6" rx="1" /></svg>
+              {t(lang, 'gantt.legend_summary')}
+            </li>
+            <li>
+              <svg width="40" height="16" aria-hidden="true"><rect class="bar rag-amber" x="2" y="2" width="20" height="12" rx="2" /><rect class="slip rag-amber" x="22" y="2" width="16" height="12" rx="2" /></svg>
+              {t(lang, 'gantt.legend_slip')}
+            </li>
+            <li>
+              <svg width="40" height="16" aria-hidden="true"><path class="diamond rag-green" d="M20 1L27 8L20 15L13 8Z" /></svg>
+              {t(lang, 'gantt.legend_milestone')}
+            </li>
+            <li>
+              <svg width="40" height="16" aria-hidden="true"><path class="planned" d="M8 3L13 8L8 13L3 8Z" /><line class="moved" x1="8" x2="30" y1="8" y2="8" /><path class="diamond rag-amber" d="M30 1L37 8L30 15L23 8Z" /></svg>
+              {t(lang, 'gantt.legend_moved')}
+            </li>
+            <li>
+              <svg width="40" height="16" aria-hidden="true"><line class="today" x1="20" x2="20" y1="0" y2="16" /></svg>
+              {t(lang, 'gantt.legend_today')}
+            </li>
+          </ul>
+          <p class="muted small">{t(lang, 'views.rag_legend')}</p>
+        </section>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .scroll-hint {
+    margin: var(--space-3) 0 var(--space-1);
+  }
+  .gantt-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-surface);
+  }
+  .gantt {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: max-content;
+  }
+  .gantt th,
+  .gantt td {
+    border-bottom: 1px solid var(--color-border);
+    padding: 0;
+    vertical-align: middle;
+  }
+  .gantt tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  .gantt svg {
+    display: block;
+    overflow: visible;
+  }
+  .gantt .name {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+    text-align: left;
+    width: 19rem;
+    min-width: 19rem;
+    max-width: 19rem;
+    padding: var(--space-1) var(--space-2);
+    font-weight: 400;
+    font-size: var(--text-sm);
+  }
+  .gantt thead .name {
+    color: var(--color-text-muted);
+    font-weight: 600;
+  }
+  .gantt .name a {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-text);
+  }
+  .gantt .name a:hover {
+    color: var(--color-accent);
+  }
+  .gantt .name .id {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs, 0.75rem);
+  }
+  .gantt .name :global(.rag) {
+    margin-left: var(--space-2);
+    padding-block: 0;
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.4;
+  }
+  .gantt .name .continued {
+    margin-left: var(--space-1);
+  }
+  .gantt .name.lvl-0 {
+    background: var(--color-surface-hover);
+    font-weight: 700;
+  }
+  .gantt tr.lvl-0 td {
+    background: var(--color-surface-hover);
+  }
+  .gantt .name.lvl-1 {
+    padding-left: var(--space-4);
+    font-weight: 600;
+  }
+  .gantt .name.lvl-2 {
+    padding-left: var(--space-6);
+  }
+  .gantt .loose-head .name {
+    color: var(--color-text-muted);
+    font-style: italic;
+  }
+  .no-dates {
+    display: block;
+    padding: 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-style: italic;
+  }
+  .grid {
+    stroke: var(--color-border);
+    stroke-width: 1;
+    fill: none;
+  }
+  .year {
+    fill: var(--color-text);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .month {
+    fill: var(--color-text-muted);
+    font-size: 11px;
+  }
+  /* The rating red, which keeps 4.5:1 against the chart in light and dark themes. */
+  .today {
+    stroke: var(--color-rag-red);
+    stroke-width: 1.5;
+  }
+  .today-label {
+    fill: var(--color-rag-red);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .summary {
+    fill: var(--color-text-muted);
+  }
+  .bar {
+    stroke-width: 1;
+  }
+  .slip {
+    fill: none;
+    stroke-width: 1.25;
+    stroke-dasharray: 3 2;
+  }
+  .moved {
+    stroke: var(--color-text-muted);
+    stroke-dasharray: 2 2;
+  }
+  .planned {
+    fill: var(--color-surface);
+    stroke: var(--color-text-muted);
+    stroke-width: 1.25;
+  }
+  .diamond {
+    stroke: var(--color-surface);
+    stroke-width: 1;
+  }
+  .bar.rag-green {
+    fill: var(--color-rag-green-bg);
+    stroke: var(--color-rag-green);
+  }
+  .bar.rag-amber {
+    fill: var(--color-rag-amber-bg);
+    stroke: var(--color-rag-amber);
+  }
+  .bar.rag-red {
+    fill: var(--color-rag-red-bg);
+    stroke: var(--color-rag-red);
+  }
+  .bar.rag-grey {
+    fill: var(--color-rag-grey-bg);
+    stroke: var(--color-rag-grey);
+  }
+  .bar.rag-blue {
+    fill: var(--color-rag-blue-bg);
+    stroke: var(--color-rag-blue);
+  }
+  .done.rag-green,
+  .diamond.rag-green {
+    fill: var(--color-rag-green);
+  }
+  .done.rag-amber,
+  .diamond.rag-amber {
+    fill: var(--color-rag-amber);
+  }
+  .done.rag-red,
+  .diamond.rag-red {
+    fill: var(--color-rag-red);
+  }
+  .done.rag-grey,
+  .diamond.rag-grey {
+    fill: var(--color-rag-grey);
+  }
+  .done.rag-blue,
+  .diamond.rag-blue {
+    fill: var(--color-rag-blue);
+  }
+  .slip.rag-green {
+    stroke: var(--color-rag-green);
+  }
+  .slip.rag-amber {
+    stroke: var(--color-rag-amber);
+  }
+  .slip.rag-red {
+    stroke: var(--color-rag-red);
+  }
+  .slip.rag-grey {
+    stroke: var(--color-rag-grey);
+  }
+  .slip.rag-blue {
+    stroke: var(--color-rag-blue);
+  }
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+    margin-top: var(--space-3);
+  }
+  .legend-box {
+    margin-top: var(--space-5);
+  }
+  .legend-box h2 {
+    font-size: var(--text-lg);
+  }
+  .legend {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--space-2);
+    display: grid;
+    gap: var(--space-2);
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .legend svg {
+    flex: none;
+  }
+  @media (max-width: 640px) {
+    .gantt .name {
+      width: 11rem;
+      min-width: 11rem;
+      max-width: 11rem;
+    }
+    .gantt .name.lvl-1 {
+      padding-left: var(--space-3);
+    }
+    .gantt .name.lvl-2 {
+      padding-left: var(--space-4);
+    }
+  }
+</style>

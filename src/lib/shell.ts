@@ -24,7 +24,7 @@ export function accessFor(role: string): Access {
 }
 
 /** Icons the left menu uses. Icon.astro checks each name against its own list. */
-type NavIcon = 'items' | 'approvals' | 'upload' | 'someone' | 'reviews' | 'executive' | 'portfolio' | 'pathway' | 'risks' | 'merl' | 'governance' | 'data' | 'people' | 'jobs' | 'errors' | 'play' | 'book';
+type NavIcon = 'items' | 'approvals' | 'upload' | 'someone' | 'reviews' | 'executive' | 'portfolio' | 'pathway' | 'gantt' | 'risks' | 'merl' | 'governance' | 'data' | 'people' | 'jobs' | 'errors' | 'play' | 'book';
 export type NavLink = { href: string; key: MessageKey; icon: NavIcon };
 export type NavGroups = { work: NavLink[]; views: NavLink[]; admin: NavLink[]; help: NavLink[] };
 
@@ -50,6 +50,8 @@ export function navLinks(access: Access): NavGroups {
       // get Risks and Governance, for their own reforms (proposed, decision 149).
       ...when(access.internal, { href: '/portfolio', key: 'nav.portfolio', icon: 'portfolio' }),
       { href: '/pathway', key: 'nav.pathway', icon: 'pathway' },
+      // The Gantt chart of each reform's activities and milestones (decision 204), for everyone.
+      { href: '/gantt', key: 'nav.gantt', icon: 'gantt' },
       { href: '/risks', key: 'nav.risks', icon: 'risks' },
       ...when(access.internal, { href: '/merl', key: 'nav.merl', icon: 'merl' }),
       { href: '/governance', key: 'nav.governance', icon: 'governance' },
