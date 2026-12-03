@@ -95,8 +95,16 @@ describe('Popular on the dashboard', () => {
     expect(popularLinks('viewer_counterpart')[0]!.href).toBe('/executive');
   });
 
+  it('puts the Gantt chart on everyone’s home page (decision 204)', () => {
+    for (const role of ROLES) {
+      expect(popularLinks(role).map((l) => l.href)).toContain('/gantt');
+      const reforms = serviceGroups(homeAccess(role)).find((g) => g.id === 'reforms')!;
+      expect(reforms.links.map((l) => l.href)).toContain('/gantt');
+    }
+  });
+
   it('falls back to the views for a role it does not know', () => {
-    expect(popularLinks('someone_new').map((l) => l.href)).toEqual(['/executive', '/pathway', '/help']);
+    expect(popularLinks('someone_new').map((l) => l.href)).toEqual(['/executive', '/gantt', '/pathway', '/help']);
   });
 });
 

@@ -51,6 +51,7 @@ const LINKS = {
   executive_report: { href: '/reports/executive', key: 'nav.executive_report', when: internal },
   portfolio: { href: '/portfolio', key: 'nav.portfolio', when: internal },
   pathway: { href: '/pathway', key: 'nav.pathway', when: everyone },
+  gantt: { href: '/gantt', key: 'nav.gantt', when: everyone },
   risks: { href: '/risks', key: 'nav.risks', when: everyone },
   risk_register: { href: '/risks', key: 'home.link_risk_register', when: everyone },
   heatmap: { href: '/risks?tab=heatmap', key: 'risks.tab_heatmap', when: everyone },
@@ -96,15 +97,15 @@ export function linksFor(access: HomeAccess, ids: readonly LinkId[]): HomeLink[]
  * start from their items, approvers from Approvals, readers from the views.
  */
 const POPULAR: Record<string, LinkId[]> = {
-  super_admin: ['approvals', 'executive', 'users', 'data_quality', 'executive_report', 'uploads'],
-  programme_admin: ['approvals', 'executive', 'users', 'on_behalf', 'executive_report', 'uploads'],
-  reform_lead: ['my_items', 'approvals', 'pathway', 'executive', 'risks', 'uploads'],
-  contributor: ['my_items', 'pathway', 'executive', 'my_data_quality', 'help'],
-  merl_officer: ['approvals', 'merl', 'evidence', 'uploads', 'executive', 'my_items'],
-  viewer_internal: ['executive', 'pathway', 'portfolio', 'risks', 'merl', 'executive_report'],
-  viewer_counterpart: ['executive', 'pathway', 'risks', 'decisions', 'help'],
+  super_admin: ['approvals', 'gantt', 'users', 'data_quality', 'executive_report', 'uploads'],
+  programme_admin: ['approvals', 'gantt', 'users', 'on_behalf', 'executive_report', 'uploads'],
+  reform_lead: ['my_items', 'approvals', 'gantt', 'pathway', 'risks', 'uploads'],
+  contributor: ['my_items', 'gantt', 'pathway', 'executive', 'my_data_quality', 'help'],
+  merl_officer: ['approvals', 'merl', 'evidence', 'uploads', 'gantt', 'my_items'],
+  viewer_internal: ['executive', 'gantt', 'pathway', 'portfolio', 'risks', 'merl'],
+  viewer_counterpart: ['executive', 'gantt', 'pathway', 'risks', 'decisions', 'help'],
 };
-const POPULAR_OTHERS: LinkId[] = ['executive', 'pathway', 'help'];
+const POPULAR_OTHERS: LinkId[] = ['executive', 'gantt', 'pathway', 'help'];
 export const POPULAR_MAX = 6;
 
 export function popularLinks(role: string, access: HomeAccess = homeAccess(role)): HomeLink[] {
@@ -121,7 +122,7 @@ export type ServiceGroup = { id: string; icon: ServiceIcon; title: MessageKey; t
 export const SERVICE_LINKS_MAX = 3;
 
 const SERVICES: { id: string; icon: ServiceIcon; title: MessageKey; text: MessageKey; links: LinkId[] }[] = [
-  { id: 'reforms', icon: 'pathway', title: 'home.svc_reforms', text: 'home.svc_reforms_text', links: ['pathway', 'portfolio', 'executive'] },
+  { id: 'reforms', icon: 'pathway', title: 'home.svc_reforms', text: 'home.svc_reforms_text', links: ['pathway', 'gantt', 'portfolio', 'executive'] },
   { id: 'tasks', icon: 'items', title: 'home.svc_tasks', text: 'home.svc_tasks_text', links: ['my_items', 'my_reforms', 'add_record'] },
   { id: 'risks', icon: 'risks', title: 'home.svc_risks', text: 'home.svc_risks_text', links: ['risk_register', 'add_risk', 'heatmap', 'bottlenecks'] },
   { id: 'decisions', icon: 'governance', title: 'home.svc_decisions', text: 'home.svc_decisions_text', links: ['decisions', 'record_decision', 'actions', 'adaptations'] },
