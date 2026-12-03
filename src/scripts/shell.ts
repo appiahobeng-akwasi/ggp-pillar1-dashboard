@@ -152,6 +152,7 @@ document.addEventListener('click', (e) => {
   if (u.hash && u.pathname === location.pathname && u.search === location.search) return;
   if (!/^\/((reports|reviews)\/.+\/(download|pptx)|evidence\/|approvals\/[^/]+\/file|uploads\/([^/]+\/gaps\.csv|template\.xlsx))/.test(u.pathname)) nav(true);
 });
+// A form whose answer is a file (marked data-download) leaves the page where it is, so no bar.
 document.addEventListener('submit', (e) => {
-  if (!e.defaultPrevented) nav(true);
+  if (!e.defaultPrevented && !(e.target instanceof HTMLFormElement && e.target.hasAttribute('data-download'))) nav(true);
 });

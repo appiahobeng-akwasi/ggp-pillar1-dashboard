@@ -27,6 +27,7 @@
     "hosted:setup": "tsx scripts/hosted-setup.ts",
     "hosted:email": "tsx scripts/hosted-email.ts",
     "hosted:email-template": "tsx scripts/hosted-email-template.ts",
+    "workplan:convert": "tsx scripts/workplan-convert.ts",
     "test:e2e": "playwright test",
     "storage:setup": "tsx scripts/storage-setup.ts",
     "people:add": "tsx scripts/people-add.ts",

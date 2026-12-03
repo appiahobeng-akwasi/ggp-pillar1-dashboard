@@ -890,6 +890,23 @@ export function pages(): Page[] {
     },
     {
       part: P7,
+      title: 'Convert a work plan',
+      blocks: [
+        lead('Turn a partner’s work plan, in the programme’s Excel template, into a filled bulk upload file.'),
+        who('Super administrators', ADMINS, 'Monitoring & Evaluation officers', 'Reform leads'),
+        steps([
+          'Open <b>Bulk upload</b> and select <b>Upload and check</b>. Follow the work plan link to open <b>Convert a work plan</b>.',
+          'Choose the workbook under <b>Work plan file (.xlsx)</b>. If every row with an empty <b>Livrable</b> cell belongs to the same deliverable, choose it under <b>Deliverable for rows with an empty Livrable column</b>. A filled <b>Livrable</b> cell must give the deliverable’s ID or its exact name.',
+          'Select <b>Convert</b>. The download uses bulk upload template 1.2.0. It opens on <b>Work_plan_check</b>, which shows what happened to each row and what to fill in.',
+          'Make the changes it asks for in <b>Activities</b> and <b>Milestones</b>. Fill in missing deliverables and IDs. For a missing owner, give the person’s registered email in <b>owner_email</b> or the institution that owns the item in <b>owner_institution</b>. For a new milestone, choose <b>milestone_type</b> and <b>pathway_stage</b>. Fix flagged dates. For an item at 100 %, put the completion date in <b>actual_date</b> and make sure it has evidence.',
+          'Save the file and upload it through <b>Bulk upload</b>. The <b>Work_plan_check</b> sheet can stay in the file. Fix any problems the checks find. Someone else must approve the file before the dashboard changes.',
+        ]),
+        p('The converter reads the <b>Calendrier</b> sheet. A row with an activity name and the same start and end date becomes a milestone. Other named rows become activities. Rows without an activity name are skipped.'),
+        p('Next month, keep the same names, deliverables and item types to update the same items. Read <b>On the dashboard but not in the work plan</b>, especially if the partner renamed an activity. Converting changes nothing on the dashboard.'),
+      ],
+    },
+    {
+      part: P7,
       title: 'Enter an update for someone else',
       blocks: [
         lead('Use this when someone gives you an update by phone, WhatsApp, in a meeting or by letter, and does not enter it themselves.'),

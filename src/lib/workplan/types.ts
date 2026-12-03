@@ -33,13 +33,17 @@ export type WorkplanIssueCode =
   | 'no_name'
   | 'deliverable_unknown'
   | 'deliverable_missing'
+  | 'needs_parent_activity'
+  | 'needs_parent_milestone'
   | 'bad_date'
   | 'dates_missing'
   | 'end_before_start'
   | 'bad_progress'
   | 'owner_needed'
+  | 'completion_date'
   | 'milestone_details'
-  | 'not_in_plan';
+  | 'not_in_plan'
+  | 'free_ids';
 
 /** A problem, with the values its message needs (keys of workplan.report.issue in the catalogues). */
 export type WorkplanIssue = { code: WorkplanIssueCode; params?: Record<string, string> };

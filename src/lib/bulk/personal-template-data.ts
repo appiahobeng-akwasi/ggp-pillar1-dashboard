@@ -2,7 +2,10 @@
 // them (row-level security decides what they may read), limited to the reforms they work on, and
 // the next free IDs. The IDs are read, never taken: nothing is reserved by downloading a file.
 import { asUser, inServerTransaction } from '../server-db';
+import { nextFreeIds } from './next-ids';
 import type { PersonalTemplateInput, PrefilledSheet, PrefillValue } from './personal-template';
+
+export { idsFrom } from './next-ids';
 
 type User = NonNullable<App.Locals['user']>;
 
@@ -32,14 +35,6 @@ const QUERIES: Record<PrefilledSheet, string> = {
                 order by m.milestone_id`,
 };
 
-/** The IDs after `first`, keeping its prefix and width: WS-RA1-03, WS-RA1-04 ... */
-export function idsFrom(first: string, count: number): string[] {
-  const m = /^(.*?)(\d+)$/.exec(first);
-  if (!m) return [first];
-  const width = m[2]!.length;
-  return Array.from({ length: count }, (_, i) => `${m[1]}${String(Number(m[2]) + i).padStart(width, '0')}`);
-}
-
 export async function personalTemplateData(user: User): Promise<Omit<PersonalTemplateInput, 'template' | 'preparedOn'>> {
   const { reforms, rows } = await asUser(user.claims, async (db) => {
     const all = (await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id')).rows.map((r) => r.reform_id);
@@ -53,36 +48,7 @@ export async function personalTemplateData(user: User): Promise<Omit<PersonalTem
     return { reforms: mine ?? all, rows };
   });
 
-  // Next free IDs: per reform for the IDs that carry it, programme-wide for the others. The
-  // counters are only read (the higher of the counter and the highest ID in use, below the range
-  // kept for sample records).
-  const nextIds = await inServerTransaction(async (db) => {
-    const out: PersonalTemplateInput['nextIds'] = [];
-    for (const [sheet, entity] of [['Workstreams', 'workstream'], ['Deliverables', 'deliverable'], ['Activities', 'activity']] as const) {
-      for (const reform of reforms) {
-        const { rows: r } = await db.query<{ id: string }>('select next_child_id($1, $2) as id', [entity, reform]);
-        if (r[0]?.id) out.push({ sheet, reform, ids: idsFrom(r[0].id, HOW_MANY) });
-      }
-    }
-    const programme = [
-      ['Milestones', 'milestones', 'milestone_id', 'milestone_seq', 'MS-', 3, 900],
-      ['Risks', 'risks', 'risk_id', 'risk_seq', 'RK-', 3, 1000],
-      ['Decisions', 'decisions', 'decision_id', 'decision_seq', 'DC-', 3, 1000],
-      ['Actions', 'actions', 'action_id', 'action_seq', 'AN-', 4, 10000],
-    ] as const;
-    for (const [sheet, table, column, seq, prefix, width, stop] of programme) {
-      const { rows: r } = await db.query<{ n: number }>(
-        `select greatest(
-                  (select case when is_called then last_value + 1 else last_value end from ${seq}),
-                  coalesce((select max(right(${column}, ${width})::int) + 1 from ${table}
-                             where ${column} ~ $1 and right(${column}, ${width})::int < $2), 1))::int as n`,
-        [`^${prefix}[0-9]{${width}}$`, stop],
-      );
-      const n = r[0]?.n ?? 1;
-      out.push({ sheet, reform: null, ids: idsFrom(`${prefix}${String(n).padStart(width, '0')}`, HOW_MANY) });
-    }
-    return out;
-  });
+  const nextIds = await inServerTransaction((db) => nextFreeIds(db, reforms, HOW_MANY));
 
   return { rows, nextIds, preparedFor: user.email };
 }

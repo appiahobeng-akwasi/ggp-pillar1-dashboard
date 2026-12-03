@@ -774,15 +774,19 @@
       "issue": {
         "sample_note": "The file still says it holds sample data (MODÈLE). Check that this is the final work plan.",
         "no_name": "No activity name, so the row was not converted.",
-        "deliverable_unknown": "The Livrable column ({value}) names no deliverable you can see. Put the deliverable's ID in deliverable_id.",
-        "deliverable_missing": "No deliverable. Put the deliverable's ID in deliverable_id.",
+        "deliverable_unknown": "The Livrable column ({value}) names no deliverable you can see.",
+        "deliverable_missing": "The Livrable column is empty and no deliverable was chosen for such rows.",
+        "needs_parent_activity": "Put the deliverable's ID in deliverable_id and a free activity ID (listed above) in activity_id.",
+        "needs_parent_milestone": "Put the deliverable's ID in deliverable_id and its reform (such as RA3) in reform_id.",
         "bad_date": "{column} is not a date ({value}). Fill in the date.",
         "dates_missing": "The start or end date is missing. Fill it in.",
         "end_before_start": "The end date is before the start date.",
         "bad_progress": "Avancement is not a percentage ({value}). Fill in progress_pct.",
-        "owner_needed": "The Responsable is {name}. Put that person's email in owner_email.",
+        "owner_needed": "The Responsable is {name}. Put that person's email in owner_email, or the institution that owns the item in owner_institution.",
+        "completion_date": "Avancement is 100 %, so it is complete. Put the date it was completed in actual_date. A complete item also needs evidence: one already linked to it on the dashboard, or a row on the Evidence_Register sheet with its ID in linked_objects (check B09).",
         "milestone_details": "Choose milestone_type and pathway_stage.",
-        "not_in_plan": "{id} {name} is under {deliverable} on the dashboard but not in the work plan. Check whether a row of the work plan is the same item under another name."
+        "not_in_plan": "{id} {name} is under {deliverable} on the dashboard but not in the work plan. Check whether a row of the work plan is the same item under another name.",
+        "free_ids": "Free IDs for rows you complete or add: {ids}."
       }
     }
   },

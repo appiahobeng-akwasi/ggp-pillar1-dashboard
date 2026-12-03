@@ -383,6 +383,20 @@ Some template columns are not used by the dashboard: validation_status on Stage_
 
 **For now, new items in an upload need an ID.** The template says to leave the ID blank on a new workstream, deliverable, activity or action, but the data quality rules do not yet allow it (open question 25).
 
+## Converting a work plan
+
+Use this to turn a partner's work plan in the programme's Excel template into a filled bulk upload file. Super administrators, programme administrators, Monitoring & Evaluation officers and reform leads can use it.
+
+1. Open **Bulk upload** and select **Upload and check**. Follow the work plan link to **Convert a work plan**.
+2. Under **Work plan file (.xlsx)**, choose the workbook. If all rows with an empty **Livrable** cell belong to the same deliverable, choose it under **Deliverable for rows with an empty Livrable column**. Otherwise, leave the choice blank. A filled **Livrable** cell must give a deliverable ID or its exact name.
+3. Select **Convert**. The download uses bulk upload template 1.2.0. It opens on **Work_plan_check**, which shows what happened to each row and what to fill in.
+4. Make the changes it asks for in **Activities** and **Milestones**. Fill in missing deliverables and IDs. For missing owners, give the person's registered email in **owner_email** or the institution that owns the item in **owner_institution**. For new milestones, choose **milestone_type** and **pathway_stage**. Fix flagged dates. For an item at 100%, enter the completion date in **actual_date** and make sure it has evidence: already linked to it on the dashboard, or a row on **Evidence_Register** with its ID in **linked_objects** (check B09).
+5. Save the file and upload it through **Bulk upload**. The **Work_plan_check** sheet can stay in the file: the upload ignores it. Fix any problems the upload checks find. Another person must approve the upload before it changes the dashboard.
+
+The converter reads **Calendrier**. A named row with the same start and end date becomes a milestone. Other named rows become activities. Rows without an activity name are skipped.
+
+Next month, keep the same names, deliverables and item types to update the same items. Check **On the dashboard but not in the work plan** before uploading, especially if the partner has renamed an activity. Converting changes nothing on the dashboard.
+
 ## The checks, in plain words
 
 **?** at the top of every page, then **All the checks, in plain words**, lists every check an update goes through, grouped by what it does: **Must pass to send**, **Counts towards the score** (with its weight), **File checks** for bulk uploads, and **Fixed for you**. Search by a rule's number (such as B08) or by words. A rule number anywhere in the app (in Approvals, or in a bulk upload's problems) opens that rule here.

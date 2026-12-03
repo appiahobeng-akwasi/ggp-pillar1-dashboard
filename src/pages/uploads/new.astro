@@ -62,6 +62,7 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
       <h1>{t(lang, 'bulk.title')}</h1>
       {allowed && <p>{t(lang, 'bulk.intro')}</p>}
     </div>
+    {allowed && <p class="single-note"><a href="/uploads/workplan">{t(lang, 'workplan.link_from_upload')}</a></p>}
     {
       allowed && (
         <p class="single-note" data-testid="single-record-note">
