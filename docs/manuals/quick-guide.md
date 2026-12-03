@@ -21,7 +21,7 @@ There is no password. The link works once and lasts one hour. Only people an adm
 - **Executive:** where you land after signing in: the overview of every reform.
 - **Home page:** the house at the top of every page opens it. A search box with suggestions as you type, the pages your role uses most, every area of the dashboard with its main links, what needs you, and recent activity. The dashboard's name at the top of the left menu opens it too.
 - **Left menu, Work:** My items, Approvals, Bulk upload, Reviews.
-- **Left menu, Views:** Executive, Portfolio, Pathway, Risks, Monitoring & Evaluation, Decisions and actions.
+- **Left menu, Views:** Executive, Portfolio, Pathway, Gantt chart, Risks, Monitoring & Evaluation, Decisions and actions.
 - **Left menu, Admin:** administrators only.
 - **Top bar:** search, **EN | FR**, light or dark, the bell for notices, **+** to start something, **?** for help, and your initials for your account and **Sign out**.
 
@@ -31,6 +31,7 @@ There is no password. The link works once and lasts one hour. Only people an adm
 |---|---|---|
 | See how the programme is doing | **Executive** | Everyone |
 | See where a reform is on its pathway | **Pathway** | Everyone |
+| See when each activity and milestone is planned, month by month | **Gantt chart** | Everyone |
 | See the risks | **Risks** | Everyone. A counterpart sees their reforms only |
 | See decisions and follow-up actions | **Decisions and actions** | Everyone. A counterpart sees their reforms only |
 | See indicators | **Monitoring & Evaluation** | Programme staff |

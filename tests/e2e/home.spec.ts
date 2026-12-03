@@ -23,10 +23,13 @@ test('the home page: search, popular pages, services, what needs you, recent act
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Component 1 Policy Reform Dashboard');
   await expect(page.getByRole('search', { name: 'Search the dashboard' })).toBeVisible();
 
-  await expect(page.getByTestId('home-popular').getByRole('link')).toHaveText(['My items', 'Approvals', 'Pathway', 'Executive', 'Risks', 'Bulk upload']);
+  await expect(page.getByTestId('home-popular').getByRole('link')).toHaveText(['My items', 'Approvals', 'Gantt chart', 'Pathway', 'Risks', 'Bulk upload']);
+  // The Gantt chart is one click from home, in Popular and in the reforms card (decision 204).
+  await expect(page.getByTestId('home-popular').getByRole('link', { name: 'Gantt chart' })).toHaveAttribute('href', '/gantt');
   const services = page.getByTestId('home-services');
   await expect(services.locator('[data-service]')).toHaveCount(11);
   await expect(services.locator('[data-service="admin"]')).toHaveCount(0);
+  await expect(services.locator('[data-service="reforms"]').getByRole('link', { name: 'Gantt chart' })).toHaveAttribute('href', '/gantt');
   await expect(services.locator('[data-service="risks"]').getByRole('link', { name: 'Add a risk' })).toHaveAttribute('href', '/records/risk/new');
 
   const todo = page.getByTestId('home-todo');
