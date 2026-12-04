@@ -139,7 +139,7 @@ Tests: one passing and one failing fixture for each of the seven rules that have
 
 Adding a workstream, instrument, activity or milestone on screen, and the fields the update card gained (decisions 153 and 154), needed no rule change: they send the same rows a workbook does, checked by the same rules (`tests/dq/single-record-fields.test.ts`).
 
-### Rule set 1.5.0 (2 Dec 2026, draft for Project Lead approval; decision 191)
+### Rule set 1.5.0 (2 Dec 2026, approved by the Project Lead with 1.6.0 on 4 Dec 2026; decision 191)
 
 The stages of a reform are taken in order. Rule set 1.5.0 is 1.4.0 with two blocking rules added, both on stage records (`reform_stage`) and on every route. No other rule, weight, threshold or setting changes.
 
@@ -152,7 +152,7 @@ Both apply only when a row moves a stage's status; a row that changes a stage's 
 
 An earlier rule set is run without the rules it does not name: a run under 1.4.0 is checked as 1.4.0 meant. Tests: `tests/dq/fixtures/B18.json` and `B19.json`, `tests/dq/ruleset-1-5-0.test.ts`, `tests/db/stages-in-order.test.ts` (at approval) and `tests/e2e/stages-in-order.spec.ts` (the snag on Pathway).
 
-### Rule set 1.6.0 (4 Dec 2026, draft for Project Lead approval; decision 205)
+### Rule set 1.6.0 (4 Dec 2026, approved by the Project Lead on 4 Dec 2026; decision 205)
 
 The pre-filled template locks the cells that say which item a row is (decision 203), but the lock is Excel's, and some other spreadsheet apps ignore it. Rule set 1.6.0 is 1.5.0 with one blocking rule added, on bulk uploads only. No other rule, weight, threshold or setting changes.
 
