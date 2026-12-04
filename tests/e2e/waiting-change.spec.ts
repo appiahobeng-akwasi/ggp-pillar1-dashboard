@@ -2,9 +2,10 @@
 // person would make it: in the item's card, and on the Gantt chart as waiting, never as something
 // still to send. Sending a new version replaces the waiting one, so the approver sees one request
 // and nobody has to withdraw or discard anything by hand.
-// Records of this file's own: milestones MS-886 to MS-889.
+// Records of this file's own: milestones MS-886 to MS-889, workstreams WS-RA3-83 and WS-RA3-84.
 import { expect, test, type Page } from '@playwright/test';
-import { addMilestone, chooseApprover, createAccount, createPerson, query, removeTestRecords, sendForApproval, signIn, signInAdmin } from './helpers';
+import { pdf } from '../support/files';
+import { addMilestone, addWorkstream, chooseApprover, createAccount, createPerson, query, removeTestRecords, RUN, sendForApproval, signIn, signInAdmin } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -180,4 +181,84 @@ test('entering for someone else, the card shows only what is waiting for that pe
   // For Alice, it shows her change, waiting.
   await page.goto(`/items/milestone/MS-886?for=${alice.personId}`);
   await expect(page.getByLabel('Next action')).toHaveValue('Alice will call the ministry.');
+});
+
+/** The files each of the person's requests attaches, by title, oldest request first. */
+const filesSentBy = (email: string) =>
+  query<{ status: string; files: string[] | null }>(
+    `select s.status, (select array_agg(r ->> 'fields' order by ord) from jsonb_array_elements(s.payload -> 'rows') with ordinality as e(r, ord)
+                         where r ->> 'entity' = 'evidence_item') as files
+       from submissions s join app_users u on u.user_id = s.submitted_by
+      where u.email = $1 order by s.created_at`,
+    [email],
+  ).then((rows) => rows.map((r) => ({ status: r.status, files: (r.files ?? []).map((f) => (JSON.parse(f) as { title: string }).title) })));
+
+async function attach(page: Page, name: string): Promise<void> {
+  await page.locator('#evidence-file').setInputFiles({ name: `${name}.pdf`, mimeType: 'application/pdf', buffer: pdf(`${name} ${RUN}`) });
+  await expect(page.locator('#pending-uploads')).toContainText(`${name}.pdf is ready`);
+  const box = page.locator('#pending-uploads [data-upload-id]').last();
+  await box.getByLabel('Date of the document').fill('2026-12-01');
+  await box.getByLabel('Source institution').fill('ARCA');
+}
+
+test('a file sent with a change still waiting shows in the card and counts as evidence; attaching another sends each file once', async ({ page }) => {
+  await addWorkstream('WS-RA3-84', 'RA3', { owner_institution: 'ARCA', next_action: 'Close the workstream.' });
+  const lead = await createAccount('waitlead4', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+
+  // Marked complete, with the date and a file: the checks are satisfied.
+  await page.goto('/items/workstream/WS-RA3-84');
+  await page.getByLabel('Status').selectOption('complete');
+  await page.getByLabel('Progress (%)').fill('100');
+  await page.getByLabel('Date completed').fill('2026-12-01');
+  await attach(page, 'closing-report');
+  // The button that picks files says one is attached already.
+  await expect(page.locator('label[for="evidence-file"]')).toHaveText('Attach another file');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toBeVisible();
+
+  // Back on the card, the change waits with its file: the file is listed, and no check says the
+  // item has no evidence.
+  await page.goto('/items/workstream/WS-RA3-84');
+  const files = page.locator('#pending-uploads');
+  await expect(files).toContainText('closing-report.pdf is attached. It will be sent with your update.');
+  await expect(page.locator('#update-card')).not.toContainText('no evidence');
+  await expect(page.locator('label[for="evidence-file"]')).toHaveText('Attach another file');
+
+  // Another file, sent again: the new request carries both files, each once, and replaces the first.
+  await attach(page, 'handover-letter');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toContainText('It replaces your earlier change that was still waiting.');
+  expect(await filesSentBy(lead)).toEqual([
+    { status: 'withdrawn', files: ['closing-report'] },
+    { status: 'proposed', files: ['closing-report', 'handover-letter'] },
+  ]);
+});
+
+test('a file taken off the card is not sent again with the change that replaces it', async ({ page }) => {
+  await addWorkstream('WS-RA3-83', 'RA3', { owner_institution: 'ARCA', next_action: 'Draft the decree.', progress_pct: 40 });
+  const lead = await createAccount('waitlead5', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+  await page.goto('/items/workstream/WS-RA3-83');
+  await page.getByLabel('Next action').fill('Send the draft decree to the ministry.');
+  await attach(page, 'wrong-file');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toBeVisible();
+
+  await page.goto('/items/workstream/WS-RA3-83');
+  const box = page.locator('#pending-uploads [data-upload-id]');
+  await expect(box).toHaveCount(1);
+  await box.getByRole('button', { name: 'Remove' }).click();
+  await expect(page.locator('label[for="evidence-file"]')).toHaveText('Attach a file');
+  await page.getByLabel('Next action').fill('Send the decree to the ministry on Monday.');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toContainText('It replaces your earlier change that was still waiting.');
+  expect(await filesSentBy(lead)).toEqual([
+    { status: 'withdrawn', files: ['wrong-file'] },
+    { status: 'proposed', files: [] },
+  ]);
 });

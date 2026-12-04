@@ -21,7 +21,7 @@ import { SCHEMA_LISTS } from '../../../lib/gate/entities';
 import { runGate } from '../../../lib/gate/engine';
 import { fieldFill, flaggedFields, tally } from '../../../lib/card-fill';
 import type { GateContext, GateRow } from '../../../lib/gate/types';
-import { buildUpdateRow, cardFields, detailFields, evidenceRow, formValue, isDeliveryEntity } from '../../../lib/item-rows';
+import { attachedFiles, buildUpdateRow, cardFields, detailFields, evidenceRow, formValue, isDeliveryEntity, type AttachedFile } from '../../../lib/item-rows';
 import { loadInstrument, loadPathwayStages } from '../../../lib/instruments';
 import { loadActivity, loadChoices, loadEvidence, loadItem, loadLatestSubmission, mayReadActivity, type LatestSubmission } from '../../../lib/items';
 import { asUser } from '../../../lib/server-db';
@@ -133,7 +133,19 @@ const focus = Astro.url.searchParams.get('focus');
 const focusField = focus === 'owner' ? 'owner_person_id' : focus === 'plan' ? (entity === 'milestone' ? 'planned_date' : 'due_date') : focus === 'details' ? 'name' : null;
 // The reason and impact of a date change start blank each time (decision 107).
 let formValues: Record<string, unknown> = { ...item.record, date_change_reason: null, date_change_impact: null };
-let pendingUploads: { uploadId: string; fileName: string; title: string; evidenceType: string; evidenceDate: string; source: string }[] = [];
+let pendingUploads: (AttachedFile & { fileName: string })[] = [];
+const here = { entity, id };
+const signedIn = user;
+/** The files a change already sent attaches to this item, shown again in the card with their details. */
+async function filesOf(sent: LatestSubmission): Promise<(AttachedFile & { fileName: string })[]> {
+  const files = attachedFiles(sent.rows, here);
+  // Only the person's own uploads, as when they send (row-level security keeps others out).
+  const names = new Map((await loadUploads(signedIn, files.map((f) => f.uploadId))).map((u) => [u.upload_id, u.file_name]));
+  return files.flatMap((f) => {
+    const fileName = names.get(f.uploadId);
+    return fileName === undefined ? [] : [{ ...f, title: f.title || fileName.replace(/\.[^.]+$/, ''), fileName }];
+  });
+}
 let submissionId: string | null = latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status) ? latest.submissionId : null;
 // The change still waiting that the card shows, and sends back with the form, so that sending
 // replaces only what the person saw in full (decision 208).
@@ -224,19 +236,28 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
   }));
 
   const update = buildUpdateRow({ ...item, version }, confirmOnly ? {} : values, fields);
+  // "Nothing changed" leaves the change still waiting as it is: the files the card showed from it
+  // stay with it and are not sent a second time.
+  const stillWaiting = new Set(
+    confirmOnly && shownWaiting && latest?.status === 'proposed' && latest.submissionId === shownWaiting ? attachedFiles(latest.rows, { entity, id }).map((f) => f.uploadId) : [],
+  );
   const rows: GateRow[] = [
     update,
-    ...uploads.map((u, i) =>
-      evidenceRow(
-        u,
-        {
-          title: pendingUploads[i]!.title,
-          evidenceType: pendingUploads[i]!.evidenceType,
-          evidenceDate: pendingUploads[i]!.evidenceDate || null,
-          sourceInstitution: pendingUploads[i]!.source || null,
-        },
-        { entity, id },
-      ),
+    ...uploads.flatMap((u, i) =>
+      stillWaiting.has(u.upload_id)
+        ? []
+        : [
+            evidenceRow(
+              u,
+              {
+                title: pendingUploads[i]!.title,
+                evidenceType: pendingUploads[i]!.evidenceType,
+                evidenceDate: pendingUploads[i]!.evidenceDate || null,
+                sourceInstitution: pendingUploads[i]!.source || null,
+              },
+              { entity, id },
+            ),
+          ],
     ),
   ];
 
@@ -254,7 +275,9 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
   } else {
     // The card showed the change still waiting in full, so what it sends replaces it; a waiting
     // change it did not show (sent from another tab meanwhile) keeps its details (decision 208).
-    const replace = { keepFields: false, seen: shownWaiting ? [shownWaiting] : [] };
+    // The card lists the waiting change's files too, so it sends the ones it still has (an older
+    // page that did not list them says nothing, and its files are kept).
+    const replace = { keepFields: false, seen: shownWaiting ? [shownWaiting] : [], files: form.get('waiting_files') === '1' };
     const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken, approvers.length > 0 ? (approverChoice ?? null) : null, replace);
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
@@ -292,10 +315,13 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
   const waitingRow = latest.rows.find((r) => r.entity === entity && r.id === id && r.op === 'update');
   formValues = { ...item.record, date_change_reason: null, date_change_impact: null, ...(waitingRow?.fields ?? {}) };
   shownWaiting = latest.submissionId;
+  // And the files attached with it, so the checks count them and nothing is attached twice.
+  pendingUploads = await filesOf(latest);
 } else if (latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status)) {
   // Show the last attempt again so the person can fix it.
   const updateRow = latest.rows.find((r) => r.entity === entity && r.id === id);
   formValues = { ...item.record, date_change_reason: null, date_change_impact: null, ...(updateRow?.fields ?? {}) };
+  pendingUploads = await filesOf(latest);
   score = latest.qualityScore;
   problems = latest.findings
     .filter((f) => f.severity !== 'fixed')
@@ -405,6 +431,8 @@ const config = {
     paused: t(lang, 'evidence.paused'),
     checking: t(lang, 'evidence.checking'),
     ready: t(lang, 'evidence.ready'),
+    attach: t(lang, 'evidence.add'),
+    attachAnother: t(lang, 'evidence.add_another'),
     remove: t(lang, 'evidence.remove'),
     instructionReady: t(lang, 'onbehalf.instruction_ready'),
     failed: t(lang, 'evidence.failed'),
@@ -796,6 +824,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
         )}
         <input type="hidden" name="submission_id" value={submissionId ?? ''} />
         <input type="hidden" name="waiting_id" value={shownWaiting ?? ''} />
+        <input type="hidden" name="waiting_files" value={shownWaiting ? '1' : ''} />
         <input type="hidden" name="form_token" value={formToken} />
 
         {sections.map((sec) => (
@@ -870,7 +899,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
                   <div class="upload" data-upload-id={u.uploadId}>
                     <input type="hidden" name="evidence_upload_id" value={u.uploadId} />
                     <p>
-                      <a href={`/evidence/uploads/${u.uploadId}`}>{u.fileName}</a>
+                      <a href={`/evidence/uploads/${u.uploadId}`}>{u.fileName}</a> {t(lang, 'evidence.attached')}
                     </p>
                     <label for={`t-${u.uploadId}`}>{t(lang, 'evidence.add_title')}</label>
                     <input id={`t-${u.uploadId}`} type="text" name={`evidence_title_${u.uploadId}`} value={u.title} />
@@ -886,11 +915,13 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
                     <input id={`d-${u.uploadId}`} type="date" name={`evidence_date_${u.uploadId}`} value={u.evidenceDate} />
                     <label for={`s-${u.uploadId}`}>{t(lang, 'evidence.source')}</label>
                     <input id={`s-${u.uploadId}`} type="text" name={`evidence_source_${u.uploadId}`} value={u.source} />
+                    <button type="button" class="button button-quiet" data-remove-upload hidden>{t(lang, 'evidence.remove')}</button>
                   </div>
                 ))}
               </div>
-              <label for="evidence-file" class="visually-hidden">{t(lang, 'evidence.add')}</label>
               <input id="evidence-file" type="file" name="evidence_file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,image/*" capture="environment" />
+              {/* A plain label without JavaScript; the script turns it into the button that picks files. */}
+              <label for="evidence-file" class="visually-hidden" data-attach-label>{t(lang, pendingUploads.length > 0 ? 'evidence.add_another' : 'evidence.add')}</label>
               <div id="upload-status" role="status" aria-live="polite"></div>
             </fieldset>
             )}
@@ -1389,6 +1420,16 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
   }
   #evidence-uploads {
     background: var(--color-canvas);
+  }
+  /* With the script, the file picker is the button after it (the browser's own control reads "No
+     file chosen" even once a file is attached). Its focus shows on the button. */
+  #evidence-uploads :global(.attach-button) {
+    justify-self: start;
+    cursor: pointer;
+  }
+  #evidence-file.visually-hidden:focus-visible + :global(.attach-button) {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
   }
   @media (max-width: 767px) {
     #update-card {

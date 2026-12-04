@@ -62,6 +62,25 @@ describe('replaceWaiting', () => {
     expect(plan.rows[0]).toEqual(rows[0]);
   });
 
+  it('on the card that listed its files, sends the files the card still has, and no other file for the item', () => {
+    const file = (title: string, upload: string, id = 'AC-RA1-0002'): GateRow => ({ entity: 'evidence_item', op: 'create', fields: { title }, links: [{ object_type: 'activity', object_id: id }], upload_id: upload });
+    const other = file('Minutes for another activity', 'u-9', 'AC-RA1-0003');
+    const before = waiting('w1', [card({ status: 'complete' }), file('Closing report', 'u-1'), file('Wrong file', 'u-2'), other]);
+    // The card kept the closing report, took the wrong file off and added a letter.
+    const rows = [card({ status: 'complete' }), file('Closing report', 'u-1'), file('Handover letter', 'u-3')];
+    const plan = replaceWaiting(rows, [before], { keepFields: false, seen: ['w1'], files: true, approver: 'mike' });
+    expect(plan.rows.map((r) => r.upload_id ?? r.id)).toEqual(['AC-RA1-0002', 'u-1', 'u-3', 'u-9']);
+    expect(plan.replaces).toEqual(['w1']);
+    // A page that did not list the files keeps them all; so does the Gantt chart, which shows none.
+    const older = replaceWaiting(rows, [before], { keepFields: false, seen: ['w1'], approver: 'mike' });
+    expect(older.rows.map((r) => r.upload_id ?? r.id)).toEqual(['AC-RA1-0002', 'u-1', 'u-3', 'u-2', 'u-9']);
+    const chart = replaceWaiting([card({ due_date: '2026-12-18' })], [before], { keepFields: true, files: true, seen: ['w1'], approver: 'mike' });
+    expect(chart.rows.map((r) => r.upload_id ?? r.id)).toEqual(['AC-RA1-0002', 'u-1', 'u-2', 'u-9']);
+    // A waiting request the card did not show keeps its files too.
+    const unseen = replaceWaiting(rows, [before], { keepFields: false, seen: [], files: true, approver: 'mike' });
+    expect(unseen.rows.map((r) => r.upload_id ?? r.id)).toEqual(['AC-RA1-0002', 'u-1', 'u-3', 'u-2', 'u-9']);
+  });
+
   it('replaces every waiting copy, and takes along a row only once', () => {
     const one = waiting('w1', [card({ due_date: '2026-12-11' }), evidence]);
     const two = waiting('w2', [card({ due_date: '2026-12-11' }), evidence]);

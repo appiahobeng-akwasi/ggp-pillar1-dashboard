@@ -26,8 +26,11 @@ export type Replacement = {
  * so a field it no longer carries was taken out on purpose. A waiting request it did not show (sent
  * from another tab after the card opened, or for someone else) keeps its details all the same:
  * nothing the sender never saw is dropped.
+ * files: the form showed the files of the requests in `seen` too (the update card lists the files
+ * attached to the waiting change). It sends the files it still has, so a file attached to the item
+ * that it no longer carries was removed on purpose, and none is sent twice.
  */
-export type Replace = { keepFields: boolean; seen?: readonly string[] };
+export type Replace = { keepFields: boolean; seen?: readonly string[]; files?: boolean };
 
 export const itemKeyOf = (row: GateRow): string => `${row.entity}:${row.id ?? ''}`;
 
@@ -36,6 +39,10 @@ export const itemKeyOf = (row: GateRow): string => `${row.entity}:${row.id ?? ''
  * as it stands, so it never replaces a change that is waiting.
  */
 const changes = (row: GateRow): boolean => row.op === 'update' && typeof row.id === 'string' && row.id !== '' && Object.keys(row.fields ?? {}).length > 0;
+
+/** A file sent as evidence for the given items only. */
+const fileFor = (row: GateRow, items: ReadonlySet<string>): boolean =>
+  row.op === 'create' && row.entity === 'evidence_item' && (row.links?.length ?? 0) > 0 && (row.links ?? []).every((l) => items.has(`${l.object_type}:${l.object_id}`));
 
 /** The same value written the same way, whatever the order of its keys. */
 function canonical(value: unknown): string {
@@ -69,6 +76,8 @@ export function replaceWaiting(rows: readonly GateRow[], waiting: readonly Waiti
   if (relevant.length === 0) return { rows: [...rows], replaces: [], sameAs: null };
 
   const keeps = (w: Waiting) => options.keepFields || (options.seen !== undefined && !options.seen.includes(w.submissionId));
+  // The form listed this request's files and sends the ones it still has.
+  const redoesFiles = (w: Waiting) => !options.keepFields && options.files === true && (options.seen?.includes(w.submissionId) ?? false);
   const out: GateRow[] = rows.map((row) => {
     if (!changes(row)) return row;
     // Oldest first, so the latest waiting value of a field wins, and the new change over all.
@@ -81,6 +90,7 @@ export function replaceWaiting(rows: readonly GateRow[], waiting: readonly Waiti
     for (const r of w.rows) {
       // The new change redoes this item; anything else waiting with it comes along.
       if (changes(r) && touched.has(itemKeyOf(r))) continue;
+      if (redoesFiles(w) && fileFor(r, touched)) continue;
       const key = canonical(r);
       if (seen.has(key)) continue;
       seen.add(key);

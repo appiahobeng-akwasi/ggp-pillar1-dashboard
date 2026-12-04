@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildUpdateRow, cardFields, evidenceRow, formValue } from '../../src/lib/item-rows';
+import { attachedFiles, buildUpdateRow, cardFields, evidenceRow, formValue } from '../../src/lib/item-rows';
+import type { GateRow } from '../../src/lib/gate/types';
 
 const item = {
   entity: 'milestone' as const,
@@ -83,5 +84,22 @@ describe('a new planned date (decision 107)', () => {
   it('a filled reason is always sent with the change, even when it repeats an earlier one', () => {
     const row = buildUpdateRow(item, { planned_date: '2027-01-31', date_change_reason: 'Earlier reason', date_change_impact: '' }, cardFields('milestone', false));
     expect(row.fields).toEqual({ planned_date: '2027-01-31', date_change_reason: 'Earlier reason' });
+  });
+});
+
+describe('attachedFiles', () => {
+  it('lists the files a sent change attaches to the item, with their details, to show in the card again', () => {
+    const rows: GateRow[] = [
+      { entity: 'workstream', op: 'update', id: 'WS-RA3-04', fields: { status: 'complete' } },
+      { entity: 'evidence_item', op: 'create', fields: { title: 'Narration v7', evidence_type: 'memo', evidence_date: '2026-12-04', source_institution: 'TBI' }, links: [{ object_type: 'workstream', object_id: 'WS-RA3-04' }], upload_id: 'u-7' },
+      { entity: 'evidence_item', op: 'create', fields: { title: 'Untyped' }, links: [{ object_type: 'workstream', object_id: 'WS-RA3-04' }], upload_id: 'u-8' },
+      // For another item, or a reference with no file of the person's: not the card's to show.
+      { entity: 'evidence_item', op: 'create', fields: { title: 'Elsewhere' }, links: [{ object_type: 'workstream', object_id: 'WS-RA3-05' }], upload_id: 'u-9' },
+      { entity: 'evidence_item', op: 'create', fields: { title: 'No file' }, links: [{ object_type: 'workstream', object_id: 'WS-RA3-04' }] },
+    ];
+    expect(attachedFiles(rows, { entity: 'workstream', id: 'WS-RA3-04' })).toEqual([
+      { uploadId: 'u-7', title: 'Narration v7', evidenceType: 'memo', evidenceDate: '2026-12-04', source: 'TBI' },
+      { uploadId: 'u-8', title: 'Untyped', evidenceType: 'other', evidenceDate: '', source: '' },
+    ]);
   });
 });
