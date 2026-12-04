@@ -164,7 +164,7 @@ What is locked is the rule's `locked_columns` setting, by kind of item. It match
 
 An earlier rule set is run without the rules it does not name: a run under 1.5.0 is checked as 1.5.0 meant, so the code can go live before the database publishes 1.6.0. Seed `0110_rule_set_1_6_0.sql` makes 1.6.0 current; updates already waiting for approval then go back to their senders to be sent again (W03). Tests: `tests/dq/fixtures/B20.json` and `tests/dq/ruleset-1-6-0.test.ts` (each locked column, what B20 leaves alone, the settings matching the template, and a real pre-filled workbook edited outside Excel's lock).
 
-### Rule set 1.6.1 (4 Dec 2026, draft for Project Lead approval; decision 211)
+### Rule set 1.6.1 (4 Dec 2026, approved by the Project Lead on 4 Dec 2026; decision 211)
 
 Rule set 1.6.0 gave B09 one message for an item marked complete without its evidence, without its completion date, or without both, so a person who had attached the evidence was told "no evidence or completion date". Rule set 1.6.1 is 1.6.0 with B09's messages changed and nothing else: the same rows pass and fail, on the same field, with the same weights, threshold and settings.
 
