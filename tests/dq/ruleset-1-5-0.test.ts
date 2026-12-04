@@ -8,10 +8,11 @@ import { parseRuleSet } from '../../src/lib/gate/rules';
 import type { GateContext, GateRow } from '../../src/lib/gate/types';
 import { RULES_ADDED_IN_1_5_0 } from '../support/ruleset-1-5-0';
 import { RULES_ADDED_IN_1_6_0 } from '../support/ruleset-1-6-0';
+import { rulesBefore1_6_1 } from '../support/ruleset-1-6-1';
 import { buildCase, PERSON } from './harness';
 
-/** Rule set 1.5.0 as it was: the file without the rule 1.6.0 adds (decision 205). */
-const FILE_1_5_0 = { ...rulesFile, ruleset_version: '1.5.0', rules: rulesFile.rules.filter((r) => !RULES_ADDED_IN_1_6_0.includes(r.id)) };
+/** Rule set 1.5.0 as it was: the file without the rule 1.6.0 adds (decision 205), with B09's one message (decision 211). */
+const FILE_1_5_0 = { ...rulesFile, ruleset_version: '1.5.0', rules: rulesBefore1_6_1(rulesFile.rules).filter((r) => !RULES_ADDED_IN_1_6_0.includes(r.id)) };
 const RULE_SET_1_5_0 = parseRuleSet(FILE_1_5_0);
 const RULE_SET_1_4_0 = parseRuleSet({ ...FILE_1_5_0, ruleset_version: '1.4.0', rules: FILE_1_5_0.rules.filter((r) => !RULES_ADDED_IN_1_5_0.includes(r.id)) });
 

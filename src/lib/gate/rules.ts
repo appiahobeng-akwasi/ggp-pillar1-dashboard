@@ -19,7 +19,16 @@ export type Rule = {
    * before, so a run under an earlier rule set is checked the way that rule set meant.
    */
   params: RuleParams;
+  /**
+   * Messages for particular failures of the rule (from rule set 1.6.1), by name: the check names
+   * the one that says what is wrong (B09: no evidence, or no completion date). A failure that names
+   * none, or a name the rule set does not have, gets the rule's own message, so a run under an
+   * earlier rule set says what that rule set said.
+   */
+  variants: Readonly<Record<string, RuleMessage>>;
 };
+
+export type RuleMessage = { messageEn: string; messageFr: string };
 
 export type RuleParams = {
   /** B08: who counts as the owner of an open item. Without it, only a named person does. */
@@ -69,6 +78,20 @@ function readParams(raw: unknown, id: string): RuleParams {
   return params;
 }
 
+function readVariants(raw: unknown, id: string): Record<string, RuleMessage> {
+  if (raw === undefined || raw === null) return {};
+  if (!isRecord(raw)) fail(`${id}.message_variants must be an object`);
+  const variants: Record<string, RuleMessage> = {};
+  for (const [name, value] of Object.entries(raw)) {
+    if (!/^[a-z][a-z_]*$/.test(name)) fail(`${id}.message_variants.${name} is not a valid name`);
+    const messageEn = isRecord(value) ? value['message_en'] : undefined;
+    const messageFr = isRecord(value) ? value['message_fr'] : undefined;
+    if (typeof messageEn !== 'string' || typeof messageFr !== 'string' || messageEn === '' || messageFr === '') fail(`${id}.message_variants.${name} needs messages in English and French`);
+    variants[name] = { messageEn, messageFr };
+  }
+  return variants;
+}
+
 /** Reads and checks a rule set document (the JSON file, or the copy stored in dq_rulesets). */
 export function parseRuleSet(document: unknown): RuleSet {
   if (!isRecord(document)) fail('not an object');
@@ -101,6 +124,7 @@ export function parseRuleSet(document: unknown): RuleSet {
     const field = raw['field'];
     const autoFix = raw['auto_fix'];
     const params = readParams(raw['params'], id);
+    const variants = readVariants(raw['message_variants'], id);
     return {
       id,
       tier: tier as Tier,
@@ -112,6 +136,7 @@ export function parseRuleSet(document: unknown): RuleSet {
       messageEn,
       messageFr,
       params,
+      variants,
     };
   });
   return { version, threshold, idPatterns: patterns as Record<string, string>, rules };

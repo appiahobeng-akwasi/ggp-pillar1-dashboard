@@ -30,7 +30,8 @@ export type CheckEnv = {
   evidenceTargets: ReadonlySet<string>;
 };
 
-export type Failure = { field?: string | null; value?: unknown; cell?: string | null; sheet?: string | null; vars?: MessageVars };
+/** variant: which of the rule's messages says what is wrong (see Rule.variants); none, its own. */
+export type Failure = { field?: string | null; value?: unknown; cell?: string | null; sheet?: string | null; vars?: MessageVars; variant?: string };
 
 /** 'na': the rule does not apply to this row; 'unknown': live data needed is missing (browser hints). */
 export type Outcome = { kind: 'na' } | { kind: 'unknown' } | { kind: 'checked'; failures: Failure[] };

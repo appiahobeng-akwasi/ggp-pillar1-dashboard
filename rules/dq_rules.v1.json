@@ -1,7 +1,7 @@
 {
-  "ruleset_version": "1.6.0",
+  "ruleset_version": "1.6.1",
   "effective_from": "2026-12-04",
-  "status": "approved by the Project Lead on 4 Dec 2026",
+  "status": "draft for Project Lead approval",
   "pass_rule": {
     "blocking_failures_allowed": 0,
     "quality_score_min": 80,
@@ -359,8 +359,18 @@
       "weight": null,
       "routes": "all",
       "auto_fix": null,
-      "message_en": "Row {row}: marked complete with no evidence or completion date. Attach the evidence (minute, letter, report) and the date.",
-      "message_fr": "Ligne {row} : marqué terminé sans preuve ni date d'achèvement. Joignez la preuve (procès-verbal, lettre, rapport) et la date."
+      "message_en": "Row {row}: marked complete with no evidence and no completion date. Attach the evidence (minute, letter, report) and give the date it was completed.",
+      "message_fr": "Ligne {row} : marqué terminé sans preuve ni date d'achèvement. Joignez la preuve (procès-verbal, lettre, rapport) et indiquez la date d'achèvement.",
+      "message_variants": {
+        "no_evidence": {
+          "message_en": "Row {row}: marked complete with no evidence. Attach the evidence (minute, letter, report).",
+          "message_fr": "Ligne {row} : marqué terminé sans preuve. Joignez la preuve (procès-verbal, lettre, rapport)."
+        },
+        "no_date": {
+          "message_en": "Row {row}: marked complete with no completion date. Give the date it was completed.",
+          "message_fr": "Ligne {row} : marqué terminé sans date d'achèvement. Indiquez la date d'achèvement."
+        }
+      }
     },
     {
       "id": "B10",
@@ -1045,5 +1055,5 @@
       "message_fr": "Ligne {row} : une décision de passage doit donner sa raison. Dites pourquoi la réforme continue, est suspendue ou s'arrête."
     }
   ],
-  "checksum_sha256_of_rules": "97aae9e3df680bdcb6a422a3b5ea90738946bbd97ed20ebdc8d6df85ee520a7b"
+  "checksum_sha256_of_rules": "6f54d34e231ec2aef5de2840fed867c2fdc635fbac2a80deeadda9ee904ef261"
 }

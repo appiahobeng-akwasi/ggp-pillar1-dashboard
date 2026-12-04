@@ -14,9 +14,12 @@ import { runGate } from '../../src/lib/gate/engine';
 import { parseRuleSet, RULE_SET_V1 } from '../../src/lib/gate/rules';
 import type { GateRow, Route } from '../../src/lib/gate/types';
 import { RULES_ADDED_IN_1_6_0 } from '../support/ruleset-1-6-0';
+import { rulesBefore1_6_1 } from '../support/ruleset-1-6-1';
 import { buildCase } from './harness';
 
-const FILE_1_5_0 = { ...rulesFile, ruleset_version: '1.5.0', rules: rulesFile.rules.filter((r) => !RULES_ADDED_IN_1_6_0.includes(r.id)) };
+/** Rule set 1.6.0 as it was: the file with B09's one message (decision 211). */
+const RULE_SET_1_6_0 = parseRuleSet({ ...rulesFile, ruleset_version: '1.6.0', rules: rulesBefore1_6_1(rulesFile.rules) });
+const FILE_1_5_0 = { ...rulesFile, ruleset_version: '1.5.0', rules: rulesBefore1_6_1(rulesFile.rules).filter((r) => !RULES_ADDED_IN_1_6_0.includes(r.id)) };
 const RULE_SET_1_5_0 = parseRuleSet(FILE_1_5_0);
 
 type Cells = Record<string, string | number | boolean | null>;
@@ -44,11 +47,11 @@ const b20 = (rows: GateRow[], route: Route = 'bulk_upload', ruleSet = RULE_SET_V
 
 describe('rule set 1.6.0', () => {
   it('is 1.5.0 with B20 added as a blocking rule on bulk uploads, and nothing else changed', () => {
-    expect(RULE_SET_V1.version).toBe('1.6.0');
-    expect(RULE_SET_V1.threshold).toBe(RULE_SET_1_5_0.threshold);
-    const shape = (r: (typeof RULE_SET_V1.rules)[number]) => [r.id, r.tier, r.weight, r.routes, r.appliesTo, r.params, r.messageEn, r.messageFr];
-    expect(RULE_SET_V1.rules.filter((r) => !RULES_ADDED_IN_1_6_0.includes(r.id)).map(shape)).toEqual(RULE_SET_1_5_0.rules.map(shape));
-    const added = RULE_SET_V1.rules.filter((r) => RULES_ADDED_IN_1_6_0.includes(r.id));
+    expect(RULE_SET_1_6_0.version).toBe('1.6.0');
+    expect(RULE_SET_1_6_0.threshold).toBe(RULE_SET_1_5_0.threshold);
+    const shape = (r: (typeof RULE_SET_1_6_0.rules)[number]) => [r.id, r.tier, r.weight, r.routes, r.appliesTo, r.params, r.messageEn, r.messageFr];
+    expect(RULE_SET_1_6_0.rules.filter((r) => !RULES_ADDED_IN_1_6_0.includes(r.id)).map(shape)).toEqual(RULE_SET_1_5_0.rules.map(shape));
+    const added = RULE_SET_1_6_0.rules.filter((r) => RULES_ADDED_IN_1_6_0.includes(r.id));
     expect(added.map((r) => [r.id, r.tier, r.routes, r.appliesTo])).toEqual([['B20', 'blocking', ['bulk_upload'], ['workstream', 'deliverable', 'activity', 'milestone']]]);
   });
 

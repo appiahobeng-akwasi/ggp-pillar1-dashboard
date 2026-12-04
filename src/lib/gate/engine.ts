@@ -88,6 +88,8 @@ function applyFix(row: GateRow, fix: Fix, idField: string): GateRow {
 }
 
 function finding(rule: Rule, failure: Failure, row: CheckRow | null, severity: Finding['severity'], extraVars: Record<string, unknown> = {}): Finding {
+  // The message for what is wrong, when the rule set has one; otherwise the rule's own.
+  const message = (failure.variant !== undefined && Object.hasOwn(rule.variants, failure.variant) ? rule.variants[failure.variant] : undefined) ?? rule;
   const value = failure.value === undefined ? null : shown(failure.value);
   const vars = {
     row: row?.rowNo,
@@ -107,8 +109,8 @@ function finding(rule: Rule, failure: Failure, row: CheckRow | null, severity: F
     field: failure.field ?? null,
     cell: failure.cell ?? null,
     valueSeen: value,
-    messageEn: fillMessage(rule.messageEn, vars),
-    messageFr: fillMessage(rule.messageFr, vars),
+    messageEn: fillMessage(message.messageEn, vars),
+    messageFr: fillMessage(message.messageFr, vars),
     weight: rule.weight,
   };
 }
