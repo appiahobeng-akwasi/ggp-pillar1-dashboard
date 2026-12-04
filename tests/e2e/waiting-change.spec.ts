@@ -2,7 +2,7 @@
 // person would make it: in the item's card, and on the Gantt chart as waiting, never as something
 // still to send. Sending a new version replaces the waiting one, so the approver sees one request
 // and nobody has to withdraw or discard anything by hand.
-// Records of this file's own: milestones MS-886 to MS-889, workstreams WS-RA3-83 and WS-RA3-84.
+// Records of this file's own: milestones MS-886 to MS-889, workstreams WS-RA3-83, WS-RA3-84 and WS-RA3-89.
 import { expect, test, type Page } from '@playwright/test';
 import { pdf } from '../support/files';
 import { addMilestone, addWorkstream, chooseApprover, createAccount, createPerson, query, removeTestRecords, RUN, sendForApproval, signIn, signInAdmin } from './helpers';
@@ -260,5 +260,35 @@ test('a file taken off the card is not sent again with the change that replaces 
   expect(await filesSentBy(lead)).toEqual([
     { status: 'withdrawn', files: ['wrong-file'] },
     { status: 'proposed', files: [] },
+  ]);
+});
+
+test('a change that only attached a file, sent again from the card, is not sent a second time', async ({ page }) => {
+  await addWorkstream('WS-RA3-89', 'RA3', { owner_institution: 'ARCA', next_action: 'Validate the decree.', progress_pct: 40 });
+  const lead = await createAccount('waitlead6', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+  await page.goto('/items/workstream/WS-RA3-89');
+  await attach(page, 'signed-minutes');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toBeVisible();
+
+  // Back on the card, the file is listed; sending it again as it is sends nothing new.
+  await page.goto('/items/workstream/WS-RA3-89');
+  await expect(page.locator('#pending-uploads [data-upload-id]')).toHaveCount(1);
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toBeVisible();
+  expect(await filesSentBy(lead)).toEqual([{ status: 'proposed', files: ['signed-minutes'] }]);
+
+  // With the file's title changed, the new change replaces the waiting one and carries the file once.
+  await page.goto('/items/workstream/WS-RA3-89');
+  await page.locator('#pending-uploads [data-upload-id]').getByLabel('Title', { exact: true }).fill('Signed minutes of the validation');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toContainText('It replaces your earlier change that was still waiting.');
+  expect(await filesSentBy(lead)).toEqual([
+    { status: 'withdrawn', files: ['signed-minutes'] },
+    { status: 'proposed', files: ['Signed minutes of the validation'] },
   ]);
 });

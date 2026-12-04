@@ -81,6 +81,26 @@ describe('replaceWaiting', () => {
     expect(unseen.rows.map((r) => r.upload_id ?? r.id)).toEqual(['AC-RA1-0002', 'u-1', 'u-3', 'u-2', 'u-9']);
   });
 
+  it('on the card, a waiting change that only attached a file is redone, not sent a second time', () => {
+    const file = (title: string, upload: string): GateRow => ({ entity: 'evidence_item', op: 'create', fields: { title }, links: [{ object_type: 'activity', object_id: 'AC-RA1-0002' }], upload_id: upload });
+    const before = waiting('w1', [card({}), file('Closing report', 'u-1')]);
+    const opts = { keepFields: false, seen: ['w1'], files: true, approver: 'mike' };
+    // Sent again as the card shows it: it is already waiting, so nothing new goes.
+    const again = replaceWaiting([card({}), file('Closing report', 'u-1')], [before], opts);
+    expect(again.sameAs).toBe('w1');
+    // With a field changed, or the file's title, the new change replaces it and carries the file once.
+    const changed = replaceWaiting([card({ blocker: 'admin delays' }), file('Closing report', 'u-1')], [before], opts);
+    expect(changed.replaces).toEqual(['w1']);
+    expect(changed.rows.map((r) => r.upload_id ?? r.id)).toEqual(['AC-RA1-0002', 'u-1']);
+    const retitled = replaceWaiting([card({}), file('Final closing report', 'u-1')], [before], opts);
+    expect(retitled.replaces).toEqual(['w1']);
+    expect(retitled.sameAs).toBeNull();
+    expect(retitled.rows).toEqual([card({}), file('Final closing report', 'u-1')]);
+    // "Nothing changed" (the card says nothing of files) and a page that did not list them replace nothing.
+    expect(replaceWaiting([card({})], [before], { keepFields: false, seen: ['w1'], approver: 'mike' }).replaces).toEqual([]);
+    expect(replaceWaiting([card({}), file('Closing report', 'u-1')], [before], { ...opts, seen: [] }).replaces).toEqual([]);
+  });
+
   it('replaces every waiting copy, and takes along a row only once', () => {
     const one = waiting('w1', [card({ due_date: '2026-12-11' }), evidence]);
     const two = waiting('w2', [card({ due_date: '2026-12-11' }), evidence]);

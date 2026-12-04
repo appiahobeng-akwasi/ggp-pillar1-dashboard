@@ -28,7 +28,9 @@ export type Replacement = {
  * nothing the sender never saw is dropped.
  * files: the form showed the files of the requests in `seen` too (the update card lists the files
  * attached to the waiting change). It sends the files it still has, so a file attached to the item
- * that it no longer carries was removed on purpose, and none is sent twice.
+ * that it no longer carries was removed on purpose, and none is sent twice. Its update to the item
+ * redoes such a request even when it changes no field, as when the request only attached a file.
+ * Never for "Nothing changed", which leaves the waiting change as it is.
  */
 export type Replace = { keepFields: boolean; seen?: readonly string[]; files?: boolean };
 
@@ -72,12 +74,16 @@ export function sameRows(a: readonly GateRow[], b: readonly GateRow[]): boolean 
  */
 export function replaceWaiting(rows: readonly GateRow[], waiting: readonly Waiting[], options: Replace & { approver: string | null }): Replacement {
   const touched = new Set(rows.filter(changes).map(itemKeyOf));
-  const relevant = waiting.filter((w) => w.rows.some((r) => changes(r) && touched.has(itemKeyOf(r))));
+  // The form listed this request's files and sends the ones it still has.
+  const redoesFiles = (w: Waiting) => !options.keepFields && options.files === true && (options.seen?.includes(w.submissionId) ?? false);
+  // The items such a form sends in full, files included: each has an update, changed or not.
+  const redone = new Set(rows.filter((r) => r.op === 'update' && typeof r.id === 'string' && r.id !== '').map(itemKeyOf));
+  const relevant = waiting.filter(
+    (w) => w.rows.some((r) => changes(r) && touched.has(itemKeyOf(r))) || (redoesFiles(w) && w.rows.some((r) => fileFor(r, redone))),
+  );
   if (relevant.length === 0) return { rows: [...rows], replaces: [], sameAs: null };
 
   const keeps = (w: Waiting) => options.keepFields || (options.seen !== undefined && !options.seen.includes(w.submissionId));
-  // The form listed this request's files and sends the ones it still has.
-  const redoesFiles = (w: Waiting) => !options.keepFields && options.files === true && (options.seen?.includes(w.submissionId) ?? false);
   const out: GateRow[] = rows.map((row) => {
     if (!changes(row)) return row;
     // Oldest first, so the latest waiting value of a field wins, and the new change over all.
@@ -90,7 +96,8 @@ export function replaceWaiting(rows: readonly GateRow[], waiting: readonly Waiti
     for (const r of w.rows) {
       // The new change redoes this item; anything else waiting with it comes along.
       if (changes(r) && touched.has(itemKeyOf(r))) continue;
-      if (redoesFiles(w) && fileFor(r, touched)) continue;
+      // The form sent this item in full: its update and the files it still has stand for these.
+      if (redoesFiles(w) && (fileFor(r, redone) || (r.op === 'update' && redone.has(itemKeyOf(r))))) continue;
       const key = canonical(r);
       if (seen.has(key)) continue;
       seen.add(key);

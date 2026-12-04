@@ -276,8 +276,9 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
     // The card showed the change still waiting in full, so what it sends replaces it; a waiting
     // change it did not show (sent from another tab meanwhile) keeps its details (decision 208).
     // The card lists the waiting change's files too, so it sends the ones it still has (an older
-    // page that did not list them says nothing, and its files are kept).
-    const replace = { keepFields: false, seen: shownWaiting ? [shownWaiting] : [], files: form.get('waiting_files') === '1' };
+    // page that did not list them says nothing, and its files are kept). "Nothing changed" leaves
+    // the waiting change as it is, so it never redoes one, even one that only attached a file.
+    const replace = { keepFields: false, seen: shownWaiting ? [shownWaiting] : [], files: !confirmOnly && form.get('waiting_files') === '1' };
     const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken, approvers.length > 0 ? (approverChoice ?? null) : null, replace);
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
