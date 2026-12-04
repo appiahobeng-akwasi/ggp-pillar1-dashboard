@@ -1,12 +1,14 @@
 // POST /api/gantt: a change made on the Gantt chart (decision 206).
 //   {action: 'review', chart, edits}  what the change is, what it affects and who may approve it
-//   {action: 'send', chart, edits, extend, reason, approver, token, submissionId}  sends it
+//   {action: 'send', chart, edits, extend, reason, approver, token, submissionId, fixes}  sends it,
+//     with any details the check asked for, filled in on the review (decision 209)
 // The change is an update like any other: it goes through the gate and waits for approval, and
 // nothing on the chart moves until it is approved (CLAUDE.md rule 2). Row-level security and
 // user_can_submit() decide who may send one; the answer is in the person's own language.
 import type { APIRoute } from 'astro';
 import { isUuid } from '../../lib/http';
 import { readEdits } from '../../lib/gantt-edit';
+import { readFixes } from '../../lib/gantt-fix';
 import { MAX_REASON, PROGRAMME, reviewChange, sendChange } from '../../lib/gantt-server';
 import { sentLink } from '../../lib/approvers';
 import { t } from '../../i18n';
@@ -43,7 +45,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const approver = isUuid(body['approver']) ? (body['approver'] as string) : null;
     const token = typeof body['token'] === 'string' && TOKEN.test(body['token']) ? body['token'] : null;
     const submissionId = isUuid(body['submissionId']) ? (body['submissionId'] as string) : null;
-    const sent = await sendChange(user, lang, chart, { edits, extend, reason, approver, token, submissionId });
+    const fixes = readFixes(body['fixes']);
+    const sent = await sendChange(user, lang, chart, { edits, extend, reason, approver, token, submissionId, fixes });
     if (!sent.ok) return Response.json(sent, { status: 422, headers: noStore });
     const base = `/gantt?reform=${encodeURIComponent(chart === PROGRAMME ? PROGRAMME : chart)}`;
     return Response.json({ ok: true, redirect: sentLink(base, sent.approver, '1', sent.replaced ? { replaced: '1' } : {}) }, { headers: noStore });

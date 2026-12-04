@@ -3,7 +3,7 @@
 // Changing the plan on the chart (decision 206): dragging, typing dates, the review of what a
 // change affects, sending it for approval, and the plan changing only once it is approved.
 // Records of this file's own: workstreams WS-RA3-87 and WS-RA3-88, instruments DL-RA3-870 and
-// DL-RA3-880, and milestones MS-805 to MS-809.
+// DL-RA3-880, and milestones MS-805 to MS-809 and MS-893.
 import { expect, test } from '@playwright/test';
 import { addInstrument, addMilestone, addWorkstream, approveAsSecondAdmin, chooseApprover, createAccount, query, removeTestRecords, signIn } from './helpers';
 
@@ -157,7 +157,7 @@ test('a reform lead moves a milestone on the chart, sees what it affects, and se
   await expect(page.getByTestId('gantt-changes')).toBeHidden();
 });
 
-test('a change the check refuses says why, item by item, with a link to fix each one; nothing is sent for approval', async ({ page }) => {
+test('the review asks for what the check needs, and it is filled in right there: nothing to open elsewhere (decision 209)', async ({ page }) => {
   // A record nobody has kept up: no next action, no institution named.
   const stale = await addMilestone('MS-809', 'RA3', null, { planned_date: '2027-02-15' });
   const lead = await createAccount('ganttlead2', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
@@ -170,17 +170,71 @@ test('a change the check refuses says why, item by item, with a link to fix each
   await page.getByTestId('gantt-review-open').click();
   const review = page.getByTestId('gantt-review');
   await expect(page.getByTestId('gantt-review-headline')).toHaveText('You changed 1 item. It affects nothing else.');
+
+  // Before anything is sent, the review says what the check will want, with a box for it.
+  const needs = page.getByTestId('gantt-needs');
+  await expect(needs).toContainText('Before you send');
+  await expect(needs.getByLabel('Next action')).toBeVisible();
   await review.getByLabel('Why are the dates changing?').fill('Moved a week.');
   await chooseApprover(review);
+
+  // Sent without filling it in: refused, nothing waits for approval, and the boxes stay here.
   await page.getByTestId('gantt-send').click();
-  const error = page.getByTestId('gantt-review-error');
-  await expect(error).toContainText('The check found problems');
-  await expect(error.getByRole('link', { name: stale.id }).first()).toHaveAttribute('href', `/items/milestone/${stale.id}`);
-  const [sent] = await query<{ status: string }>(
-    'select s.status from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1 order by s.created_at desc limit 1',
+  await expect(page.getByTestId('gantt-review-error')).toContainText('Fill in what it asks for under Before you send');
+  // The first box to fill in takes the focus.
+  await expect(needs.locator('[data-fix-field]').first()).toBeFocused();
+  const latest = () =>
+    query<{ status: string; fields: Record<string, unknown> }>(
+      `select s.status, s.payload -> 'rows' -> 0 -> 'fields' as fields
+         from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1 order by s.created_at desc limit 1`,
+      [lead],
+    );
+  expect((await latest())[0]!.status).toBe('rejected_by_gate');
+
+  // One detail filled in, the other not: refused again, and the answer stays in its box, to go
+  // with the next send, though the check no longer asks for it.
+  await needs.getByLabel('Next action').fill('Hold the validation workshop.');
+  await page.getByTestId('gantt-send').click();
+  await expect(page.getByTestId('gantt-review-error')).toBeVisible();
+  await expect(needs.getByLabel('Next action')).toHaveValue('Hold the validation workshop.');
+
+  // Filled in on the review, and sent with the dates.
+  await needs.getByLabel('Institutional owner').fill('MINAGRI');
+  await page.getByTestId('gantt-send').click();
+  await expect(page.getByTestId('gantt-sent')).toBeVisible();
+  const [sent] = await latest();
+  expect(sent!.status).toBe('proposed');
+  expect(sent!.fields).toMatchObject({ planned_date: '2027-02-22', next_action: 'Hold the validation workshop.', owner_institution: 'MINAGRI' });
+});
+
+test('a delayed item with no blocker: the review asks what is blocking it, and the answer goes with the new dates', async ({ page }) => {
+  const late = await addMilestone('MS-893', 'RA3', null, {
+    planned_date: '2027-03-15',
+    status: 'delayed',
+    owner_institution: 'MINAGRI',
+    next_action: 'Hold the validation workshop.',
+    last_confirmed_at: new Date().toISOString(),
+  });
+  const lead = await createAccount('ganttlead6', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+  await page.goto('/gantt?reform=RA3');
+  await page.getByTestId('gantt-edit').click();
+  await page.getByTestId('gantt').locator(`tr[data-id="${late.id}"] svg.row-chart`).focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.getByTestId('gantt-review-open').click();
+  const review = page.getByTestId('gantt-review');
+  const needs = page.getByTestId('gantt-needs');
+  await needs.getByLabel('What is blocking or delaying it').fill('The ministry has not yet named its focal point.');
+  await review.getByLabel('Why are the dates changing?').fill('Waiting for the ministry.');
+  await chooseApprover(review);
+  await page.getByTestId('gantt-send').click();
+  await expect(page.getByTestId('gantt-sent')).toBeVisible();
+  const [sent] = await query<{ status: string; fields: Record<string, unknown> }>(
+    `select s.status, s.payload -> 'rows' -> 0 -> 'fields' as fields
+       from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1 order by s.created_at desc limit 1`,
     [lead],
   );
-  expect(sent!.status).toBe('rejected_by_gate');
+  expect(sent).toMatchObject({ status: 'proposed', fields: { planned_date: '2027-03-22', blocker: 'The ministry has not yet named its focal point.' } });
 });
 
 test('a viewer reads the chart by weeks, months or quarters, and cannot change it', async ({ page }) => {

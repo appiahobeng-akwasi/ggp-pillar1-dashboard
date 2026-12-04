@@ -58,6 +58,11 @@ const { lang } = Astro.locals;
     </p>
     <ul class="review-list" data-review-effects />
   </section>
+  <section class="needs" data-review-needs-box hidden data-testid="gantt-needs">
+    <h3>{t(lang, 'gantt.edit.needs_title')}</h3>
+    <p class="muted small">{t(lang, 'gantt.edit.needs_intro')}</p>
+    <ul class="review-list" data-review-needs />
+  </section>
   <div class="review-fields" data-review-fields hidden>
     <div class="field">
       <label for="gantt-reason">{t(lang, 'gantt.edit.reason_label')}</label>
@@ -170,6 +175,23 @@ const { lang } = Astro.locals;
   }
   .review-list :global(li.tone-waiting) {
     border-left: 3px dashed var(--color-rag-amber);
+  }
+  /* A detail the check asks for, filled in here (decision 209). */
+  .review-list :global(li.tone-need) {
+    border-left: 3px solid var(--color-rag-red);
+  }
+  .review-list :global(.need-field) {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .review-list :global(.need-field label) {
+    margin-top: 0;
+    font-weight: var(--weight-bold);
+  }
+  .review-list :global(.need-field textarea),
+  .review-list :global(.need-field input),
+  .review-list :global(.need-field select) {
+    width: 100%;
   }
   .review-list :global(.title) {
     display: block;

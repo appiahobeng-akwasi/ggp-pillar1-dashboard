@@ -1,5 +1,20 @@
 # Design system: "Growth"
 
+## Update v0.22: Before you send, in the Gantt chart's review (4 Dec 2026, decision 209)
+
+- **Section:** **Before you send** sits between what the change affects and the reason, with the
+  same heading size as the review's other sections and one muted sentence under it.
+- **Points:** each point is a line of the review list with a solid 3 px `--color-rag-red` left
+  border, holding only the field's label in bold and its box at full width (a two-line text area
+  for sentences, a text box, a date box or a select). No line of the check's words above the box:
+  the label says what to write. When the change moves several items, the label starts with the
+  item's ID ("MS-893: What is blocking or delaying it").
+- **Links:** a point with no box links the item's ID to its page in a new tab (`target=_blank`,
+  `rel=noopener`, a title saying so), so the review stays open.
+- **After a refusal:** the message stays in the existing red-bordered box at the foot of the
+  dialog; the points move up into **Before you send** and the first box takes the focus. No new
+  colour, size or animation.
+
 ## Update v0.21: changes waiting for approval on the Gantt chart (4 Dec 2026, decision 208)
 
 - **Waiting outline:** where a change waiting for approval puts an item, the chart draws its shape

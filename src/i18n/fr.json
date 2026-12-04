@@ -2942,7 +2942,11 @@
       "stale": "Quelqu'un a modifié {ids} après l'ouverture du diagramme. Rechargez la page pour voir les nouvelles dates, puis refaites votre modification.",
       "nothing": "Rien n'a encore changé. Déplacez d'abord une barre ou un losange.",
       "reason_missing": "Indiquez pourquoi les dates changent. La personne qui approuve en a besoin.",
-      "rejected": "La vérification a trouvé des problèmes. Ouvrez un élément pour le corriger : vos modifications sur le diagramme sont gardées. Puis envoyez à nouveau.",
+      "rejected": "La vérification a trouvé des problèmes. Complétez ce qu'elle demande sous Avant d'envoyer, puis envoyez à nouveau. Vos modifications sur le diagramme sont gardées.",
+      "rejected_open": "La vérification a trouvé des problèmes qui ne se corrigent pas sur le diagramme. Ouvrez l'élément dans un nouvel onglet, corrigez-le, puis revenez sur cet onglet et envoyez à nouveau. Vos modifications sur le diagramme sont gardées.",
+      "needs_title": "Avant d'envoyer",
+      "needs_intro": "La vérification n'accepte pas encore cette modification. Complétez ce que vous pouvez ici : c'est envoyé avec vos nouvelles dates, sans quitter le diagramme.",
+      "new_tab": "s'ouvre dans un nouvel onglet",
       "bad_request": "La modification n'a pas pu être lue. Rechargez la page et réessayez."
     }
   }
