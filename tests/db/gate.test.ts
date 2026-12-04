@@ -46,7 +46,7 @@ describe('the gate on the database', () => {
       expect(first.result).toMatchObject({ outcome: 'reject', rejectReason: 'blocking_rules' });
       expect(first.attemptNo).toBe(1);
       const run1 = await client.query('select attempt_no, previous_run_id, ruleset_version, threshold, outcome, blocking_failures, run_by from dq_runs where dq_run_id = $1', [first.dqRunId]);
-      expect(run1.rows[0]).toMatchObject({ attempt_no: 1, previous_run_id: null, ruleset_version: '1.5.0', threshold: '80.0', outcome: 'reject', blocking_failures: 1, run_by: users.contributor_ra1.userId });
+      expect(run1.rows[0]).toMatchObject({ attempt_no: 1, previous_run_id: null, ruleset_version: '1.6.0', threshold: '80.0', outcome: 'reject', blocking_failures: 1, run_by: users.contributor_ra1.userId });
       const findings = await client.query<{ rule_id: string; severity: string; field: string; message_en: string; message_fr: string }>(
         'select rule_id, severity, field, message_en, message_fr from dq_findings where dq_run_id = $1',
         [first.dqRunId],

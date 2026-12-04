@@ -263,12 +263,12 @@ describe('the acceptance case: a 1.2.0 file with an institution and no named per
         ['activity', 'create', 'AC-RA3-8000', null],
         ['milestone', 'create', 'MS-800', null],
       ]);
-      expect(uploaded.result).toMatchObject({ rulesetVersion: '1.5.0', threshold: 80, outcome: 'pass', rejectReason: null, fileFailures: 0, blockingFailures: 0, qualityScore: 100 });
+      expect(uploaded.result).toMatchObject({ rulesetVersion: '1.6.0', threshold: 80, outcome: 'pass', rejectReason: null, fileFailures: 0, blockingFailures: 0, qualityScore: 100 });
       expect(uploaded.result.qualityScore).toBeGreaterThanOrEqual(80);
       // Only the workstream names the institution; the three rows under it take it from above.
       expect(uploaded.result.checksRun['B08']).toBe(4);
       const run = await client.query('select ruleset_version, threshold, outcome, blocking_failures, quality_score, route from dq_runs where dq_run_id = $1', [uploaded.dqRunId]);
-      expect(run.rows[0]).toEqual({ ruleset_version: '1.5.0', threshold: '80.0', outcome: 'pass', blocking_failures: 0, quality_score: '100.0', route: 'bulk_upload' });
+      expect(run.rows[0]).toEqual({ ruleset_version: '1.6.0', threshold: '80.0', outcome: 'pass', blocking_failures: 0, quality_score: '100.0', route: 'bulk_upload' });
       expect(await count(client, "select 1 from submissions where submission_id = $1 and status = 'proposed'", [uploaded.submissionId])).toBe(1);
       // Nothing is live until it is approved.
       expect(await count(client, "select 1 from workstreams where workstream_id = 'WS-RA3-80'")).toBe(0);
@@ -333,7 +333,7 @@ describe('a 1.1.0 file still works as before', () => {
         expect(row.fields).not.toHaveProperty('owner_institution');
         expect(row.fields).not.toHaveProperty('instrument_type');
       }
-      expect(uploaded.result).toMatchObject({ rulesetVersion: '1.5.0', outcome: 'pass', blockingFailures: 0, qualityScore: 100 });
+      expect(uploaded.result).toMatchObject({ rulesetVersion: '1.6.0', outcome: 'pass', blockingFailures: 0, qualityScore: 100 });
       expect((await client.query('select template_version from upload_batches b join submissions s using (batch_id) where s.submission_id = $1', [uploaded.submissionId])).rows[0]).toEqual({ template_version: '1.1.0' });
       await approveAs(users.programme_admin_2, uploaded.submissionId);
       expect((await client.query('select institution, instrument_type from v_instruments where deliverable_id = $1', ['DL-RA3-800'])).rows).toEqual([{ institution: null, instrument_type: null }]);

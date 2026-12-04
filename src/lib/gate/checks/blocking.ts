@@ -1,4 +1,4 @@
-// Blocking rules B01 to B19. One failure rejects the submission, whatever the score.
+// Blocking rules B01 to B20. One failure rejects the submission, whatever the score.
 import { dateOf, isIsoDate } from '../dates';
 import { entityOfId, textFields } from '../entities';
 import {
@@ -284,7 +284,25 @@ export const BLOCKING: Record<string, RowCheck> = {
     const met = facts !== undefined && facts.evidence && facts.risks && facts.owners && facts.go && nextNamed;
     return failIf(!met, { field: 'status', value: 'complete', vars: { stage: position > 0 ? position : (row.id ?? '') } });
   },
+
+  // Decision 205: a pre-filled template locks the cells that say which item a row is (decision
+  // 203), but Excel's lock can be lifted outside Excel. A row of an item listed in the file must
+  // keep those cells as the file's hidden copy of the row has them (its Baseline sheet). New rows
+  // and the blank template have no such copy and are not checked.
+  B20(row, _env, rule) {
+    const baseline = row.row.baseline;
+    const typed = row.row.source;
+    const columns = rule.params.locked_columns?.[row.entity];
+    if (row.op !== 'update' || baseline === undefined || typed === undefined || columns === undefined) return NA;
+    const changed = columns.filter((column) => cellText(typed[column]) !== cellText(baseline.cells[column]));
+    return checked(changed.map((column) => ({ field: column, value: typed[column] ?? null })));
+  },
 };
+
+/** A template cell as text, for comparing it with the row as downloaded. */
+function cellText(value: unknown): string {
+  return value === null || value === undefined ? '' : String(value).trim();
+}
 
 /** The status a stage row moves into, when it starts or finishes the stage; null otherwise. */
 function stageMove(row: CheckRow, env: CheckEnv): 'in_progress' | 'complete' | null {

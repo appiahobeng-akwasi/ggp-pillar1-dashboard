@@ -82,7 +82,7 @@ Filters: month, route, reform, user (admin only).
 
 - Rules, weights and the threshold live in `dq_rulesets` with a version, effective date, checksum and approver. Exactly one is current.
 - Every run stores the version it used, so scores from different months can be compared fairly.
-- Template and rule set versions move together (template 1.0.0 ↔ rules 1.0.0, template 1.1.0 ↔ rules 1.3.0, template 1.2.0 ↔ rules 1.4.0 and 1.5.0). The current and previous template versions are accepted (F03): today 1.2.0 and 1.1.0. A workbook must have the headings of the version its README states (F05); a CSV has no README and may have the headings of either. Which version the dashboard offers for download is a separate setting, `offered_version` in `templates/template_manifest.v1.json` (decision 148): 1.1.0 until the Project Lead agrees to the new columns.
+- Template and rule set versions move together (template 1.0.0 ↔ rules 1.0.0, template 1.1.0 ↔ rules 1.3.0, template 1.2.0 ↔ rules 1.4.0 to 1.6.0). The current and previous template versions are accepted (F03): today 1.2.0 and 1.1.0. A workbook must have the headings of the version its README states (F05); a CSV has no README and may have the headings of either. Which version the dashboard offers for download is a separate setting, `offered_version` in `templates/template_manifest.v1.json` (decision 148): 1.1.0 until the Project Lead agrees to the new columns.
 - Changing a rule: draft new version → test against the last month of submissions (how many would have passed?) → Project Lead approves → set current. Record the change in docs/07.
 - A rule set may give a rule settings (`params` in the rules file, from 1.4.0): who counts as an owner for B08, a shorter text limit for B14. The engine reads them and refuses a setting it does not know. A rule with no setting behaves as it did before, so the rule set a run names is the rule set it was checked under, and an earlier run is never re-read under later rules. `dq_rulesets` keeps every version.
 - A new field that the existing rules already cover does not change the rule set. The institutional owner (`owner_institution`, on workstreams, deliverables, activities and milestones) is free text, so B14 checks it; the kind of instrument (`instrument_type`, on deliverables) is a choice from a list, so B04 checks it and X02 reads it whatever its capitals. Both were added on 18 Nov 2026 (decision 143) with the rule set still at 1.3.0. Both are optional fields: the kind of instrument may always be empty, and the institution may be empty where the item has a named person or takes an institution from above (B08, rule set 1.4.0). `tests/dq/instrument-fields.test.ts` holds a passing and a failing case for each. Upload template 1.2.0 has a column for each (decision 148); 1.1.0 has none.
@@ -139,7 +139,7 @@ Tests: one passing and one failing fixture for each of the seven rules that have
 
 Adding a workstream, instrument, activity or milestone on screen, and the fields the update card gained (decisions 153 and 154), needed no rule change: they send the same rows a workbook does, checked by the same rules (`tests/dq/single-record-fields.test.ts`).
 
-### Rule set 1.5.0 (2 Dec 2026, draft for Project Lead approval; decision 191)
+### Rule set 1.5.0 (2 Dec 2026, approved by the Project Lead with 1.6.0 on 4 Dec 2026; decision 191)
 
 The stages of a reform are taken in order. Rule set 1.5.0 is 1.4.0 with two blocking rules added, both on stage records (`reform_stage`) and on every route. No other rule, weight, threshold or setting changes.
 
@@ -151,6 +151,18 @@ The stages of a reform are taken in order. Rule set 1.5.0 is 1.4.0 with two bloc
 Both apply only when a row moves a stage's status; a row that changes a stage's lead, dates or notes is not checked by them, and neither runs on stored records. The gate reads the stage records from `stage_order_state()` (migration 0052); while an approved update is applied, the trigger `reform_stages_in_order` checks the same through the same function, so a stage that was ready when the update was sent but is not by approval goes back to the sender (decision 190). The messages give stage numbers, which read the same in English and French; the Pathway panel lists what is missing in words.
 
 An earlier rule set is run without the rules it does not name: a run under 1.4.0 is checked as 1.4.0 meant. Tests: `tests/dq/fixtures/B18.json` and `B19.json`, `tests/dq/ruleset-1-5-0.test.ts`, `tests/db/stages-in-order.test.ts` (at approval) and `tests/e2e/stages-in-order.spec.ts` (the snag on Pathway).
+
+### Rule set 1.6.0 (4 Dec 2026, approved by the Project Lead on 4 Dec 2026; decision 205)
+
+The pre-filled template locks the cells that say which item a row is (decision 203), but the lock is Excel's, and some other spreadsheet apps ignore it. Rule set 1.6.0 is 1.5.0 with one blocking rule added, on bulk uploads only. No other rule, weight, threshold or setting changes.
+
+| Rule | What it refuses | Message (English) |
+|---|---|---|
+| B20 (blocking) | In a pre-filled template, a row of an item listed in the file whose locked cells differ from the file's hidden copy of the row (its Baseline sheet): the reform (workstreams and milestones), the parent (workstream_id on deliverables, deliverable_id on activities and milestones) or the name. Spaces around a value do not count. | Row {row}: {field} is locked (grey) in your template and cannot be changed. Put back what the file had when you downloaded it. To rename the item, use its update card. To move it, use the blank template. |
+
+What is locked is the rule's `locked_columns` setting, by kind of item. It matches the columns the template locks, bar the ID: the ID is how a row finds its copy as downloaded, so a changed ID makes the row another listed item's (checked against that item's copy) or a new item. B20 checks only rows that have a copy as downloaded. New rows, the blank template, CSV files, the web form and the update card are not checked, so every change the lock stops can still be made the intended way: rename an item on its update card (decision 154) and move it to another parent with the blank template. A fix made in the upload's preview is checked the same way, against the same copy. B20 does not run again at approval: the file cannot change after the gate.
+
+An earlier rule set is run without the rules it does not name: a run under 1.5.0 is checked as 1.5.0 meant, so the code can go live before the database publishes 1.6.0. Seed `0110_rule_set_1_6_0.sql` makes 1.6.0 current; updates already waiting for approval then go back to their senders to be sent again (W03). Tests: `tests/dq/fixtures/B20.json` and `tests/dq/ruleset-1-6-0.test.ts` (each locked column, what B20 leaves alone, the settings matching the template, and a real pre-filled workbook edited outside Excel's lock).
 
 ## 10. What the gate cannot do
 
