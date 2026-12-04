@@ -18,6 +18,8 @@ import { formatDate, t, type MessageKey } from '../../../i18n';
 import { withoutRowPrefix } from '../../../lib/gate/messages';
 import { isIsoDate, kinshasaToday } from '../../../lib/gate/dates';
 import { SCHEMA_LISTS } from '../../../lib/gate/entities';
+import { runGate } from '../../../lib/gate/engine';
+import { fieldFill, flaggedFields, tally } from '../../../lib/card-fill';
 import type { GateContext, GateRow } from '../../../lib/gate/types';
 import { buildUpdateRow, cardFields, detailFields, evidenceRow, formValue, isDeliveryEntity } from '../../../lib/item-rows';
 import { loadInstrument, loadPathwayStages } from '../../../lib/instruments';
@@ -288,8 +290,10 @@ const sent = Astro.url.searchParams.get('sent') === '1';
 // "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
 const sentTo = sent ? await approverName(user, Astro.url.searchParams.get('to')) : null;
 const awaiting = latest?.status === 'proposed';
-const problemsFor = (field: string) => problems.filter((p) => p.field === field && (p.row === null || p.row === 1));
-const otherProblems = problems.filter((p) => p.field === null || !fields.includes(p.field) || (p.row !== null && p.row !== 1));
+// What the card shows next to each field: the points from the last attempt, or else what the checks
+// say about the item as it stands (decision 207), worked out below once the checks' context is known.
+let shown = problems;
+const problemsFor = (field: string) => shown.filter((p) => p.field === field && (p.row === null || p.row === 1));
 // The card's fields in three folding sections (decision 84); every field is in exactly one.
 const SECTIONS = [
   // The record's own details (decision 154): folded away until asked for, like the planned date.
@@ -312,6 +316,8 @@ const SELECT_LISTS: Record<string, string> = {
   pathway_stage: 'pathway_stage',
 };
 const details = detailFields(entity);
+// Fields where people write sentences: two columns wide on a wide screen (decision 207).
+const LONG_FIELDS = new Set(['description', 'next_action', 'blocker', 'comments', 'date_change_reason', 'date_change_impact', 'acceptance_criteria']);
 // A folded section opens when the address asks for it or one of its fields has a problem.
 const FOLDED: Record<string, string> = { 'card.section_plan': 'plan', 'card.section_details': 'details' };
 // The institution a reader sees as owner (decision 143), and where it comes from when the item has none of its own.
@@ -373,6 +379,8 @@ const config = {
     offlineRetry: t(lang, 'card.offline_retry'),
     sendFailed: t(lang, 'card.send_failed'),
     liveScore: t(lang, 'card.live_score'),
+    tallyFilled: t(lang, 'card.tally_filled'),
+    tallyMissing: t(lang, 'card.tally_missing'),
     score: t(lang, 'card.score'),
     rejected: t(lang, 'card.rejected'),
     draftRestored: t(lang, 'card.draft_restored'),
@@ -396,11 +404,31 @@ const config = {
   evidenceTypes: evidenceTypes.map((e) => ({ code: e.code, label: lang === 'fr' ? e.label_fr : e.label_en })),
 };
 const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
+// No attempt to show: run the same checks the browser runs, on the item as it stands, so the card
+// opens already showing which fields are filled and which the checks still need (decision 207).
+if (problems.length === 0) {
+  const values = Object.fromEntries(fields.map((field) => [field, formValue(field, value(field))]));
+  const rows: GateRow[] = [
+    buildUpdateRow({ entity, id, record, version: item.version }, values, fields),
+    ...pendingUploads.map((): GateRow => ({ entity: 'evidence_item', op: 'create', fields: {}, links: [{ object_type: entity, object_id: id }] })),
+  ];
+  shown = runGate({ route: 'web_form', rows }, context)
+    .findings.filter((f) => f.severity !== 'fixed' && (f.rowRef === null || f.rowRef === 1))
+    .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+}
+const otherProblems = shown.filter((p) => p.field === null || !fields.includes(p.field) || (p.row !== null && p.row !== 1));
+const flagged = flaggedFields(shown);
+const fill = (field: string) => fieldFill(value(field), flagged.has(field));
+const tallyText = (sectionFields: readonly string[]) => {
+  const count = tally(sectionFields.map(fill));
+  const filled = t(lang, 'card.tally_filled', { filled: count.filled, total: count.total });
+  return count.missing > 0 ? `${filled} · ${t(lang, 'card.tally_missing', { count: count.missing })}` : filled;
+};
 const ragLabel = loaded.ragLabel ? (lang === 'fr' ? loaded.ragLabel.label_fr : loaded.ragLabel.label_en) : item.rag;
 const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'card.updater' : details.includes(field) ? `fields.${field}` : `card.${field}`) as MessageKey);
 ---
 
-<Base title={String(record['name'] ?? id)} focus={{ closeHref }}>
+<Base title={String(record['name'] ?? id)} focus={{ closeHref, wide: canSubmit }}>
   <div class="reading">
   <p class="crumb"><a href={closeHref}><Icon name="arrow_left" /> {t(lang, 'items.title')}</a></p>
   <div class="page-head focus-head">
@@ -685,6 +713,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
       )
     }
   </section>
+  </div>
 
   {
     canSubmit ? (
@@ -750,15 +779,23 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
 
         {sections.map((sec) => (
           <details class="section" open={!(sec.key in FOLDED) || focus === FOLDED[sec.key] || sec.fields.some((f) => problemsFor(f).length > 0)} data-section={sec.key}>
-            <summary>{t(lang, sec.key as MessageKey)}</summary>
+            <summary>
+              <span class="section-title">{t(lang, sec.key as MessageKey)}</span>
+              {sec.fields.length > 0 && <span class="tally" data-tally-for={sec.key} data-missing={tally(sec.fields.map(fill)).missing > 0 ? 'yes' : 'no'}>{tallyText(sec.fields)}</span>}
+            </summary>
             {sec.key === 'card.section_plan' && <p class="meta plan-note">{t(lang, 'card.plan_note')}</p>}
             {sec.key === 'card.section_details' && <p class="meta plan-note">{t(lang, 'card.details_note')}</p>}
+            <div class="field-grid">
             {sec.fields.map((field) => (
-              <div class="field" data-field={field}>
-                <label for={`f-${field}`}>{fieldLabel(field)}</label>
+              <div class:list={['field', { 'field-long': LONG_FIELDS.has(field) }]} data-field={field} data-fill={fill(field)}>
+                <div class="field-head">
+                  <label for={`f-${field}`}>{fieldLabel(field)}</label>
+                  <span class="fill-tag tag-missing" aria-hidden="true">{t(lang, 'card.tag_missing')}</span>
+                  <span class="fill-tag tag-check" aria-hidden="true">{t(lang, 'card.tag_check')}</span>
+                </div>
                 {field === 'owner_institution' && <p class="hint" id="hint-owner-institution">{t(lang, 'card.owner_institution_hint')}</p>}
                 {SELECT_LISTS[field] ? (
-                  <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
+                  <select id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} aria-describedby={`h-${field}`}>
                     {field === 'evidence_confidence' && <option value="">{t(lang, 'card.choose')}</option>}
                     {field === 'instrument_type' && <option value="">{t(lang, 'card.instrument_type_none')}</option>}
                     {(field === 'milestone_type' || field === 'pathway_stage') && <option value="">{t(lang, 'views.pw_not_set')}</option>}
@@ -771,7 +808,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
                       ))}
                   </select>
                 ) : field === 'owner_person_id' ? (
-                  <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`} autofocus={focusField === field}>
+                  <select id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} aria-describedby={`h-${field}`} autofocus={focusField === field}>
                     <option value="">{t(lang, 'card.owner_none')}</option>
                     {choices.people.map((p) => (
                       <option value={p.person_id} selected={value(field) === p.person_id}>
@@ -780,20 +817,20 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
                     ))}
                   </select>
                 ) : field === 'is_decision_gate' ? (
-                  <select id={`f-${field}`} name={field} aria-describedby={`h-${field}`}>
+                  <select id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} aria-describedby={`h-${field}`}>
                     <option value="false" selected={value(field) !== 'true'}>{t(lang, 'approvals.no')}</option>
                     <option value="true" selected={value(field) === 'true'}>{t(lang, 'approvals.yes')}</option>
                   </select>
                 ) : field === 'name' ? (
-                  <input id={`f-${field}`} name={field} type="text" maxlength="300" autocomplete="off" required value={value(field)} aria-describedby={`h-${field}`} autofocus={focusField === field} />
+                  <input id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} type="text" maxlength="300" autocomplete="off" required value={value(field)} aria-describedby={`h-${field}`} autofocus={focusField === field} />
                 ) : field === 'owner_institution' ? (
-                  <input id={`f-${field}`} name={field} type="text" maxlength="200" autocomplete="off" value={value(field)} aria-describedby={`hint-owner-institution h-${field}`} />
+                  <input id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} type="text" maxlength="200" autocomplete="off" value={value(field)} aria-describedby={`hint-owner-institution h-${field}`} />
                 ) : field.endsWith('_date') ? (
-                  <input id={`f-${field}`} name={field} type="date" value={value(field)} aria-describedby={`h-${field}`} autofocus={focusField === field} />
+                  <input id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} type="date" value={value(field)} aria-describedby={`h-${field}`} autofocus={focusField === field} />
                 ) : field === 'progress_pct' ? (
-                  <input id={`f-${field}`} name={field} type="number" inputmode="numeric" min="0" max="100" step="1" value={value(field)} aria-describedby={`h-${field}`} />
+                  <input id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} type="number" inputmode="numeric" min="0" max="100" step="1" value={value(field)} aria-describedby={`h-${field}`} />
                 ) : (
-                  <textarea id={`f-${field}`} name={field} rows="2" maxlength="2000" aria-describedby={`h-${field}`}>{value(field)}</textarea>
+                  <textarea id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} rows="2" maxlength="2000" aria-describedby={`h-${field}`}>{value(field)}</textarea>
                 )}
                 <div class="hints" id={`h-${field}`} data-hint-for={field}>
                   {problemsFor(field).map((p) => (
@@ -802,6 +839,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
                 </div>
               </div>
             ))}
+            </div>
             {sec.evidence && (
             <fieldset class="stack" id="evidence-uploads">
               <legend>{t(lang, 'evidence.add')}</legend>
@@ -843,12 +881,21 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
           <button class="button" type="submit" name="action" value="update">{t(lang, 'card.submit')}</button>
           <button class="button button-quiet" type="submit" name="action" value="confirm">{t(lang, 'card.nothing_changed')}</button>
         </div>
+        <dialog class="gaps-dialog" id="gaps-dialog" data-testid="gaps-dialog" aria-labelledby="gaps-title" aria-describedby="gaps-body">
+          <h2 id="gaps-title"><Icon name="warning" /> {t(lang, 'card.gaps_title')}</h2>
+          <p id="gaps-body">{t(lang, 'card.gaps_body')}</p>
+          <ul id="gaps-list"></ul>
+          <p class="meta">{t(lang, 'card.gaps_note')}</p>
+          <div class="gaps-actions">
+            <button class="button" type="button" data-gaps="fill" autofocus>{t(lang, 'card.gaps_fill')}</button>
+            <button class="button button-quiet" type="button" data-gaps="send">{t(lang, 'card.gaps_send')}</button>
+          </div>
+        </dialog>
       </form>
     ) : (
-      <p class="notice">{t(lang, 'card.not_allowed')}</p>
+      <p class="notice reading">{t(lang, 'card.not_allowed')}</p>
     )
   }
-  </div>
 
   <script type="application/json" id="card-config" set:html={configJson} />
 </Base>
@@ -948,7 +995,180 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
   .section[open] > summary::after {
     transform: rotate(-135deg);
   }
-  .section > .field + .field {
+  /* Decision 207: the card's fields side by side, each one showing whether it is filled, so the gaps
+     show at a glance. A field is "needed" only when the checks raise a point on it: the rule set
+     decides, never this page. */
+  .section-title {
+    margin-right: auto;
+  }
+  .section .tally {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+  }
+  .section .tally[data-missing='yes'] {
+    color: var(--color-rag-red);
+  }
+  .section > summary::after {
+    margin-left: var(--space-2);
+  }
+  /* The tints are mixed here from the rating colours and the page, so the dark theme follows and no
+     other page carries them (the /pathway budget, decision 41). Text, hints and tags meet 4.5:1 on
+     both ends: tests/unit/contrast.test.ts reads these lines. */
+  #update-card {
+    --field-filled-from: color-mix(in srgb, var(--color-rag-green-bg) 30%, var(--color-canvas));
+    --field-filled-to: color-mix(in srgb, var(--color-rag-green-bg) 80%, var(--color-canvas));
+    --field-missing-from: color-mix(in srgb, var(--color-rag-red-bg) 30%, var(--color-canvas));
+    --field-missing-to: color-mix(in srgb, var(--color-rag-red-bg) 80%, var(--color-canvas));
+    --field-filled-border: color-mix(in srgb, var(--color-rag-green) 35%, var(--color-canvas));
+    --field-missing-border: color-mix(in srgb, var(--color-rag-red) 35%, var(--color-canvas));
+  }
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-3);
+    align-items: start;
+  }
+  @media (min-width: 48rem) {
+    .field-long {
+      grid-column: span 2;
+    }
+  }
+  .field {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-canvas);
+  }
+  .field[data-fill='filled'] {
+    background: linear-gradient(135deg, var(--field-filled-from), var(--field-filled-to));
+    border-color: var(--field-filled-border);
+  }
+  .field:is([data-fill='missing'], [data-fill='check']) {
+    background: linear-gradient(135deg, var(--field-missing-from), var(--field-missing-to));
+    border-color: var(--field-missing-border);
+  }
+  /* The tint shows through the box itself. */
+  .field:not([data-fill='optional']) :is(input, select, textarea) {
+    background-color: transparent;
+  }
+  .field-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-2);
+  }
+  /* Never colour alone: the tile says in words what the red means. */
+  .fill-tag {
+    display: none;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-rag-red);
+  }
+  .field[data-fill='missing'] .tag-missing,
+  .field[data-fill='check'] .tag-check {
+    display: inline;
+  }
+  .field .hints:empty {
+    display: none;
+  }
+  /* After Send for approval, the needed fields still empty pulse a few times, then keep a red ring
+     until they are filled. Only opacity and transform move (decision 117), and nothing moves at
+     all for anyone whose device asks for reduced motion: the ring is simply there. */
+  .field[data-fill='missing'][data-pulse]::before,
+  .field[data-fill='missing'][data-pulse]::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .field[data-fill='missing'][data-pulse]::before {
+    inset: 0;
+    z-index: -1;
+    background: var(--color-rag-red);
+    opacity: 0;
+  }
+  .field[data-fill='missing'][data-pulse]::after {
+    inset: -3px;
+    border: 2px solid var(--color-rag-red);
+    opacity: 0.6;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .field[data-fill='missing'][data-pulse]::before {
+      animation: field-glow 1.1s ease-in-out 5;
+    }
+    .field[data-fill='missing'][data-pulse]::after {
+      animation: field-ring 1.1s var(--ease-out-soft) 5;
+    }
+  }
+  @keyframes field-glow {
+    50% {
+      opacity: 0.16;
+    }
+  }
+  @keyframes field-ring {
+    0%,
+    100% {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.015);
+    }
+  }
+  /* The warning when Send for approval is pressed with needed fields still empty. */
+  .gaps-dialog {
+    width: min(34rem, calc(100vw - 2 * var(--space-4)));
+    padding: var(--space-6);
+    border: 1px solid var(--field-missing-border);
+    border-radius: var(--radius-md);
+    background: var(--color-canvas);
+    color: var(--color-text);
+    box-shadow: var(--shadow-float);
+  }
+  .gaps-dialog::backdrop {
+    background: rgb(14 19 17 / 45%);
+  }
+  .gaps-dialog h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+    color: var(--color-rag-red);
+  }
+  .gaps-dialog p {
+    margin: 0 0 var(--space-3);
+  }
+  #gaps-list {
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-5);
+  }
+  /* The list is filled by the card's script, so these rules reach past the page's scope. */
+  #gaps-list :global(li + li) {
+    margin-top: var(--space-1);
+  }
+  #gaps-list :global(button) {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--color-link);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .gaps-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
     margin-top: var(--space-4);
   }
   .crumb {

@@ -1,7 +1,7 @@
 // Acceptance criteria (decision 110): a decision-gate milestone says what "done" means. Without
 // it rule Q25 says so (it costs score, it does not block); once approved it is stored on the item.
 import { expect, test } from '@playwright/test';
-import { addMilestone, approveAsSecondAdmin, chooseApprover, createAccount, query, removeTestRecords, signInAdmin } from './helpers';
+import { addMilestone, approveAsSecondAdmin, chooseApprover, createAccount, query, removeTestRecords, sendForApproval, signInAdmin } from './helpers';
 
 // Milestone of this file's own: MS-801.
 test.afterEach(removeTestRecords);
@@ -16,12 +16,14 @@ test('a decision-gate milestone is asked for its acceptance criteria, and they g
   // Sent without criteria: the card names the gap on the field.
   await page.getByLabel('Next action').fill('Send the reviewed draft to the minister');
   await chooseApprover(page);
-  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(page);
+  // The point shows from the start (decision 207), so wait for the server's answer itself.
+  await expect(page.locator('#card-status')).toContainText('Not sent yet');
   await expect(page.locator('[data-hint-for="acceptance_criteria"]')).toContainText('Say what must be true for this to count as done');
 
   await page.getByLabel('Acceptance criteria (what must be true for this to count as done)').fill('Decree signed by the minister and published in the Journal officiel.');
   await chooseApprover(page);
-  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(page);
   await expect(page.getByTestId('sent')).toBeVisible();
 
   const [submission] = await query<{ id: string }>(

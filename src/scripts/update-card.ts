@@ -2,13 +2,16 @@
 //   - live hints from the same gate engine the server runs (the server still decides),
 //   - unsent changes kept on the device (IndexedDB), so a dropped connection loses nothing,
 //   - sending retries with backoff when the connection fails,
-//   - photos made smaller, and resumable uploads (tus) for every file.
+//   - photos made smaller, and resumable uploads (tus) for every file,
+//   - each field tinted as filled or still needed, and a warning before sending with needed fields
+//     empty, which then pulse (decision 207).
 import * as tus from 'tus-js-client';
 import { JPEG_QUALITY, jpegName, needsShrinking, targetSize } from '../lib/evidence/resize';
 import { runGate } from '../lib/gate/engine';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import type { GateContext, GateRow } from '../lib/gate/types';
 import { buildUpdateRow, formValue, type DeliveryEntity } from '../lib/item-rows';
+import { fieldFill, flaggedFields, tally } from '../lib/card-fill';
 import { draftStore, DRAFT_MAX_AGE_MS } from './draft-store';
 
 type Config = {
@@ -48,6 +51,47 @@ function start(form: HTMLFormElement, config: Config): void {
   const currentValues = (): Record<string, string> =>
     Object.fromEntries(config.fields.map((field) => [field, control(field)?.value ?? '']));
 
+  // --- Filled and needed fields (decision 207) ------------------------------------------
+  // The fields the checks last raised a point on; the server's first view says which they are.
+  let flagged = new Set(
+    [...form.querySelectorAll<HTMLElement>('.field[data-fill="missing"], .field[data-fill="check"]')].map((el) => el.dataset['field'] ?? ''),
+  );
+  function paintFields(): void {
+    for (const tile of form.querySelectorAll<HTMLElement>('.field[data-field]')) {
+      const field = tile.dataset['field']!;
+      const input = control(field);
+      if (!input) continue;
+      const state = fieldFill(input.value, flagged.has(field));
+      tile.dataset['fill'] = state;
+      if (state === 'missing' || state === 'check') input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+      if (state !== 'missing') delete tile.dataset['pulse'];
+    }
+    for (const count of form.querySelectorAll<HTMLElement>('[data-tally-for]')) {
+      const tiles = [...(count.closest('details')?.querySelectorAll<HTMLElement>('.field[data-fill]') ?? [])];
+      const t = tally(tiles.map((tile) => tile.dataset['fill'] as ReturnType<typeof fieldFill>));
+      const filled = fill(config.strings['tallyFilled']!, { filled: t.filled, total: t.total });
+      count.textContent = t.missing > 0 ? `${filled} · ${fill(config.strings['tallyMissing']!, { count: t.missing })}` : filled;
+      count.dataset['missing'] = t.missing > 0 ? 'yes' : 'no';
+    }
+  }
+
+  /** Makes the needed fields still empty pulse, opens their sections and takes the person to the first. */
+  function pulse(tiles: HTMLElement[]): void {
+    for (const tile of tiles) {
+      tile.closest('details')?.setAttribute('open', '');
+      // Restart the animation when it is asked for again.
+      delete tile.dataset['pulse'];
+      void tile.offsetWidth;
+      tile.dataset['pulse'] = '';
+    }
+    const first = tiles[0];
+    if (!first) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    first.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    control(first.dataset['field']!)?.focus({ preventScroll: true });
+  }
+
   // --- Live hints ------------------------------------------------------------------------
   function rowsFromForm(): GateRow[] {
     const values = Object.fromEntries(config.fields.map((field) => [field, formValue(field, control(field)?.value ?? null)]));
@@ -78,17 +122,24 @@ function start(form: HTMLFormElement, config: Config): void {
       box?.closest('details')?.setAttribute('open', '');
       if (fieldBox && problem.field && states.get(problem.field) !== 'error') states.set(problem.field, problem.severity === 'error' ? 'error' : 'warning');
     }
-    // The tick and cross chips at the top of the card follow the same findings.
+    // The tick and cross chips at the top of the card follow the same findings, and so do the tints.
     for (const chip of form.querySelectorAll<HTMLElement>('[data-chip-for]')) chip.dataset['state'] = states.get(chip.dataset['chipFor'] ?? '') ?? 'ok';
+    flagged = flaggedFields(problems);
+    paintFields();
   }
 
-  function liveCheck(): void {
+  function runChecks(): ReturnType<typeof runGate> {
     const result = runGate({ route: 'web_form', rows: rowsFromForm() }, config.context);
     showProblems(
       result.findings
         .filter((f) => f.severity !== 'fixed' && (f.rowRef === null || f.rowRef === 1))
         .map((f) => ({ field: f.field, row: f.rowRef, severity: f.severity, message: withoutRowPrefix(config.lang === 'fr' ? f.messageFr : f.messageEn) })),
     );
+    return result;
+  }
+
+  function liveCheck(): void {
+    const result = runChecks();
     status.className = '';
     status.textContent = result.qualityScore === null ? '' : fill(config.strings['liveScore']!, { score: result.qualityScore });
   }
@@ -123,6 +174,7 @@ function start(form: HTMLFormElement, config: Config): void {
       const input = control(field);
       if (input) input.value = value;
     }
+    liveCheck();
     const note = document.createElement('p');
     note.className = 'notice';
     note.dataset['testid'] = 'draft-restored';
@@ -288,15 +340,57 @@ function start(form: HTMLFormElement, config: Config): void {
   let checkTimer: number | undefined;
   form.addEventListener('input', () => {
     scheduleSave();
+    // Filled or empty shows at once; what the checks say follows a moment later.
+    paintFields();
     window.clearTimeout(checkTimer);
     checkTimer = window.setTimeout(liveCheck, 300);
   });
+
+  // Send for approval with needed fields still empty: say which, and let the person fill them in
+  // or send anyway. The server's check still decides (decision 207).
+  const gaps = form.querySelector<HTMLDialogElement>('#gaps-dialog');
+  let held: HTMLButtonElement | null = null;
+  const missingTiles = () => [...form.querySelectorAll<HTMLElement>('.field[data-fill="missing"]')];
+  function askAboutGaps(tiles: HTMLElement[], submitter: HTMLButtonElement | null): boolean {
+    if (!gaps || typeof gaps.showModal !== 'function') return false;
+    held = submitter;
+    const list = gaps.querySelector<HTMLElement>('#gaps-list')!;
+    list.replaceChildren(
+      ...tiles.map((tile) => {
+        const item = document.createElement('li');
+        const go = Object.assign(document.createElement('button'), { type: 'button', textContent: tile.querySelector('label')?.textContent?.trim() ?? '' });
+        go.addEventListener('click', () => {
+          gaps.close();
+          pulse([tile, ...tiles.filter((other) => other !== tile)]);
+        });
+        item.append(go);
+        return item;
+      }),
+    );
+    gaps.showModal();
+    return true;
+  }
+  gaps?.querySelector('[data-gaps="fill"]')?.addEventListener('click', () => {
+    gaps.close();
+    pulse(missingTiles());
+  });
+  gaps?.querySelector('[data-gaps="send"]')?.addEventListener('click', () => {
+    gaps.close();
+    void send(held);
+  });
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     // A live check still waiting would fire after the server answers and replace what it said
     // ("Not sent yet ...") with the live score.
     window.clearTimeout(checkTimer);
-    void send((event as SubmitEvent).submitter as HTMLButtonElement | null);
+    const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+    if (submitter?.value === 'update' && !sending) {
+      runChecks();
+      const tiles = missingTiles();
+      if (tiles.length > 0 && askAboutGaps(tiles, submitter)) return;
+    }
+    void send(submitter);
   });
   fileInput.addEventListener('change', () => {
     for (const file of fileInput.files ?? []) {

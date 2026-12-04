@@ -3,7 +3,7 @@
 // shows "entered by A for B" (acceptance 6).
 import { expect, test } from '@playwright/test';
 import { pdf, png } from '../support/files';
-import { addMilestone, approveAsSecondAdmin, chooseApprover, createAccount, createPerson, query, removeTestRecords, RUN, signIn, signInAdmin } from './helpers';
+import { addMilestone, approveAsSecondAdmin, chooseApprover, createAccount, createPerson, query, removeTestRecords, RUN, sendForApproval, signIn, signInAdmin } from './helpers';
 
 // Milestones of this file's own: MS-835 and MS-836.
 test.afterEach(removeTestRecords);
@@ -30,14 +30,14 @@ test('an admin enters an update for a focal point, with proof of the instruction
 
   // Not sent until it says how it was received.
   await chooseApprover(page);
-  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(page);
   await expect(page.locator('#card-status')).toContainText('Say how you received this update.');
 
   await page.getByLabel('How you received it').selectOption('whatsapp');
   await page.locator('#instruction-file').setInputFiles({ name: 'whatsapp-message.png', mimeType: 'image/png', buffer: png(900, 1600) });
   await expect(page.locator('#instruction-status')).toContainText('is attached as proof of the instruction', { timeout: 30_000 });
   await chooseApprover(page);
-  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(page);
   await expect(page.getByTestId('sent')).toContainText(`entered for ${focal.name}`);
 
   const submissions = await query<{ submission_id: string; route: string; on_behalf_channel: string; has_instruction: boolean }>(
@@ -73,7 +73,7 @@ test('on-behalf entry works without JavaScript', async ({ page, browser }) => {
   await plain.getByLabel('Next action').fill('Collect the provincial comments');
   await plain.locator('#instruction-file').setInputFiles({ name: 'minutes.pdf', mimeType: 'application/pdf', buffer: pdf(`${RUN} ${test.info().title}`) });
   await chooseApprover(plain);
-  await plain.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(plain);
   await expect(plain.getByTestId('sent')).toContainText(`entered for ${focal.name}`);
   await context.close();
 });

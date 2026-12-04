@@ -181,6 +181,10 @@ Open an item from My items, or select its name on Pathway. The update card opens
 
 At the top of the form, a chip for each field turns green, amber or red as you type, following the same checks as the server. A field with a problem opens its section and says what to fix next to it.
 
+**Seeing what is filled and what is missing.** On a computer the fields sit side by side, so a whole section fits on the screen; on a phone they come one under the other. A field you have filled turns light green. A field the checks still need while it is empty turns light red and says **Needed**; one whose value the checks question says **Check this**. A field that is empty but not needed stays white. Each section's heading counts its fields, for example "3 of 4 filled · 1 needed", so you can see the gaps even in a folded section.
+
+**If you send with needed fields empty**, a box tells you which ones. Select **Fill them in** and the card takes you to the first; each needed field pulses red a few times, then keeps a red outline until you fill it. Or select **Send anyway**: the update is checked on the server as usual and may be sent back with what to fix.
+
 1. Change what has changed. As you type, the card checks your update: red points must be fixed before it can be sent; amber points lower the quality score. You need a score of 80.
 2. Under **Send to**, choose who should approve it. The list shows only people who may approve this update, never you. If only one person can, they are chosen already.
 3. Select **Send for approval**. Your update is checked again on the server. If something needs fixing, the card says what, next to each field. Fix it and send again.

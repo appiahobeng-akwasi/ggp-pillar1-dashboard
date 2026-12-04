@@ -577,7 +577,16 @@
     "section_instrument": "Nature de l'instrument",
     "section_owner": "Qui est responsable",
     "section_details": "Nom et détails",
-    "details_note": "Changez ici le nom, le type ou la date de début. Une autre personne approuve le changement, comme pour toute mise à jour."
+    "details_note": "Changez ici le nom, le type ou la date de début. Une autre personne approuve le changement, comme pour toute mise à jour.",
+    "tally_filled": "{filled} sur {total} remplis",
+    "tally_missing": "{count} à compléter",
+    "tag_missing": "À compléter",
+    "tag_check": "À vérifier",
+    "gaps_title": "Des informations demandées sont encore vides",
+    "gaps_body": "Les contrôles les demandent avant que la mise à jour puisse être approuvée :",
+    "gaps_note": "Si vous l'envoyez quand même, le contrôle peut la refuser et vous dire quoi corriger.",
+    "gaps_fill": "Les compléter",
+    "gaps_send": "Envoyer quand même"
   },
   "evidence": {
     "title": "Preuves",

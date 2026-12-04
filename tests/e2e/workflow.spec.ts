@@ -7,7 +7,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import { png } from '../support/files';
-import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, signIn, signInAdmin } from './helpers';
+import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, sendForApproval, signIn, signInAdmin } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -87,7 +87,7 @@ test('the approvals inbox: grouped list, checks box, preview on request and full
   await senderPage.getByLabel('Date of the document').fill('2026-11-03');
   await senderPage.getByLabel('Source institution').fill('Secretariat');
   await chooseApprover(senderPage);
-  await senderPage.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(senderPage);
   await expect(senderPage.getByTestId('sent')).toBeVisible();
   await senderPage.goto('/items/milestone/MS-880');
   await chooseApprover(senderPage);

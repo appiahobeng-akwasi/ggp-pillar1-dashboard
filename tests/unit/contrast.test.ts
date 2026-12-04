@@ -133,6 +133,24 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     });
   }
 
+  // Update card fields (decision 207): the tints are mixed in the card's own styles from a token and
+  // the page colour. The label, its hint, the checks' messages and the tag sit on them.
+  const card = readFileSync(join(import.meta.dirname, '../../src/pages/items/[entity]/[id].astro'), 'utf8');
+  const mixes = [...card.matchAll(/--(field-(?:filled|missing)-(?:from|to)): color-mix\(in srgb, var\(--([a-z0-9-]+)\) (\d+)%, var\(--([a-z0-9-]+)\)\);/g)];
+  it('the update card mixes its four field tints from tokens', () => {
+    expect(mixes.map((m) => m[1])).toEqual(['field-filled-from', 'field-filled-to', 'field-missing-from', 'field-missing-to']);
+  });
+  /** What the browser draws for color-mix in srgb: each channel weighted, then rounded. */
+  const mix = (a: string, b: string, share: number) =>
+    `#${[1, 3, 5].map((i) => Math.round(Number.parseInt(a.slice(i, i + 2), 16) * share + Number.parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+  for (const [, name, from, share, into] of mixes) {
+    for (const text of ['color-text', 'color-text-muted', ...(name!.startsWith('field-missing') ? ['color-rag-red', 'color-rag-amber'] : [])]) {
+      it(`${text} on the card's ${name}`, () => {
+        expect(contrast(token(text), mix(token(from!), token(into!), Number(share) / 100))).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+
   // Reform icons are graphics: 3:1 against both ends of their chip (WCAG 1.4.11).
   for (const key of ['ra1', 'ra2', 'ra3', 'programme']) {
     it(`the ${key} icon on both ends of its chip (3:1)`, () => {
