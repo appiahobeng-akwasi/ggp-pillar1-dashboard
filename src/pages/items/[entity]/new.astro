@@ -19,7 +19,7 @@ import { withoutRowPrefix } from '../../../lib/gate/messages';
 import type { GateContext } from '../../../lib/gate/types';
 import { isUuid } from '../../../lib/http';
 import { ADD_SECTIONS, ADDABLE, fieldsOf, isAddable, parentFields, parentValue, readSingle, singleCreateRow, type SingleConfig } from '../../../lib/single-record';
-import { loadParents, loadSingleChoices, mayAssignOwner, mayPropose, proposableReforms, singleHintLists } from '../../../lib/single-record-server';
+import { loadParents, loadSingleChoices, mayAssignOwner, mayPropose, proposableReforms, singleHintLists, type SingleChoices } from '../../../lib/single-record-server';
 import { asUser } from '../../../lib/server-db';
 import { newFormToken, sendUpdate } from '../../../lib/updates';
 import { approverCandidates, approverCandidatesForAny, checkApproverChoice, readApproverChoice, sentLink, type ApproverProblem } from '../../../lib/approvers';
@@ -37,7 +37,7 @@ const loaded = allowed
       const reforms = await proposableReforms(db, user);
       return { reforms, parents: await loadParents(db, entity, reforms, lang), choices: await loadSingleChoices(db, fields) };
     })
-  : { reforms: [], parents: [], choices: { lists: {}, people: [] } };
+  : { reforms: [], parents: [], choices: { lists: {}, people: [], institutions: [] } as SingleChoices };
 const { parents, choices } = loaded;
 
 // The place asked for in the address, when it is one this person may use.

@@ -2,6 +2,8 @@
 
 Status: draft, updated with every feature. Prototype stage.
 
+**Institutional owner suggestions.** When adding or updating an item, start typing an organisation's name, acronym or type in **Institutional owner**. The browser offers matches from the institution register. Choose one or enter an organisation that is not listed. Leaving the field blank keeps the existing inheritance from the instrument or workstream. Changes still go through the normal checks and approval.
+
 Short of time? Start with the [quick guide](quick-guide.md): one page on where to click for each task, what each role may do, and how to add a user.
 
 Prefer pictures? The [walkthrough guide](walkthrough/README.md) covers the same ground screen by screen, with numbered callouts on the real pages. It is built as a PDF (`GGP_Dashboard_User_Guide.pdf`) and is in English.

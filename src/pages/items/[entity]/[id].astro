@@ -5,6 +5,7 @@
 import ActivityList from '../../../components/ActivityList.astro';
 import DueBar from '../../../components/DueBar.astro';
 import Icon from '../../../components/Icon.astro';
+import InstitutionSuggestions from '../../../components/InstitutionSuggestions.astro';
 import InstrumentTrack from '../../../components/InstrumentTrack.astro';
 import ObjectIcon from '../../../components/ObjectIcon.astro';
 import RagPill from '../../../components/RagPill.astro';
@@ -845,7 +846,8 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
                 ) : field === 'name' ? (
                   <input id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} type="text" maxlength="300" autocomplete="off" required value={value(field)} aria-describedby={`h-${field}`} autofocus={focusField === field} />
                 ) : field === 'owner_institution' ? (
-                  <input id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} type="text" maxlength="200" autocomplete="off" value={value(field)} aria-describedby={`hint-owner-institution h-${field}`} />
+                  <input id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} type="text" maxlength="200" autocomplete="off" list="institution-suggestions" value={value(field)} aria-describedby={`hint-owner-institution h-${field}`} />
+                  <InstitutionSuggestions institutions={choices.institutions} />
                 ) : field.endsWith('_date') ? (
                   <input id={`f-${field}`} name={field} aria-invalid={flagged.has(field) ? 'true' : undefined} type="date" value={value(field)} aria-describedby={`h-${field}`} autofocus={focusField === field} />
                 ) : field === 'progress_pct' ? (

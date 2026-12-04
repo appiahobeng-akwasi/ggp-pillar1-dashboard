@@ -573,7 +573,7 @@
     "updater": "Personne chargée des mises à jour",
     "updater_none": "Aucune personne désignée",
     "owner_institution": "Institution responsable",
-    "owner_institution_hint": "L'institution responsable de cet élément, par exemple la BCC ou l'ARCA. Si vous laissez ce champ vide, l'élément affiche l'institution de son instrument ou de son axe de travail.",
+    "owner_institution_hint": "Commencez à saisir le nom, le sigle ou le type d'organisation pour voir les suggestions. Sélectionnez une proposition ou saisissez une autre organisation. Laissez vide pour utiliser l'institution de son instrument ou de son axe de travail.",
     "instrument_type": "Type d'instrument",
     "instrument_type_none": "Non renseigné",
     "section_instrument": "Nature de l'instrument",

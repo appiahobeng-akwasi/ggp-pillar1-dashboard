@@ -573,7 +573,7 @@
     "updater": "Person who updates this",
     "updater_none": "No person named",
     "owner_institution": "Institutional owner",
-    "owner_institution_hint": "The institution accountable for this item, for example BCC or ARCA. If you leave it empty, the item shows the institution of its instrument or workstream.",
+    "owner_institution_hint": "Start typing an organisation's name, acronym or type to see suggestions. Choose a match or enter another organisation. Leave blank to use the institution of its instrument or workstream.",
     "instrument_type": "Type of instrument",
     "instrument_type_none": "Not set",
     "section_instrument": "Kind of instrument",

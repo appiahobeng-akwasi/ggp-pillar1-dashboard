@@ -2,6 +2,7 @@
 // card. Reads run as the signed-in user (row-level security); writes go through a submission,
 // the gate and approval (CLAUDE.md rule 2).
 import type pg from 'pg';
+import { loadInstitutionChoices } from './institution-choices';
 import { safeExternalUrl } from './evidence/url';
 import { ENTITY_SPECS } from './gate/entities';
 import type { GateRow } from './gate/types';
@@ -73,7 +74,8 @@ export async function loadChoices(db: pg.PoolClient) {
     "select list_name, code, label_en, label_fr from lookup_values where is_active and list_name in ('delivery_status', 'confidence', 'instrument_type', 'workstream_type', 'milestone_type', 'pathway_stage') order by list_name, sort_order",
   );
   const people = await db.query<{ person_id: string; full_name: string }>('select person_id, full_name from people where is_active order by full_name');
-  return { lists: lists.rows, people: people.rows };
+  const institutions = await loadInstitutionChoices(db);
+  return { lists: lists.rows, people: people.rows, institutions };
 }
 
 export type Evidence = {
