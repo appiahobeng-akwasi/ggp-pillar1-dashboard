@@ -8,7 +8,7 @@
 // milestone MS-885. The instrument and milestone added on screen get the next real numbers from
 // the system, so the test finds them by their names (unique to this run) and removes them itself.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addInstrument, addMilestone, addWorkstream, afterTest, approveAsSecondAdmin, chooseApprover, createAccount, keepRows, query, removeTestRecords, RUN, signIn } from './helpers';
+import { addInstrument, addMilestone, addWorkstream, afterTest, approveAsSecondAdmin, chooseApprover, createAccount, keepRows, query, removeTestRecords, RUN, sendForApproval, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -136,7 +136,7 @@ test("a workstream's type is changed from its card: one field is sent, and the a
   await expect(page.getByLabel('Type of workstream')).toHaveValue('regulatory_reform');
   await page.getByLabel('Type of workstream').selectOption('financing_instrument');
   await chooseApprover(page, approver);
-  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(page);
   await expect(page.getByTestId('sent')).toBeVisible();
   const sent = await latestSubmission(owner);
   expect(sent.payload.rows[0]).toMatchObject({ entity: 'workstream', op: 'update', id: ws.id });
@@ -317,7 +317,8 @@ test('the forms and actions read in French', async ({ page }) => {
   await page.getByRole('button', { name: 'Envoyer pour approbation' }).click();
   await expect(page.locator('#card-status')).toContainText('Pas encore envoyé');
   await page.goto(`/items/workstream/${ws.id}?focus=details`);
-  await expect(page.locator('[data-section="card.section_details"] summary')).toHaveText('Nom et détails');
+  await expect(page.locator('[data-section="card.section_details"] .section-title')).toHaveText('Nom et détails');
+  await expect(page.locator('[data-tally-for="card.section_details"]')).toContainText('remplis');
   await page.goto('/uploads/new');
   await expect(page.getByTestId('single-record-note')).toContainText('Un seul élément à modifier ou à ajouter');
 });

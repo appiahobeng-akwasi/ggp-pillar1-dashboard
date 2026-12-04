@@ -526,6 +526,17 @@ export async function setAside(table: string, where = 'true'): Promise<number> {
  * Picks who approves an update on a send form (decision 168): the account with this email, or the
  * first person offered. Does nothing on a form with no list (nobody to choose).
  */
+/**
+ * Presses Send for approval on the update card. When fields the checks need are still empty, the
+ * card warns first (decision 207): this answers "Send anyway", so the server's check has its say as
+ * before. The warning opens while the click is handled, so it is either open now or not coming.
+ */
+export async function sendForApproval(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Send for approval' }).click();
+  const warning = page.getByTestId('gaps-dialog');
+  if (await warning.isVisible()) await warning.getByRole('button', { name: 'Send anyway' }).click();
+}
+
 export async function chooseApprover(scope: Page | Locator, approverEmail?: string): Promise<void> {
   const list = scope.getByLabel(/^(Send to|Envoyer à)$/);
   if ((await list.count()) === 0) return;

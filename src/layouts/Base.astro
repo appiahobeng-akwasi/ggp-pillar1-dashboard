@@ -25,7 +25,8 @@ interface Props {
   /** The page's main action, shown on the right of the top bar ("Upload", "Send update"). */
   action?: { href: string; label: string } | undefined;
   /** One task on its own page: where the close button goes back to. */
-  focus?: { closeHref: string } | undefined;
+  /** `wide` gives the page the full content width, for a form laid out across it (decision 207). */
+  focus?: { closeHref: string; wide?: boolean } | undefined;
   /** The sign-in pages (decision 90): full screen, the programme's brand panel beside the form. */
   variant?: 'auth' | undefined;
 }
@@ -98,10 +99,10 @@ try {
               </a>
             </div>
           </header>
-          <main id="main" class="focus-main">
+          <main id="main" class:list={['focus-main', { 'focus-wide': focus.wide }]}>
             <slot />
           </main>
-          <footer class="site-footer focus-footer">
+          <footer class:list={['site-footer focus-footer', { 'focus-wide': focus.wide }]}>
             <p>{t(lang, 'app.programme')}</p>
             <OpenSourceNote />
           </footer>
@@ -271,6 +272,9 @@ try {
     max-width: 48rem;
     margin: 0 auto;
     padding: var(--space-4) var(--space-6);
+  }
+  .focus-wide {
+    max-width: var(--content-max);
   }
   /* Sign-in pages: brand panel on the left (55%), the form centred on the right. */
   .auth {

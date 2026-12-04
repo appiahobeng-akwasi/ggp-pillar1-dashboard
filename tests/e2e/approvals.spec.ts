@@ -5,7 +5,7 @@
 // Milestones of this file's own: MS-810 to MS-815, in RA2 and RA3.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { pdf } from '../support/files';
-import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, RUN, signIn } from './helpers';
+import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, RUN, sendForApproval, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -34,7 +34,7 @@ async function sendCatchUp(page: Page, milestone: string, approver: string, with
     await page.getByLabel('Source institution').fill('MINAGRI');
   }
   await chooseApprover(page, approver);
-  await page.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(page);
   await expect(page.getByTestId('sent')).toBeVisible();
 }
 
@@ -110,7 +110,7 @@ test('an approver returns an update with a note; the owner sees the note, fixes 
   await ownerPage.goto('/items/milestone/MS-811');
   await expect(ownerPage.getByRole('alert')).toContainText('Returned for changes: Attach the letter from the minister');
   await chooseApprover(ownerPage, lead);
-  await ownerPage.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(ownerPage);
   await expect(ownerPage.getByTestId('sent')).toBeVisible();
   const rows = await query<{ status: string }>('select status from submissions where submission_id = $1', [id]);
   expect(rows[0]!.status).toBe('proposed');
@@ -206,12 +206,12 @@ test('the sender chooses who approves: only that person sees it, and the sender 
   await ownerPage.getByLabel('New expected date').fill('2027-01-15');
   await ownerPage.getByLabel('What is blocking or delaying it').fill('Waiting for the cooperative');
   await ownerPage.getByLabel('Next action').fill('Agree the draft with the cooperative');
-  await ownerPage.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(ownerPage);
   await expect(ownerPage.getByText('Choose who should approve this update.').first()).toBeVisible();
   expect(await query("select 1 from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1 and s.status = 'proposed'", [owner])).toHaveLength(0);
 
   await chooseApprover(ownerPage, chosen);
-  await ownerPage.getByRole('button', { name: 'Send for approval' }).click();
+  await sendForApproval(ownerPage);
   await expect(ownerPage.getByTestId('sent')).toHaveText('Sent to E2E chochosen for approval. You will be notified when it is approved.');
   const id = await latestSubmission('MS-816', owner);
 

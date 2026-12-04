@@ -577,7 +577,16 @@
     "section_instrument": "Kind of instrument",
     "section_owner": "Who is responsible",
     "section_details": "Name and details",
-    "details_note": "Change the name, the type or the start date here. Someone else approves the change, as for any update."
+    "details_note": "Change the name, the type or the start date here. Someone else approves the change, as for any update.",
+    "tally_filled": "{filled} of {total} filled",
+    "tally_missing": "{count} needed",
+    "tag_missing": "Needed",
+    "tag_check": "Check this",
+    "gaps_title": "Some needed details are still empty",
+    "gaps_body": "The checks need these before the update can be approved:",
+    "gaps_note": "If you send it anyway, the check may refuse it and tell you what to fix.",
+    "gaps_fill": "Fill them in",
+    "gaps_send": "Send anyway"
   },
   "evidence": {
     "title": "Evidence",

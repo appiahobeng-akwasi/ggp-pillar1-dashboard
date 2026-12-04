@@ -1,5 +1,28 @@
 # Design system: "Growth"
 
+## Update v0.20: an update card that shows its gaps (4 Dec 2026, decision 207)
+
+- **Width:** the update card uses the page's width (`--content-max`), not the 720 px reading
+  column. The item's facts above it keep the reading width.
+- **Field tiles:** each section's fields sit in a grid (`repeat(auto-fill, minmax(15rem, 1fr))`),
+  one tile per field with its label, box and the checks' points. Sentence fields (description,
+  next action, blocker, comment, reason and impact of a date change, acceptance criteria) span two
+  columns from 48rem. On a phone, one tile to a row.
+- **States:** filled is a gradient from 30% to 80% of `--color-rag-green-bg` mixed with
+  `--color-canvas`, with a border of 35% `--color-rag-green`; needed and empty, or questioned by the
+  checks, is the same from `--color-rag-red-bg` with a 35% `--color-rag-red` border and a small red
+  tag (**Needed** or **Check this**); optional and empty stays on the canvas. The mixes live in the
+  card's own styles (`color-mix`), so the dark theme follows and no other page loads them. The box inside a tinted tile is transparent so the tint shows through.
+  Which state a field is in comes from the gate's findings only.
+- **Section headings:** the title, then a count on the right ("3 of 4 filled · 1 needed"), red when
+  something is needed.
+- **Warning dialog:** a modal with a red warning heading, the needed fields as links, a note that
+  the check may refuse it, then **Fill them in** (the main button) and **Send anyway**.
+- **Pulse:** after **Fill them in**, each needed tile still empty glows faintly red and its ring
+  swells a little, five beats of 1.1 s, then the ring stays until the tile is filled. This is the
+  one animation that repeats, because the person asked to send and something stops them; it moves
+  only opacity and transform, and under reduced motion there is no animation, only the ring.
+
 ## Update v0.19: an interactive Gantt chart (4 Dec 2026, decision 206)
 
 The Gantt chart keeps its marks (bars, diamonds, ratings in words) and gets a fresher frame:
