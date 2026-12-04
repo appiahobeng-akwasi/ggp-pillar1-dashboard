@@ -61,6 +61,8 @@ export const RULES: Rule[] = [
   { method: 'POST', path: /^\/admin(\/.*)?$/, limit: LIMITS.admin, by: 'user' },
   { method: 'POST', path: /^\/api\/jobs\/[a-z_]+\/?$/, limit: LIMITS.jobs, by: 'ip' },
   { method: 'POST', path: /^\/api\/similar\/?$/, limit: LIMITS.similar, by: 'user' },
+  // Reviewing and sending a change made on the Gantt chart (decision 206).
+  { method: 'POST', path: /^\/api\/gantt\/?$/, limit: LIMITS.submit, by: 'user' },
 ];
 
 export function ruleFor(method: string, path: string): Rule | null {

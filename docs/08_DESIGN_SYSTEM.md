@@ -1,5 +1,31 @@
 # Design system: "Growth"
 
+## Update v0.19: an interactive Gantt chart (4 Dec 2026, decision 206)
+
+The Gantt chart keeps its marks (bars, diamonds, ratings in words) and gets a fresher frame:
+
+- **Header:** the year over the months, shaded bands on alternate months, a firmer line every
+  quarter, and a pill naming today on the today line. **Weeks** numbers each week's first day;
+  **Quarters** names Q1 to Q4.
+- **Zoom:** **Weeks**, **Months** and **Quarters** as link buttons (`?zoom=`), the current one marked.
+  For someone who may edit, the chart runs six months further either side, within 2026 to 2031.
+- **Bars:** rounded, with the item's ID beside the bar (inside the chart when it would run off).
+- **Editing (editors only):** **Edit dates** is a pressed or unpressed button. A movable item shows a
+  grab or resize cursor and a focus ring; an item that cannot move is faded, and a done one says why
+  on hover. A changed
+  item's new dates are a dashed accent outline with small handles at a bar's ends, over its old
+  shape faded, with the dates beside it. The changes bar sticks to the bottom of the screen with
+  the count, **Undo**, **Discard changes** and **Review and send**. A row with a change has an accent
+  bar on the left of its name.
+- **Review dialog:** a modal with the headline ("You changed N items. It affects M other items or
+  stages."), **What you changed**, **What this affects** (each effect with its tick box when it
+  can move with the change), the reason, **Send to** and **Send for approval**. Problems show in an
+  alert box, each linked to its item.
+- **Waiting for approval:** a small pill beside the item's ID.
+
+Section 4's "no script" still holds for everyone who only reads the chart. The editing script is
+sent only to people who may edit, so a reader's page stays within the Slow 3G budget.
+
 ## Update v0.18: a richer email layout (3 Dec 2026, decision 201)
 
 Every email keeps the green page of v0.9 and changes its parts, top to bottom:
@@ -524,6 +550,7 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | AreaChart (QualityTrend, Sparkline) | A trend: gradient line, fading fill, pass mark, latest value named; a hidden table for screen readers | Executive, MERL, data quality |
 | BarList | Ranked bars against the largest, name and number in text | Portfolio distribution, Risks bottlenecks, failing rules |
 | Show the numbers | The exact table under a chart, folded, opened on request | Risks bottlenecks, MERL breakdowns, admin data quality |
+| Gantt | One reform's workstreams, deliverables, activities and milestones over time: rounded bars, diamonds, today's line and pill, weeks, months or quarters. Editors drag or type new dates, shown as a dashed outline, and review what the change affects before sending it for approval (decision 206) | Gantt chart (decisions 204 and 206) |
 
 Ring drawing: each part is one closed outline (its arc and round ends), shaded from light to deep along its whole length. Round ends stay inside the part's own share, so every gap between parts is the same and nothing overlaps. A part too small to see is shown as a round dot one ring-width long, taking the space from the larger parts; the exact numbers are printed beside the ring.
 

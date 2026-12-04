@@ -1,29 +1,43 @@
 ---
-// The Gantt chart (decision 204): one reform's work on a timeline of months, as in the partners'
-// work plans. Workstreams and deliverables head their activities (bars from start to due date) and
-// milestones (diamonds). Programme-wide milestones have a chart of their own, never under a reform.
-// Server-rendered, hand-written SVG, no script; row-level security decides what each person sees,
-// so a government counterpart sees their own reforms. 50 rows a page (non-negotiable 9).
+// The Gantt chart (decision 204): one reform's work on a timeline, as in the partners' work plans.
+// Workstreams and deliverables head their activities (bars from start to due date) and milestones
+// (diamonds). Programme-wide milestones have a chart of their own, never under a reform.
+// Server-rendered, hand-written SVG; row-level security decides what each person sees, so a
+// government counterpart sees their own reforms. 50 rows a page (non-negotiable 9).
+//
+// Decision 206: the chart can be drawn by weeks, months or quarters, and a person who may update
+// the reform can change the plan on it. They drag bars and diamonds (or use the keyboard), review
+// what the change affects, and send it for approval like any other update. Nothing on the chart
+// moves until the change is approved. The editing script (src/scripts/gantt-edit.ts) only adds to
+// this page: without it, the chart reads exactly the same.
 import Base from '../layouts/Base.astro';
 import RagPill from '../components/RagPill.astro';
 import SampleBadge from '../components/SampleBadge.astro';
+import GanttEditor from '../components/GanttEditor.astro';
 import { formatDate, intlLocale, t } from '../i18n';
 import {
+  EDIT_ROOM_MONTHS,
   barDates,
   barFor,
   diamondFor,
   ganttPage,
   ganttRows,
   ganttScale,
+  isZoom,
   looseItem,
   milestoneDate,
   orphanDeliverable,
   todayX,
+  ZOOMS,
   type GanttBar,
   type GanttDiamond,
   type GanttRow,
   type GanttSource,
+  type Zoom,
 } from '../lib/gantt';
+import { editable, itemKey } from '../lib/gantt-edit';
+import { loadEditItems, mayEditChart, pendingItems, PROGRAMME } from '../lib/gantt-server';
+import { approverName } from '../lib/approvers';
 import type { MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
 import { kinshasaDay } from '../lib/time';
@@ -32,9 +46,10 @@ import { makeLabeller, type LookupRow } from '../lib/views';
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fgantt', 303);
 
-const PROGRAMME = 'programme';
 const asked = Astro.url.searchParams.get('reform') || null;
 const pageAsked = Number(Astro.url.searchParams.get('page') ?? '1');
+const zoomAsked = Astro.url.searchParams.get('zoom');
+const zoom: Zoom = isZoom(zoomAsked) ? zoomAsked : 'months';
 const today = kinshasaDay(new Date().toISOString());
 
 const data = await asUser(user.claims, async (db) => {
@@ -52,33 +67,65 @@ const data = await asUser(user.claims, async (db) => {
     [chosen],
   );
   const { rows: lookups } = await db.query<LookupRow>("select list_name, code, label_en, label_fr from lookup_values where list_name in ('delivery_status', 'rag')");
-  return { reforms, chosen, items, label: makeLabeller(lookups, lang) };
+  // Who may change the plan here: the same test the gate makes (rule B11).
+  const mayEdit = items.length > 0 && (await mayEditChart(db, user, chosen));
+  const editItems = mayEdit ? await loadEditItems(db, chosen) : [];
+  const pending = await pendingItems(db, chosen);
+  return { reforms, chosen, items, label: makeLabeller(lookups, lang), mayEdit, editItems, pending };
 });
+
+// After a change was sent from this chart: who it went to (only someone this person sent to).
+const sent = Astro.url.searchParams.get('sent') === '1';
+const sentTo = sent ? await approverName(user, Astro.url.searchParams.get('to')) : null;
 
 const rows = ganttRows(data.items);
 const page = ganttPage(rows, pageAsked);
-// One scale for every page, so a reform's chart does not shift from page to page.
-const scale = ganttScale(data.items, today);
+// One scale for every page, so a reform's chart does not shift from page to page. Someone who may
+// change dates gets months of room either side, to move an item past the chart's ends.
+const scale = ganttScale(data.items, today, zoom, data.mayEdit ? EDIT_ROOM_MONTHS : 0);
 const nowX = todayX(scale, today);
-const ROW_H = 28;
+const ROW_H = 36;
 const MID = ROW_H / 2;
-const HEAD_H = 44;
+const HEAD_H = 50;
+const BAR_H = 16;
+const SUMMARY_H = 8;
+const DIAMOND = 8;
 
 const monthName = new Intl.DateTimeFormat(intlLocale(lang), { month: 'short', timeZone: 'UTC' });
 const months = scale.months.map((m, i) => ({
   ...m,
   label: monthName.format(new Date(Date.UTC(m.year, m.month - 1, 1))),
-  showYear: i === 0 || m.month === 1,
+  // The year over its first month and every January; at the quarters zoom, the quarter too.
+  top: zoom === 'quarters' ? ((m.month - 1) % 3 === 0 ? `Q${(m.month + 2) / 3} ${m.year}` : i === 0 ? String(m.year) : null) : i === 0 || m.month === 1 ? String(m.year) : null,
 }));
-const grid = scale.months.map((m) => `M${m.x + 0.5} 0V${ROW_H}`).join('');
+const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+// Every other month is shaded, so a month can be followed down the chart.
+const bands = (h: number) =>
+  scale.months
+    .filter((_, i) => i % 2 === 1)
+    .map((m) => `M${m.x} 0h${scale.monthPx}v${h}h-${scale.monthPx}Z`)
+    .join('');
+// At the weeks zoom, a fine line on the 8th, 15th, 22nd and 29th of each month.
+const weekDays = (m: { year: number; month: number; x: number }) =>
+  [8, 15, 22, 29].filter((d) => d <= daysIn(m.year, m.month)).map((d) => ({ d, x: m.x + ((d - 1) / daysIn(m.year, m.month)) * scale.monthPx }));
+const minor = (h: number) => (zoom === 'weeks' ? scale.months.flatMap((m) => weekDays(m).map((w) => `M${Math.round(w.x) + 0.5} 0V${h}`)).join('') : '');
+const grid = (h: number) => scale.months.map((m) => `M${m.x + 0.5} 0V${h}`).join('');
+const rowBands = bands(ROW_H);
+const rowGrid = grid(ROW_H);
+const rowMinor = minor(ROW_H);
+
 const date = (d: string | null) => (d ? formatDate(d, lang) : '');
 const status = (code: string) => data.label('delivery_status', code);
 // The rating is named in words beside the bar and read out, never left to colour (docs/01 section 11).
 const rating = (rag: string) => data.label('rag', rag);
 
+// What the editing script may move: open items with the dates it draws them by.
+const movable = data.editItems.filter((i) => editable(i) && i.end !== null && (i.kind === 'milestone' || i.start !== null));
+const movableKeys = new Set(movable.map(itemKey));
+
 type Line =
   | { type: 'heading'; key: MessageKey }
-  | { type: 'row'; row: GanttRow; bar: GanttBar | null; diamond: GanttDiamond | null; aria: string; outside: string | null };
+  | { type: 'row'; row: GanttRow; bar: GanttBar | null; diamond: GanttDiamond | null; aria: string; outside: string | null; key: string };
 
 function describe(row: GanttRow, bar: GanttBar | null, diamond: GanttDiamond | null): string {
   const s = row.source;
@@ -120,21 +167,73 @@ for (const row of page.rows) {
   const begins = isMilestone ? milestoneDate(row.source) : span.from;
   const ends = isMilestone ? begins : span.end;
   const outside = scale.outside(begins) === 'before' ? t(lang, 'gantt.before') : scale.outside(ends) === 'after' ? t(lang, 'gantt.after') : null;
-  lines.push({ type: 'row', row, bar, diamond, aria: [describe(row, bar, diamond), outside].filter(Boolean).join(' '), outside });
+  const key = itemKey({ kind: row.kind, id: row.source.object_id });
+  lines.push({ type: 'row', row, bar, diamond, aria: [describe(row, bar, diamond), outside].filter(Boolean).join(' '), outside, key });
 }
 
 const reformName = (r: { reform_id: string; name_en: string; name_fr: string | null }) => `${r.reform_id}: ${lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}`;
-const link = (p: number) => `/gantt?reform=${encodeURIComponent(data.chosen)}${p > 1 ? `&page=${p}` : ''}`;
+const link = (p: number, z: Zoom = zoom) =>
+  `/gantt?reform=${encodeURIComponent(data.chosen)}${p > 1 ? `&page=${p}` : ''}${z !== 'months' ? `&zoom=${z}` : ''}`;
 const diamondPath = (x: number, size: number) => `M${x} ${MID - size}L${x + size} ${MID}L${x} ${MID + size}L${x - size} ${MID}Z`;
 const firstMonth = months[0]!;
 const lastMonth = months[months.length - 1]!;
 const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} ${firstMonth.year}`, to: `${lastMonth.label} ${lastMonth.year}` });
+// An item's ID beside its bar or diamond; before it when the bar runs to the right edge.
+const LABEL_ROOM = 64;
+const labelAt = (right: number, left: number) => (right + LABEL_ROOM < scale.width ? { x: right + 6, anchor: 'start' } : { x: Math.max(2, left - 6), anchor: 'end' });
+const todayText = t(lang, 'gantt.today');
+const todayW = todayText.length * 6.2 + 14;
+const todayLeft = Math.min(Math.max(0, nowX - todayW / 2), Math.max(0, scale.width - todayW));
+
+// What the editing script needs: the scale, the items it may move, and its words. Read as JSON,
+// never run, so it passes the content security policy.
+const config = data.mayEdit
+  ? {
+      chart: data.chosen,
+      owner: user.userId,
+      locale: intlLocale(lang),
+      scale: { first: scale.first, count: scale.months.length, px: scale.monthPx },
+      rowH: ROW_H,
+      barH: BAR_H,
+      summaryH: SUMMARY_H,
+      diamond: DIAMOND,
+      items: movable.map((i) => ({ k: itemKey(i), kind: i.kind, id: i.id, s: i.start, e: i.end, v: i.version })),
+      strings: {
+        start: t(lang, 'gantt.edit.start'),
+        stop: t(lang, 'gantt.edit.stop'),
+        countOne: t(lang, 'gantt.edit.count_one'),
+        countMany: t(lang, 'gantt.edit.count_many'),
+        restored: t(lang, 'gantt.edit.restored'),
+        tooMany: t(lang, 'gantt.edit.too_many'),
+        editorTitle: t(lang, 'gantt.edit.editor_title'),
+        editorEnd: t(lang, 'gantt.edit.editor_end'),
+        editorPlanned: t(lang, 'gantt.edit.editor_planned'),
+        checking: t(lang, 'gantt.edit.checking'),
+        sending: t(lang, 'gantt.edit.sending'),
+        offline: t(lang, 'gantt.edit.offline'),
+        failed: t(lang, 'gantt.edit.failed'),
+        span: t(lang, 'gantt.edit.span'),
+        announce: t(lang, 'gantt.edit.announce'),
+        locked: t(lang, 'gantt.edit.locked'),
+        choose: t(lang, 'approver.choose'),
+      },
+    }
+  : null;
+const configJson = config ? JSON.stringify(config).replace(/</g, '\\u003c') : null;
 ---
 
 <Base title={t(lang, 'gantt.title')}>
   <h1>{t(lang, 'gantt.title')}</h1>
   <p class="question">{t(lang, 'gantt.question')}</p>
   <p class="muted">{t(lang, 'gantt.intro')}</p>
+
+  {
+    sent && (
+      <p class="notice sent" role="status" data-testid="gantt-sent">
+        {sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, 'gantt.edit.sent_any')} {t(lang, 'gantt.edit.sent_note')}
+      </p>
+    )
+  }
 
   <form method="get" class="filters" data-testid="gantt-filter">
     <div>
@@ -144,6 +243,7 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
         <option value={PROGRAMME} selected={data.chosen === PROGRAMME}>{t(lang, 'views.programme')}</option>
       </select>
     </div>
+    {zoom !== 'months' && <input type="hidden" name="zoom" value={zoom} />}
     <button class="button" type="submit">{t(lang, 'views.apply')}</button>
   </form>
 
@@ -154,23 +254,64 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
       <p class="notice" data-testid="gantt-empty">{t(lang, data.reforms.length === 0 && data.chosen === PROGRAMME ? 'gantt.no_reforms' : 'gantt.none')}</p>
     ) : (
       <>
+        <div class="gantt-toolbar">
+          <nav class="zoom" aria-label={t(lang, 'gantt.zoom_label')} data-testid="gantt-zoom">
+            {ZOOMS.map((z) => (
+              <a href={link(page.page, z)} aria-current={z === zoom ? 'page' : undefined}>
+                {t(lang, `gantt.zoom_${z}` as MessageKey)}
+              </a>
+            ))}
+          </nav>
+          {data.mayEdit && (
+            <button type="button" class="btn btn-secondary" data-gantt-toggle aria-pressed="false" aria-controls="gantt-chart" hidden data-testid="gantt-edit">
+              {t(lang, 'gantt.edit.start')}
+            </button>
+          )}
+        </div>
+        {data.mayEdit && (
+          <>
+            <p class="edit-hint" id="gantt-edit-hint" hidden>
+              {t(lang, 'gantt.edit.hint')}
+            </p>
+            <p class="visually-hidden" id="gantt-aria-hint">
+              {t(lang, 'gantt.edit.aria_hint')}
+            </p>
+            <p class="notice" data-gantt-notice role="status" hidden />
+          </>
+        )}
         <p class="muted small scroll-hint">{t(lang, 'gantt.scroll_hint')}</p>
-        <div class="gantt-wrap" data-testid="gantt">
+        <div class="gantt-wrap" id="gantt-chart" data-testid="gantt" data-zoom={zoom}>
           <table class="gantt">
             <thead>
               <tr>
                 <th scope="col" class="name">{t(lang, 'gantt.col_item')}</th>
                 <th scope="col" class="months">
                   <svg width={scale.width} height={HEAD_H} viewBox={`0 0 ${scale.width} ${HEAD_H}`} role="img" aria-label={monthsLabel}>
-                    <path class="grid" d={scale.months.map((m) => `M${m.x + 0.5} 0V${HEAD_H}`).join('')} />
+                    <path class="band" d={bands(HEAD_H)} />
+                    <path class="grid" d={grid(HEAD_H)} />
                     {months.map((m) => (
                       <>
-                        {m.showYear && <text class="year" x={m.x + 4} y="12">{m.year}</text>}
-                        <text class="month" x={m.x + 4} y="39">{m.label}</text>
+                        {m.top && (
+                          <text class="year" x={m.x + 6} y="14">
+                            {m.top}
+                          </text>
+                        )}
+                        <text class="month" x={m.x + (zoom === 'quarters' ? 3 : 6)} y="44">
+                          {m.label}
+                        </text>
+                        {zoom === 'weeks' &&
+                          weekDays(m).map((w) => (
+                            <text class="day" x={w.x + 3} y="44">
+                              {w.d}
+                            </text>
+                          ))}
                       </>
                     ))}
-                    <line class="today" x1={nowX} x2={nowX} y1="0" y2={HEAD_H} />
-                    <text class="today-label" x={Math.min(nowX + 3, Math.max(0, scale.width - 60))} y="25">{t(lang, 'gantt.today')}</text>
+                    <line class="today" x1={nowX} x2={nowX} y1="20" y2={HEAD_H} />
+                    <rect class="today-pill" x={todayLeft} y="18" width={todayW} height="16" rx="8" />
+                    <text class="today-label" x={todayLeft + todayW / 2} y="29.5" text-anchor="middle">
+                      {todayText}
+                    </text>
                   </svg>
                 </th>
               </tr>
@@ -182,13 +323,14 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
                     <th scope="row" class="name lvl-1">{t(lang, line.key)}</th>
                     <td>
                       <svg width={scale.width} height={ROW_H} aria-hidden="true">
-                        <path class="grid" d={grid} />
+                        <path class="band" d={rowBands} />
+                        <path class="grid" d={rowGrid} />
                         <line class="today" x1={nowX} x2={nowX} y1="0" y2={ROW_H} />
                       </svg>
                     </td>
                   </tr>
                 ) : (
-                  <tr class:list={[`lvl-${line.row.level}`, `kind-${line.row.kind}`]} data-id={line.row.source.object_id}>
+                  <tr class:list={[`lvl-${line.row.level}`, `kind-${line.row.kind}`]} data-id={line.row.source.object_id} data-key={line.key}>
                     <th scope="row" class:list={['name', `lvl-${line.row.level}`]}>
                       <a href={`/items/${line.row.kind}/${encodeURIComponent(line.row.source.object_id)}`} title={line.row.source.name}>
                         {line.row.source.name}
@@ -197,6 +339,11 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
                         {line.row.source.object_id}
                         {line.row.continued && <span class="continued">({t(lang, 'gantt.continued')})</span>}
                         {line.row.level === 2 && <RagPill rag={line.row.source.rag} label={rating(line.row.source.rag)} />}
+                        {data.pending.has(line.key) && (
+                          <span class="pending-chip" data-testid="gantt-pending">
+                            {t(lang, 'gantt.pending')}
+                          </span>
+                        )}
                       </span>
                       {line.row.source.is_sample && <SampleBadge />}
                     </th>
@@ -204,25 +351,60 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
                       {line.row.level === 2 && !line.bar && !line.diamond ? (
                         <span class="no-dates">{t(lang, 'gantt.no_dates')}</span>
                       ) : (
-                        <svg width={scale.width} height={ROW_H} viewBox={`0 0 ${scale.width} ${ROW_H}`} role="img" aria-label={line.aria}>
-                          <path class="grid" d={grid} />
-                          {line.bar && line.row.level < 2 && <rect class="summary" x={line.bar.x} y={MID - 3} width={line.bar.w} height="6" rx="1" />}
-                          {line.bar && line.row.level === 2 && (
-                            <>
-                              {line.bar.slip && <rect class={`slip rag-${line.row.source.rag}`} x={line.bar.slip.x} y={MID - 6} width={line.bar.slip.w} height="12" rx="2" />}
-                              <rect class={`${line.bar.planned ? 'bar' : 'slip'} rag-${line.row.source.rag}`} x={line.bar.x} y={MID - 6} width={line.bar.w} height="12" rx="2" />
-                              {line.bar.done !== null && line.bar.done > 0 && (
-                                <rect class={`done rag-${line.row.source.rag}`} x={line.bar.x} y={MID - 6} width={line.bar.done} height="12" rx="2" />
-                              )}
-                            </>
-                          )}
-                          {line.diamond && line.diamond.planX !== null && (
-                            <>
-                              <line class="moved" x1={line.diamond.planX} x2={line.diamond.x} y1={MID} y2={MID} />
-                              <path class="planned" d={diamondPath(line.diamond.planX, 5)} />
-                            </>
-                          )}
-                          {line.diamond && <path class={`diamond rag-${line.row.source.rag}`} d={diamondPath(line.diamond.x, 7)} />}
+                        <svg
+                          width={scale.width}
+                          height={ROW_H}
+                          viewBox={`0 0 ${scale.width} ${ROW_H}`}
+                          role="img"
+                          aria-label={line.aria}
+                          class:list={['row-chart', { movable: movableKeys.has(line.key) }]}
+                          data-key={line.key}
+                          data-locked={line.row.source.status === 'complete' ? '' : undefined}
+                        >
+                          <path class="band" d={rowBands} />
+                          {rowMinor && <path class="minor" d={rowMinor} />}
+                          <path class="grid" d={rowGrid} />
+                          <g class="shape">
+                            {line.bar && line.row.level < 2 && (
+                              <rect class={`summary lvl-${line.row.level}`} x={line.bar.x} y={MID - SUMMARY_H / 2} width={line.bar.w} height={SUMMARY_H} rx={SUMMARY_H / 2} />
+                            )}
+                            {line.bar && line.row.level === 2 && (
+                              <>
+                                {line.bar.slip && (
+                                  <rect class={`slip rag-${line.row.source.rag}`} x={line.bar.slip.x} y={MID - BAR_H / 2} width={line.bar.slip.w} height={BAR_H} rx={BAR_H / 2} />
+                                )}
+                                <rect class={`${line.bar.planned ? 'bar' : 'slip'} rag-${line.row.source.rag}`} x={line.bar.x} y={MID - BAR_H / 2} width={line.bar.w} height={BAR_H} rx={BAR_H / 2} />
+                                {line.bar.done !== null && line.bar.done > 0 && (
+                                  <rect class={`done rag-${line.row.source.rag}`} x={line.bar.x} y={MID - BAR_H / 2} width={line.bar.done} height={BAR_H} rx={BAR_H / 2} />
+                                )}
+                                {(() => {
+                                  const at = labelAt(line.bar.x + line.bar.w + (line.bar.slip?.w ?? 0), line.bar.x);
+                                  return (
+                                    <text class="bar-label" x={at.x} y={MID + 4} text-anchor={at.anchor}>
+                                      {line.row.source.object_id}
+                                    </text>
+                                  );
+                                })()}
+                              </>
+                            )}
+                            {line.diamond && line.diamond.planX !== null && (
+                              <>
+                                <line class="moved" x1={line.diamond.planX} x2={line.diamond.x} y1={MID} y2={MID} />
+                                <path class="planned" d={diamondPath(line.diamond.planX, DIAMOND - 2)} />
+                              </>
+                            )}
+                            {line.diamond && <path class={`diamond rag-${line.row.source.rag}`} d={diamondPath(line.diamond.x, DIAMOND)} />}
+                            {line.diamond &&
+                              (() => {
+                                const right = Math.max(line.diamond.x, line.diamond.planX ?? line.diamond.x) + DIAMOND;
+                                const at = labelAt(right, Math.min(line.diamond.x, line.diamond.planX ?? line.diamond.x) - DIAMOND);
+                                return (
+                                  <text class="bar-label" x={at.x} y={MID + 4} text-anchor={at.anchor}>
+                                    {line.row.source.object_id}
+                                  </text>
+                                );
+                              })()}
+                          </g>
                           <line class="today" x1={nowX} x2={nowX} y1="0" y2={ROW_H} />
                         </svg>
                       )}
@@ -233,6 +415,22 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
             </tbody>
           </table>
         </div>
+
+        {data.mayEdit && (
+          <div class="gantt-changes" data-gantt-changes hidden data-testid="gantt-changes">
+            <span class="changes-count" data-changes-count />
+            <button type="button" class="btn btn-ghost" data-changes-undo>
+              {t(lang, 'gantt.edit.undo')}
+            </button>
+            <button type="button" class="btn btn-ghost" data-changes-discard>
+              {t(lang, 'gantt.edit.discard')}
+            </button>
+            <button type="button" class="btn" data-changes-review data-testid="gantt-review-open">
+              {t(lang, 'gantt.edit.review')}
+            </button>
+          </div>
+        )}
+        <p class="visually-hidden" aria-live="polite" data-gantt-announce />
 
         <nav class="pager" aria-label={t(lang, 'gantt.rows', { from: page.from, to: page.to, total: page.total })}>
           <span class="muted">{t(lang, 'gantt.rows', { from: page.from, to: page.to, total: page.total })}</span>
@@ -245,41 +443,119 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
           <h2 id="gantt-legend">{t(lang, 'gantt.legend_title')}</h2>
           <ul class="legend">
             <li>
-              <svg width="40" height="16" aria-hidden="true"><rect class="bar rag-green" x="2" y="2" width="36" height="12" rx="2" /><rect class="done rag-green" x="2" y="2" width="18" height="12" rx="2" /></svg>
+              <svg width="44" height="18" aria-hidden="true">
+                <rect class="bar rag-green" x="2" y="1" width="40" height="16" rx="8" />
+                <rect class="done rag-green" x="2" y="1" width="20" height="16" rx="8" />
+              </svg>
               {t(lang, 'gantt.legend_bar')}
             </li>
             <li>
-              <svg width="40" height="16" aria-hidden="true"><rect class="summary" x="2" y="5" width="36" height="6" rx="1" /></svg>
+              <svg width="44" height="18" aria-hidden="true"><rect class="summary lvl-1" x="2" y="5" width="40" height="8" rx="4" /></svg>
               {t(lang, 'gantt.legend_summary')}
             </li>
             <li>
-              <svg width="40" height="16" aria-hidden="true"><rect class="bar rag-amber" x="2" y="2" width="20" height="12" rx="2" /><rect class="slip rag-amber" x="22" y="2" width="16" height="12" rx="2" /></svg>
+              <svg width="44" height="18" aria-hidden="true">
+                <rect class="bar rag-amber" x="2" y="1" width="22" height="16" rx="8" />
+                <rect class="slip rag-amber" x="24" y="1" width="18" height="16" rx="8" />
+              </svg>
               {t(lang, 'gantt.legend_slip')}
             </li>
             <li>
-              <svg width="40" height="16" aria-hidden="true"><path class="diamond rag-green" d="M20 1L27 8L20 15L13 8Z" /></svg>
+              <svg width="44" height="18" aria-hidden="true"><path class="diamond rag-green" d="M22 1L30 9L22 17L14 9Z" /></svg>
               {t(lang, 'gantt.legend_milestone')}
             </li>
             <li>
-              <svg width="40" height="16" aria-hidden="true"><path class="planned" d="M8 3L13 8L8 13L3 8Z" /><line class="moved" x1="8" x2="30" y1="8" y2="8" /><path class="diamond rag-amber" d="M30 1L37 8L30 15L23 8Z" /></svg>
+              <svg width="44" height="18" aria-hidden="true">
+                <path class="planned" d="M8 3L14 9L8 15L2 9Z" />
+                <line class="moved" x1="8" x2="33" y1="9" y2="9" />
+                <path class="diamond rag-amber" d="M34 1L42 9L34 17L26 9Z" />
+              </svg>
               {t(lang, 'gantt.legend_moved')}
             </li>
             <li>
-              <svg width="40" height="16" aria-hidden="true"><line class="today" x1="20" x2="20" y1="0" y2="16" /></svg>
+              <svg width="44" height="18" aria-hidden="true"><line class="today" x1="22" x2="22" y1="0" y2="18" /></svg>
               {t(lang, 'gantt.legend_today')}
             </li>
+            <li>
+              <span class="pending-chip">{t(lang, 'gantt.pending')}</span>
+              {t(lang, 'gantt.legend_pending')}
+            </li>
+            {data.mayEdit && (
+              <li>
+                <svg width="44" height="18" aria-hidden="true">
+                  <rect class="bar rag-green ghost" x="2" y="1" width="26" height="16" rx="8" />
+                  <rect class="p-bar" x="14" y="1" width="28" height="16" rx="8" />
+                </svg>
+                {t(lang, 'gantt.legend_proposed')}
+              </li>
+            )}
           </ul>
           <p class="muted small">{t(lang, 'views.rag_legend')}</p>
         </section>
       </>
     )
   }
+
+  {data.mayEdit && configJson && <GanttEditor configJson={configJson} />}
 </Base>
 
 <style>
   .scroll-hint {
-    margin: var(--space-3) 0 var(--space-1);
+    margin: var(--space-1) 0 var(--space-1);
   }
+  .sent {
+    margin: var(--space-3) 0;
+  }
+
+  /* The toolbar: zoom (links, so it works without JavaScript) and the edit switch. */
+  .gantt-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+  .zoom {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-round);
+    background: var(--color-surface);
+  }
+  .zoom a {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-round);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+  .zoom a:hover {
+    color: var(--color-text);
+    background: var(--color-surface-hover);
+  }
+  .zoom a[aria-current='page'] {
+    background: var(--color-primary);
+    color: var(--color-primary-contrast);
+  }
+  [data-gantt-toggle][aria-pressed='true'] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+  .edit-hint {
+    margin: var(--space-3) 0 0;
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--color-accent);
+    background: var(--color-accent-soft);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+  }
+  [data-gantt-notice] {
+    margin: var(--space-3) 0 0;
+  }
+
   .gantt-wrap {
     overflow-x: auto;
     border: 1px solid var(--color-border);
@@ -300,6 +576,9 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
   .gantt tbody tr:last-child > * {
     border-bottom: 0;
   }
+  .gantt tbody tr:hover > * {
+    background: var(--color-tint);
+  }
   .gantt svg {
     display: block;
     overflow: visible;
@@ -314,13 +593,15 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
     width: 19rem;
     min-width: 19rem;
     max-width: 19rem;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-3);
     font-weight: 400;
     font-size: var(--text-sm);
   }
   .gantt thead .name {
     color: var(--color-text-muted);
     font-weight: 600;
+    vertical-align: bottom;
+    padding-bottom: var(--space-2);
   }
   .gantt .name a {
     display: block;
@@ -333,18 +614,17 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
     color: var(--color-accent);
   }
   .gantt .name .id {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--text-xs, 0.75rem);
   }
   .gantt .name :global(.rag) {
-    margin-left: var(--space-2);
     padding-block: 0;
     font-size: var(--text-xs, 0.75rem);
     line-height: 1.4;
-  }
-  .gantt .name .continued {
-    margin-left: var(--space-1);
   }
   .gantt .name.lvl-0 {
     background: var(--color-surface-hover);
@@ -354,26 +634,47 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
     background: var(--color-surface-hover);
   }
   .gantt .name.lvl-1 {
-    padding-left: var(--space-4);
+    padding-left: var(--space-5);
     font-weight: 600;
   }
   .gantt .name.lvl-2 {
-    padding-left: var(--space-6);
+    padding-left: var(--space-8);
   }
   .gantt .loose-head .name {
     color: var(--color-text-muted);
     font-style: italic;
   }
+  .pending-chip {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border: 1px dashed var(--color-rag-amber);
+    border-radius: var(--radius-round);
+    color: var(--color-text);
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.5;
+    white-space: nowrap;
+  }
   .no-dates {
     display: block;
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-3);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     font-style: italic;
   }
+
+  /* The grid: shaded months, hairlines between months, finer ones between weeks. */
+  .band {
+    fill: var(--color-tint);
+  }
   .grid {
     stroke: var(--color-border);
     stroke-width: 1;
+    fill: none;
+  }
+  .minor {
+    stroke: var(--color-border);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
     fill: none;
   }
   .year {
@@ -384,18 +685,37 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
   .month {
     fill: var(--color-text-muted);
     font-size: 11px;
+    font-weight: 600;
+  }
+  [data-zoom='quarters'] .month {
+    font-size: 10px;
+  }
+  .day {
+    fill: var(--color-text-faint, var(--color-text-muted));
+    font-size: 10px;
   }
   /* The rating red, which keeps 4.5:1 against the chart in light and dark themes. */
   .today {
     stroke: var(--color-rag-red);
     stroke-width: 1.5;
   }
-  .today-label {
+  .today-pill {
     fill: var(--color-rag-red);
+  }
+  .today-label {
+    fill: #fff;
     font-size: 10px;
     font-weight: 700;
   }
-  .summary {
+  .bar-label {
+    fill: var(--color-text-muted);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .summary.lvl-0 {
+    fill: var(--color-text);
+  }
+  .summary.lvl-1 {
     fill: var(--color-text-muted);
   }
   .bar {
@@ -417,7 +737,8 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
   }
   .diamond {
     stroke: var(--color-surface);
-    stroke-width: 1;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
   }
   .bar.rag-green {
     fill: var(--color-rag-green-bg);
@@ -474,6 +795,72 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
   .slip.rag-blue {
     stroke: var(--color-rag-blue);
   }
+
+  /* Editing (decision 206). The script adds these classes and shapes, so they are global here. */
+  .gantt-wrap:global(.is-editing) .row-chart.movable {
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .gantt-wrap:global(.is-editing) .row-chart.movable:global(.dragging) {
+    cursor: grabbing;
+  }
+  .gantt-wrap:global(.is-editing) .row-chart.movable:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+  .gantt-wrap:global(.is-editing) .row-chart:not(.movable) .shape {
+    opacity: 0.55;
+  }
+  .row-chart:global(.is-moved) .shape,
+  .ghost {
+    opacity: 0.3;
+  }
+  .gantt :global(tr.has-change) > th.name {
+    box-shadow: inset 3px 0 0 var(--color-accent);
+  }
+  .gantt :global(.p-bar),
+  .legend :global(.p-bar),
+  .gantt :global(.p-diamond) {
+    fill: var(--color-accent-soft);
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 2;
+  }
+  .gantt :global(.p-handle) {
+    fill: var(--color-surface);
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+    cursor: ew-resize;
+  }
+  .gantt :global(.p-label) {
+    fill: var(--color-accent);
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .gantt-changes {
+    position: sticky;
+    bottom: var(--space-3);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-float);
+  }
+  .gantt-changes[hidden] {
+    display: none;
+  }
+  .changes-count {
+    flex: 1 1 auto;
+    font-weight: var(--weight-bold);
+  }
+
   .pager {
     display: flex;
     flex-wrap: wrap;
@@ -501,8 +888,14 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
     gap: var(--space-2);
     font-size: var(--text-sm);
   }
-  .legend svg {
+  .legend svg,
+  .legend .pending-chip {
     flex: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .gantt tbody tr > * {
+      transition: background-color var(--motion, 150ms ease-out);
+    }
   }
   @media (max-width: 640px) {
     .gantt .name {
@@ -515,6 +908,9 @@ const monthsLabel = t(lang, 'gantt.months_label', { from: `${firstMonth.label} $
     }
     .gantt .name.lvl-2 {
       padding-left: var(--space-4);
+    }
+    .gantt-changes {
+      bottom: calc(var(--tabbar-height) + var(--space-2));
     }
   }
 </style>
