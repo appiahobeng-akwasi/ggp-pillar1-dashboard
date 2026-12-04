@@ -153,13 +153,15 @@ export const BLOCKING: Record<string, RowCheck> = {
     return failIf(institution === null, { field: 'owner_institution' });
   },
 
+  // Rule set 1.6.1: the message says which is missing, the evidence, the date, or both.
   B09(row, env) {
     if (status(row) !== 'complete') return NA;
     const evidence = hasEvidence(row, env);
     if (evidence === undefined) return UNKNOWN;
     const dateField = row.spec.actualField;
     const dated = dateField !== null && !isBlank(row.merged[dateField]);
-    return failIf(!evidence || !dated, { field: evidence ? dateField : 'evidence' });
+    const variant = evidence ? 'no_date' : dated ? 'no_evidence' : null;
+    return failIf(!evidence || !dated, { field: evidence ? dateField : 'evidence', ...(variant ? { variant } : {}) });
   },
 
   B10(row) {

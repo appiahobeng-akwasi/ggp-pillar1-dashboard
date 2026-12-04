@@ -81,7 +81,7 @@ test('upload, see what to fix, fix it in the preview, pass; the same file again 
        join dq_runs r on r.dq_run_id = s.dq_run_id where s.submission_id = $1`,
     [id],
   );
-  expect(logged[0]).toEqual({ template_version: '1.1.0', ruleset_version: '1.6.0', threshold: '80.0' });
+  expect(logged[0]).toEqual({ template_version: '1.1.0', ruleset_version: '1.6.1', threshold: '80.0' });
   await page.goto(`/uploads/${id}?all=1`);
   await expect(page.locator('.grid thead th').filter({ hasText: 'acceptance_criteria' })).toHaveCount(1);
   await expect(page.locator('.grid thead th').filter({ hasText: 'owner_institution' })).toHaveCount(0);
@@ -224,7 +224,7 @@ test('a 1.2.0 file with an institution and no named person passes, someone else 
        from submissions s join upload_batches b using (batch_id) join dq_runs r on r.dq_run_id = s.dq_run_id where s.submission_id = $1`,
     [id],
   );
-  expect(run[0]).toEqual({ status: 'proposed', template_version: '1.2.0', ruleset_version: '1.6.0', threshold: '80.0', outcome: 'pass', blocking_failures: 0, quality_score: '100.0' });
+  expect(run[0]).toEqual({ status: 'proposed', template_version: '1.2.0', ruleset_version: '1.6.1', threshold: '80.0', outcome: 'pass', blocking_failures: 0, quality_score: '100.0' });
   // The preview shows the two new columns, as the file has them.
   await page.goto(`/uploads/${id}?sheet=Deliverables&all=1`);
   await expect(page.locator('[data-cell="instrument_type2"]')).toHaveText('ministerial_order');
@@ -269,7 +269,7 @@ test('the same rows with neither an institution nor a person are refused, and th
   await expect(page.locator('[data-cell="owner_institution2"]')).toHaveClass(/cell-red/);
   await expect(page.locator('.problems').first()).toContainText('No owner. Give the institution that owns this item, or a named person.');
   const runs = await query<{ outcome: string; blocking_failures: number; ruleset_version: string }>('select outcome, blocking_failures, ruleset_version from dq_runs where submission_id = $1', [id]);
-  expect(runs).toEqual([{ outcome: 'reject', blocking_failures: 4, ruleset_version: '1.6.0' }]);
+  expect(runs).toEqual([{ outcome: 'reject', blocking_failures: 4, ruleset_version: '1.6.1' }]);
 
   await page.getByRole('banner').getByRole('button', { name: 'FR', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');

@@ -155,7 +155,12 @@ test('a photo is made smaller, sent with a resumable upload, and attached as evi
   await evidenceDate.fill('2025-12-31');
   await page.getByLabel('Source institution').fill('MINAGRI');
   await page.getByLabel('Status').selectOption('complete');
+  // The photo is attached, so the card asks only for the date, next to it (rule set 1.6.1, decision 211).
+  const dateHint = page.locator('[data-hint-for="actual_date"]');
+  await expect(dateHint).toContainText('Marked complete with no completion date. Give the date it was completed.');
+  await expect(page.locator('#update-card')).not.toContainText('no evidence');
   await page.getByLabel('Date completed').fill('2026-11-02');
+  await expect(dateHint).toBeEmpty();
   await page.getByLabel('Confidence in the evidence').selectOption('high');
   await chooseApprover(page);
   await sendForApproval(page);

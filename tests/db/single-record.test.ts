@@ -52,7 +52,7 @@ async function reformChange(user: TestUser, id: string, answers: Record<string, 
 const reform = async (id: string) => (await client.query<Record<string, unknown>>('select * from reforms where reform_id = $1', [id])).rows[0]!;
 
 describe("a reform's own details", () => {
-  it('rule sets 1.4.0, 1.5.0 and 1.6.0, the current one, cover a reform; the four earlier ones, still stored, do not', async () => {
+  it('rule sets 1.4.0 to 1.6.0, and 1.6.1, the current one, cover a reform; the four earlier ones, still stored, do not', async () => {
     const { rows } = await client.query<{ ruleset_version: string; is_current: boolean; rules: unknown }>('select ruleset_version, is_current, rules from dq_rulesets order by ruleset_version');
     expect(rows.map((r) => [r.ruleset_version, r.is_current, ruleSetCovers('reform', 'web_form', parseRuleSet(r.rules))])).toEqual([
       ['1.0.0', false, false],
@@ -61,9 +61,10 @@ describe("a reform's own details", () => {
       ['1.3.0', false, false],
       ['1.4.0', false, true],
       ['1.5.0', false, true],
-      ['1.6.0', true, true],
+      ['1.6.0', false, true],
+      ['1.6.1', true, true],
     ]);
-    expect(RULE_SET_V1.version).toBe('1.6.0');
+    expect(RULE_SET_V1.version).toBe('1.6.1');
     await actAsServer(client);
     expect(await reformDetailsOpen(client)).toBe(true);
   });
@@ -88,7 +89,7 @@ describe("a reform's own details", () => {
 
       const id = await submitDraft(client, users.contributor_ra1, [row]);
       const run = await gate(id, users.contributor_ra1);
-      expect(run.result).toMatchObject({ outcome: 'pass', blockingFailures: 0, rulesetVersion: '1.6.0', threshold: 80 });
+      expect(run.result).toMatchObject({ outcome: 'pass', blockingFailures: 0, rulesetVersion: '1.6.1', threshold: 80 });
       expect(run.result.checksRun).toMatchObject({ B01: 1, B03: 1, B11: 1, B14: 1, Q08: 1 });
       expect(await count(client, "select * from submissions where submission_id = $1 and status = 'proposed' and reform_ids = '{RA1}' and entities = '{reform}'", [id])).toBe(1);
 

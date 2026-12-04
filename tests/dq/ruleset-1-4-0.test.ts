@@ -22,13 +22,14 @@ import { runGate } from '../../src/lib/gate/engine';
 import { parseRuleSet, type RuleSet } from '../../src/lib/gate/rules';
 import { RULES_ADDED_IN_1_5_0 } from '../support/ruleset-1-5-0';
 import { RULES_ADDED_IN_1_6_0 } from '../support/ruleset-1-6-0';
+import { rulesBefore1_6_1 } from '../support/ruleset-1-6-1';
 import type { GateContext, GateRow, Route } from '../../src/lib/gate/types';
 import { INSTRUMENT_TYPES } from '../support/instrument-types';
 import { RULES_THAT_CHECK_A_REFORM, withoutReformCovered } from '../support/reform-coverage';
 import { buildCase, PERSON, type Fixture } from './harness';
 
-/** Rule set 1.4.0 as it was: the file without the rules 1.5.0 and 1.6.0 add (decisions 191 and 205). */
-const FILE_1_4_0 = { ...rulesFile, ruleset_version: '1.4.0', rules: rulesFile.rules.filter((r) => !RULES_ADDED_IN_1_5_0.includes(r.id) && !RULES_ADDED_IN_1_6_0.includes(r.id)) };
+/** Rule set 1.4.0 as it was: the file without the rules 1.5.0 and 1.6.0 add (decisions 191 and 205), with B09's one message (decision 211). */
+const FILE_1_4_0 = { ...rulesFile, ruleset_version: '1.4.0', rules: rulesBefore1_6_1(rulesFile.rules).filter((r) => !RULES_ADDED_IN_1_5_0.includes(r.id) && !RULES_ADDED_IN_1_6_0.includes(r.id)) };
 const RULE_SET_1_4_0: RuleSet = parseRuleSet(FILE_1_4_0);
 
 /** Rule set 1.3.0 as it was: the same rules, with none of the settings 1.4.0 adds, and no general rule naming a reform. */
