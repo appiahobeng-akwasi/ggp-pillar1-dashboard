@@ -42,13 +42,7 @@ export async function loadEvidenceQueue(
   status: EvidenceFilter,
 ): Promise<{ rows: EvidenceQueueRow[]; counts: Record<ValidationStatus, number> }> {
   return asUser(user.claims, async (db) => {
-    const countsRes = await db.query<{ validation_status: ValidationStatus; n: number }>(
-      `select validation_status, count(*)::int as n from v_evidence_register group by validation_status`,
-    );
-    const counts: Record<ValidationStatus, number> = { pending: 0, validated: 0, rejected: 0 };
-    for (const r of countsRes.rows) counts[r.validation_status] = r.n;
-
-    const listRes = await db.query<{
+    type RawRow = {
       evidence_id: string;
       title: string;
       evidence_type: string;
@@ -62,28 +56,48 @@ export async function loadEvidenceQueue(
       validated_by_name: string | null;
       validated_at: string | null;
       links: { objectType: string; objectId: string }[];
-    }>(
-      `select e.evidence_id, e.title, e.evidence_type, e.evidence_date::text, e.source_institution,
-              e.validation_status, e.rejection_reason, e.access_level, e.has_file, e.external_url,
-              p.full_name as validated_by_name, raw.validated_at::text,
-              coalesce(
-                (select json_agg(json_build_object('objectType', l.object_type, 'objectId', l.object_id) order by l.object_type, l.object_id)
-                   from evidence_links l where l.evidence_id = e.evidence_id),
-                '[]'::json
-              ) as links
-         from v_evidence_register e
-         left join evidence_items raw on raw.evidence_id = e.evidence_id
-         left join app_users vu on vu.user_id = raw.validated_by
-         left join people p on p.person_id = vu.person_id
-        where ($1 = 'all' or e.validation_status = $1)
-        order by case e.validation_status when 'pending' then 0 when 'rejected' then 1 else 2 end,
-                 e.evidence_date desc nulls last, e.evidence_id`,
+    };
+    type QueuePayload = {
+      counts: { validation_status: ValidationStatus; n: number }[];
+      list: RawRow[];
+    };
+    // Materialize v_evidence_register once for both tab counts and the filtered queue.
+    const { rows } = await db.query<QueuePayload>(
+      `with ev as materialized (
+         select evidence_id, title, evidence_type, evidence_date, source_institution,
+                validation_status, rejection_reason, access_level, has_file, external_url
+           from v_evidence_register
+       )
+       select
+         coalesce((select json_agg(t) from (
+           select validation_status, count(*)::int as n from ev group by validation_status
+         ) t), '[]'::json) as counts,
+         coalesce((select json_agg(t) from (
+           select e.evidence_id, e.title, e.evidence_type, e.evidence_date::text as evidence_date, e.source_institution,
+                  e.validation_status, e.rejection_reason, e.access_level, e.has_file, e.external_url,
+                  p.full_name as validated_by_name, raw.validated_at::text as validated_at,
+                  coalesce(
+                    (select json_agg(json_build_object('objectType', l.object_type, 'objectId', l.object_id) order by l.object_type, l.object_id)
+                       from evidence_links l where l.evidence_id = e.evidence_id),
+                    '[]'::json
+                  ) as links
+             from ev e
+             left join evidence_items raw on raw.evidence_id = e.evidence_id
+             left join app_users vu on vu.user_id = raw.validated_by
+             left join people p on p.person_id = vu.person_id
+            where ($1 = 'all' or e.validation_status = $1)
+            order by case e.validation_status when 'pending' then 0 when 'rejected' then 1 else 2 end,
+                     e.evidence_date desc nulls last, e.evidence_id
+         ) t), '[]'::json) as list`,
       [status],
     );
+    const payload = rows[0]!;
+    const counts: Record<ValidationStatus, number> = { pending: 0, validated: 0, rejected: 0 };
+    for (const r of payload.counts) counts[r.validation_status] = r.n;
 
     return {
       counts,
-      rows: listRes.rows.map((r) => ({
+      rows: payload.list.map((r) => ({
         evidenceId: r.evidence_id,
         title: r.title,
         evidenceType: r.evidence_type,

@@ -27,33 +27,45 @@ type OnBehalfItem = {
 
 const data = allowed
   ? await asUser(user.claims, async (db) => {
-      const people = await db.query<{ person_id: string; full_name: string }>('select person_id, full_name from people where is_active order by full_name');
-      const reforms = await db.query<{ reform_id: string }>('select reform_id from reforms order by reform_id');
-      const items = personId
-        ? (
-            await db.query<OnBehalfItem>(
-              `select object_type, object_id, name, reform_id, institution, due_date, days_overdue from v_delivery_flags
-                where owner_person_id = $1 and status not in ('complete', 'cancelled')
-                  and ($2::text is null or reform_id = $2)
-                order by days_overdue > 0 desc, days_overdue desc, is_stale desc, due_date nulls last limit 200`,
-              [personId, reformFilter],
-            )
-          ).rows
-        : [];
-      // Open items without a named person (institutional-owner items under the revised scope) so
-      // Secretariat staff can enter updates on behalf of someone even before a person is assigned.
-      const otherItems = personId
-        ? (
-            await db.query<OnBehalfItem>(
-              `select object_type, object_id, name, reform_id, institution, due_date, days_overdue from v_delivery_flags
-                where owner_person_id is distinct from $1 and status not in ('complete', 'cancelled')
-                  and ($2::text is null or reform_id = $2)
-                order by owner_person_id is null desc, days_overdue > 0 desc, days_overdue desc, due_date nulls last limit 100`,
-              [personId, reformFilter],
-            )
-          ).rows
-        : [];
-      return { people: people.rows, reforms: reforms.rows.map((r) => r.reform_id), items, otherItems };
+      type OnBehalfPayload = {
+        people: { person_id: string; full_name: string }[];
+        reforms: string[];
+        items: OnBehalfItem[];
+        other_items: OnBehalfItem[];
+      };
+      // One single round trip, evaluating v_delivery_flags at most once when a person is selected.
+      const { rows } = await db.query<OnBehalfPayload>(
+        `with open_flags as materialized (
+           select object_type, object_id, name, reform_id, institution, due_date::text as due_date,
+                  days_overdue, is_stale, owner_person_id
+             from v_delivery_flags
+            where $1::uuid is not null
+              and status not in ('complete', 'cancelled')
+              and ($2::text is null or reform_id = $2)
+         )
+         select
+           coalesce((select json_agg(t) from (
+             select person_id::text as person_id, full_name from people where is_active order by full_name
+           ) t), '[]'::json) as people,
+           coalesce((select array_agg(reform_id order by reform_id) from reforms), '{}') as reforms,
+           coalesce((select json_agg(t) from (
+             select object_type, object_id, name, reform_id, institution, due_date, days_overdue
+               from open_flags
+              where owner_person_id = $1::uuid
+              order by days_overdue > 0 desc, days_overdue desc, is_stale desc, due_date nulls last
+              limit 200
+           ) t), '[]'::json) as items,
+           coalesce((select json_agg(t) from (
+             select object_type, object_id, name, reform_id, institution, due_date, days_overdue
+               from open_flags
+              where owner_person_id is distinct from $1::uuid
+              order by owner_person_id is null desc, days_overdue > 0 desc, days_overdue desc, due_date nulls last
+              limit 100
+           ) t), '[]'::json) as other_items`,
+        [personId, reformFilter],
+      );
+      const raw = rows[0]!;
+      return { people: raw.people, reforms: raw.reforms, items: raw.items, otherItems: raw.other_items };
     })
   : null;
 ---

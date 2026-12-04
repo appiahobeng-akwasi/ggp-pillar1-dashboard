@@ -18,21 +18,23 @@ const allowed = BULK_ROLES.includes(user.role);
 if (!allowed) Astro.response.status = 403;
 
 let waiting = new Map<string, WaitingFor>();
-const uploads = allowed
-  ? await asUser(user.claims, async (db) => {
-      const { rows } = await db.query<{ submission_id: string; file_name: string; created_at: string; status: string; quality_score: string | null }>(
-        `select s.submission_id, b.file_name, s.created_at::text, s.status,
-                (select r.quality_score from dq_runs r where r.submission_id = s.submission_id order by r.started_at desc, r.attempt_no desc limit 1) as quality_score
-           from submissions s join upload_batches b on b.batch_id = s.batch_id
-          where s.submitted_by = (me()).user_id and s.route = 'bulk_upload'
-          order by s.created_at desc limit 50`,
-      );
-      // Who each upload still waiting is waiting for (decision 189).
-      waiting = await loadWaitingFor(db, rows.filter((r) => r.status === 'proposed').map((r) => r.submission_id));
-      return rows;
-    })
-  : [];
-const approvers = allowed ? await uploadApprovers(user) : [];
+const [uploads, approvers] = allowed
+  ? await Promise.all([
+      asUser(user.claims, async (db) => {
+        const { rows } = await db.query<{ submission_id: string; file_name: string; created_at: string; status: string; quality_score: string | null }>(
+          `select s.submission_id, b.file_name, s.created_at::text, s.status,
+                  (select r.quality_score from dq_runs r where r.submission_id = s.submission_id order by r.started_at desc, r.attempt_no desc limit 1) as quality_score
+             from submissions s join upload_batches b on b.batch_id = s.batch_id
+            where s.submitted_by = (me()).user_id and s.route = 'bulk_upload'
+            order by s.created_at desc limit 50`,
+        );
+        // Who each upload still waiting is waiting for (decision 189).
+        waiting = await loadWaitingFor(db, rows.filter((r) => r.status === 'proposed').map((r) => r.submission_id));
+        return rows;
+      }),
+      uploadApprovers(user),
+    ])
+  : [[], []];
 ---
 
 <Base title={t(lang, 'bulk.title')}>
