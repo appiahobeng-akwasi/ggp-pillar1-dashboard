@@ -10,7 +10,8 @@ import { dateAt, scaleFrom, type GanttKind } from '../lib/gantt';
 import { daysBetween, edgeDate, isDate, MAX_EDITS, moveBy, samePlan, withEnd, withStart, type Plan } from '../lib/gantt-edit';
 import { draftStore, DRAFT_MAX_AGE_MS } from './draft-store';
 
-type Item = { k: string; kind: GanttKind; id: string; s: string | null; e: string | null; v: string };
+/** w: the person's own change to the item waiting for approval, its dates and when it was sent (decision 208). */
+type Item = { k: string; kind: GanttKind; id: string; s: string | null; e: string | null; v: string; w?: { s: string | null; e: string | null; at: number } };
 type Config = {
   chart: string;
   owner: string;
@@ -598,6 +599,8 @@ function start(config: Config): void {
       if (!item || (item.v !== d.v && !(d.os !== undefined && d.os === item.s && d.oe === item.e))) continue;
       const plan = { start: item.kind === 'milestone' ? null : d.s, end: d.e };
       if (samePlan(plan, original(item))) continue;
+      // Sent since, from here or from the item's own page: it is waiting for approval, not unsent.
+      if (item.w && (samePlan(plan, { start: item.w.s, end: item.w.e }) || item.w.at >= draft.savedAt)) continue;
       edits.set(d.k, plan);
       render(d.k);
       kept += 1;

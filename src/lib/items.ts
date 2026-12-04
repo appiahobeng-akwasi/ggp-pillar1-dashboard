@@ -116,6 +116,9 @@ export type LatestSubmission = {
   submissionId: string;
   rows: GateRow[];
   status: string;
+  /** How it was sent ('web_form' for oneself, 'on_behalf' for someone else) and for whom. */
+  route: string;
+  onBehalfOf: string | null;
   reviewNote: string | null;
   createdAt: string;
   findings: { ruleId: string; severity: string; field: string | null; messageEn: string; messageFr: string }[];
@@ -124,8 +127,8 @@ export type LatestSubmission = {
 
 /** The signed-in person's latest submission for this item, with the gate's findings. */
 export async function loadLatestSubmission(db: pg.PoolClient, entity: DeliveryEntity, id: string): Promise<LatestSubmission | null> {
-  const { rows } = await db.query<{ submission_id: string; payload: { rows?: GateRow[] }; status: string; review_note: string | null; created_at: string; dq_run_id: string | null; quality_score: string | null }>(
-    `select s.submission_id, s.payload, s.status, s.review_note, s.created_at::text, s.dq_run_id,
+  const { rows } = await db.query<{ submission_id: string; payload: { rows?: GateRow[] }; status: string; route: string; on_behalf_of: string | null; review_note: string | null; created_at: string; dq_run_id: string | null; quality_score: string | null }>(
+    `select s.submission_id, s.payload, s.status, s.route, s.on_behalf_of_person_id::text as on_behalf_of, s.review_note, s.created_at::text, s.dq_run_id,
             (select r.quality_score from dq_runs r where r.submission_id = s.submission_id order by r.started_at desc, r.attempt_no desc limit 1) as quality_score
        from submissions s
       where s.submitted_by = (me()).user_id and s.status <> 'withdrawn'
@@ -145,6 +148,8 @@ export async function loadLatestSubmission(db: pg.PoolClient, entity: DeliveryEn
     submissionId: row.submission_id,
     rows: Array.isArray(row.payload.rows) ? row.payload.rows : [],
     status: row.status,
+    route: row.route,
+    onBehalfOf: row.on_behalf_of,
     reviewNote: row.review_note,
     createdAt: row.created_at,
     qualityScore: row.quality_score === null ? null : Number(row.quality_score),

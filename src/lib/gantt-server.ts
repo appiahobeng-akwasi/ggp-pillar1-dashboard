@@ -27,6 +27,7 @@ import { asUser } from './server-db';
 import { isAdminRole, mayPropose } from './single-record-server';
 import { makeLabeller, type LookupRow } from './views';
 import { newFormToken, sendUpdate } from './updates';
+import { loadWaitingFor, waitingForText } from './waiting-for';
 
 type User = NonNullable<App.Locals['user']>;
 
@@ -100,17 +101,55 @@ export async function mayEditChart(db: pg.PoolClient, user: Pick<User, 'role'>, 
   return rows[0]?.ok === true;
 }
 
-/** Items with a change already waiting for approval, among those the person may see. */
-export async function pendingItems(db: pg.PoolClient, chart: string): Promise<Set<string>> {
-  const { rows } = await db.query<{ k: string }>(
-    `select distinct (r.e ->> 'entity') || ':' || (r.e ->> 'id') as k
-       from submissions s cross join lateral jsonb_array_elements(s.payload -> 'rows') as r(e)
+/**
+ * A change to an item waiting for approval, as the chart shows it (decision 208): the dates it
+ * asks for (only those it changes), whether it is the person's own, when it was sent, and who it is
+ * waiting for.
+ */
+export type WaitingChange = {
+  start?: string | null;
+  end?: string | null;
+  mine: boolean;
+  /** When it was sent, in milliseconds, to compare with a change kept on the device. */
+  at: number;
+  /** "Waiting for Mike Nkongolo"; null once approved and being applied. */
+  waitingFor: string | null;
+};
+
+const DATE_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+const dateOrNull = (v: unknown): string | null => (typeof v === 'string' && DATE_TEXT.test(v) ? v : null);
+
+/**
+ * Items with a change waiting for approval, among those the person may see (row-level security
+ * decides): for each item the newest such change, the person's own before anyone else's.
+ */
+export async function waitingItems(db: pg.PoolClient, chart: string, userId: string, lang: Lang): Promise<Map<string, WaitingChange>> {
+  const { rows } = await db.query<{ k: string; submission_id: string; status: string; mine: boolean; at: number; kind: string; fields: Record<string, unknown> | null }>(
+    `select distinct on (k.k) k.k, s.submission_id::text, s.status, s.submitted_by = $2 as mine,
+            (extract(epoch from s.created_at) * 1000)::float8 as at, r.e ->> 'entity' as kind, r.e -> 'fields' as fields
+       from submissions s
+      cross join lateral jsonb_array_elements(s.payload -> 'rows') as r(e)
+      cross join lateral (select (r.e ->> 'entity') || ':' || (r.e ->> 'id') as k) k
       where s.status in ('proposed', 'approved')
         and r.e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
-        and case when $1 = 'programme' then cardinality(s.reform_ids) = 0 else $1 = any (s.reform_ids) end`,
-    [chart],
+        and case when $1 = 'programme' then cardinality(s.reform_ids) = 0 else $1 = any (s.reform_ids) end
+      order by k.k, s.submitted_by = $2 desc, s.created_at desc`,
+    [chart, userId],
   );
-  return new Set(rows.map((r) => r.k));
+  const proposed = rows.filter((r) => r.status === 'proposed').map((r) => r.submission_id);
+  const waitingFor = await loadWaitingFor(db, proposed);
+  const found = new Map<string, WaitingChange>();
+  for (const r of rows) {
+    const fields = r.fields ?? {};
+    const change: WaitingChange = { mine: r.mine, at: Number(r.at), waitingFor: null };
+    if (r.kind !== 'milestone' && 'start_date' in fields) change.start = dateOrNull(fields['start_date']);
+    const endName = r.kind === 'milestone' ? 'planned_date' : 'due_date';
+    if (endName in fields) change.end = dateOrNull(fields[endName]);
+    const who = waitingFor.get(r.submission_id);
+    if (who) change.waitingFor = waitingForText(lang, who);
+    found.set(r.k, change);
+  }
+  return found;
 }
 
 const TABLES: Record<GanttKind, { table: string; id: string; rag: (start: string, end: string) => string }> = {
@@ -220,7 +259,7 @@ function extendLabel(lang: Lang, ext: Impact['extensions'][number]): string {
 }
 
 export type ReviewLine = { key: string; title: string; text: string; rating: string | null };
-export type ReviewEffect = { text: string; tone: 'parent' | 'outside' | 'stage'; extend: { key: string; label: string; rating: string | null } | null };
+export type ReviewEffect = { text: string; tone: 'parent' | 'outside' | 'stage' | 'waiting'; extend: { key: string; label: string; rating: string | null } | null };
 export type Review = {
   ok: true;
   token: string;
@@ -290,6 +329,14 @@ export async function reviewChange(user: User, lang: Lang, chart: string, edits:
       }
       return { text: effectText(lang, e), tone: e.type === 'children_outside' ? ('outside' as const) : ('stage' as const), extend: null };
     });
+    // A change of the person's own still waiting for an item moved here is replaced by this one
+    // (decision 208), so they know before sending, and know its other details stay.
+    const waiting = await waitingItems(db, chart, user.userId, lang);
+    for (const c of impact.changes) {
+      const mine = waiting.get(itemKey(c.item));
+      if (!mine?.mine || mine.waitingFor === null) continue;
+      effects.push({ text: t(lang, 'gantt.edit.effect_replaces', { id: c.item.id, waiting: mine.waitingFor }), tone: 'waiting', extend: null });
+    }
     const n = impact.changes.length;
     const headline = [
       t(lang, n === 1 ? 'gantt.edit.headline_one' : 'gantt.edit.headline_many', { n }),
@@ -322,7 +369,7 @@ export type SendInput = { edits: GanttEdit[]; extend: string[]; reason: string |
 export type Problem = { id: string | null; href: string | null; text: string };
 
 export type SendResult =
-  | { ok: true; approver: string | null }
+  | { ok: true; approver: string | null; replaced: boolean }
   | { ok: false; message: string; problems: Problem[]; submissionId: string | null; field?: 'reason' | 'approver' };
 
 /**
@@ -348,14 +395,15 @@ export async function sendChange(user: User, lang: Lang, chart: string, input: S
   const problem = checkApproverChoice(input.approver, candidates);
   if (problem) return { ok: false, message: t(lang, `approver.${problem}` as MessageKey), problems: [], submissionId: input.submissionId, field: 'approver' };
   const approver = candidates.length > 0 ? input.approver : null;
-  const sent = await sendUpdate(user, rows, input.submissionId, null, input.token, approver);
-  if (sent.result.outcome === 'pass') return { ok: true, approver };
+  // Only dates change on the chart: a waiting change's other details are kept (decision 208).
+  const sent = await sendUpdate(user, rows, input.submissionId, null, input.token, approver, { keepFields: true });
+  if (sent.result.outcome === 'pass') return { ok: true, approver, replaced: sent.replaced > 0 };
   // The gate numbers rows in the order sent; the person knows them by the item's ID.
   const problems = sent.result.findings
     .filter((f) => f.severity !== 'fixed')
     .map((f): Problem => {
       const text = withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn);
-      const row = f.rowRef !== null ? rows[f.rowRef - 1] : undefined;
+      const row = f.rowRef !== null ? sent.rows[f.rowRef - 1] : undefined;
       return row?.id ? { id: row.id, href: `/items/${row.entity}/${encodeURIComponent(row.id)}`, text } : { id: null, href: null, text };
     });
   return { ok: false, message: t(lang, 'gantt.edit.rejected'), problems, submissionId: sent.submissionId };

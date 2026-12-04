@@ -1,5 +1,17 @@
 # Design system: "Growth"
 
+## Update v0.21: changes waiting for approval on the Gantt chart (4 Dec 2026, decision 208)
+
+- **Waiting outline:** where a change waiting for approval puts an item, the chart draws its shape
+  (bar or diamond) as an outline only: `fill: none`, 1.5 px `--color-rag-amber`, dashed `3 2`. It
+  sits under the item's own shape, so the approved dates stay on top and readable. The legend shows
+  the outline beside the **Change awaiting approval** chip.
+- **Who and when:** the chip's title and the row's accessible label say whose change it is and the
+  dates it gives ("Your change (15 Apr 2027) is waiting for approval."). No new colour or text size.
+- **Review line:** in the review dialog, a send that replaces a waiting change gets a line with a
+  dashed amber left border (`tone-waiting`), next to the solid borders the other effects use.
+- **Update card:** a change still waiting adds one sentence to the existing notice; no new style.
+
 ## Update v0.20: an update card that shows its gaps (4 Dec 2026, decision 207)
 
 - **Width:** the update card uses the page's width (`--content-max`), not the 720 px reading

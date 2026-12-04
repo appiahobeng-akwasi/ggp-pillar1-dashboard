@@ -36,7 +36,7 @@ import {
   type Zoom,
 } from '../lib/gantt';
 import { editable, itemKey } from '../lib/gantt-edit';
-import { loadEditItems, mayEditChart, pendingItems, PROGRAMME } from '../lib/gantt-server';
+import { loadEditItems, mayEditChart, PROGRAMME, waitingItems, type WaitingChange } from '../lib/gantt-server';
 import { approverName } from '../lib/approvers';
 import type { MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
@@ -70,13 +70,15 @@ const data = await asUser(user.claims, async (db) => {
   // Who may change the plan here: the same test the gate makes (rule B11).
   const mayEdit = items.length > 0 && (await mayEditChart(db, user, chosen));
   const editItems = mayEdit ? await loadEditItems(db, chosen) : [];
-  const pending = await pendingItems(db, chosen);
-  return { reforms, chosen, items, label: makeLabeller(lookups, lang), mayEdit, editItems, pending };
+  // Changes waiting for approval: shown where they will land, never as something still to send (decision 208).
+  const waiting = await waitingItems(db, chosen, user.userId, lang);
+  return { reforms, chosen, items, label: makeLabeller(lookups, lang), mayEdit, editItems, waiting };
 });
 
 // After a change was sent from this chart: who it went to (only someone this person sent to).
 const sent = Astro.url.searchParams.get('sent') === '1';
 const sentTo = sent ? await approverName(user, Astro.url.searchParams.get('to')) : null;
+const replacedOne = sent && Astro.url.searchParams.get('replaced') === '1';
 
 const rows = ganttRows(data.items);
 const page = ganttPage(rows, pageAsked);
@@ -125,7 +127,16 @@ const movableKeys = new Set(movable.map(itemKey));
 
 type Line =
   | { type: 'heading'; key: MessageKey }
-  | { type: 'row'; row: GanttRow; bar: GanttBar | null; diamond: GanttDiamond | null; aria: string; outside: string | null; key: string };
+  | {
+      type: 'row';
+      row: GanttRow;
+      bar: GanttBar | null;
+      diamond: GanttDiamond | null;
+      aria: string;
+      outside: string | null;
+      key: string;
+      waiting: { title: string; ghost: { x: number; w: number; h: number } | { x: number; w: null; h: null } | null } | null;
+    };
 
 function describe(row: GanttRow, bar: GanttBar | null, diamond: GanttDiamond | null): string {
   const s = row.source;
@@ -144,6 +155,32 @@ function describe(row: GanttRow, bar: GanttBar | null, diamond: GanttDiamond | n
   if (pct !== null && s.object_type === 'activity') parts.push(t(lang, 'gantt.aria_progress', { pct }));
   if (bar.slip) parts.push(t(lang, 'gantt.aria_slip', { date: date(s.forecast_date) }));
   return parts.join(' ');
+}
+
+/**
+ * A change waiting for approval: what it asks for and who it waits for, in words, and a dashed
+ * outline where the item will be once it is approved, when it moves the dates (decision 208).
+ */
+function waitingLine(row: GanttRow, change: WaitingChange | undefined): Extract<Line, { type: 'row' }>['waiting'] {
+  if (!change) return null;
+  const s = row.source;
+  const milestone = row.kind === 'milestone';
+  const moves = change.end !== undefined || (!milestone && change.start !== undefined);
+  const from = !milestone && change.start !== undefined ? change.start : s.start_date;
+  const to = change.end !== undefined ? change.end : s.due_date;
+  const span = milestone ? date(to) : t(lang, 'gantt.edit.span', { from: date(from), to: date(to) });
+  const title = [
+    moves ? t(lang, change.mine ? 'gantt.waiting_yours_dates' : 'gantt.waiting_dates', { span }) : t(lang, change.mine ? 'gantt.waiting_yours' : 'gantt.waiting_other'),
+    change.waitingFor ? `${change.waitingFor}.` : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  if (!moves) return { title, ghost: null };
+  const x0 = scale.x(milestone ? to : from);
+  const x1 = scale.xEnd(to);
+  if (x0 === null || x1 === null) return { title, ghost: null };
+  if (milestone) return { title, ghost: { x: (x0 + x1) / 2, w: null, h: null } };
+  return { title, ghost: { x: x0, w: Math.max(4, x1 - x0), h: row.level === 2 ? BAR_H : SUMMARY_H + 4 } };
 }
 
 const lines: Line[] = [];
@@ -168,7 +205,8 @@ for (const row of page.rows) {
   const ends = isMilestone ? begins : span.end;
   const outside = scale.outside(begins) === 'before' ? t(lang, 'gantt.before') : scale.outside(ends) === 'after' ? t(lang, 'gantt.after') : null;
   const key = itemKey({ kind: row.kind, id: row.source.object_id });
-  lines.push({ type: 'row', row, bar, diamond, aria: [describe(row, bar, diamond), outside].filter(Boolean).join(' '), outside, key });
+  const waiting = waitingLine(row, data.waiting.get(key));
+  lines.push({ type: 'row', row, bar, diamond, aria: [describe(row, bar, diamond), outside, waiting?.title].filter(Boolean).join(' '), outside, key, waiting });
 }
 
 const reformName = (r: { reform_id: string; name_en: string; name_fr: string | null }) => `${r.reform_id}: ${lang === 'fr' && r.name_fr ? r.name_fr : r.name_en}`;
@@ -197,7 +235,14 @@ const config = data.mayEdit
       barH: BAR_H,
       summaryH: SUMMARY_H,
       diamond: DIAMOND,
-      items: movable.map((i) => ({ k: itemKey(i), kind: i.kind, id: i.id, s: i.start, e: i.end, v: i.version })),
+      items: movable.map((i) => {
+        // The person's own change waiting for this item, so a copy of it kept on the device is not
+        // offered again as something still to send (decision 208).
+        const w = data.waiting.get(itemKey(i));
+        const moves = w?.mine === true && (w.end !== undefined || (i.kind !== 'milestone' && w.start !== undefined));
+        const sent = moves ? { s: i.kind === 'milestone' ? null : w.start !== undefined ? w.start : i.start, e: w.end !== undefined ? w.end : i.end, at: w.at } : undefined;
+        return { k: itemKey(i), kind: i.kind, id: i.id, s: i.start, e: i.end, v: i.version, ...(sent ? { w: sent } : {}) };
+      }),
       strings: {
         start: t(lang, 'gantt.edit.start'),
         stop: t(lang, 'gantt.edit.stop'),
@@ -230,7 +275,8 @@ const configJson = config ? JSON.stringify(config).replace(/</g, '\\u003c') : nu
   {
     sent && (
       <p class="notice sent" role="status" data-testid="gantt-sent">
-        {sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, 'gantt.edit.sent_any')} {t(lang, 'gantt.edit.sent_note')}
+        {sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, 'gantt.edit.sent_any')} {replacedOne && <>{t(lang, 'card.replaced')} </>}
+        {t(lang, 'gantt.edit.sent_note')}
       </p>
     )
   }
@@ -339,8 +385,8 @@ const configJson = config ? JSON.stringify(config).replace(/</g, '\\u003c') : nu
                         {line.row.source.object_id}
                         {line.row.continued && <span class="continued">({t(lang, 'gantt.continued')})</span>}
                         {line.row.level === 2 && <RagPill rag={line.row.source.rag} label={rating(line.row.source.rag)} />}
-                        {data.pending.has(line.key) && (
-                          <span class="pending-chip" data-testid="gantt-pending">
+                        {line.waiting && (
+                          <span class="pending-chip" data-testid="gantt-pending" title={line.waiting.title}>
                             {t(lang, 'gantt.pending')}
                           </span>
                         )}
@@ -364,6 +410,20 @@ const configJson = config ? JSON.stringify(config).replace(/</g, '\\u003c') : nu
                           <path class="band" d={rowBands} />
                           {rowMinor && <path class="minor" d={rowMinor} />}
                           <path class="grid" d={rowGrid} />
+                          {line.waiting?.ghost &&
+                            (line.waiting.ghost.w === null ? (
+                              <path class="waiting-shape" data-testid="gantt-waiting" d={diamondPath(line.waiting.ghost.x, DIAMOND + 2)} />
+                            ) : (
+                              <rect
+                                class="waiting-shape"
+                                data-testid="gantt-waiting"
+                                x={line.waiting.ghost.x}
+                                y={MID - line.waiting.ghost.h / 2 - 2}
+                                width={line.waiting.ghost.w}
+                                height={line.waiting.ghost.h + 4}
+                                rx={(line.waiting.ghost.h + 4) / 2}
+                              />
+                            ))}
                           <g class="shape">
                             {line.bar && line.row.level < 2 && (
                               <rect class={`summary lvl-${line.row.level}`} x={line.bar.x} y={MID - SUMMARY_H / 2} width={line.bar.w} height={SUMMARY_H} rx={SUMMARY_H / 2} />
@@ -477,6 +537,9 @@ const configJson = config ? JSON.stringify(config).replace(/</g, '\\u003c') : nu
               {t(lang, 'gantt.legend_today')}
             </li>
             <li>
+              <svg width="44" height="18" aria-hidden="true">
+                <rect class="waiting-shape" x="2" y="1" width="40" height="16" rx="8" />
+              </svg>
               <span class="pending-chip">{t(lang, 'gantt.pending')}</span>
               {t(lang, 'gantt.legend_pending')}
             </li>
@@ -734,6 +797,13 @@ const configJson = config ? JSON.stringify(config).replace(/</g, '\\u003c') : nu
     fill: var(--color-surface);
     stroke: var(--color-text-muted);
     stroke-width: 1.25;
+  }
+  /* Where a change waiting for approval will put the item: the same dashes as its label. */
+  .waiting-shape {
+    fill: none;
+    stroke: var(--color-rag-amber);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2;
   }
   .diamond {
     stroke: var(--color-surface);

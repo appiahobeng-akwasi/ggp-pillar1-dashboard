@@ -9,6 +9,8 @@ import { MAX_EVIDENCE_BYTES } from './evidence/sniff';
 import { storage } from './platform/s3-storage';
 import { isUuid } from './http';
 import { asUser, inServerTransaction } from './server-db';
+import { approverCandidates } from './approvers';
+import { itemKeyOf, replaceWaiting, type Replace, type Replacement, type Waiting } from './supersede';
 
 type User = NonNullable<App.Locals['user']>;
 
@@ -57,8 +59,12 @@ export async function sendUpdate(
   formToken: string | null = null,
   /** The approver the sender chose (decision 168); null for anyone eligible. */
   approverId: string | null = null,
-): Promise<{ submissionId: string; result: GateResult }> {
-  const payload = JSON.stringify({ rows });
+  /**
+   * Whether this change replaces the sender's change to the same item still waiting for approval
+   * (decision 208), and how (see Replace). Null: it does not.
+   */
+  replace: Replace | null = null,
+): Promise<{ submissionId: string; result: GateResult; rows: GateRow[]; replaced: number }> {
   const route = onBehalf ? 'on_behalf' : 'web_form';
   const details = [onBehalf?.channel ?? null, onBehalf?.receivedOn ?? null, onBehalf?.note ?? null, onBehalf?.instructionUploadId ?? null];
   let token = formToken !== null && TOKEN.test(formToken) ? formToken : null;
@@ -67,10 +73,22 @@ export async function sendUpdate(
     const earlier = await asUser(user.claims, async (db) =>
       (await db.query<{ submission_id: string; status: string }>('select submission_id, status from submissions where submitted_by = $1 and client_token = $2', [user.userId, token])).rows[0],
     );
-    if (earlier && ['proposed', 'approved', 'applied'].includes(earlier.status)) return { submissionId: earlier.submission_id, result: ALREADY_SENT };
+    if (earlier && ['proposed', 'approved', 'applied'].includes(earlier.status)) return { submissionId: earlier.submission_id, result: ALREADY_SENT, rows, replaced: 0 };
     if (earlier && REUSABLE.includes(earlier.status)) previousSubmissionId = earlier.submission_id;
     else if (earlier) token = null; // withdrawn: this is a fresh send
   }
+  let replaces: string[] = [];
+  if (replace) {
+    const plan = await planReplacement(user, rows, route, onBehalf?.personId ?? null, approverId, replace);
+    if (plan.sameAs) {
+      // Exactly this change is already waiting: nothing new is sent, and any older copy goes.
+      const replaced = await withdrawReplaced(user, plan.replaces.filter((id) => id !== plan.sameAs));
+      return { submissionId: plan.sameAs, result: ALREADY_SENT, rows: plan.rows, replaced };
+    }
+    rows = plan.rows;
+    replaces = plan.replaces;
+  }
+  const payload = JSON.stringify({ rows });
   const submissionId = await asUser(user.claims, async (db) => {
     // A rejected attempt is reused only for the same kind of entry, for the same person.
     if (previousSubmissionId) {
@@ -99,14 +117,71 @@ export async function sendUpdate(
       (await db.query<{ submission_id: string }>('select submission_id from submissions where submitted_by = $1 and client_token = $2', [user.userId, token])).rows[0],
     );
     if (!other) throw new Error('The update could not be saved.');
-    return { submissionId: other.submission_id, result: ALREADY_SENT };
+    return { submissionId: other.submission_id, result: ALREADY_SENT, rows, replaced: 0 };
   }
   const { result } = await inServerTransaction(async (db) => {
     const run = await runGateForSubmission(db, { submissionId, actingUserId: user.userId });
     if (run.result.outcome === 'pass' && onBehalf) await notifyEnteredFor(db, submissionId);
     return run;
   });
-  return { submissionId, result };
+  // Only once the new change is through the checks: until then the earlier one stays waiting.
+  const replaced = result.outcome === 'pass' ? await withdrawReplaced(user, replaces.filter((id) => id !== submissionId)) : 0;
+  return { submissionId, result, rows, replaced };
+}
+
+/**
+ * The sender's own requests still waiting for approval that change any item this change does,
+ * sent the same way (for themself, or for the same person), oldest first.
+ */
+async function loadOwnWaiting(user: User, rows: GateRow[], route: string, onBehalfPersonId: string | null): Promise<Waiting[]> {
+  const keys = [...new Set(rows.filter((r) => r.op === 'update' && r.id).map(itemKeyOf))];
+  if (keys.length === 0) return [];
+  return asUser(user.claims, async (db) => {
+    const found = await db.query<{ submission_id: string; rows: GateRow[] | null; approver: string | null }>(
+      `select s.submission_id::text, s.payload -> 'rows' as rows, s.assigned_approver::text as approver
+         from submissions s
+        where s.submitted_by = (select (me()).user_id) and s.status = 'proposed' and s.route = $1
+          and s.on_behalf_of_person_id is not distinct from $2
+          and exists (select 1 from jsonb_array_elements(s.payload -> 'rows') r(e)
+                       where r.e ->> 'op' = 'update' and (r.e ->> 'entity') || ':' || (r.e ->> 'id') = any ($3))
+        order by s.created_at, s.submission_id`,
+      [route, onBehalfPersonId, keys],
+    );
+    return found.rows.map((r) => ({ submissionId: r.submission_id, rows: Array.isArray(r.rows) ? r.rows : [], approver: r.approver }));
+  });
+}
+
+/**
+ * What to send in place of the sender's waiting changes. When the request takes along rows for
+ * other items, the person chosen to approve it must be able to approve those too; if not, the
+ * change is sent on its own, as before, and nothing is replaced.
+ */
+async function planReplacement(
+  user: User,
+  rows: GateRow[],
+  route: string,
+  onBehalfPersonId: string | null,
+  approverId: string | null,
+  replace: Replace,
+): Promise<Replacement> {
+  const plan = replaceWaiting(rows, await loadOwnWaiting(user, rows, route, onBehalfPersonId), { ...replace, approver: approverId });
+  if (plan.replaces.length === 0 || approverId === null || plan.rows.length === rows.length) return plan;
+  const candidates = await approverCandidates(user, plan.rows, onBehalfPersonId);
+  if (candidates.some((c) => c.userId === approverId)) return plan;
+  return { rows: [...rows], replaces: [], sameAs: null };
+}
+
+/** The replaced requests leave the approver's list, as if the sender had withdrawn them. */
+async function withdrawReplaced(user: User, submissionIds: string[]): Promise<number> {
+  if (submissionIds.length === 0) return 0;
+  return asUser(user.claims, async (db) => {
+    const res = await db.query(
+      `update submissions set status = 'withdrawn'
+        where submission_id = any ($1::uuid[]) and submitted_by = (select (me()).user_id) and status = 'proposed'`,
+      [submissionIds],
+    );
+    return res.rowCount ?? 0;
+  });
 }
 
 /** The signed-in person's own checked uploads (row-level security keeps others out). */

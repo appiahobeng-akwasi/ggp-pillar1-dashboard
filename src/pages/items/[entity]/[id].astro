@@ -135,6 +135,9 @@ const focusField = focus === 'owner' ? 'owner_person_id' : focus === 'plan' ? (e
 let formValues: Record<string, unknown> = { ...item.record, date_change_reason: null, date_change_impact: null };
 let pendingUploads: { uploadId: string; fileName: string; title: string; evidenceType: string; evidenceDate: string; source: string }[] = [];
 let submissionId: string | null = latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status) ? latest.submissionId : null;
+// The change still waiting that the card shows, and sends back with the form, so that sending
+// replaces only what the person saw in full (decision 208).
+let shownWaiting: string | null = null;
 const wantsJson = (Astro.request.headers.get('accept') ?? '').includes('application/json');
 // One token per rendering of the form, sent back with it: a retry or a double click of the same
 // form finds the first update instead of making a second (security review I2).
@@ -179,6 +182,8 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
   const version = typeof postedVersion === 'string' && !Number.isNaN(parseDbTime(postedVersion)) ? postedVersion : item.version;
   const formSubmission = form.get('submission_id');
   if (isUuid(formSubmission)) submissionId = formSubmission;
+  const formWaiting = form.get('waiting_id');
+  shownWaiting = isUuid(formWaiting) ? formWaiting : null;
 
   // Without JavaScript, a single file comes with the form; check it like a resumable upload.
   const uploadIds = form.getAll('evidence_upload_id').filter((v): v is string => isUuid(v));
@@ -247,10 +252,14 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
   } else if (approverProblem) {
     // Nothing is sent until someone who may approve it is chosen.
   } else {
-    const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken, approvers.length > 0 ? (approverChoice ?? null) : null);
+    // The card showed the change still waiting in full, so what it sends replaces it; a waiting
+    // change it did not show (sent from another tab meanwhile) keeps its details (decision 208).
+    const replace = { keepFields: false, seen: shownWaiting ? [shownWaiting] : [] };
+    const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken, approvers.length > 0 ? (approverChoice ?? null) : null, replace);
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
-      const next = sentLink(`/items/${entity}/${id}`, approvers.length > 0 ? (approverChoice ?? null) : null, '1', onBehalfPerson ? { for: onBehalfPerson.person_id } : {});
+      const extra: Record<string, string> = { ...(onBehalfPerson ? { for: onBehalfPerson.person_id } : {}), ...(sent.replaced > 0 ? { replaced: '1' } : {}) };
+      const next = sentLink(`/items/${entity}/${id}`, approvers.length > 0 ? (approverChoice ?? null) : null, '1', extra);
       if (wantsJson) return Response.json({ ok: true, redirect: next });
       return Astro.redirect(next, 303);
     }
@@ -276,6 +285,13 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
     });
   }
   }
+} else if (latest?.status === 'proposed' && latest.route === (onBehalfPerson ? 'on_behalf' : 'web_form') && latest.onBehalfOf === (onBehalfPerson?.person_id ?? null)) {
+  // The person's own change still waiting for approval, in the card (decision 208): they see what
+  // they sent, and changing it and sending again replaces it, so there is never a second request.
+  // Only one sent the same way as now: for themself, or for the same person they enter this for.
+  const waitingRow = latest.rows.find((r) => r.entity === entity && r.id === id && r.op === 'update');
+  formValues = { ...item.record, date_change_reason: null, date_change_impact: null, ...(waitingRow?.fields ?? {}) };
+  shownWaiting = latest.submissionId;
 } else if (latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status)) {
   // Show the last attempt again so the person can fix it.
   const updateRow = latest.rows.find((r) => r.entity === entity && r.id === id);
@@ -623,15 +639,18 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     sent && (
       <Toast
         testId="sent"
-        message={
+        message={[
           sentTo
             ? onBehalfPerson
               ? t(lang, 'approver.sent_to_for', { name: sentTo, for: onBehalfPerson.full_name })
               : t(lang, 'approver.sent_to', { name: sentTo })
             : onBehalfPerson
               ? t(lang, 'onbehalf.sent_for', { name: onBehalfPerson.full_name })
-              : t(lang, 'card.sent')
-        }
+              : t(lang, 'card.sent'),
+          Astro.url.searchParams.get('replaced') === '1' ? t(lang, 'card.replaced') : null,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       />
     )
   }
@@ -643,6 +662,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     <p class="notice" role="status">
       {t(lang, 'card.awaiting')}
       {loaded.waiting && <> <span data-testid="waiting-for">{waitingForText(lang, loaded.waiting)}.</span></>}
+      {canSubmit && shownWaiting && <> {t(lang, 'card.awaiting_edit')}</>}
     </p>
   )}
   {latest?.status === 'returned' && latest.reviewNote && <p class="error" role="alert">{t(lang, 'card.returned', { note: latest.reviewNote })}</p>}
@@ -775,6 +795,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
           </fieldset>
         )}
         <input type="hidden" name="submission_id" value={submissionId ?? ''} />
+        <input type="hidden" name="waiting_id" value={shownWaiting ?? ''} />
         <input type="hidden" name="form_token" value={formToken} />
 
         {sections.map((sec) => (
