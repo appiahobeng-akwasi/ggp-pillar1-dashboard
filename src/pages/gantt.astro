@@ -35,8 +35,9 @@ import {
   type GanttSource,
   type Zoom,
 } from '../lib/gantt';
-import { editable, itemKey } from '../lib/gantt-edit';
-import { loadEditItems, mayEditChart, PROGRAMME, waitingItems, type WaitingChange } from '../lib/gantt-server';
+import { editable, itemKey, type EditItem } from '../lib/gantt-edit';
+import { hydrateWaitingRows, PROGRAMME, type RawWaitingRow, type WaitingChange } from '../lib/gantt-server';
+import { isAdminRole, mayPropose } from '../lib/single-record-server';
 import { approverName } from '../lib/approvers';
 import type { MessageKey } from '../i18n';
 import { asUser } from '../lib/server-db';
@@ -53,26 +54,83 @@ const zoom: Zoom = isZoom(zoomAsked) ? zoomAsked : 'months';
 const today = kinshasaDay(new Date().toISOString());
 
 const data = await asUser(user.claims, async (db) => {
-  const { rows: reforms } = await db.query<{ reform_id: string; name_en: string; name_fr: string | null }>(
-    'select reform_id, name_en, name_fr from reforms order by reform_id',
+  type GanttDeliveryRow = GanttSource & { version: string; stage: string | null; gate: boolean };
+  type GanttPayload = {
+    chosen: string;
+    reforms: { reform_id: string; name_en: string; name_fr: string | null }[];
+    items: GanttDeliveryRow[];
+    lookups: LookupRow[];
+    in_scope: boolean;
+    waiting_rows: RawWaitingRow[];
+  };
+  const checkScope = mayPropose(user) && !isAdminRole(user);
+  // Single round trip for the Gantt chart: resolves the chosen reform, scans v_delivery_items
+  // once (building both chart rows and editor items), reads labels, scope, and waiting changes.
+  const { rows } = await db.query<GanttPayload>(
+    `with r as materialized (
+       select reform_id, name_en, name_fr from reforms order by reform_id
+     ),
+     chosen_chart as (
+       select case
+                when $1::text = 'programme' then 'programme'
+                when exists (select 1 from r where reform_id = $1::text) then $1::text
+                else coalesce((select reform_id from r limit 1), 'programme')
+              end as chart
+     ),
+     delivery as materialized (
+       select v.object_type, v.object_id, v.reform_id, v.name,
+              v.start_date::text as start_date, v.due_date::text as due_date,
+              v.forecast_date::text as forecast_date, v.actual_date::text as actual_date,
+              v.status, v.progress_pct, v.rag, v.workstream_id, v.deliverable_id, v.is_sample,
+              v.updated_at::text as version, m.pathway_stage as stage, coalesce(m.is_decision_gate, false) as gate
+         from v_delivery_items v
+         cross join chosen_chart c
+         left join milestones m on v.object_type = 'milestone' and m.milestone_id = v.object_id
+        where v.status <> 'cancelled'
+          and case when c.chart = 'programme' then v.object_type = 'milestone' and v.reform_id is null else v.reform_id = c.chart end
+     )
+     select
+       (select chart from chosen_chart) as chosen,
+       coalesce((select json_agg(r) from r), '[]'::json) as reforms,
+       coalesce((select json_agg(d) from delivery d), '[]'::json) as items,
+       coalesce((select json_agg(t) from (
+         select list_name, code, label_en, label_fr from lookup_values where list_name in ('delivery_status', 'rag')
+       ) t), '[]'::json) as lookups,
+       case when $2 then (select chart from chosen_chart) = any (my_reform_ids()) else false end as in_scope,
+       coalesce((select json_agg(t) from (
+         select distinct on (k.k) k.k, s.submission_id::text as submission_id, s.status, s.submitted_by = $3 as mine,
+                (extract(epoch from s.created_at) * 1000)::float8 as at, r2.e ->> 'entity' as kind, r2.e -> 'fields' as fields
+           from submissions s
+           cross join chosen_chart c
+           cross join lateral jsonb_array_elements(s.payload -> 'rows') as r2(e)
+           cross join lateral (select (r2.e ->> 'entity') || ':' || (r2.e ->> 'id') as k) k
+          where s.status in ('proposed', 'approved')
+            and r2.e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
+            and case when c.chart = 'programme' then cardinality(s.reform_ids) = 0 else c.chart = any (s.reform_ids) end
+          order by k.k, s.submitted_by = $3 desc, s.created_at desc
+       ) t), '[]'::json) as waiting_rows`,
+    [asked, checkScope, user.userId],
   );
-  const chosen = asked === PROGRAMME ? PROGRAMME : (reforms.find((r) => r.reform_id === asked)?.reform_id ?? reforms[0]?.reform_id ?? PROGRAMME);
-  // Cancelled work is not planned work, so it is left off the chart.
-  const { rows: items } = await db.query<GanttSource>(
-    `select object_type, object_id, reform_id, name, start_date::text, due_date::text, forecast_date::text, actual_date::text,
-            status, progress_pct, rag, workstream_id, deliverable_id, is_sample
-       from v_delivery_items
-      where status <> 'cancelled'
-        and case when $1 = 'programme' then object_type = 'milestone' and reform_id is null else reform_id = $1 end`,
-    [chosen],
-  );
-  const { rows: lookups } = await db.query<LookupRow>("select list_name, code, label_en, label_fr from lookup_values where list_name in ('delivery_status', 'rag')");
+  const raw = rows[0]!;
   // Who may change the plan here: the same test the gate makes (rule B11).
-  const mayEdit = items.length > 0 && (await mayEditChart(db, user, chosen));
-  const editItems = mayEdit ? await loadEditItems(db, chosen) : [];
-  // Changes waiting for approval: shown where they will land, never as something still to send (decision 208).
-  const waiting = await waitingItems(db, chosen, user.userId, lang);
-  return { reforms, chosen, items, label: makeLabeller(lookups, lang), mayEdit, editItems, waiting };
+  const mayEdit = raw.items.length > 0 && mayPropose(user) && (isAdminRole(user) || (raw.chosen !== PROGRAMME && raw.in_scope));
+  const editItems: EditItem[] = mayEdit
+    ? raw.items.map((r) => ({
+        kind: r.object_type,
+        id: r.object_id,
+        name: r.name,
+        start: r.object_type === 'milestone' ? null : r.start_date,
+        end: r.due_date,
+        status: r.status,
+        version: r.version,
+        deliverableId: r.object_type === 'workstream' ? null : r.deliverable_id,
+        workstreamId: r.object_type === 'deliverable' ? r.workstream_id : null,
+        stage: r.stage,
+        gate: r.gate,
+      }))
+    : [];
+  const waiting = await hydrateWaitingRows(db, raw.waiting_rows, lang);
+  return { reforms: raw.reforms, chosen: raw.chosen, items: raw.items, label: makeLabeller(raw.lookups, lang), mayEdit, editItems, waiting };
 });
 
 // After a change was sent from this chart: who it went to (only someone this person sent to).

@@ -41,65 +41,13 @@ export const PROGRAMME = 'programme';
 /** The most characters kept of the reason for a change. */
 export const MAX_REASON = 2000;
 
-/** The items on one chart as the editor knows them: plan, place, and a milestone's stage. */
-export async function loadEditItems(db: pg.PoolClient, chart: string): Promise<EditItem[]> {
-  const { rows } = await db.query<{
-    kind: GanttKind;
-    id: string;
-    name: string;
-    start_date: string | null;
-    due_date: string | null;
-    status: string;
-    version: string;
-    deliverable_id: string | null;
-    workstream_id: string | null;
-    stage: string | null;
-    gate: boolean;
-  }>(
-    `select v.object_type as kind, v.object_id as id, v.name, v.start_date::text as start_date, v.due_date::text as due_date, v.status,
-            v.updated_at::text as version, v.deliverable_id, v.workstream_id, m.pathway_stage as stage, coalesce(m.is_decision_gate, false) as gate
-       from v_delivery_items v
-       left join milestones m on v.object_type = 'milestone' and m.milestone_id = v.object_id
-      where v.status <> 'cancelled'
-        and case when $1 = 'programme' then v.object_type = 'milestone' and v.reform_id is null else v.reform_id = $1 end`,
-    [chart],
-  );
-  return rows.map((r) => ({
-    kind: r.kind,
-    id: r.id,
-    name: r.name,
-    // A milestone has no start: its one date is its planned date.
-    start: r.kind === 'milestone' ? null : r.start_date,
-    end: r.due_date,
-    status: r.status,
-    version: r.version,
-    deliverableId: r.kind === 'workstream' ? null : r.deliverable_id,
-    workstreamId: r.kind === 'deliverable' ? r.workstream_id : null,
-    stage: r.stage,
-    gate: r.gate,
-  }));
-}
-
-/** A reform's stages in order, named in the reader's language. The programme chart has none. */
-export async function loadStages(db: pg.PoolClient, chart: string, lang: Lang): Promise<StageInfo[]> {
-  if (chart === PROGRAMME) return [];
-  const { rows } = await db.query<StageInfo>(
-    `select s.stage as code, case when $2 = 'fr' then ps.label_fr else ps.label_en end as label, ps.sort_order as "order",
-            s.status, s.entry_date::text as entry, s.exit_date::text as exit
-       from reform_stages s join pathway_stages ps on ps.code = s.stage
-      where s.reform_id = $1 order by ps.sort_order`,
-    [chart, lang],
-  );
-  return rows;
-}
-
 /**
  * Whether this person may send changes for the chart: the rule of user_can_submit() for
  * activities and milestones (rule B11), which the gate applies again when the change is sent.
  * An administrator may change any chart; a reform lead or a contributor only a reform in their
  * scope; the programme chart is for administrators only.
  */
-export async function mayEditChart(db: pg.PoolClient, user: Pick<User, 'role'>, chart: string): Promise<boolean> {
+async function mayEditChart(db: pg.PoolClient, user: Pick<User, 'role'>, chart: string): Promise<boolean> {
   if (!mayPropose(user)) return false;
   if (isAdminRole(user)) return true;
   if (chart === PROGRAMME) return false;
@@ -125,25 +73,20 @@ export type WaitingChange = {
 const DATE_TEXT = /^\d{4}-\d{2}-\d{2}$/;
 const dateOrNull = (v: unknown): string | null => (typeof v === 'string' && DATE_TEXT.test(v) ? v : null);
 
-/**
- * Items with a change waiting for approval, among those the person may see (row-level security
- * decides): for each item the newest such change, the person's own before anyone else's.
- */
-export async function waitingItems(db: pg.PoolClient, chart: string, userId: string, lang: Lang): Promise<Map<string, WaitingChange>> {
-  const { rows } = await db.query<{ k: string; submission_id: string; status: string; mine: boolean; at: number; kind: string; fields: Record<string, unknown> | null }>(
-    `select distinct on (k.k) k.k, s.submission_id::text, s.status, s.submitted_by = $2 as mine,
-            (extract(epoch from s.created_at) * 1000)::float8 as at, r.e ->> 'entity' as kind, r.e -> 'fields' as fields
-       from submissions s
-      cross join lateral jsonb_array_elements(s.payload -> 'rows') as r(e)
-      cross join lateral (select (r.e ->> 'entity') || ':' || (r.e ->> 'id') as k) k
-      where s.status in ('proposed', 'approved')
-        and r.e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
-        and case when $1 = 'programme' then cardinality(s.reform_ids) = 0 else $1 = any (s.reform_ids) end
-      order by k.k, s.submitted_by = $2 desc, s.created_at desc`,
-    [chart, userId],
-  );
+export type RawWaitingRow = {
+  k: string;
+  submission_id: string;
+  status: string;
+  mine: boolean;
+  at: number;
+  kind: string;
+  fields: Record<string, unknown> | null;
+};
+
+/** Maps raw waiting submission rows and approver names into the per-item WaitingChange map. */
+export async function hydrateWaitingRows(db: pg.PoolClient, rows: RawWaitingRow[], lang: Lang): Promise<Map<string, WaitingChange>> {
   const proposed = rows.filter((r) => r.status === 'proposed').map((r) => r.submission_id);
-  const waitingFor = await loadWaitingFor(db, proposed);
+  const waitingFor = proposed.length > 0 ? await loadWaitingFor(db, proposed) : new Map();
   const found = new Map<string, WaitingChange>();
   for (const r of rows) {
     const fields = r.fields ?? {};
@@ -158,31 +101,68 @@ export async function waitingItems(db: pg.PoolClient, chart: string, userId: str
   return found;
 }
 
-const TABLES: Record<GanttKind, { table: string; id: string; rag: (start: string, end: string) => string }> = {
-  workstream: { table: 'workstreams', id: 'workstream_id', rag: (s, e) => `coalesce(t.rag_override, computed_rag(t.status, ${s}, ${e}, t.forecast_date, t.progress_pct))` },
-  deliverable: { table: 'deliverables', id: 'deliverable_id', rag: (s, e) => `coalesce(t.rag_override, computed_rag(t.status, ${s}, ${e}, t.forecast_date, t.progress_pct))` },
-  activity: { table: 'activities', id: 'activity_id', rag: (s, e) => `computed_rag(t.status, ${s}, ${e}, t.forecast_date, t.progress_pct)` },
-  milestone: { table: 'milestones', id: 'milestone_id', rag: (_s, e) => `computed_rag(t.status, null, ${e}, t.forecast_date, null)` },
-};
+/**
+ * Items with a change waiting for approval, among those the person may see (row-level security
+ * decides): for each item the newest such change, the person's own before anyone else's.
+ */
+export async function waitingItems(db: pg.PoolClient, chart: string, userId: string, lang: Lang): Promise<Map<string, WaitingChange>> {
+  const { rows } = await db.query<RawWaitingRow>(
+    `select distinct on (k.k) k.k, s.submission_id::text, s.status, s.submitted_by = $2 as mine,
+            (extract(epoch from s.created_at) * 1000)::float8 as at, r.e ->> 'entity' as kind, r.e -> 'fields' as fields
+       from submissions s
+      cross join lateral jsonb_array_elements(s.payload -> 'rows') as r(e)
+      cross join lateral (select (r.e ->> 'entity') || ':' || (r.e ->> 'id') as k) k
+      where s.status in ('proposed', 'approved')
+        and r.e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone')
+        and case when $1 = 'programme' then cardinality(s.reform_ids) = 0 else $1 = any (s.reform_ids) end
+      order by k.k, s.submitted_by = $2 desc, s.created_at desc`,
+    [chart, userId],
+  );
+  return hydrateWaitingRows(db, rows, lang);
+}
 
 /**
  * The rating each item would have with its new plan, worked out by the same function that rates
- * it everywhere (computed_rag, CLAUDE.md rule 10), and the rating it has now. A rating set by
- * hand stays as it is.
+ * it everywhere (computed_rag, CLAUDE.md rule 10), and the rating it has now. Batched into one
+ * query instead of one round trip per item. A rating set by hand stays as it is.
  */
 async function ratings(db: pg.PoolClient, plans: { item: EditItem; after: Plan }[]): Promise<Map<string, { from: string; to: string }>> {
   const found = new Map<string, { from: string; to: string }>();
-  for (const { item, after } of plans) {
-    const spec = TABLES[item.kind];
-    // A milestone has no start: its rating looks at the planned date only.
-    const milestone = item.kind === 'milestone';
-    const { rows } = await db.query<{ now: string; next: string }>(
-      `select ${milestone ? spec.rag('null', 't.planned_date') : spec.rag('t.start_date', 't.due_date')} as now,
-              ${milestone ? spec.rag('null', '$2::date') : spec.rag('$2::date', '$3::date')} as next
-         from ${spec.table} t where t.${spec.id} = $1`,
-      milestone ? [item.id, after.end] : [item.id, after.start, after.end],
-    );
-    if (rows[0] && rows[0].now !== rows[0].next) found.set(itemKey(item), { from: rows[0].now, to: rows[0].next });
+  if (plans.length === 0) return found;
+  const payload = plans.map(({ item, after }) => ({
+    kind: item.kind,
+    id: item.id,
+    start_date: item.kind === 'milestone' ? null : after.start,
+    end_date: after.end,
+  }));
+  const { rows } = await db.query<{ k: string; now: string; next: string }>(
+    `with input as (
+       select kind, id, start_date, end_date
+         from jsonb_to_recordset($1::jsonb) as x(kind text, id text, start_date date, end_date date)
+     )
+     select 'workstream:' || t.workstream_id as k,
+            coalesce(t.rag_override, computed_rag(t.status, t.start_date, t.due_date, t.forecast_date, t.progress_pct)) as now,
+            coalesce(t.rag_override, computed_rag(t.status, i.start_date, i.end_date, t.forecast_date, t.progress_pct)) as next
+       from input i join workstreams t on i.kind = 'workstream' and t.workstream_id = i.id
+     union all
+     select 'deliverable:' || t.deliverable_id,
+            coalesce(t.rag_override, computed_rag(t.status, t.start_date, t.due_date, t.forecast_date, t.progress_pct)),
+            coalesce(t.rag_override, computed_rag(t.status, i.start_date, i.end_date, t.forecast_date, t.progress_pct))
+       from input i join deliverables t on i.kind = 'deliverable' and t.deliverable_id = i.id
+     union all
+     select 'activity:' || t.activity_id,
+            computed_rag(t.status, t.start_date, t.due_date, t.forecast_date, t.progress_pct),
+            computed_rag(t.status, i.start_date, i.end_date, t.forecast_date, t.progress_pct)
+       from input i join activities t on i.kind = 'activity' and t.activity_id = i.id
+     union all
+     select 'milestone:' || t.milestone_id,
+            computed_rag(t.status, null, t.planned_date, t.forecast_date, null),
+            computed_rag(t.status, null, i.end_date, t.forecast_date, null)
+       from input i join milestones t on i.kind = 'milestone' and t.milestone_id = i.id`,
+    [JSON.stringify(payload)],
+  );
+  for (const r of rows) {
+    if (r.now !== r.next) found.set(r.k, { from: r.now, to: r.next });
   }
   return found;
 }
@@ -285,12 +265,58 @@ function approverLabel(lang: Lang, c: ApproverCandidate): string {
   return [c.name, [t(lang, `roles.${c.role}` as MessageKey), c.institution].filter(Boolean).join(', ')].join(' · ');
 }
 
-/** Everything the review step and the send step both need, read once. */
+/** Everything the review step and the send step both need, read in one round trip. */
 async function prepare(db: pg.PoolClient, chart: string, lang: Lang, edits: GanttEdit[]) {
-  const items = await loadEditItems(db, chart);
-  const stages = await loadStages(db, chart, lang);
+  const { rows } = await db.query<{
+    items: {
+      kind: GanttKind;
+      id: string;
+      name: string;
+      start_date: string | null;
+      due_date: string | null;
+      status: string;
+      version: string;
+      deliverable_id: string | null;
+      workstream_id: string | null;
+      stage: string | null;
+      gate: boolean;
+    }[];
+    stages: StageInfo[];
+  }>(
+    `select
+       coalesce((select json_agg(t) from (
+         select v.object_type as kind, v.object_id as id, v.name, v.start_date::text as start_date, v.due_date::text as due_date, v.status,
+                v.updated_at::text as version, v.deliverable_id, v.workstream_id, m.pathway_stage as stage, coalesce(m.is_decision_gate, false) as gate
+           from v_delivery_items v
+           left join milestones m on v.object_type = 'milestone' and m.milestone_id = v.object_id
+          where v.status <> 'cancelled'
+            and case when $1 = 'programme' then v.object_type = 'milestone' and v.reform_id is null else v.reform_id = $1 end
+       ) t), '[]'::json) as items,
+       case when $1 = 'programme' then '[]'::json else coalesce((select json_agg(t) from (
+         select s.stage as code, case when $2 = 'fr' then ps.label_fr else ps.label_en end as label, ps.sort_order as "order",
+                s.status, s.entry_date::text as entry, s.exit_date::text as exit
+           from reform_stages s join pathway_stages ps on ps.code = s.stage
+          where s.reform_id = $1 order by ps.sort_order
+       ) t), '[]'::json) end as stages`,
+    [chart, lang],
+  );
+  const raw = rows[0]!;
+  const items: EditItem[] = raw.items.map((r) => ({
+    kind: r.kind,
+    id: r.id,
+    name: r.name,
+    // A milestone has no start: its one date is its planned date.
+    start: r.kind === 'milestone' ? null : r.start_date,
+    end: r.due_date,
+    status: r.status,
+    version: r.version,
+    deliverableId: r.kind === 'workstream' ? null : r.deliverable_id,
+    workstreamId: r.kind === 'deliverable' ? r.workstream_id : null,
+    stage: r.stage,
+    gate: r.gate,
+  }));
   const { plans, stale } = matchEdits(items, edits);
-  const impact = ganttImpact(items, plans, stages);
+  const impact = ganttImpact(items, plans, raw.stages);
   return { impact, stale };
 }
 

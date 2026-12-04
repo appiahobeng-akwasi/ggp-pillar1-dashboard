@@ -50,8 +50,10 @@ if (Astro.request.method === 'POST' && allowed) {
     }
   }
 }
-const approvers = allowed ? await uploadApprovers(user) : [];
-const previous = await ownPrevious(previousField || Astro.url.searchParams.get('previous'));
+const [approvers, previous] = await Promise.all([
+  allowed ? uploadApprovers(user) : Promise.resolve([]),
+  ownPrevious(previousField || Astro.url.searchParams.get('previous')),
+]);
 ---
 
 <Base title={t(lang, 'bulk.title')}>

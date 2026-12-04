@@ -14,13 +14,16 @@ const ref = (Astro.url.searchParams.get('ref') ?? '').trim().toUpperCase();
 type Row = { reference: string; at: string; source: string; method: string | null; path: string | null; status: number | null; error_name: string | null; message: string };
 const data = allowed
   ? await asUser(user.claims, async (db) => {
-      const rows = await db.query<Row>(
-        `select reference, at::text, source, method, path, status, error_name, message from error_log
-          where ($1 = '' or reference = $1) order by at desc limit 100`,
+      const { rows } = await db.query<{ rows: Row[]; last_day: number }>(
+        `select
+           coalesce((select json_agg(t) from (
+             select reference, at::text as at, source, method, path, status, error_name, message from error_log
+              where ($1 = '' or reference = $1) order by at desc limit 100
+           ) t), '[]'::json) as rows,
+           (select count(*)::int from error_log where at > now() - interval '24 hours') as last_day`,
         [ref],
       );
-      const day = await db.query<{ n: number }>("select count(*)::int as n from error_log where at > now() - interval '24 hours'");
-      return { rows: rows.rows, lastDay: day.rows[0]?.n ?? 0 };
+      return { rows: rows[0]?.rows ?? [], lastDay: rows[0]?.last_day ?? 0 };
     })
   : null;
 ---

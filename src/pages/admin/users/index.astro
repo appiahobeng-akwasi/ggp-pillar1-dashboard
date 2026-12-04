@@ -43,8 +43,7 @@ const filter: UserFilter = {
 // "Add a user" opens as a panel from the right, over the list (?add=1). It is a plain form
 // rendered by the server, so it works without JavaScript and the address can be shared.
 const adding = allowed && (params.get('add') === '1' || Astro.request.method === 'POST');
-const reforms = adding ? await listReforms(user.claims, lang) : [];
-const institutions = adding ? await listInstitutions(user.claims) : [];
+const [reforms, institutions] = adding ? await Promise.all([listReforms(user.claims, lang), listInstitutions(user.claims)]) : [[], []];
 let value: AccessInput = { name: '', email: '', role: 'viewer_internal', language: lang, institutionId: null, scope: [] };
 // A new person starts with no right on any reform: what they may do is chosen on purpose.
 let choice: AccessChoice = { kind: 'staff', levels: {} };
