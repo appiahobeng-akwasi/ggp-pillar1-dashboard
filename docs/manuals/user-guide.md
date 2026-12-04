@@ -98,6 +98,20 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - Select an item's name to open it. The names stay on the left while you scroll sideways through the months. **How to read the chart**, under it, explains each mark.
 - The chart shows 50 rows a page. When a page starts part way through a deliverable, its workstream and deliverable are repeated at the top, marked continued.
 - Programme-wide milestones belong to no reform, so they have a chart of their own.
+- **Weeks**, **Months** and **Quarters**, above the chart, change how much time each column covers. Weeks number each week's first day; quarters fit several years on one screen.
+- **Change awaiting approval** beside an item means a change to its dates has been sent and is not approved yet. The chart keeps the old dates until it is.
+
+**Changing dates on the Gantt chart.** The reform lead, contributors working on the reform and programme administrators can change dates on the chart. Everyone else reads it only. What you change goes for approval like any other update: the dates move only once it is approved.
+1. Select **Edit dates** above the chart.
+2. While you edit, the chart runs six months further either side, so you can move an item past its ends. Drag an activity's bar to move it, or drag either end to change its start or due date. Drag a milestone's diamond to move its planned date. A dashed outline shows the new dates over the faded old place, and the dates show as you drag. With the keyboard, Tab to an item, then use the arrow keys to move it a day (a week with Shift), or press Enter to type the dates. Done items keep their dates.
+3. The bar under the chart counts your changes. **Undo** takes back the last one; **Discard changes** takes back all of them. Your changes stay on this device until you send them, so you can come back to them.
+4. Select **Review and send**. The dashboard says how many items you changed and what that affects:
+   - a deliverable or workstream whose dates no longer cover your change. It offers to move it as well, already ticked. Untick it to leave it as it is.
+   - items that now fall outside the dates of a deliverable or workstream you moved.
+   - a milestone that is the decision gate of a stage (moving it moves when the stage can be completed), that belongs to a stage already complete, or that now falls after its stage ends.
+   - a rating that would change, for example from green to amber.
+5. Say why the dates are changing (needed when a due date or planned date moves), choose who approves it under **Send to**, and select **Send for approval**.
+6. If the check finds problems, it lists them by item. Some, such as a missing owner or next action, are not on the chart: select the item's ID to open it and fix it there, then come back and send again. Your changes on the chart are kept.
 
 **Portfolio** answers "which reform is ready?" (programme staff only). It shows each reform's readiness score in a ring, with the ring and its label coloured by the score: green and Ready from 75, amber and Getting there from 50, red and Not ready below 50 (proposed cut-offs). Then come its ratings on six dimensions, and items that wait for an item in another reform. The readiness score uses a proposed method that is not yet agreed; the page says so. Below, **What each reform delivers and needs** gives one section per reform: the outcome indicators it contributes to with the latest approved value and Year 1 target, the open financial and delivery-capacity risks that constrain it, and its stakeholders (lead institutions, who is consulted and informed, and open stakeholder risks). Where each reform is on its pathway is on **Executive** (the track in each reform card) and **Pathway**.
 

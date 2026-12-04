@@ -26,11 +26,21 @@ export type GanttSource = {
   is_sample: boolean;
 };
 
+/** How close the chart is drawn (decision 206): weeks, months (the default) or quarters. */
+export const ZOOMS = ['weeks', 'months', 'quarters'] as const;
+export type Zoom = (typeof ZOOMS)[number];
+export function isZoom(value: unknown): value is Zoom {
+  return typeof value === 'string' && (ZOOMS as readonly string[]).includes(value);
+}
+
 /**
- * Width of one month on the chart, in pixels: every month is as wide, whatever its days. A short
- * chart gets wider months so it fills a laptop screen; a long one scrolls sideways.
+ * Width of one month on the chart, in pixels: every month is as wide, whatever its days. At the
+ * months zoom a short chart gets wider months so it fills a laptop screen, and a long one scrolls
+ * sideways. Weeks gives each week about 46 pixels; quarters fits years on a screen.
  */
-export function monthWidth(months: number): number {
+export function monthWidth(months: number, zoom: Zoom = 'months'): number {
+  if (zoom === 'weeks') return 200;
+  if (zoom === 'quarters') return 30;
   return months <= 12 ? 80 : months <= 24 ? 60 : 48;
 }
 /** Rows on one page (non-negotiable 9: paginate at 50). */
@@ -75,12 +85,17 @@ function datesOf(row: GanttSource): string[] {
   return [row.start_date, row.due_date, row.forecast_date, row.actual_date].filter((d): d is string => parse(d) !== null);
 }
 
+/** The months a plan may use (rule B05: 2026 to 2031), as month indexes. */
+const PLAN_FIRST = 2026 * 12;
+const PLAN_LAST = 2031 * 12 + 11;
+
 /**
  * The months the chart shows: from the month of the earliest date to the month of the latest,
  * today included, so the today line is always on the chart. At most MAX_MONTHS: a longer span
- * starts two years before today.
+ * starts two years before today. `room` adds months either side, within 2026 to 2031, so a person
+ * changing dates has space to move an item past the first or last date on the chart.
  */
-export function ganttScale(rows: GanttSource[], today: string): GanttScale {
+export function ganttScale(rows: GanttSource[], today: string, zoom: Zoom = 'months', room = 0): GanttScale {
   const now = parse(today);
   if (!now) throw new Error(`Gantt: today is not a date: ${today}`);
   const indexes = [monthIndex(now), ...rows.flatMap(datesOf).map((d) => monthIndex(parse(d)!))];
@@ -90,7 +105,23 @@ export function ganttScale(rows: GanttSource[], today: string): GanttScale {
     first = Math.max(first, monthIndex(now) - 24);
     last = first + MAX_MONTHS - 1;
   }
-  const px = monthWidth(last - first + 1);
+  if (room > 0) {
+    first = Math.min(first, Math.max(first - room, PLAN_FIRST));
+    last = Math.max(last, Math.min(last + room, PLAN_LAST));
+  }
+  return scaleFrom(first, last - first + 1, monthWidth(last - first + 1, zoom));
+}
+
+/** The months of room either side of the chart when the person may change dates on it. */
+export const EDIT_ROOM_MONTHS = 6;
+
+/**
+ * The scale for `count` months from month index `first`, each `px` wide. The page draws with it,
+ * and the editing script rebuilds the same scale from these three numbers, so a date dragged on
+ * the chart is the date the server draws.
+ */
+export function scaleFrom(first: number, count: number, px: number): GanttScale {
+  const last = first + count - 1;
   const months: GanttMonth[] = [];
   for (let i = first; i <= last; i += 1) {
     const year = Math.floor(i / 12);
@@ -209,6 +240,21 @@ export function diamondFor(row: MilestoneSource, scale: GanttScale): GanttDiamon
 /** Today's line: the middle of today. */
 export function todayX(scale: GanttScale, today: string): number {
   return ((scale.x(today) ?? 0) + (scale.xEnd(today) ?? 0)) / 2;
+}
+
+/**
+ * The day at a point on the chart: the inverse of scale.x, clamped to the months drawn. Dragging
+ * a bar or diamond turns where it is dropped into a date with it.
+ */
+export function dateAt(scale: GanttScale, x: number): string {
+  const px = scale.monthPx;
+  const clamped = Math.min(Math.max(0, x), scale.width - 0.001);
+  const index = scale.first + Math.floor(clamped / px);
+  const y = Math.floor(index / 12);
+  const m = (index % 12) + 1;
+  const dim = daysIn(y, m);
+  const d = Math.min(dim, Math.floor(((clamped % px) / px) * dim) + 1);
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
 // ---- Rows -------------------------------------------------------------------------------------

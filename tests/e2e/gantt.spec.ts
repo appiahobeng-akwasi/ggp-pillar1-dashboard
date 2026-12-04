@@ -1,9 +1,11 @@
 // The Gantt chart (decision 204): one reform's workstreams, instruments and milestones by month,
 // programme-wide milestones on a chart of their own, French, and what a counterpart may see.
-// Records of this file's own: workstream WS-RA3-87, instrument DL-RA3-870 and milestones MS-805 to
-// MS-807.
+// Changing the plan on the chart (decision 206): dragging, typing dates, the review of what a
+// change affects, sending it for approval, and the plan changing only once it is approved.
+// Records of this file's own: workstreams WS-RA3-87 and WS-RA3-88, instruments DL-RA3-870 and
+// DL-RA3-880, and milestones MS-805 to MS-809.
 import { expect, test } from '@playwright/test';
-import { addInstrument, addMilestone, addWorkstream, createAccount, removeTestRecords, signIn } from './helpers';
+import { addInstrument, addMilestone, addWorkstream, approveAsSecondAdmin, chooseApprover, createAccount, query, removeTestRecords, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -56,4 +58,151 @@ test('a counterpart charts only their own reforms (row-level security)', async (
   await expect(page.locator('#reform option[value="RA3"]')).toHaveCount(0);
   await expect(page.locator('#reform')).toHaveValue('RA1');
   await expect(page.locator(`tr[data-id="${ws.id}"]`)).toHaveCount(0);
+});
+
+test('a reform lead moves a milestone on the chart, sees what it affects, and sends it for approval; the plan changes once approved', async ({ page }) => {
+  // Complete records, so the check passes on the dates alone.
+  const complete = { owner_institution: 'MINAGRI', next_action: 'Hold the validation workshop.', last_confirmed_at: new Date().toISOString() };
+  const ws = await addWorkstream('WS-RA3-88', 'RA3', { ...complete, start_date: '2026-07-01', due_date: '2027-06-30', progress_pct: 40 });
+  const instrument = await addInstrument('DL-RA3-880', ws.id, { ...complete, start_date: '2026-07-01', due_date: '2027-06-30', acceptance_criteria: 'Signed by the minister.' });
+  // The decision gate of the validation stage, which RA3 has not started.
+  const gate = await addMilestone('MS-808', 'RA3', null, {
+    ...complete,
+    deliverable_id: instrument.id,
+    planned_date: '2027-03-15',
+    pathway_stage: 'validation',
+    is_decision_gate: true,
+    acceptance_criteria: 'The workshop endorses the text.',
+  });
+  const lead = await createAccount('ganttlead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+  await page.goto('/gantt?reform=RA3');
+  const chart = page.getByTestId('gantt');
+  const toggle = page.getByTestId('gantt-edit');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#gantt-edit-hint')).toBeVisible();
+
+  // Dragging the diamond shows its new date, outlined over its old place; Undo puts it back.
+  const shape = chart.locator(`tr[data-id="${gate.id}"] svg.row-chart`);
+  // The mouse presses where the page shows the diamond, so it must be on screen first.
+  await shape.locator('.shape .diamond').scrollIntoViewIfNeeded();
+  const box = (await shape.locator('.shape .diamond').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(shape.locator('.proposed')).toHaveCount(1);
+  const changes = page.getByTestId('gantt-changes');
+  await expect(changes).toContainText('1 change not sent yet');
+  await changes.getByRole('button', { name: 'Undo' }).click();
+  await expect(shape.locator('.proposed')).toHaveCount(0);
+  await expect(changes).toBeHidden();
+
+  // With the keyboard: Enter opens a box to type the date.
+  await shape.focus();
+  await page.keyboard.press('Enter');
+  const editor = page.getByTestId('gantt-editor');
+  await expect(editor).toBeVisible();
+  // A milestone has a planned date only.
+  await expect(editor.getByLabel('Start date')).toBeHidden();
+  await editor.getByLabel('Planned date').fill('2027-07-20');
+  await editor.getByRole('button', { name: 'Apply' }).click();
+  await expect(editor).toBeHidden();
+  await expect(changes).toContainText('1 change not sent yet');
+
+  // The review: what changed, and what it affects, in words.
+  await page.getByTestId('gantt-review-open').click();
+  const review = page.getByTestId('gantt-review');
+  await expect(page.getByTestId('gantt-review-headline')).toHaveText('You changed 1 item. It affects 3 other items or stages.');
+  await expect(review).toContainText(`${gate.id} now ends on`);
+  await expect(review).toContainText(/is the decision gate of stage 5/);
+  // The instrument and its workstream are offered to move with it, ticked.
+  const extend = review.locator('input[data-extend]');
+  await expect(extend).toHaveCount(2);
+  for (const tick of await extend.all()) await expect(tick).toBeChecked();
+  await review.getByLabel('Why are the dates changing?').fill('The validation workshop moved to July.');
+  await chooseApprover(review);
+  await page.getByTestId('gantt-send').click();
+  await expect(page).toHaveURL(/\/gantt\?reform=RA3&sent=1/);
+  await expect(page.getByTestId('gantt-sent')).toContainText('for approval');
+  await expect(chart.locator(`tr[data-id="${gate.id}"]`).getByTestId('gantt-pending')).toBeVisible();
+
+  // One update with three rows, waiting for approval; nothing has moved yet.
+  type Row = { entity: string; id: string; fields: Record<string, unknown> };
+  const [sent] = await query<{ submission_id: string; status: string; payload: { rows: Row[] } }>(
+    'select s.submission_id, s.status, s.payload from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1 order by s.created_at desc limit 1',
+    [lead],
+  );
+  expect(sent!.status).toBe('proposed');
+  const reason = 'The validation workshop moved to July.';
+  expect(sent!.payload.rows.map((r) => [r.entity, r.id, r.fields])).toEqual([
+    ['milestone', gate.id, { planned_date: '2027-07-20', date_change_reason: reason }],
+    ['deliverable', instrument.id, { due_date: '2027-07-20', date_change_reason: reason }],
+    ['workstream', ws.id, { due_date: '2027-07-20', date_change_reason: reason }],
+  ]);
+  const plan = () =>
+    query<{ planned: string; due: string; ws_due: string }>(
+      `select m.planned_date::text as planned, d.due_date::text as due, w.due_date::text as ws_due
+         from milestones m, deliverables d, workstreams w where m.milestone_id = $1 and d.deliverable_id = $2 and w.workstream_id = $3`,
+      [gate.id, instrument.id, ws.id],
+    );
+  expect((await plan())[0]).toEqual({ planned: '2027-03-15', due: '2027-06-30', ws_due: '2027-06-30' });
+  await approveAsSecondAdmin(sent!.submission_id);
+  expect((await plan())[0]).toEqual({ planned: '2027-07-20', due: '2027-07-20', ws_due: '2027-07-20' });
+
+  // The changes kept on the device went with the send.
+  await page.goto('/gantt?reform=RA3');
+  await page.getByTestId('gantt-edit').click();
+  await expect(page.getByTestId('gantt-changes')).toBeHidden();
+});
+
+test('a change the check refuses says why, item by item, with a link to fix each one; nothing is sent for approval', async ({ page }) => {
+  // A record nobody has kept up: no next action, no institution named.
+  const stale = await addMilestone('MS-809', 'RA3', null, { planned_date: '2027-02-15' });
+  const lead = await createAccount('ganttlead2', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+  await page.goto('/gantt?reform=RA3');
+  await page.getByTestId('gantt-edit').click();
+  const shape = page.getByTestId('gantt').locator(`tr[data-id="${stale.id}"] svg.row-chart`);
+  await shape.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.getByTestId('gantt-review-open').click();
+  const review = page.getByTestId('gantt-review');
+  await expect(page.getByTestId('gantt-review-headline')).toHaveText('You changed 1 item. It affects nothing else.');
+  await review.getByLabel('Why are the dates changing?').fill('Moved a week.');
+  await chooseApprover(review);
+  await page.getByTestId('gantt-send').click();
+  const error = page.getByTestId('gantt-review-error');
+  await expect(error).toContainText('The check found problems');
+  await expect(error.getByRole('link', { name: stale.id }).first()).toHaveAttribute('href', `/items/milestone/${stale.id}`);
+  const [sent] = await query<{ status: string }>(
+    'select s.status from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1 order by s.created_at desc limit 1',
+    [lead],
+  );
+  expect(sent!.status).toBe('rejected_by_gate');
+});
+
+test('a viewer reads the chart by weeks, months or quarters, and cannot change it', async ({ page }) => {
+  const ws = await addWorkstream('WS-RA3-87', 'RA3');
+  await signIn(page, await createAccount('ganttzoom', { role: 'viewer_internal' }));
+  await page.goto('/gantt?reform=RA3');
+  await expect(page.getByTestId('gantt-edit')).toHaveCount(0);
+  const width = async () => Number(await page.locator('thead svg').getAttribute('width'));
+  const months = await width();
+  const zoom = page.getByTestId('gantt-zoom');
+  await expect(zoom.getByRole('link', { name: 'Months' })).toHaveAttribute('aria-current', 'page');
+  await zoom.getByRole('link', { name: 'Weeks' }).click();
+  await expect(page).toHaveURL(/zoom=weeks/);
+  expect(await width()).toBeGreaterThan(months);
+  await zoom.getByRole('link', { name: 'Quarters' }).click();
+  await expect(page).toHaveURL(/zoom=quarters/);
+  expect(await width()).toBeLessThan(months);
+
+  // The server refuses a change from someone who may not make one, whatever the page shows.
+  const response = await page.request.post('/api/gantt', {
+    data: { action: 'review', chart: 'RA3', edits: [{ kind: 'workstream', id: ws.id, start: '2026-08-01', end: '2027-06-30', version: 'x' }] },
+  });
+  expect(response.status()).toBe(422);
+  expect(((await response.json()) as { message: string }).message).toContain('You cannot change dates on this chart');
 });

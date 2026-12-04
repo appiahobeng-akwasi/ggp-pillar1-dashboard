@@ -1,0 +1,221 @@
+---
+// The parts of the Gantt chart for changing the plan (decision 206): the boxes to type an item's
+// dates, the review of a change, the config the editing script reads, and the script itself. The
+// page renders this only for people who may change the plan, so everyone else loads no script
+// for it (non-negotiable 9; tests/e2e/views.spec.ts measures the page as a viewer).
+import { t } from '../i18n';
+
+interface Props {
+  /** The editing script's config, as JSON with '<' escaped. */
+  configJson: string;
+}
+const { configJson } = Astro.props;
+const { lang } = Astro.locals;
+---
+
+<dialog class="gantt-dialog" id="gantt-editor" aria-labelledby="gantt-editor-title" data-testid="gantt-editor">
+  <h2 id="gantt-editor-title" data-editor-title />
+  <div class="editor-fields">
+    <div class="field" data-editor-start-box>
+      <label for="gantt-editor-start">{t(lang, 'gantt.edit.editor_start')}</label>
+      <input type="date" id="gantt-editor-start" min="2026-01-01" max="2031-12-31" />
+    </div>
+    <div class="field">
+      <label for="gantt-editor-end" data-editor-end-label>
+        {t(lang, 'gantt.edit.editor_end')}
+      </label>
+      <input type="date" id="gantt-editor-end" min="2026-01-01" max="2031-12-31" />
+    </div>
+  </div>
+  <p class="hint-error" data-editor-error role="alert" hidden>
+    {t(lang, 'gantt.edit.editor_bad')}
+  </p>
+  <div class="dialog-actions">
+    <button type="button" class="btn" data-editor-apply>
+      {t(lang, 'gantt.edit.editor_apply')}
+    </button>
+    <button type="button" class="btn btn-secondary" data-editor-cancel>
+      {t(lang, 'gantt.edit.editor_cancel')}
+    </button>
+  </div>
+</dialog>
+
+<dialog class="gantt-dialog review" id="gantt-review" aria-labelledby="gantt-review-title" data-testid="gantt-review">
+  <h2 id="gantt-review-title">{t(lang, 'gantt.edit.dialog_title')}</h2>
+  <p class="review-status muted" data-review-status role="status" />
+  <p class="review-headline" data-review-headline data-testid="gantt-review-headline" />
+  <section data-review-changes-box hidden>
+    <h3>{t(lang, 'gantt.edit.changed_title')}</h3>
+    <ul class="review-list" data-review-changes />
+  </section>
+  <section data-review-effects-box hidden>
+    <h3>{t(lang, 'gantt.edit.affects_title')}</h3>
+    <p class="muted small" data-review-extend-hint hidden>
+      {t(lang, 'gantt.edit.extend_hint')}
+    </p>
+    <p class="muted" data-review-no-effects hidden>
+      {t(lang, 'gantt.edit.affects_nothing')}
+    </p>
+    <ul class="review-list" data-review-effects />
+  </section>
+  <div class="review-fields" data-review-fields hidden>
+    <div class="field">
+      <label for="gantt-reason">{t(lang, 'gantt.edit.reason_label')}</label>
+      <p class="muted small" id="gantt-reason-hint">
+        {t(lang, 'gantt.edit.reason_hint')}
+      </p>
+      <textarea id="gantt-reason" rows="3" maxlength="2000" aria-describedby="gantt-reason-hint"></textarea>
+    </div>
+    <div class="field" data-review-approver-box hidden>
+      <label for="gantt-approver">{t(lang, 'approver.label')}</label>
+      <select id="gantt-approver" aria-describedby="gantt-approver-hint" data-testid="gantt-approver"></select>
+      <p class="muted small" id="gantt-approver-hint">
+        {t(lang, 'approver.hint')}
+      </p>
+    </div>
+    <p class="muted small" data-review-no-approver hidden>
+      {t(lang, 'approver.none')}
+    </p>
+  </div>
+  <div class="review-error" data-review-error role="alert" hidden data-testid="gantt-review-error">
+    <p data-review-error-text />
+    <ul data-review-problems />
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="btn" data-review-send disabled data-testid="gantt-send">
+      {t(lang, 'gantt.edit.send')}
+    </button>
+    <button type="button" class="btn btn-secondary" data-review-back>
+      {t(lang, 'gantt.edit.back')}
+    </button>
+  </div>
+</dialog>
+
+<script type="application/json" id="gantt-config" set:html={configJson} />
+
+<script>
+  import '../scripts/gantt-edit';
+</script>
+
+<style>
+  .gantt-dialog {
+    width: min(42rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-float);
+  }
+  #gantt-editor {
+    width: min(26rem, calc(100% - 2rem));
+  }
+  .gantt-dialog::backdrop {
+    background: rgb(0 0 0 / 0.35);
+  }
+  .gantt-dialog h2 {
+    margin-top: 0;
+    font-size: var(--text-lg);
+  }
+  .gantt-dialog h3 {
+    margin: var(--space-4) 0 var(--space-2);
+    font-size: var(--text-md);
+  }
+  .editor-fields,
+  .review-fields {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+  .field {
+    display: grid;
+    gap: var(--space-1);
+  }
+  /* A part the script hides (a milestone's start date, an empty section) stays hidden. */
+  [hidden] {
+    display: none !important;
+  }
+  .field label {
+    font-weight: var(--weight-bold);
+  }
+  .field p {
+    margin: 0;
+  }
+  .review-headline {
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+  }
+  .review-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--space-2);
+  }
+  .review-list :global(li) {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+  }
+  .review-list :global(li.tone-stage) {
+    border-left: 3px solid var(--color-rag-amber);
+  }
+  .review-list :global(li.tone-outside) {
+    border-left: 3px solid var(--color-rag-red);
+  }
+  .review-list :global(li.tone-parent) {
+    border-left: 3px solid var(--color-accent);
+  }
+  .review-list :global(.title) {
+    display: block;
+    font-weight: var(--weight-bold);
+  }
+  .review-list :global(.rating) {
+    display: block;
+    color: var(--color-text-muted);
+  }
+  .review-list :global(label) {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin-top: var(--space-2);
+    font-weight: var(--weight-medium);
+  }
+  .review-error {
+    margin-top: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-danger);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+  }
+  .review-error p {
+    margin: 0;
+    font-weight: var(--weight-bold);
+  }
+  .review-error ul {
+    margin: var(--space-1) 0 0;
+    padding-left: var(--space-5);
+  }
+  .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  :global(.gantt-tip) {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-text);
+    color: var(--color-surface);
+    font-size: var(--text-xs, 0.75rem);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+    box-shadow: var(--shadow-float);
+  }
+</style>
