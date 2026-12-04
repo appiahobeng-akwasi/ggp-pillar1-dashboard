@@ -17,6 +17,18 @@ export type Replacement = {
   sameAs: string | null;
 };
 
+/**
+ * How a new change replaces a waiting one.
+ *
+ * keepFields: the form shows only some fields (the Gantt chart's dates), so the other details of a
+ * waiting change to the same item (its blocker, its owner) are kept, with the new values on top.
+ * seen: the waiting requests the form showed in full (the update card). It sends the whole change,
+ * so a field it no longer carries was taken out on purpose. A waiting request it did not show (sent
+ * from another tab after the card opened, or for someone else) keeps its details all the same:
+ * nothing the sender never saw is dropped.
+ */
+export type Replace = { keepFields: boolean; seen?: readonly string[] };
+
 export const itemKeyOf = (row: GateRow): string => `${row.entity}:${row.id ?? ''}`;
 
 /**
@@ -48,22 +60,21 @@ export function sameRows(a: readonly GateRow[], b: readonly GateRow[]): boolean 
 /**
  * The change to send in place of the sender's waiting ones.
  *
- * approver: who the new change is sent to (null: anyone who may approve it).
- * keepFields: on the Gantt chart only dates can be changed, so the other details of a waiting
- * change to the same item (its blocker, its owner) are kept, with the chart's dates on top. The
- * update card shows the waiting change in full, so what it sends is the whole change.
+ * approver: who the new change is sent to (null: anyone who may approve it). keepFields and seen:
+ * see Replace.
  */
-export function replaceWaiting(rows: readonly GateRow[], waiting: readonly Waiting[], options: { keepFields: boolean; approver: string | null }): Replacement {
+export function replaceWaiting(rows: readonly GateRow[], waiting: readonly Waiting[], options: Replace & { approver: string | null }): Replacement {
   const touched = new Set(rows.filter(changes).map(itemKeyOf));
   const relevant = waiting.filter((w) => w.rows.some((r) => changes(r) && touched.has(itemKeyOf(r))));
   if (relevant.length === 0) return { rows: [...rows], replaces: [], sameAs: null };
 
+  const keeps = (w: Waiting) => options.keepFields || (options.seen !== undefined && !options.seen.includes(w.submissionId));
   const out: GateRow[] = rows.map((row) => {
-    if (!options.keepFields || !changes(row)) return row;
+    if (!changes(row)) return row;
     // Oldest first, so the latest waiting value of a field wins, and the new change over all.
     const kept: Record<string, unknown> = {};
-    for (const w of relevant) for (const r of w.rows) if (changes(r) && itemKeyOf(r) === itemKeyOf(row)) Object.assign(kept, r.fields);
-    return { ...row, fields: { ...kept, ...row.fields } };
+    for (const w of relevant) if (keeps(w)) for (const r of w.rows) if (changes(r) && itemKeyOf(r) === itemKeyOf(row)) Object.assign(kept, r.fields);
+    return Object.keys(kept).length === 0 ? row : { ...row, fields: { ...kept, ...row.fields } };
   });
   const seen = new Set(out.map(canonical));
   for (const w of relevant) {

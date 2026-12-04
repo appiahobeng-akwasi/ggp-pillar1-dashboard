@@ -42,6 +42,18 @@ describe('replaceWaiting', () => {
     expect(plan.replaces).toEqual(['w1']);
   });
 
+  it('on the card, a waiting change it did not show keeps its details: sent from another tab meanwhile', () => {
+    // The card opened with w1 waiting; another tab then sent w2, with a next action.
+    const one = waiting('w1', [card({ due_date: '2026-12-11' })]);
+    const two = waiting('w2', [card({ due_date: '2026-12-11', next_action: 'Call the ministry' })]);
+    const plan = replaceWaiting([card({ blocker: 'admin delays' })], [one, two], { keepFields: false, seen: ['w1'], approver: 'mike' });
+    expect(plan.rows[0]!.fields).toEqual({ due_date: '2026-12-11', next_action: 'Call the ministry', blocker: 'admin delays' });
+    expect(plan.replaces).toEqual(['w1', 'w2']);
+    // A card that showed no waiting change keeps everything waiting.
+    const blind = replaceWaiting([card({ blocker: 'admin delays' })], [one], { keepFields: false, seen: [], approver: 'mike' });
+    expect(blind.rows[0]!.fields).toEqual({ due_date: '2026-12-11', blocker: 'admin delays' });
+  });
+
   it('keeps what else was waiting with it: other items and evidence travel with the new change', () => {
     const before = waiting('w1', [card({ due_date: '2026-12-11' }), update('DL-RA1-002', { due_date: '2027-01-31' }, 'deliverable'), evidence]);
     const rows = [card({ due_date: '2026-12-18', date_change_reason: 'one more week' })];

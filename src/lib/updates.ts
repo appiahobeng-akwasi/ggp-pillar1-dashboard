@@ -10,7 +10,7 @@ import { storage } from './platform/s3-storage';
 import { isUuid } from './http';
 import { asUser, inServerTransaction } from './server-db';
 import { approverCandidates } from './approvers';
-import { itemKeyOf, replaceWaiting, type Replacement, type Waiting } from './supersede';
+import { itemKeyOf, replaceWaiting, type Replace, type Replacement, type Waiting } from './supersede';
 
 type User = NonNullable<App.Locals['user']>;
 
@@ -61,10 +61,9 @@ export async function sendUpdate(
   approverId: string | null = null,
   /**
    * Whether this change replaces the sender's change to the same item still waiting for approval
-   * (decision 208): 'whole' where the form showed the waiting change in full (the update card),
-   * 'keep_fields' where it shows only some fields (the Gantt chart's dates). Null: it does not.
+   * (decision 208), and how (see Replace). Null: it does not.
    */
-  replace: 'whole' | 'keep_fields' | null = null,
+  replace: Replace | null = null,
 ): Promise<{ submissionId: string; result: GateResult; rows: GateRow[]; replaced: number }> {
   const route = onBehalf ? 'on_behalf' : 'web_form';
   const details = [onBehalf?.channel ?? null, onBehalf?.receivedOn ?? null, onBehalf?.note ?? null, onBehalf?.instructionUploadId ?? null];
@@ -163,9 +162,9 @@ async function planReplacement(
   route: string,
   onBehalfPersonId: string | null,
   approverId: string | null,
-  replace: 'whole' | 'keep_fields',
+  replace: Replace,
 ): Promise<Replacement> {
-  const plan = replaceWaiting(rows, await loadOwnWaiting(user, rows, route, onBehalfPersonId), { keepFields: replace === 'keep_fields', approver: approverId });
+  const plan = replaceWaiting(rows, await loadOwnWaiting(user, rows, route, onBehalfPersonId), { ...replace, approver: approverId });
   if (plan.replaces.length === 0 || approverId === null || plan.rows.length === rows.length) return plan;
   const candidates = await approverCandidates(user, plan.rows, onBehalfPersonId);
   if (candidates.some((c) => c.userId === approverId)) return plan;

@@ -396,7 +396,7 @@ export async function sendChange(user: User, lang: Lang, chart: string, input: S
   if (problem) return { ok: false, message: t(lang, `approver.${problem}` as MessageKey), problems: [], submissionId: input.submissionId, field: 'approver' };
   const approver = candidates.length > 0 ? input.approver : null;
   // Only dates change on the chart: a waiting change's other details are kept (decision 208).
-  const sent = await sendUpdate(user, rows, input.submissionId, null, input.token, approver, 'keep_fields');
+  const sent = await sendUpdate(user, rows, input.submissionId, null, input.token, approver, { keepFields: true });
   if (sent.result.outcome === 'pass') return { ok: true, approver, replaced: sent.replaced > 0 };
   // The gate numbers rows in the order sent; the person knows them by the item's ID.
   const problems = sent.result.findings

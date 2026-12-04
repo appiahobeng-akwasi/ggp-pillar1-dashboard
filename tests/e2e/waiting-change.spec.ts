@@ -2,9 +2,9 @@
 // person would make it: in the item's card, and on the Gantt chart as waiting, never as something
 // still to send. Sending a new version replaces the waiting one, so the approver sees one request
 // and nobody has to withdraw or discard anything by hand.
-// Records of this file's own: milestones MS-887 and MS-888.
+// Records of this file's own: milestones MS-886 to MS-889.
 import { expect, test, type Page } from '@playwright/test';
-import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, sendForApproval, signIn } from './helpers';
+import { addMilestone, chooseApprover, createAccount, createPerson, query, removeTestRecords, sendForApproval, signIn, signInAdmin } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -127,4 +127,57 @@ test('on the Gantt chart, a change sent from the item page shows as waiting, not
   const sent = await sentBy(lead);
   expect(sent.map((s) => s.status)).toEqual(['withdrawn', 'proposed']);
   expect(sent[1]!.fields).toMatchObject({ planned_date: '2027-05-15', date_change_reason: 'The workshop moved to May.', next_action: 'Book the hall for April.' });
+});
+
+test('a change sent from another tab after the card opened is not lost: the card adds to it', async ({ page }) => {
+  await addMilestone('MS-889', 'RA3', null, { ...complete, planned_date: '2027-03-15' });
+  const lead = await createAccount('waitlead3', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+
+  // A second tab opens the card while nothing is waiting.
+  const other = await page.context().newPage();
+  await other.goto('/items/milestone/MS-889');
+
+  // The first tab sends a new planned date.
+  await page.goto('/items/milestone/MS-889?focus=plan');
+  await page.getByLabel('New planned date').fill('2027-04-15');
+  await page.getByLabel('Why the plan changes').fill('The workshop moved to April.');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toBeVisible();
+
+  // The second tab, which never showed that change, sends a next action: the date stays.
+  await other.getByLabel('Next action').fill('Book the hall for April.');
+  await chooseApprover(other);
+  await sendForApproval(other);
+  await expect(other.getByTestId('sent')).toContainText('It replaces your earlier change that was still waiting.');
+  const sent = await sentBy(lead);
+  expect(sent.map((s) => s.status)).toEqual(['withdrawn', 'proposed']);
+  expect(sent[1]!.fields).toMatchObject({ planned_date: '2027-04-15', date_change_reason: 'The workshop moved to April.', next_action: 'Book the hall for April.' });
+});
+
+test('entering for someone else, the card shows only what is waiting for that person', async ({ page }) => {
+  // MFA set-up can take up to 30 seconds.
+  test.setTimeout(90_000);
+  const admin = await createAccount('waitadmin', { role: 'programme_admin' });
+  const alice = await createPerson('waitalice');
+  const bob = await createPerson('waitbob');
+  await addMilestone('MS-886', 'RA1', null, { ...complete, planned_date: '2027-03-15' });
+  await signInAdmin(page, admin);
+
+  await page.goto(`/items/milestone/MS-886?for=${alice.personId}`);
+  await page.getByLabel('How you received it').selectOption('meeting');
+  await page.getByLabel('Next action').fill('Alice will call the ministry.');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toContainText(`entered for ${alice.name}`);
+
+  // For Bob, the card starts from the item, not from what was entered for Alice.
+  await page.goto(`/items/milestone/MS-886?for=${bob.personId}`);
+  await expect(page.getByLabel('Next action')).toHaveValue('Hold the validation workshop.');
+  await expect(page.locator('p.notice', { hasText: 'is filled in below' })).toHaveCount(0);
+
+  // For Alice, it shows her change, waiting.
+  await page.goto(`/items/milestone/MS-886?for=${alice.personId}`);
+  await expect(page.getByLabel('Next action')).toHaveValue('Alice will call the ministry.');
 });
