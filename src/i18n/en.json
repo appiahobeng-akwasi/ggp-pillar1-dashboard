@@ -2942,7 +2942,11 @@
       "stale": "Someone changed {ids} after you opened the chart. Reload the page to see the new dates, then make your change again.",
       "nothing": "Nothing has changed yet. Move a bar or a diamond first.",
       "reason_missing": "Say why the dates are changing. The approver needs it.",
-      "rejected": "The check found problems. Open an item to fix it: your changes on the chart are kept. Then send again.",
+      "rejected": "The check found problems. Fill in what it asks for under Before you send, then send again. Your changes on the chart are kept.",
+      "rejected_open": "The check found problems that cannot be fixed on the chart. Open the item in a new tab, fix it there, then come back to this tab and send again. Your changes on the chart are kept.",
+      "needs_title": "Before you send",
+      "needs_intro": "The check will not accept this change yet. Fill in what you can here: it is sent with your new dates, and you do not need to leave the chart.",
+      "new_tab": "opens in a new tab",
       "bad_request": "The change could not be read. Reload the page and try again."
     }
   }

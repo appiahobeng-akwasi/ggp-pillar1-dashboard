@@ -22,11 +22,17 @@ import {
 } from './gantt-edit';
 import type { GanttKind } from './gantt';
 import { withoutRowPrefix } from './gate/messages';
-import type { GateRow } from './gate/types';
-import { asUser } from './server-db';
+import { assertRuleSetSupported, runGate } from './gate/engine';
+import { parseRuleSet } from './gate/rules';
+import type { Finding, GateRow } from './gate/types';
+import { loadGateContext } from './gate-server/context';
+import { fixInput, withFixes, type FixInput, type Fixes } from './gantt-fix';
+import { isDeliveryEntity } from './item-rows';
+import { loadItem } from './items';
+import { asUser, inServerTransaction } from './server-db';
 import { isAdminRole, mayPropose } from './single-record-server';
 import { makeLabeller, type LookupRow } from './views';
-import { newFormToken, sendUpdate } from './updates';
+import { newFormToken, rowsAfterReplacement, sendUpdate } from './updates';
 import { loadWaitingFor, waitingForText } from './waiting-for';
 
 type User = NonNullable<App.Locals['user']>;
@@ -270,6 +276,8 @@ export type Review = {
   approvers: { id: string; label: string }[];
   /** Items someone else changed since the chart was drawn: the change cannot be sent until reloaded. */
   staleMessage: string | null;
+  /** What the check would find, with a box for each detail the chart can take (decision 209). */
+  needs: Problem[];
 };
 export type ReviewProblem = { ok: false; message: string };
 
@@ -351,6 +359,7 @@ export async function reviewChange(user: User, lang: Lang, chart: string, edits:
       needsReason: needsReason([...impact.changes, ...impact.extensions]),
       approvers: [],
       staleMessage: stale.length > 0 ? t(lang, 'gantt.edit.stale', { ids: stale.join(', ') }) : null,
+      needs: [],
     };
     return { review, rows: rowsFor(impact, impact.extensions.map((e) => itemKey(e.item)), 'review') };
   });
@@ -358,15 +367,101 @@ export async function reviewChange(user: User, lang: Lang, chart: string, edits:
   // Asked once this connection is back in the pool: the list takes a connection of its own, and
   // holding two at once would wait for ever with a pool of one.
   const candidates = await approverCandidates(user, found.rows);
-  return { ...found.review, approvers: candidates.map((c) => ({ id: c.userId, label: approverLabel(lang, c) })) };
+  // Only for a change that can be sent: a stale one must be reloaded first.
+  const needs = found.review.staleMessage === null ? await checkBeforeSending(user, lang, found.rows) : [];
+  return { ...found.review, needs, approvers: candidates.map((c) => ({ id: c.userId, label: approverLabel(lang, c) })) };
 }
 
-export type SendInput = { edits: GanttEdit[]; extend: string[]; reason: string | null; approver: string | null; token: string | null; submissionId: string | null };
+export type SendInput = {
+  edits: GanttEdit[];
+  extend: string[];
+  reason: string | null;
+  approver: string | null;
+  token: string | null;
+  submissionId: string | null;
+  /** Details filled in on the review because the check asked for them (decision 209). */
+  fixes: Fixes;
+};
+
+/** A box on the review for a detail the check asks for: which item and field, and its value now. */
+export type Fix = { key: string; field: string; label: string; input: FixInput; options: { value: string; label: string }[]; value: string };
 /**
- * What the check found, by item. Other fields of an item (its owner, its next action) cannot be
- * changed on the chart, so each problem links to the item's page, where they can.
+ * What the check found, by item. A detail the chart can take (a blocker, a next action) comes with
+ * a box to fill in on the review itself (decision 209); anything else links to the item's page.
  */
-export type Problem = { id: string | null; href: string | null; text: string };
+export type Problem = { id: string | null; href: string | null; text: string; fix: Fix | null };
+
+/** The items' records as they are stored, read as the person: what a box starts from. */
+async function loadRecords(db: pg.PoolClient, rows: readonly GateRow[]): Promise<Map<string, Record<string, unknown>>> {
+  const records = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    if (row.op !== 'update' || !row.id || !isDeliveryEntity(row.entity)) continue;
+    const item = await loadItem(db, row.entity, row.id);
+    if (item) records.set(`${row.entity}:${row.id}`, item.record);
+  }
+  return records;
+}
+
+/** The statuses, in the reader's language, for a status box. */
+async function statusOptions(db: pg.PoolClient, lang: Lang): Promise<{ value: string; label: string }[]> {
+  const { rows } = await db.query<{ code: string; label_en: string; label_fr: string }>(
+    "select code, label_en, label_fr from lookup_values where list_name = 'delivery_status' and is_active order by sort_order",
+  );
+  return rows.map((r) => ({ value: r.code, label: lang === 'fr' ? r.label_fr : r.label_en }));
+}
+
+/**
+ * The check's findings in words, by item, with a box where the chart can take the detail. The
+ * reason has its own box on the review, so a finding about it is left to that box. One box per
+ * item and field, however many findings name it.
+ */
+function problemsFrom(
+  findings: readonly Finding[],
+  rows: readonly GateRow[],
+  lang: Lang,
+  records: ReadonlyMap<string, Record<string, unknown>>,
+  statuses: { value: string; label: string }[],
+): Problem[] {
+  const boxed = new Set<string>();
+  return findings
+    .filter((f) => f.severity !== 'fixed' && f.field !== 'date_change_reason')
+    .map((f): Problem => {
+      const text = withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn);
+      // The gate numbers rows in the order sent; the person knows them by the item's ID.
+      const row = f.rowRef !== null ? rows[f.rowRef - 1] : undefined;
+      if (!row?.id) return { id: null, href: null, text, fix: null };
+      const href = `/items/${row.entity}/${encodeURIComponent(row.id)}`;
+      const key = `${row.entity}:${row.id}`;
+      const input = fixInput(row.entity, f.field);
+      if (input === null || f.field === null || boxed.has(`${key}|${f.field}`)) return { id: row.id, href, text, fix: null };
+      boxed.add(`${key}|${f.field}`);
+      const now = row.fields?.[f.field] ?? records.get(key)?.[f.field] ?? null;
+      return {
+        id: row.id,
+        href,
+        text,
+        fix: { key, field: f.field, label: t(lang, `card.${f.field}` as MessageKey), input, options: input === 'select' ? statuses : [], value: now === null ? '' : String(now) },
+      };
+    });
+}
+
+/**
+ * What the check would say if the change were sent now, as a hint before sending, like the update
+ * card's live check: nothing is saved or logged, and the check on sending decides (CLAUDE.md rule 3).
+ */
+async function checkBeforeSending(user: User, lang: Lang, rows: GateRow[]): Promise<Problem[]> {
+  const sent = await rowsAfterReplacement(user, rows, { keepFields: true });
+  const result = await inServerTransaction(async (db) => {
+    const { rows: current } = await db.query<{ rules: unknown }>('select rules from dq_rulesets where is_current');
+    if (!current[0]) return null;
+    const ruleSet = parseRuleSet(current[0].rules);
+    assertRuleSetSupported(ruleSet);
+    const context = await loadGateContext(db, { submissionId: '00000000-0000-0000-0000-000000000000', submittedBy: user.userId, onBehalfOfPersonId: null, batchId: null }, sent, ruleSet);
+    return runGate({ route: 'web_form', rows: sent }, context, ruleSet);
+  });
+  if (result === null || result.outcome === 'pass') return [];
+  return asUser(user.claims, async (db) => problemsFrom(result.findings, result.rows, lang, await loadRecords(db, result.rows), await statusOptions(db, lang)));
+}
 
 export type SendResult =
   | { ok: true; approver: string | null; replaced: boolean }
@@ -390,7 +485,9 @@ export async function sendChange(user: User, lang: Lang, chart: string, input: S
   if (needsReason([...impact.changes, ...kept]) && reason === null) {
     return { ok: false, message: t(lang, 'gantt.edit.reason_missing'), problems: [], submissionId: input.submissionId, field: 'reason' };
   }
-  const rows = rowsFor(impact, input.extend, reason);
+  // The details the person filled in on the review go with the dates (decision 209).
+  const planned = rowsFor(impact, input.extend, reason);
+  const rows = Object.keys(input.fixes).length > 0 ? withFixes(planned, input.fixes, await asUser(user.claims, (db) => loadRecords(db, planned))) : planned;
   const candidates = await approverCandidates(user, rows);
   const problem = checkApproverChoice(input.approver, candidates);
   if (problem) return { ok: false, message: t(lang, `approver.${problem}` as MessageKey), problems: [], submissionId: input.submissionId, field: 'approver' };
@@ -398,13 +495,6 @@ export async function sendChange(user: User, lang: Lang, chart: string, input: S
   // Only dates change on the chart: a waiting change's other details are kept (decision 208).
   const sent = await sendUpdate(user, rows, input.submissionId, null, input.token, approver, { keepFields: true });
   if (sent.result.outcome === 'pass') return { ok: true, approver, replaced: sent.replaced > 0 };
-  // The gate numbers rows in the order sent; the person knows them by the item's ID.
-  const problems = sent.result.findings
-    .filter((f) => f.severity !== 'fixed')
-    .map((f): Problem => {
-      const text = withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn);
-      const row = f.rowRef !== null ? sent.rows[f.rowRef - 1] : undefined;
-      return row?.id ? { id: row.id, href: `/items/${row.entity}/${encodeURIComponent(row.id)}`, text } : { id: null, href: null, text };
-    });
-  return { ok: false, message: t(lang, 'gantt.edit.rejected'), problems, submissionId: sent.submissionId };
+  const problems = await asUser(user.claims, async (db) => problemsFrom(sent.result.findings, sent.rows, lang, await loadRecords(db, sent.rows), await statusOptions(db, lang)));
+  return { ok: false, message: t(lang, problems.some((p) => p.fix) ? 'gantt.edit.rejected' : 'gantt.edit.rejected_open'), problems, submissionId: sent.submissionId };
 }

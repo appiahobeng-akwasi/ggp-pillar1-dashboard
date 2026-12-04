@@ -171,6 +171,14 @@ async function planReplacement(
   return { rows: [...rows], replaces: [], sameAs: null };
 }
 
+/**
+ * The rows a change sent now for oneself would carry once it replaces the sender's waiting changes:
+ * what the review checks before anything is sent (decision 209).
+ */
+export async function rowsAfterReplacement(user: User, rows: GateRow[], replace: Replace): Promise<GateRow[]> {
+  return (await planReplacement(user, rows, 'web_form', null, null, replace)).rows;
+}
+
 /** The replaced requests leave the approver's list, as if the sender had withdrawn them. */
 async function withdrawReplaced(user: User, submissionIds: string[]): Promise<number> {
   if (submissionIds.length === 0) return 0;

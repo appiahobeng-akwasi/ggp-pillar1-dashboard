@@ -29,10 +29,22 @@ type Draft = { savedAt: number; edits: { k: string; v: string; s: string | null;
 type Mode = 'move' | 'start' | 'end';
 type ReviewLine = { key: string; title: string; text: string; rating: string | null };
 type ReviewEffect = { text: string; tone: string; extend: { key: string; label: string; rating: string | null } | null };
+/** A box for a detail the check asks for, filled in on the review (decision 209). */
+type Fix = { key: string; field: string; label: string; input: 'long' | 'text' | 'date' | 'select'; options: { value: string; label: string }[]; value: string };
+type Problem = { id: string | null; href: string | null; text: string; fix: Fix | null };
 type Review =
-  | { ok: true; token: string; headline: string; changes: ReviewLine[]; effects: ReviewEffect[]; needsReason: boolean; approvers: { id: string; label: string }[]; staleMessage: string | null }
+  | {
+      ok: true;
+      token: string;
+      headline: string;
+      changes: ReviewLine[];
+      effects: ReviewEffect[];
+      needsReason: boolean;
+      approvers: { id: string; label: string }[];
+      staleMessage: string | null;
+      needs: Problem[];
+    }
   | { ok: false; message: string };
-type Problem = { id: string | null; href: string | null; text: string };
 type Sent = { ok: true; redirect: string } | { ok: false; message: string; problems?: Problem[]; submissionId?: string | null; field?: 'reason' | 'approver' };
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -420,6 +432,8 @@ function start(config: Config): void {
   const errorBox = q<HTMLElement>('[data-review-error]');
   const errorText = q<HTMLElement>('[data-review-error-text]');
   const problemsList = q<HTMLElement>('[data-review-problems]');
+  const needsBox = q<HTMLElement>('[data-review-needs-box]');
+  const needsList = q<HTMLElement>('[data-review-needs]');
   const sendButton = q<HTMLButtonElement>('[data-review-send]');
   let token: string | null = null;
   let submissionId: string | null = null;
@@ -446,22 +460,76 @@ function start(config: Config): void {
   }
   const failure = (error: unknown) => (error instanceof ServerFault ? s['failed'] : s['offline']) ?? '';
 
-  function showError(message: string, problems: Problem[]): void {
-    if (!errorBox || !errorText || !problemsList) return;
-    errorText.textContent = message;
-    problemsList.replaceChildren(
-      ...problems.map((p) => {
+  /** The details typed in the review's boxes, by item and field, as they are sent. */
+  function typedFixes(): Record<string, Record<string, string>> {
+    const out: Record<string, Record<string, string>> = {};
+    for (const box of review?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-fix-field]') ?? []) {
+      const key = box.dataset['fixKey']!;
+      (out[key] ??= {})[box.dataset['fixField']!] = box.value;
+    }
+    return out;
+  }
+
+  /**
+   * One box for a detail the check asks for, with what was typed in it before, if anything. Its
+   * label is all it needs; the item's ID goes in front only when the change moves several items.
+   */
+  function fixBox(fix: Fix, itemId: string | null, typed: Record<string, Record<string, string>>, n: number): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'need-field';
+    const id = `gantt-fix-${n}`;
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.textContent = itemId ? `${itemId}: ${fix.label}` : fix.label;
+    let box: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+    if (fix.input === 'select') {
+      box = document.createElement('select');
+      box.append(...fix.options.map((o) => new Option(o.label, o.value)));
+    } else if (fix.input === 'long') {
+      box = Object.assign(document.createElement('textarea'), { rows: 2, maxLength: 2000 });
+    } else {
+      box = Object.assign(document.createElement('input'), { type: fix.input === 'date' ? 'date' : 'text', maxLength: 2000 });
+    }
+    box.id = id;
+    box.dataset['fixKey'] = fix.key;
+    box.dataset['fixField'] = fix.field;
+    box.value = typed[fix.key]?.[fix.field] ?? fix.value;
+    wrap.append(label, box);
+    return wrap;
+  }
+
+  /**
+   * What the check asks for, item by item, in the review itself (decision 209). A detail the chart
+   * can take has its box here, sent with the dates; anything else links to the item's page in a new
+   * tab, so this one, with the changes and the review, stays open.
+   */
+  function showNeeds(problems: Problem[]): void {
+    if (!needsBox || !needsList) return;
+    const typed = typedFixes();
+    const several = new Set(problems.map((p) => p.id)).size > 1;
+    needsList.replaceChildren(
+      ...problems.map((p, n) => {
         const li = document.createElement('li');
-        // The item's page, where its other details are changed; the changes here are kept.
-        if (p.id && p.href) {
-          const link = document.createElement('a');
-          link.href = p.href;
-          link.textContent = p.id;
+        li.className = 'tone-need';
+        // A box speaks for itself: just its label, no line of the check's words above it.
+        if (p.fix) li.append(fixBox(p.fix, several ? p.id : null, typed, n));
+        else if (p.id && p.href) {
+          const link = Object.assign(document.createElement('a'), { href: p.href, target: '_blank', rel: 'noopener', textContent: p.id });
+          link.title = s['newTab'] ?? '';
           li.append(link, `: ${p.text}`);
-        } else li.textContent = p.text;
+        } else li.textContent = p.id ? `${p.id}: ${p.text}` : p.text;
         return li;
       }),
     );
+    needsBox.hidden = problems.length === 0;
+  }
+
+  function showError(message: string, problems: Problem[]): void {
+    if (!errorBox || !errorText || !problemsList) return;
+    errorText.textContent = message;
+    // The problems go under Before you send, with their boxes, so there is one list to work from.
+    problemsList.replaceChildren();
+    if (problems.length > 0) showNeeds(problems);
     errorBox.hidden = false;
   }
 
@@ -481,7 +549,7 @@ function start(config: Config): void {
     if (!review || edits.size === 0) return;
     if (status) status.textContent = s['checking'] ?? '';
     if (headline) headline.textContent = '';
-    for (const box of [changesBox, effectsBox, fields, errorBox, extendHint, noEffects]) if (box) box.hidden = true;
+    for (const box of [changesBox, effectsBox, fields, errorBox, extendHint, noEffects, needsBox]) if (box) box.hidden = true;
     if (sendButton) sendButton.disabled = true;
     if (!review.open) review.showModal();
     let result: Review;
@@ -537,6 +605,7 @@ function start(config: Config): void {
       approverBox.hidden = result.approvers.length === 0;
       noApprover.hidden = result.approvers.length > 0;
     }
+    showNeeds(result.needs ?? []);
     if (fields) fields.hidden = false;
     if (result.staleMessage) {
       showError(result.staleMessage, []);
@@ -562,6 +631,7 @@ function start(config: Config): void {
         approver: approver?.value || null,
         token,
         submissionId,
+        fixes: typedFixes(),
       });
     } catch (error) {
       if (status) status.textContent = '';
@@ -581,6 +651,7 @@ function start(config: Config): void {
     sendButton.disabled = false;
     if (result.field === 'reason') reason?.focus();
     else if (result.field === 'approver') approver?.focus();
+    else review.querySelector<HTMLElement>('[data-fix-field]')?.focus();
   }
   sendButton?.addEventListener('click', () => void send());
   q('[data-review-back]')?.addEventListener('click', () => review?.close());
