@@ -26,6 +26,11 @@ export type RuleParams = {
   owner?: 'institution_or_person';
   /** B14: a shorter limit for a text field, by field name. Others keep the general limit. */
   max_length?: Record<string, number>;
+  /**
+   * B20 (rule set 1.6.0): by entity, the template columns locked in a pre-filled template's rows,
+   * which an upload may not change. The ID column is not listed: it is how a row finds its item.
+   */
+  locked_columns?: Record<string, readonly string[]>;
 };
 
 export type RuleSet = {
@@ -58,6 +63,7 @@ function readParams(raw: unknown, id: string): RuleParams {
   for (const [name, value] of Object.entries(raw)) {
     if (name === 'owner' && value === 'institution_or_person') params.owner = value;
     else if (name === 'max_length' && isRecord(value) && Object.values(value).every((n) => typeof n === 'number' && Number.isInteger(n) && n > 0)) params.max_length = value as Record<string, number>;
+    else if (name === 'locked_columns' && isRecord(value) && Object.entries(value).every(([entity, columns]) => entity !== '' && Array.isArray(columns) && columns.length > 0 && columns.every((c) => typeof c === 'string' && c !== ''))) params.locked_columns = value as Record<string, string[]>;
     else fail(`${id}.params.${name} is not a setting the gate knows`);
   }
   return params;

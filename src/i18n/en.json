@@ -1595,7 +1595,8 @@
     "Q26": "Gate decision without a reason",
     "B17": "Planned date changed without a reason",
     "B18": "Stage started before the stages before it",
-    "B19": "Stage completed with its gate checklist open"
+    "B19": "Stage completed with its gate checklist open",
+    "B20": "Locked cell changed in a pre-filled template"
   },
   "jobs": {
     "title": "Scheduled tasks",

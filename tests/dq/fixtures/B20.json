@@ -1,0 +1,75 @@
+{
+  "rule": "B20",
+  "pass": {
+    "route": "bulk_upload",
+    "rows": [
+      {
+        "entity": "milestone",
+        "op": "update",
+        "id": "MS-001",
+        "ref": {
+          "sheet": "Milestones",
+          "row": 2
+        },
+        "fields": {
+          "status": "at_risk"
+        },
+        "source": {
+          "milestone_id": "MS-001",
+          "reform_id": "RA1",
+          "deliverable_id": "DL-RA1-001",
+          "name": "Land registry decree adopted ",
+          "status": "at_risk"
+        },
+        "baseline": {
+          "version": "2026-11-10 09:00:00+00",
+          "cells": {
+            "milestone_id": "MS-001",
+            "reform_id": "RA1",
+            "deliverable_id": "DL-RA1-001",
+            "name": "Land registry decree adopted",
+            "status": "on_track"
+          }
+        }
+      }
+    ]
+  },
+  "fail": {
+    "route": "bulk_upload",
+    "rows": [
+      {
+        "entity": "milestone",
+        "op": "update",
+        "id": "MS-001",
+        "ref": {
+          "sheet": "Milestones",
+          "row": 2
+        },
+        "fields": {
+          "name": "Land decree adopted"
+        },
+        "source": {
+          "milestone_id": "MS-001",
+          "reform_id": "RA1",
+          "deliverable_id": "DL-RA1-001",
+          "name": "Land decree adopted",
+          "status": "on_track"
+        },
+        "baseline": {
+          "version": "2026-11-10 09:00:00+00",
+          "cells": {
+            "milestone_id": "MS-001",
+            "reform_id": "RA1",
+            "deliverable_id": "DL-RA1-001",
+            "name": "Land registry decree adopted",
+            "status": "on_track"
+          }
+        }
+      }
+    ],
+    "expect": {
+      "field": "name",
+      "value": "Land decree adopted"
+    }
+  }
+}

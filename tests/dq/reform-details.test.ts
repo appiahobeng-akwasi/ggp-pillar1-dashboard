@@ -145,7 +145,7 @@ describe('a reform change, field by field', () => {
     const result = run([update({ scope_note: 'Agricultural credit, risk sharing, credit guarantees and warehouse receipt financing.' })]);
     expect(result.findings).toEqual([]);
     expect(result.outcome).toBe('pass');
-    expect(result.rulesetVersion).toBe('1.5.0');
+    expect(result.rulesetVersion).toBe('1.6.0');
     for (const rule of ['B01', 'B02', 'B03', 'B11', 'B14', 'Q08']) expect(result.checksRun[rule], rule).toBeGreaterThan(0);
   });
 

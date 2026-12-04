@@ -37,7 +37,7 @@ describe('rule set', () => {
   });
 
   it('reads version, threshold and weights from the file', () => {
-    expect(RULE_SET_V1.version).toBe('1.5.0');
+    expect(RULE_SET_V1.version).toBe('1.6.0');
     expect(RULE_SET_V1.threshold).toBe(80);
     expect(RULE_SET_V1.rules.find((r) => r.id === 'Q01')?.weight).toBe(3);
   });

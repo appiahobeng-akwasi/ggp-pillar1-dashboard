@@ -4,12 +4,16 @@
 import { describe, expect, it } from 'vitest';
 import rulesFile from '../../rules/dq_rules.v1.json';
 import { runGate } from '../../src/lib/gate/engine';
-import { parseRuleSet, RULE_SET_V1 } from '../../src/lib/gate/rules';
+import { parseRuleSet } from '../../src/lib/gate/rules';
 import type { GateContext, GateRow } from '../../src/lib/gate/types';
 import { RULES_ADDED_IN_1_5_0 } from '../support/ruleset-1-5-0';
+import { RULES_ADDED_IN_1_6_0 } from '../support/ruleset-1-6-0';
 import { buildCase, PERSON } from './harness';
 
-const RULE_SET_1_4_0 = parseRuleSet({ ...rulesFile, ruleset_version: '1.4.0', rules: rulesFile.rules.filter((r) => !RULES_ADDED_IN_1_5_0.includes(r.id)) });
+/** Rule set 1.5.0 as it was: the file without the rule 1.6.0 adds (decision 205). */
+const FILE_1_5_0 = { ...rulesFile, ruleset_version: '1.5.0', rules: rulesFile.rules.filter((r) => !RULES_ADDED_IN_1_6_0.includes(r.id)) };
+const RULE_SET_1_5_0 = parseRuleSet(FILE_1_5_0);
+const RULE_SET_1_4_0 = parseRuleSet({ ...FILE_1_5_0, ruleset_version: '1.4.0', rules: FILE_1_5_0.rules.filter((r) => !RULES_ADDED_IN_1_5_0.includes(r.id)) });
 
 const stageRow = (id: string, fields: Record<string, unknown>, extra: Partial<GateRow> = {}): GateRow => ({ entity: 'reform_stage', op: 'update', id, fields, ...extra });
 const finding = (rows: GateRow[], rule: string, context: Partial<GateContext> = {}) => {
@@ -19,11 +23,11 @@ const finding = (rows: GateRow[], rule: string, context: Partial<GateContext> = 
 
 describe('rule set 1.5.0', () => {
   it('is 1.4.0 with B18 and B19 added as blocking rules on stage records, and nothing else changed', () => {
-    expect(RULE_SET_V1.version).toBe('1.5.0');
-    expect(RULE_SET_V1.threshold).toBe(RULE_SET_1_4_0.threshold);
-    const shape = (r: (typeof RULE_SET_V1.rules)[number]) => [r.id, r.tier, r.weight, r.routes, r.appliesTo, r.params, r.messageEn, r.messageFr];
-    expect(RULE_SET_V1.rules.filter((r) => !RULES_ADDED_IN_1_5_0.includes(r.id)).map(shape)).toEqual(RULE_SET_1_4_0.rules.map(shape));
-    const added = RULE_SET_V1.rules.filter((r) => RULES_ADDED_IN_1_5_0.includes(r.id));
+    expect(RULE_SET_1_5_0.version).toBe('1.5.0');
+    expect(RULE_SET_1_5_0.threshold).toBe(RULE_SET_1_4_0.threshold);
+    const shape = (r: (typeof RULE_SET_1_5_0.rules)[number]) => [r.id, r.tier, r.weight, r.routes, r.appliesTo, r.params, r.messageEn, r.messageFr];
+    expect(RULE_SET_1_5_0.rules.filter((r) => !RULES_ADDED_IN_1_5_0.includes(r.id)).map(shape)).toEqual(RULE_SET_1_4_0.rules.map(shape));
+    const added = RULE_SET_1_5_0.rules.filter((r) => RULES_ADDED_IN_1_5_0.includes(r.id));
     expect(added.map((r) => [r.id, r.tier, r.appliesTo])).toEqual([
       ['B18', 'blocking', ['reform_stage']],
       ['B19', 'blocking', ['reform_stage']],

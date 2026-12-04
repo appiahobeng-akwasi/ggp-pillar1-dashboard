@@ -1,6 +1,6 @@
 {
-  "ruleset_version": "1.5.0",
-  "effective_from": "2026-12-02",
+  "ruleset_version": "1.6.0",
+  "effective_from": "2026-12-04",
   "status": "draft for Project Lead approval",
   "pass_rule": {
     "blocking_failures_allowed": 0,
@@ -550,6 +550,46 @@
       "message_fr": "Ligne {row} : l'étape {stage} ne peut pas être marquée terminée tant que sa liste de passage n'est pas remplie : preuves validées, risques revus, responsables nommés, responsable de l'étape suivante nommé et décision de poursuivre. Ouvrez l'étape pour voir ce qui manque."
     },
     {
+      "id": "B20",
+      "tier": "blocking",
+      "applies_to": [
+        "workstream",
+        "deliverable",
+        "activity",
+        "milestone"
+      ],
+      "field": "reform_id,workstream_id,deliverable_id,name",
+      "check": "In a pre-filled template (decision 177), a row of an item listed in it keeps the locked cells that say which item it is (decision 203): its reform, parent and name must be as they were when the file was downloaded (the file's hidden Baseline sheet). New rows and the blank template are not checked: the blank template is how an item moves to another parent, and an item is renamed on its update card.",
+      "weight": null,
+      "routes": [
+        "bulk_upload"
+      ],
+      "auto_fix": null,
+      "params": {
+        "locked_columns": {
+          "workstream": [
+            "reform_id",
+            "name"
+          ],
+          "deliverable": [
+            "workstream_id",
+            "name"
+          ],
+          "activity": [
+            "deliverable_id",
+            "name"
+          ],
+          "milestone": [
+            "reform_id",
+            "deliverable_id",
+            "name"
+          ]
+        }
+      },
+      "message_en": "Row {row}: {field} is locked (grey) in your template and cannot be changed. Put back what the file had when you downloaded it. To rename the item, use its update card. To move it, use the blank template.",
+      "message_fr": "Ligne {row} : {field} est verrouillé (gris) dans votre modèle et ne peut pas être modifié. Remettez la valeur du fichier téléchargé. Pour renommer l'élément, utilisez sa fiche de mise à jour. Pour le déplacer, utilisez le modèle vierge."
+    },
+    {
       "id": "X01",
       "tier": "autofix",
       "applies_to": [
@@ -1005,5 +1045,5 @@
       "message_fr": "Ligne {row} : une décision de passage doit donner sa raison. Dites pourquoi la réforme continue, est suspendue ou s'arrête."
     }
   ],
-  "checksum_sha256_of_rules": "9b1ec4964942995af7b40451b457cc06f2534479a458a137cb632209ea4e3f93"
+  "checksum_sha256_of_rules": "97aae9e3df680bdcb6a422a3b5ea90738946bbd97ed20ebdc8d6df85ee520a7b"
 }

@@ -1595,7 +1595,8 @@
     "Q26": "Décision de passage sans raison",
     "B17": "Date prévue modifiée sans raison",
     "B18": "Étape commencée avant les étapes précédentes",
-    "B19": "Étape terminée sans liste de passage remplie"
+    "B19": "Étape terminée sans liste de passage remplie",
+    "B20": "Cellule verrouillée modifiée dans un modèle pré-rempli"
   },
   "jobs": {
     "title": "Tâches planifiées",
