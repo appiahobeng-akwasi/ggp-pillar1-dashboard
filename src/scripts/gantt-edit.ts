@@ -498,21 +498,35 @@ function start(config: Config): void {
     return wrap;
   }
 
+  /** The boxes on the review, by item and field: an answer stays after the check stops asking for it. */
+  const shownFixes = new Map<string, { id: string | null; fix: Fix }>();
+  const fixId = (fix: Fix) => `${fix.key}|${fix.field}`;
+
   /**
    * What the check asks for, item by item, in the review itself (decision 209). A detail the chart
    * can take has its box here, sent with the dates; anything else links to the item's page in a new
-   * tab, so this one, with the changes and the review, stays open.
+   * tab, so this one, with the changes and the review, stays open. After a refused send, a box the
+   * person filled in stays with its answer even when the check no longer asks for it, since the
+   * answer goes with the change; a review opened afresh starts from what the check asks for now.
    */
-  function showNeeds(problems: Problem[]): void {
+  function showNeeds(problems: Problem[], fresh = false): void {
     if (!needsBox || !needsList) return;
     const typed = typedFixes();
-    const several = new Set(problems.map((p) => p.id)).size > 1;
+    const asked = new Map<string, { id: string | null; fix: Fix }>();
+    for (const p of problems) if (p.fix) asked.set(fixId(p.fix), { id: p.id, fix: p.fix });
+    const answered = fresh
+      ? []
+      : [...shownFixes].filter(([k, b]) => !asked.has(k) && (typed[b.fix.key]?.[b.fix.field] ?? b.fix.value).trim() !== b.fix.value.trim()).map(([, b]) => b);
+    shownFixes.clear();
+    for (const b of [...asked.values(), ...answered]) shownFixes.set(fixId(b.fix), b);
+    const several = new Set([...problems.map((p) => p.id), ...answered.map((b) => b.id)]).size > 1;
+    let n = 0;
     needsList.replaceChildren(
-      ...problems.map((p, n) => {
+      ...problems.map((p) => {
         const li = document.createElement('li');
         li.className = 'tone-need';
         // A box speaks for itself: just its label, no line of the check's words above it.
-        if (p.fix) li.append(fixBox(p.fix, several ? p.id : null, typed, n));
+        if (p.fix) li.append(fixBox(p.fix, several ? p.id : null, typed, n++));
         else if (p.id && p.href) {
           const link = Object.assign(document.createElement('a'), { href: p.href, target: '_blank', rel: 'noopener', textContent: p.id });
           link.title = s['newTab'] ?? '';
@@ -520,8 +534,13 @@ function start(config: Config): void {
         } else li.textContent = p.id ? `${p.id}: ${p.text}` : p.text;
         return li;
       }),
+      ...answered.map((b) => {
+        const li = document.createElement('li');
+        li.append(fixBox(b.fix, several ? b.id : null, typed, n++));
+        return li;
+      }),
     );
-    needsBox.hidden = problems.length === 0;
+    needsBox.hidden = problems.length + answered.length === 0;
   }
 
   function showError(message: string, problems: Problem[]): void {
@@ -605,7 +624,7 @@ function start(config: Config): void {
       approverBox.hidden = result.approvers.length === 0;
       noApprover.hidden = result.approvers.length > 0;
     }
-    showNeeds(result.needs ?? []);
+    showNeeds(result.needs ?? [], true);
     if (fields) fields.hidden = false;
     if (result.staleMessage) {
       showError(result.staleMessage, []);

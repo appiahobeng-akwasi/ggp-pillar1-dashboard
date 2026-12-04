@@ -52,24 +52,52 @@ export function readFixes(value: unknown): Fixes {
 const blank = (v: unknown) => v === null || v === undefined || v === '';
 const same = (a: unknown, b: unknown) => (blank(a) && blank(b)) || String(a) === String(b);
 
+const rowKey = (row: GateRow) => `${row.entity}:${row.id ?? ''}`;
+
 /**
  * The rows with the details put on the items they belong to. A detail goes only on an item the
  * change already carries, only for a field of its card, and only when it changes something:
- * a status left as it is, or a box left empty, is not a change.
+ * a status left as it is, or a box left empty, is not a change. A row given nothing is returned
+ * as it came.
  */
 export function withFixes(rows: readonly GateRow[], fixes: Fixes, stored: ReadonlyMap<string, Record<string, unknown>>): GateRow[] {
   return rows.map((row) => {
-    const key = `${row.entity}:${row.id ?? ''}`;
+    const key = rowKey(row);
     const given = row.op === 'update' ? fixes[key] : undefined;
     if (!given) return row;
     const record = stored.get(key) ?? {};
     const fields: Record<string, unknown> = { ...row.fields };
+    let changed = false;
     for (const [field, raw] of Object.entries(given)) {
       if (fixInput(row.entity, field) === null) continue;
       const value = formValue(field, raw);
       if (same(value, record[field])) continue;
       fields[field] = value;
+      changed = true;
     }
-    return { ...row, fields };
+    return changed ? { ...row, fields } : row;
   });
+}
+
+/**
+ * The rows to send: the change's own items with their details, and any item that a waiting change
+ * of the person's carries along (decision 208) and that was given a detail too. The review checks
+ * the change as it will go, carried items included, so it can ask for a detail on one of them;
+ * that item is then sent as it waits, with the detail on top. `merged` is the change once it
+ * replaces what waits. A carried item given nothing is left to the replacement, as before.
+ */
+export function rowsWithFixes(
+  own: readonly GateRow[],
+  merged: readonly GateRow[],
+  fixes: Fixes,
+  stored: ReadonlyMap<string, Record<string, unknown>>,
+): GateRow[] {
+  // A box starts from the item as the change will leave it (what waits, over what is stored), so
+  // that is what an answer is compared with.
+  const current = new Map(stored);
+  for (const row of merged) current.set(rowKey(row), { ...(stored.get(rowKey(row)) ?? {}), ...row.fields });
+  const mine = new Set(own.map(rowKey));
+  const carried = merged.filter((row) => !mine.has(rowKey(row)));
+  const given = withFixes(carried, fixes, current).filter((row, i) => row !== carried[i]);
+  return [...withFixes(own, fixes, current), ...given];
 }

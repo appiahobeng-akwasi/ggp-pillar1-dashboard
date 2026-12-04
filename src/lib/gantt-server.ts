@@ -26,7 +26,7 @@ import { assertRuleSetSupported, runGate } from './gate/engine';
 import { parseRuleSet } from './gate/rules';
 import type { Finding, GateRow } from './gate/types';
 import { loadGateContext } from './gate-server/context';
-import { fixInput, withFixes, type FixInput, type Fixes } from './gantt-fix';
+import { fixInput, rowsWithFixes, type FixInput, type Fixes } from './gantt-fix';
 import { isDeliveryEntity } from './item-rows';
 import { loadItem } from './items';
 import { asUser, inServerTransaction } from './server-db';
@@ -463,6 +463,15 @@ async function checkBeforeSending(user: User, lang: Lang, rows: GateRow[]): Prom
   return asUser(user.claims, async (db) => problemsFrom(result.findings, result.rows, lang, await loadRecords(db, result.rows), await statusOptions(db, lang)));
 }
 
+/**
+ * The change with the details given on the review: on its own items, and on any item a waiting
+ * change of the person's carries along, since the review asks about those too (decision 209).
+ */
+async function withGivenDetails(user: User, planned: GateRow[], fixes: Fixes): Promise<GateRow[]> {
+  const merged = await rowsAfterReplacement(user, planned, { keepFields: true });
+  return rowsWithFixes(planned, merged, fixes, await asUser(user.claims, (db) => loadRecords(db, merged)));
+}
+
 export type SendResult =
   | { ok: true; approver: string | null; replaced: boolean }
   | { ok: false; message: string; problems: Problem[]; submissionId: string | null; field?: 'reason' | 'approver' };
@@ -487,7 +496,7 @@ export async function sendChange(user: User, lang: Lang, chart: string, input: S
   }
   // The details the person filled in on the review go with the dates (decision 209).
   const planned = rowsFor(impact, input.extend, reason);
-  const rows = Object.keys(input.fixes).length > 0 ? withFixes(planned, input.fixes, await asUser(user.claims, (db) => loadRecords(db, planned))) : planned;
+  const rows = Object.keys(input.fixes).length > 0 ? await withGivenDetails(user, planned, input.fixes) : planned;
   const candidates = await approverCandidates(user, rows);
   const problem = checkApproverChoice(input.approver, candidates);
   if (problem) return { ok: false, message: t(lang, `approver.${problem}` as MessageKey), problems: [], submissionId: input.submissionId, field: 'approver' };

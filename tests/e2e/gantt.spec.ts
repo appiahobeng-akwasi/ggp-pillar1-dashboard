@@ -191,8 +191,14 @@ test('the review asks for what the check needs, and it is filled in right there:
     );
   expect((await latest())[0]!.status).toBe('rejected_by_gate');
 
-  // Filled in on the review, and sent with the dates.
+  // One detail filled in, the other not: refused again, and the answer stays in its box, to go
+  // with the next send, though the check no longer asks for it.
   await needs.getByLabel('Next action').fill('Hold the validation workshop.');
+  await page.getByTestId('gantt-send').click();
+  await expect(page.getByTestId('gantt-review-error')).toBeVisible();
+  await expect(needs.getByLabel('Next action')).toHaveValue('Hold the validation workshop.');
+
+  // Filled in on the review, and sent with the dates.
   await needs.getByLabel('Institutional owner').fill('MINAGRI');
   await page.getByTestId('gantt-send').click();
   await expect(page.getByTestId('gantt-sent')).toBeVisible();
