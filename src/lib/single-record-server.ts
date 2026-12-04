@@ -4,6 +4,7 @@
 // sendUpdate, like the update card. The database decides what each person may send (rule B11)
 // and approve; this only decides what to show.
 import type pg from 'pg';
+import { loadInstitutionChoices, type InstitutionChoice } from './institution-choices';
 import { ruleSetCovers } from './gate/engine';
 import { SCHEMA_LISTS } from './gate/entities';
 import { parseRuleSet } from './gate/rules';
@@ -82,7 +83,7 @@ export async function loadParents(db: pg.PoolClient, entity: Addable, reforms: r
 }
 
 export type Choice = { code: string; label_en: string; label_fr: string };
-export type SingleChoices = { lists: Record<string, Choice[]>; people: { person_id: string; full_name: string }[] };
+export type SingleChoices = { lists: Record<string, Choice[]>; people: { person_id: string; full_name: string }[]; institutions: InstitutionChoice[] };
 
 /** The choices a form's fields offer: its controlled lists, and people when it names a person. */
 export async function loadSingleChoices(db: pg.PoolClient, fields: readonly SingleField[]): Promise<SingleChoices> {
@@ -93,7 +94,8 @@ export async function loadSingleChoices(db: pg.PoolClient, fields: readonly Sing
   const people = fields.some((f) => f.kind === 'person')
     ? (await db.query<{ person_id: string; full_name: string }>('select person_id, full_name from people where is_active order by full_name')).rows
     : [];
-  return { lists: grouped, people };
+  const institutions = fields.some((f) => f.name === 'owner_institution') ? await loadInstitutionChoices(db) : [];
+  return { lists: grouped, people, institutions };
 }
 
 /** Codes of every list the form uses, for the live hints (the server run decides). */

@@ -1,0 +1,15 @@
+---
+import { t, type MessageKey } from '../i18n';
+import type { InstitutionChoice } from '../lib/institution-choices';
+interface Props { institutions: InstitutionChoice[]; }
+const { institutions } = Astro.props;
+const { lang } = Astro.locals;
+---
+<datalist id="institution-suggestions">
+  {institutions.map((institution) => (
+    <option
+      value={institution.acronym?.trim() || institution.name}
+      label={[institution.name, institution.institution_type ? t(lang, `admin.inst_type_${institution.institution_type}` as MessageKey) : ''].filter(Boolean).join(' · ')}
+    />
+  ))}
+</datalist>
