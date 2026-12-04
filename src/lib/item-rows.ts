@@ -84,6 +84,32 @@ export function buildUpdateRow(
 }
 
 /** An evidence row for a checked upload, linked to the item (B09, B16). */
+/** A file attached to an item in a change already sent, with the details given for it. */
+export type AttachedFile = { uploadId: string; title: string; evidenceType: string; evidenceDate: string; source: string };
+
+/**
+ * The files a sent change attaches to this item as evidence, so the card can show them again: in
+ * a change still waiting for approval, or in an attempt the checks refused.
+ */
+export function attachedFiles(rows: readonly GateRow[], item: { entity: string; id: string }): AttachedFile[] {
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  return rows
+    .filter(
+      (r) =>
+        r.op === 'create' &&
+        r.entity === 'evidence_item' &&
+        typeof r.upload_id === 'string' &&
+        (r.links ?? []).some((l) => l.object_type === item.entity && l.object_id === item.id),
+    )
+    .map((r) => ({
+      uploadId: r.upload_id!,
+      title: text(r.fields?.['title']),
+      evidenceType: text(r.fields?.['evidence_type']) || 'other',
+      evidenceDate: text(r.fields?.['evidence_date']),
+      source: text(r.fields?.['source_institution']),
+    }));
+}
+
 export function evidenceRow(
   upload: { upload_id: string; file_name: string; file_path: string; file_sha256: string; file_mime: string; file_bytes: number },
   details: { title: string; evidenceType: string; evidenceDate: string | null; sourceInstitution: string | null },

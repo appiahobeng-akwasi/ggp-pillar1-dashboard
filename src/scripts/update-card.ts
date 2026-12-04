@@ -46,6 +46,18 @@ function start(form: HTMLFormElement, config: Config): void {
   // Files go by resumable upload instead of with the form.
   fileInput.removeAttribute('name');
   fileInput.multiple = true;
+  // The browser's own file control reads "No file chosen" even once a file is attached, as if
+  // one were still needed. The label after it becomes the button instead, and says whether a file
+  // is attached already.
+  const attachLabel = form.querySelector<HTMLLabelElement>('[data-attach-label]');
+  if (attachLabel) {
+    fileInput.classList.add('visually-hidden');
+    attachLabel.classList.remove('visually-hidden');
+    attachLabel.classList.add('button', 'button-quiet', 'attach-button');
+  }
+  function showAttachLabel(): void {
+    if (attachLabel) attachLabel.textContent = (pending.querySelector('[data-upload-id]') ? config.strings['attachAnother'] : config.strings['attach']) ?? '';
+  }
 
   const control = (field: string) => form.elements.namedItem(field) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
   const currentValues = (): Record<string, string> =>
@@ -289,9 +301,22 @@ function start(form: HTMLFormElement, config: Config): void {
     remove.addEventListener('click', () => {
       box.remove();
       liveCheck();
+      showAttachLabel();
     });
     box.append(remove);
     pending.append(box);
+    showAttachLabel();
+  }
+
+  // Files the page shows already (attached to the change waiting for approval, or to an attempt
+  // the checks refused) can be removed the same way.
+  for (const remove of pending.querySelectorAll<HTMLButtonElement>('[data-remove-upload]')) {
+    remove.hidden = false;
+    remove.addEventListener('click', () => {
+      remove.closest('[data-upload-id]')?.remove();
+      liveCheck();
+      showAttachLabel();
+    });
   }
 
   /** Sends a file by resumable upload, has the server check it, then hands over the upload ID. */

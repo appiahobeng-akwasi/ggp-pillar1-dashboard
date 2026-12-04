@@ -220,6 +220,8 @@ If someone else's update to the same item is approved after you opened it, yours
 
 In the update card, under **Attach a file**, take a photo or choose a file: PDF, JPG, PNG, Word (.docx) or Excel (.xlsx), up to 10 MB.
 
+Once a file is attached, the card lists it with the words "is attached. It will be sent with your update." and the button reads **Attach another file**. Attach another only if you have a second document. If you open the item again while your update waits for approval, the card shows the files you sent with it, and they count as evidence. You do not need to attach them again. Select **Remove** to take a file off: it is not sent with your new update.
+
 - Photos are made smaller on your phone before sending, to save data.
 - On a poor connection the file carries on sending from where it stopped.
 - Give each file a clear title, its type, the date of the document and the institution it came from.
