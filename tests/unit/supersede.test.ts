@@ -1,0 +1,83 @@
+// Decision 208: a newer change to an item replaces the sender's change to it still waiting for
+// approval, so the approver sees one request and nobody withdraws anything by hand.
+import { describe, expect, it } from 'vitest';
+import { replaceWaiting, sameRows, type Waiting } from '../../src/lib/supersede';
+import type { GateRow } from '../../src/lib/gate/types';
+
+const base = '2026-12-02 10:33:25.573015+00';
+const update = (id: string, fields: Record<string, unknown>, entity = 'activity'): GateRow => ({ entity, op: 'update', id, fields, base_updated_at: base });
+const evidence: GateRow = { entity: 'evidence', op: 'create', fields: { title: 'Signed minutes', upload_id: 'u-1' }, links: [{ object_type: 'activity', object_id: 'AC-RA1-0002' }] };
+const card = (fields: Record<string, unknown>) => update('AC-RA1-0002', fields);
+const waiting = (submissionId: string, rows: GateRow[], approver: string | null = 'mike'): Waiting => ({ submissionId, rows, approver });
+
+describe('replaceWaiting', () => {
+  it('sends the change as it is when nothing of the sender is waiting for the item', () => {
+    const rows = [card({ due_date: '2026-12-11' })];
+    expect(replaceWaiting(rows, [], { keepFields: false, approver: 'mike' })).toEqual({ rows, replaces: [], sameAs: null });
+    // A waiting change to another item is left alone.
+    const other = waiting('w1', [update('AC-RA1-0003', { due_date: '2027-01-31' })]);
+    expect(replaceWaiting(rows, [other], { keepFields: false, approver: 'mike' }).replaces).toEqual([]);
+  });
+
+  it('replaces a waiting change to the same item, the card sending the whole change', () => {
+    const before = waiting('w1', [card({ blocker: 'admin delays', due_date: '2026-12-11', date_change_reason: 'just wanted to change' })]);
+    const rows = [card({ blocker: 'admin delays', due_date: '2026-12-11', date_change_reason: 'admin delays' })];
+    const plan = replaceWaiting(rows, [before], { keepFields: false, approver: 'mike' });
+    expect(plan.replaces).toEqual(['w1']);
+    expect(plan.sameAs).toBeNull();
+    expect(plan.rows).toEqual(rows);
+  });
+
+  it('on the card, a field put back as it was is not carried over from the waiting change', () => {
+    const before = waiting('w1', [card({ blocker: 'admin delays', due_date: '2026-12-11' })]);
+    const plan = replaceWaiting([card({ due_date: '2026-12-11' })], [before], { keepFields: false, approver: 'mike' });
+    expect(plan.rows[0]!.fields).toEqual({ due_date: '2026-12-11' });
+  });
+
+  it('on the chart, keeps the other details of the waiting change, the new dates on top', () => {
+    const before = waiting('w1', [card({ blocker: 'admin delays', owner_person_id: 'p-1', due_date: '2026-12-11', date_change_reason: 'admin delays' })]);
+    const plan = replaceWaiting([card({ due_date: '2026-12-18', date_change_reason: 'one more week' })], [before], { keepFields: true, approver: 'mike' });
+    expect(plan.rows).toHaveLength(1);
+    expect(plan.rows[0]!.fields).toEqual({ blocker: 'admin delays', owner_person_id: 'p-1', due_date: '2026-12-18', date_change_reason: 'one more week' });
+    expect(plan.replaces).toEqual(['w1']);
+  });
+
+  it('keeps what else was waiting with it: other items and evidence travel with the new change', () => {
+    const before = waiting('w1', [card({ due_date: '2026-12-11' }), update('DL-RA1-002', { due_date: '2027-01-31' }, 'deliverable'), evidence]);
+    const rows = [card({ due_date: '2026-12-18', date_change_reason: 'one more week' })];
+    const plan = replaceWaiting(rows, [before], { keepFields: false, approver: 'mike' });
+    expect(plan.rows.map((r) => `${r.entity}:${r.id ?? ''}`)).toEqual(['activity:AC-RA1-0002', 'deliverable:DL-RA1-002', 'evidence:']);
+    expect(plan.rows[0]).toEqual(rows[0]);
+  });
+
+  it('replaces every waiting copy, and takes along a row only once', () => {
+    const one = waiting('w1', [card({ due_date: '2026-12-11' }), evidence]);
+    const two = waiting('w2', [card({ due_date: '2026-12-11' }), evidence]);
+    const plan = replaceWaiting([card({ due_date: '2026-12-11', blocker: 'admin delays' })], [one, two], { keepFields: false, approver: 'mike' });
+    expect(plan.replaces).toEqual(['w1', 'w2']);
+    expect(plan.rows.filter((r) => r.entity === 'evidence')).toHaveLength(1);
+  });
+
+  it('finds the same change already waiting, to the same person: nothing new to send', () => {
+    const fields = { blocker: 'admin delays', due_date: '2026-12-11' };
+    const before = waiting('w1', [card({ due_date: '2026-12-11', blocker: 'admin delays' })]);
+    expect(replaceWaiting([card(fields)], [before], { keepFields: false, approver: 'mike' }).sameAs).toBe('w1');
+    // Sent to someone else this time: a new request, which replaces the first.
+    const elsewhere = replaceWaiting([card(fields)], [before], { keepFields: false, approver: 'marie' });
+    expect(elsewhere.sameAs).toBeNull();
+    expect(elsewhere.replaces).toEqual(['w1']);
+  });
+
+  it('"Nothing changed" never replaces a change that is waiting', () => {
+    const before = waiting('w1', [card({ due_date: '2026-12-11' })]);
+    expect(replaceWaiting([card({})], [before], { keepFields: false, approver: null }).replaces).toEqual([]);
+  });
+});
+
+describe('sameRows', () => {
+  it('ignores the order of rows and of fields', () => {
+    expect(sameRows([card({ a: 1, b: 2 }), evidence], [evidence, card({ b: 2, a: 1 })])).toBe(true);
+    expect(sameRows([card({ a: 1 })], [card({ a: 2 })])).toBe(false);
+    expect(sameRows([card({ a: 1 })], [card({ a: 1 }), evidence])).toBe(false);
+  });
+});

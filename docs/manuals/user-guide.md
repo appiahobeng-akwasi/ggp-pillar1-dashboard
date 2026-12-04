@@ -99,17 +99,18 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 - The chart shows 50 rows a page. When a page starts part way through a deliverable, its workstream and deliverable are repeated at the top, marked continued.
 - Programme-wide milestones belong to no reform, so they have a chart of their own.
 - **Weeks**, **Months** and **Quarters**, above the chart, change how much time each column covers. Weeks number each week's first day; quarters fit several years on one screen.
-- **Change awaiting approval** beside an item means a change to its dates has been sent and is not approved yet. The chart keeps the old dates until it is.
+- **Change awaiting approval** beside an item means a change to it has been sent and is not approved yet. Point at it, or Tab to the item, to see whose change it is and the dates it gives. A dashed amber outline shows where a change to the dates will put the item. The chart keeps the old dates until the change is approved, then moves the item into the outline.
 
 **Changing dates on the Gantt chart.** The reform lead, contributors working on the reform and programme administrators can change dates on the chart. Everyone else reads it only. What you change goes for approval like any other update: the dates move only once it is approved.
 1. Select **Edit dates** above the chart.
 2. While you edit, the chart runs six months further either side, so you can move an item past its ends. Drag an activity's bar to move it, or drag either end to change its start or due date. Drag a milestone's diamond to move its planned date. A dashed outline shows the new dates over the faded old place, and the dates show as you drag. With the keyboard, Tab to an item, then use the arrow keys to move it a day (a week with Shift), or press Enter to type the dates. Done items keep their dates.
-3. The bar under the chart counts your changes. **Undo** takes back the last one; **Discard changes** takes back all of them. Your changes stay on this device until you send them, so you can come back to them.
+3. The bar under the chart counts your changes. **Undo** takes back the last one; **Discard changes** takes back all of them. Your changes stay on this device until you send them, so you can come back to them. If you send the same change from the item's own page instead, the chart knows it was sent: it drops its copy and shows the change as waiting, so there is nothing to discard.
 4. Select **Review and send**. The dashboard says how many items you changed and what that affects:
    - a deliverable or workstream whose dates no longer cover your change. It offers to move it as well, already ticked. Untick it to leave it as it is.
    - items that now fall outside the dates of a deliverable or workstream you moved.
    - a milestone that is the decision gate of a stage (moving it moves when the stage can be completed), that belongs to a stage already complete, or that now falls after its stage ends.
    - a rating that would change, for example from green to amber.
+   - an item that already has a change of yours waiting for approval. Sending replaces that change and keeps its other details, such as a next action you gave on the item's page, with the chart's dates on top.
 5. Say why the dates are changing (needed when a due date or planned date moves), choose who approves it under **Send to**, and select **Send for approval**.
 6. If the check finds problems, it lists them by item. Some, such as a missing owner or next action, are not on the chart: select the item's ID to open it and fix it there, then come back and send again. Your changes on the chart are kept.
 
@@ -190,6 +191,8 @@ At the top of the form, a chip for each field turns green, amber or red as you t
 3. Select **Send for approval**. Your update is checked again on the server. If something needs fixing, the card says what, next to each field. Fix it and send again.
 4. Once sent, a message says who it went to: "Sent to Marie for approval. You will be notified when it is approved." Only that person is told, and only they can approve or return it; a programme administrator can step in if they are away. You get a notice when it is approved or returned (see **Notices**). If it is returned, the card shows the approver's note; fix it and send again. Nothing changes on the dashboard until it is approved.
 
+**A change still waiting for approval.** Open an item whose change you sent is still waiting and the card says so, with that change filled in. To change it, edit it and send it again: the new version replaces the one waiting, so the approver sees only the latest and you never need to withdraw anything. Sending exactly the same change again sends nothing new. A change replaces only your own; someone else's change to the same item is left alone.
+
 If nothing has changed, select **Nothing changed: confirm it is still accurate**. This also goes to the person chosen under **Send to**, and keeps the item from showing as out of date. **Nothing changed** in the My items side panel has no **Send to** list: that confirmation goes to everyone who may approve it, as before.
 
 The same **Send to** list is on every form that sends something for approval: a new record, a reform's details, a risk, a decision and a stage gate decision. A bulk upload has one too, where **Anyone who may approve it** is the default (see **Bulk upload**).
@@ -233,6 +236,8 @@ For reform leads (their reforms, where they may approve), Monitoring & Evaluatio
 3. On the right are the files: evidence, proof of an instruction, or the original upload. Select **Show preview** to see a photo in place; previews load only when you ask, to save data. Select **Full screen** to see it on the whole screen, scaled to fit; **Exit full screen** or Esc brings you back. **Open in a new tab** shows it in its own tab, also where full screen is not offered (on an iPhone, for example). Other files open in a new tab. Links work for one minute.
 4. Decide in the bar at the bottom. **Approve** (or Ctrl + Enter); **Add a note** first if you want to. Or **Return for changes**, write what needs fixing and select **Return with this note**. Approvers cannot edit an update; return it instead. The next update opens straight away. **Previous** and **Next** (or the K and J keys) move through the list without deciding.
 5. When you approve, the system checks again that nothing has changed since the update was sent. If something has, it says what and changes nothing; return the update so it can be redone.
+
+When someone sends a new version of a change that is still waiting, the new one takes the old one's place in your list. You only ever see the latest, and the old one is kept in the record as withdrawn.
 
 For a new risk or decision, a **Possible duplicates** box lists those already recorded in similar words. Open them to check it is not the same; if it is, return it with a note saying which one to update.
 

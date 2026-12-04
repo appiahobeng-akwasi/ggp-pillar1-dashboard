@@ -247,10 +247,12 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
   } else if (approverProblem) {
     // Nothing is sent until someone who may approve it is chosen.
   } else {
-    const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken, approvers.length > 0 ? (approverChoice ?? null) : null);
+    // The card shows a change still waiting in full, so what it sends replaces it (decision 208).
+    const sent = await sendUpdate(user, rows, submissionId, onBehalf, formToken, approvers.length > 0 ? (approverChoice ?? null) : null, 'whole');
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
-      const next = sentLink(`/items/${entity}/${id}`, approvers.length > 0 ? (approverChoice ?? null) : null, '1', onBehalfPerson ? { for: onBehalfPerson.person_id } : {});
+      const extra: Record<string, string> = { ...(onBehalfPerson ? { for: onBehalfPerson.person_id } : {}), ...(sent.replaced > 0 ? { replaced: '1' } : {}) };
+      const next = sentLink(`/items/${entity}/${id}`, approvers.length > 0 ? (approverChoice ?? null) : null, '1', extra);
       if (wantsJson) return Response.json({ ok: true, redirect: next });
       return Astro.redirect(next, 303);
     }
@@ -276,6 +278,11 @@ if (Astro.request.method === 'POST' && canSubmit && !evidenceError) {
     });
   }
   }
+} else if (latest?.status === 'proposed') {
+  // The person's own change still waiting for approval, in the card (decision 208): they see what
+  // they sent, and changing it and sending again replaces it, so there is never a second request.
+  const waitingRow = latest.rows.find((r) => r.entity === entity && r.id === id && r.op === 'update');
+  formValues = { ...item.record, date_change_reason: null, date_change_impact: null, ...(waitingRow?.fields ?? {}) };
 } else if (latest && ['rejected_by_gate', 'returned', 'draft'].includes(latest.status)) {
   // Show the last attempt again so the person can fix it.
   const updateRow = latest.rows.find((r) => r.entity === entity && r.id === id);
@@ -623,15 +630,18 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     sent && (
       <Toast
         testId="sent"
-        message={
+        message={[
           sentTo
             ? onBehalfPerson
               ? t(lang, 'approver.sent_to_for', { name: sentTo, for: onBehalfPerson.full_name })
               : t(lang, 'approver.sent_to', { name: sentTo })
             : onBehalfPerson
               ? t(lang, 'onbehalf.sent_for', { name: onBehalfPerson.full_name })
-              : t(lang, 'card.sent')
-        }
+              : t(lang, 'card.sent'),
+          Astro.url.searchParams.get('replaced') === '1' ? t(lang, 'card.replaced') : null,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       />
     )
   }
@@ -643,6 +653,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
     <p class="notice" role="status">
       {t(lang, 'card.awaiting')}
       {loaded.waiting && <> <span data-testid="waiting-for">{waitingForText(lang, loaded.waiting)}.</span></>}
+      {canSubmit && <> {t(lang, 'card.awaiting_edit')}</>}
     </p>
   )}
   {latest?.status === 'returned' && latest.reviewNote && <p class="error" role="alert">{t(lang, 'card.returned', { note: latest.reviewNote })}</p>}

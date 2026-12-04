@@ -168,6 +168,9 @@ const { lang } = Astro.locals;
   .review-list :global(li.tone-parent) {
     border-left: 3px solid var(--color-accent);
   }
+  .review-list :global(li.tone-waiting) {
+    border-left: 3px dashed var(--color-rag-amber);
+  }
   .review-list :global(.title) {
     display: block;
     font-weight: var(--weight-bold);

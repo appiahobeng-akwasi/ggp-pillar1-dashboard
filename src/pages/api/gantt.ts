@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const sent = await sendChange(user, lang, chart, { edits, extend, reason, approver, token, submissionId });
     if (!sent.ok) return Response.json(sent, { status: 422, headers: noStore });
     const base = `/gantt?reform=${encodeURIComponent(chart === PROGRAMME ? PROGRAMME : chart)}`;
-    return Response.json({ ok: true, redirect: sentLink(base, sent.approver) }, { headers: noStore });
+    return Response.json({ ok: true, redirect: sentLink(base, sent.approver, '1', sent.replaced ? { replaced: '1' } : {}) }, { headers: noStore });
   }
 
   return Response.json({ ok: false, message: t(lang, 'gantt.edit.bad_request') }, { status: 400, headers: noStore });

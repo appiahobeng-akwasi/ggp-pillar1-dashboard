@@ -1,0 +1,130 @@
+// One waiting change per item (decision 208). A change still waiting for approval shows where the
+// person would make it: in the item's card, and on the Gantt chart as waiting, never as something
+// still to send. Sending a new version replaces the waiting one, so the approver sees one request
+// and nobody has to withdraw or discard anything by hand.
+// Records of this file's own: milestones MS-887 and MS-888.
+import { expect, test, type Page } from '@playwright/test';
+import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, sendForApproval, signIn } from './helpers';
+
+test.afterEach(removeTestRecords);
+
+// A complete record, so the check passes on the dates alone.
+const complete = { owner_institution: 'MINAGRI', next_action: 'Hold the validation workshop.', last_confirmed_at: new Date().toISOString() };
+
+type Sent = { status: string; fields: Record<string, unknown> };
+const sentBy = (email: string) =>
+  query<Sent>(
+    `select s.status, s.payload -> 'rows' -> 0 -> 'fields' as fields
+       from submissions s join app_users u on u.user_id = s.submitted_by
+      where u.email = $1 order by s.created_at`,
+    [email],
+  );
+
+/** The Gantt changes this browser keeps on the device, by key (IndexedDB, as the chart keeps them). */
+const ganttDrafts = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('ggp-dashboard', 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const keys = open.result.transaction('drafts', 'readonly').objectStore('drafts').getAllKeys();
+          keys.onsuccess = () => {
+            resolve(keys.result.filter((k) => String(k).includes(':gantt:')).length);
+            open.result.close();
+          };
+        };
+      }),
+  );
+
+test('a change still waiting is in the card; a new version replaces it, and the same one again sends nothing new', async ({ page }) => {
+  await addMilestone('MS-887', 'RA3', null, { ...complete, planned_date: '2027-03-15' });
+  const lead = await createAccount('waitlead', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+
+  await page.goto('/items/milestone/MS-887?focus=plan');
+  await page.getByLabel('New planned date').fill('2027-04-15');
+  await page.getByLabel('Why the plan changes').fill('The workshop moved to April.');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toBeVisible();
+
+  // Back on the item: the card shows the change that is waiting, and says how to change it.
+  await page.goto('/items/milestone/MS-887?focus=plan');
+  const notice = page.locator('p.notice', { hasText: 'Your change to this item is waiting for approval.' });
+  await expect(notice).toContainText('To change it, edit it and send it again: the new version replaces it.');
+  await expect(page.getByLabel('New planned date')).toHaveValue('2027-04-15');
+  await expect(page.getByLabel('Why the plan changes')).toHaveValue('The workshop moved to April.');
+
+  // A new version: it replaces the first, which leaves the approver's list.
+  await page.getByLabel('New planned date').fill('2027-05-15');
+  await page.getByLabel('Why the plan changes').fill('The workshop moved to May.');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toContainText('It replaces your earlier change that was still waiting.');
+  expect((await sentBy(lead)).map((s) => [s.status, s.fields['planned_date']])).toEqual([
+    ['withdrawn', '2027-04-15'],
+    ['proposed', '2027-05-15'],
+  ]);
+
+  // Sending the same change again makes no second request.
+  await page.goto('/items/milestone/MS-887');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toBeVisible();
+  expect((await sentBy(lead)).map((s) => s.status)).toEqual(['withdrawn', 'proposed']);
+});
+
+test('on the Gantt chart, a change sent from the item page shows as waiting, not as unsent; moving it again replaces it and keeps its other details', async ({ page }) => {
+  await addMilestone('MS-888', 'RA3', null, { ...complete, planned_date: '2027-03-15' });
+  const lead = await createAccount('waitlead2', { role: 'reform_lead', scope: [{ reformId: 'RA3', canApprove: false }] });
+  await signIn(page, lead);
+
+  // Moved on the chart, but not sent from there.
+  await page.goto('/gantt?reform=RA3');
+  await page.getByTestId('gantt-edit').click();
+  const row = page.getByTestId('gantt').locator('tr[data-id="MS-888"]');
+  const editor = page.getByTestId('gantt-editor');
+  await row.locator('svg.row-chart').focus();
+  await page.keyboard.press('Enter');
+  await editor.getByLabel('Planned date').fill('2027-04-15');
+  await editor.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByTestId('gantt-changes')).toContainText('1 change not sent yet');
+  await expect.poll(() => ganttDrafts(page)).toBe(1);
+
+  // Sent from the item's own page instead, with a next action as well.
+  await page.goto('/items/milestone/MS-888?focus=plan');
+  await page.getByLabel('New planned date').fill('2027-04-15');
+  await page.getByLabel('Why the plan changes').fill('The workshop moved to April.');
+  await page.getByLabel('Next action').fill('Book the hall for April.');
+  await chooseApprover(page);
+  await sendForApproval(page);
+  await expect(page.getByTestId('sent')).toBeVisible();
+
+  // The chart knows it was sent: the copy on the device goes by itself, and the change shows as
+  // waiting, outlined where it will put the milestone.
+  await page.goto('/gantt?reform=RA3');
+  await expect.poll(() => ganttDrafts(page)).toBe(0);
+  await expect(page.getByTestId('gantt-changes')).toBeHidden();
+  await expect(row.getByTestId('gantt-pending')).toHaveAttribute('title', /^Your change \(15 Apr 2027\) is waiting for approval\./);
+  await expect(row.getByTestId('gantt-waiting')).toHaveCount(1);
+  await expect(row.locator('svg.row-chart')).toHaveAttribute('aria-label', /Your change \(15 Apr 2027\) is waiting for approval\./);
+
+  // Moved again on the chart: the review says it replaces the waiting change, and the next
+  // action given on the item's page goes with it.
+  await page.getByTestId('gantt-edit').click();
+  await row.locator('svg.row-chart').focus();
+  await page.keyboard.press('Enter');
+  await editor.getByLabel('Planned date').fill('2027-05-15');
+  await editor.getByRole('button', { name: 'Apply' }).click();
+  await page.getByTestId('gantt-review-open').click();
+  const review = page.getByTestId('gantt-review');
+  await expect(review).toContainText('MS-888 already has a change of yours waiting for approval');
+  await review.getByLabel('Why are the dates changing?').fill('The workshop moved to May.');
+  await chooseApprover(review);
+  await page.getByTestId('gantt-send').click();
+  await expect(page.getByTestId('gantt-sent')).toContainText('It replaces your earlier change that was still waiting.');
+  const sent = await sentBy(lead);
+  expect(sent.map((s) => s.status)).toEqual(['withdrawn', 'proposed']);
+  expect(sent[1]!.fields).toMatchObject({ planned_date: '2027-05-15', date_change_reason: 'The workshop moved to May.', next_action: 'Book the hall for April.' });
+});
