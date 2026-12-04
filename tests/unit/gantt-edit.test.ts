@@ -6,6 +6,7 @@ import {
   addDays,
   changeRows,
   daysBetween,
+  edgeDate,
   editable,
   ganttImpact,
   isDate,
@@ -90,6 +91,22 @@ describe('the chart scale, both ways', () => {
     const scale = scaleFrom(2026 * 12 + 6, 6, 80);
     expect(dateAt(scale, -50)).toBe('2026-07-01');
     expect(dateAt(scale, scale.width + 50)).toBe('2026-12-31');
+  });
+  it('drops a bar end on the day whose edge it stands at: the right end is the end of its day', () => {
+    const scale = scaleFrom(2027 * 12, 3, monthWidth(3, 'weeks'));
+    // Dragging the right end of 10 Jan exactly to where 17 Jan ends gives 17 Jan, not 18 Jan.
+    const shift = scale.xEnd('2027-01-17')! - scale.xEnd('2027-01-10')!;
+    expect(edgeDate(scale, scale.xEnd('2027-01-10')! + shift, 'end')).toBe('2027-01-17');
+    expect(edgeDate(scale, scale.x('2027-01-10')! + shift, 'start')).toBe('2027-01-17');
+    // Not quite there: the nearest edge wins.
+    const day = scale.xEnd('2027-01-17')! - scale.x('2027-01-17')!;
+    expect(edgeDate(scale, scale.xEnd('2027-01-17')! + day * 0.3, 'end')).toBe('2027-01-17');
+    expect(edgeDate(scale, scale.xEnd('2027-01-17')! + day * 0.7, 'end')).toBe('2027-01-18');
+    expect(edgeDate(scale, scale.x('2027-01-17')! - day * 0.3, 'start')).toBe('2027-01-17');
+    expect(edgeDate(scale, scale.x('2027-01-17')! - day * 0.7, 'start')).toBe('2027-01-16');
+    // Never off the chart.
+    expect(edgeDate(scale, -40, 'end')).toBe('2027-01-01');
+    expect(edgeDate(scale, scale.width + 40, 'start')).toBe('2027-03-31');
   });
   it('gives someone changing dates months of room either side, but never outside 2026 to 2031 (rule B05)', () => {
     const row = { start_date: '2026-03-10', due_date: '2031-09-30', forecast_date: null, actual_date: null } as GanttSource;

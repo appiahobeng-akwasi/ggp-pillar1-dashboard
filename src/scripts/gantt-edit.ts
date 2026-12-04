@@ -7,7 +7,7 @@
 // and who may approve it; sending goes through the gate and approval like any update. Nothing on
 // the chart moves until the change is approved.
 import { dateAt, scaleFrom, type GanttKind } from '../lib/gantt';
-import { daysBetween, isDate, MAX_EDITS, moveBy, samePlan, withEnd, withStart, type Plan } from '../lib/gantt-edit';
+import { daysBetween, edgeDate, isDate, MAX_EDITS, moveBy, samePlan, withEnd, withStart, type Plan } from '../lib/gantt-edit';
 import { draftStore, DRAFT_MAX_AGE_MS } from './draft-store';
 
 type Item = { k: string; kind: GanttKind; id: string; s: string | null; e: string | null; v: string };
@@ -262,8 +262,11 @@ function start(config: Config): void {
   let drag: Drag | null = null;
 
   function planFor(d: Drag, x: number): Plan {
-    if (d.mode === 'start') return withStart(d.base, dateAt(scale, x));
-    if (d.mode === 'end') return withEnd(d.base, dateAt(scale, x));
+    // An end moves as far as the pointer has, from where it was drawn, wherever it was grabbed;
+    // the right end is the end of its day, so it lands on the day that ends there.
+    const shift = x - d.downX;
+    if (d.mode === 'start') return withStart(d.base, edgeDate(scale, (scale.x(d.base.start) ?? 0) + shift, 'start'));
+    if (d.mode === 'end') return withEnd(d.base, edgeDate(scale, (scale.xEnd(d.base.end) ?? 0) + shift, 'end'));
     return moveBy(d.base, daysBetween(dateAt(scale, d.downX), dateAt(scale, x)));
   }
 

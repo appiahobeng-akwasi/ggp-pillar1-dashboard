@@ -3,7 +3,7 @@
 // 2). Before sending, the chart says what else the change affects: a deliverable or workstream the
 // item now runs past, items a shortened deliverable no longer holds, and the stage a milestone
 // belongs to. Everything here is pure, so the page, the server and the editing script share it.
-import type { GanttKind } from './gantt';
+import { dateAt, type GanttKind, type GanttScale } from './gantt';
 import type { GateRow } from './gate/types';
 
 /** The planned dates of an item: a milestone has no start, and its end is its planned date. */
@@ -52,6 +52,24 @@ export function isDate(value: unknown): value is string {
 export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/**
+ * The day a bar's edge stands for when it is dropped at x. The left edge is the start of the first
+ * day and the right edge the end of the last day, so the edge goes to the nearest day boundary:
+ * for 'start' the day that begins there, for 'end' the day that ends there. Kept on the chart.
+ */
+export function edgeDate(scale: GanttScale, x: number, side: 'start' | 'end'): string {
+  const day = dateAt(scale, x);
+  const from = scale.x(day) ?? 0;
+  const to = scale.xEnd(day) ?? from;
+  const nearerItsEnd = x - from > to - x;
+  if (side === 'start') {
+    const last = dateAt(scale, scale.width);
+    return nearerItsEnd && day < last ? addDays(day, 1) : day;
+  }
+  const first = dateAt(scale, 0);
+  return nearerItsEnd || day <= first ? day : addDays(day, -1);
 }
 
 /** Days from a to b (negative when b is earlier). */

@@ -258,7 +258,7 @@ export function rowsFor(impact: Impact, extend: string[], reason: string | null)
  * approver list is worked out from every row the change could carry, the offered parents included.
  */
 export async function reviewChange(user: User, lang: Lang, chart: string, edits: GanttEdit[]): Promise<Review | ReviewProblem> {
-  return asUser(user.claims, async (db) => {
+  const found = await asUser<ReviewProblem | { review: Review; rows: GateRow[] }>(user.claims, async (db) => {
     if (!(await mayEditChart(db, user, chart))) return { ok: false as const, message: t(lang, 'gantt.edit.not_allowed') };
     const { impact, stale } = await prepare(db, chart, lang, edits);
     const { rows: lookups } = await db.query<LookupRow>("select list_name, code, label_en, label_fr from lookup_values where list_name = 'rag'");
@@ -295,19 +295,23 @@ export async function reviewChange(user: User, lang: Lang, chart: string, edits:
       t(lang, n === 1 ? 'gantt.edit.headline_one' : 'gantt.edit.headline_many', { n }),
       t(lang, impact.affected === 0 ? 'gantt.edit.affects_none' : impact.affected === 1 ? 'gantt.edit.affects_one' : 'gantt.edit.affects_many', { n: impact.affected }),
     ].join(' ');
-    const rows = rowsFor(impact, impact.extensions.map((e) => itemKey(e.item)), 'review');
-    const candidates = await approverCandidates(user, rows);
-    return {
+    const review: Review = {
       ok: true as const,
       token: newFormToken(),
       headline,
       changes,
       effects,
       needsReason: needsReason([...impact.changes, ...impact.extensions]),
-      approvers: candidates.map((c) => ({ id: c.userId, label: approverLabel(lang, c) })),
+      approvers: [],
       staleMessage: stale.length > 0 ? t(lang, 'gantt.edit.stale', { ids: stale.join(', ') }) : null,
     };
+    return { review, rows: rowsFor(impact, impact.extensions.map((e) => itemKey(e.item)), 'review') };
   });
+  if (!('review' in found)) return found;
+  // Asked once this connection is back in the pool: the list takes a connection of its own, and
+  // holding two at once would wait for ever with a pool of one.
+  const candidates = await approverCandidates(user, found.rows);
+  return { ...found.review, approvers: candidates.map((c) => ({ id: c.userId, label: approverLabel(lang, c) })) };
 }
 
 export type SendInput = { edits: GanttEdit[]; extend: string[]; reason: string | null; approver: string | null; token: string | null; submissionId: string | null };
