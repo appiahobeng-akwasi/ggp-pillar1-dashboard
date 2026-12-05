@@ -66,10 +66,10 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content={theme ?? 'light dark'} />
     <title>{title} · {t(lang, 'app.name')}</title>
-    {/* The leaf (decision 166): SVG for browsers that take it, .ico for the rest, a PNG for phone home screens. */}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {/* The programme's encircled leaf, versioned so browsers replace the previous favicon. */}
+    <link rel="icon" href="/favicon.svg?v=cv1" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico?v=cv1" sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=cv1" />
     {/* Installable as an app (decision 169): the manifest, and the colour of the bar around it. */}
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#17634b" />
