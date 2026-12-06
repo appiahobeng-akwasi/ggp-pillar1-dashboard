@@ -49,5 +49,13 @@
     "fps": "25/1",
     "measured_audio_lufs": "-16.09",
     "measured_audio_true_peak_dbtp": "-1.17"
-  }
+  },
+  "local_checks": {
+    "unit_tests": 1435,
+    "unit_files": 73,
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed"
+  },
+  "release_followup": "The logo backing now uses color-logo-surface instead of a hard-coded white background. Computed colour is unchanged in both themes; this resolves the existing contrast-rule failure."
 }

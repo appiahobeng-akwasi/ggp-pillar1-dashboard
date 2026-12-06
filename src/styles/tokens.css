@@ -16,6 +16,7 @@
   --color-text-faint: #8a938d;
 
   /* Colour: brand and action. Buttons use the gradient; the solid value is its fallback. */
+  --color-logo-surface: #ffffff; /* the supplied logo keeps its white backing in both themes */
   --color-forest: #0e3b30;
   --color-forest-text: #bfe8d6;
   /* The home page's band (decision 193): a lighter green than the forest, white type on it 5:1,
