@@ -7,14 +7,14 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import { formatDate, t } from '../i18n';
 import edition from '../lib/guide-edition.json';
-import { GUIDE_FILES } from '../lib/tour';
+import { GUIDE_FILES, trainingAssetHref } from '../lib/tour';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fguide', 303);
 
 const guides = (lang === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const)).map((l) => ({
   lang: l,
-  href: GUIDE_FILES[l],
+  href: trainingAssetHref(GUIDE_FILES[l]),
   label: t(lang, l === 'en' ? 'guide.download_en' : 'guide.download_fr'),
   size: t(lang, 'guide.size', { size: (edition[l] / 1_048_576).toFixed(1) }),
 }));

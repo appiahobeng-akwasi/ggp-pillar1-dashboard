@@ -1,0 +1,29 @@
+{
+  "result": [
+    {
+      "lang": "en",
+      "playback": {
+        "duration": 391.4,
+        "width": 1920,
+        "height": 1080,
+        "played": 1.059564
+      },
+      "guideLinks": "passed",
+      "stepImages": "passed",
+      "pageErrors": []
+    },
+    {
+      "lang": "fr",
+      "playback": {
+        "duration": 399.5,
+        "width": 1920,
+        "height": 1080,
+        "played": 1.060517
+      },
+      "guideLinks": "passed",
+      "stepImages": "passed",
+      "pageErrors": []
+    }
+  ],
+  "viewerRoleGating": "passed"
+}

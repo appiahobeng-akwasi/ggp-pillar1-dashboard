@@ -64,6 +64,23 @@
   "height": 330,
   "marks": []
  },
+ "09-home": {
+  "width": 1440,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "09-home-more": {
+  "width": 1440,
+  "height": 1000,
+  "marks": [
+   1,
+   2
+  ]
+ },
  "10-my-items": {
   "width": 1280,
   "height": 1000,
@@ -93,6 +110,13 @@
    3
   ]
  },
+ "12a-institution-suggestions": {
+  "width": 1440,
+  "height": 1000,
+  "marks": [
+   1
+  ]
+ },
  "13-update-card-form": {
   "width": 1280,
   "height": 900,
@@ -111,6 +135,14 @@
    2,
    3,
    4
+  ]
+ },
+ "14a-queued-evidence": {
+  "width": 1280,
+  "height": 1280,
+  "marks": [
+   1,
+   2
   ]
  },
  "15-update-sent": {
@@ -323,6 +355,49 @@
   "marks": [
    1,
    2
+  ]
+ },
+ "46-gantt": {
+  "width": 1440,
+  "height": 1000,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "47-gantt-dates": {
+  "width": 1440,
+  "height": 1000,
+  "marks": [
+   1,
+   2
+  ]
+ },
+ "48-gantt-review": {
+  "width": 712,
+  "height": 1133,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "48a-gantt-send": {
+  "width": 712,
+  "height": 1133,
+  "marks": [
+   1,
+   2,
+   3
+  ]
+ },
+ "49-gantt-waiting": {
+  "width": 1440,
+  "height": 1000,
+  "marks": [
+   1
   ]
  },
  "50-add-record": {

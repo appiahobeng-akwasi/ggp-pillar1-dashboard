@@ -8,7 +8,7 @@ import Icon from '../components/Icon.astro';
 import { formatDate, t } from '../i18n';
 import shots from '../../docs/manuals/walkthrough/shots/manifest.json';
 import edition from '../lib/guide-edition.json';
-import { currentStep, GUIDE_FILES, TOUR_VIDEO, tourSteps } from '../lib/tour';
+import { currentStep, GUIDE_FILES, TOUR_VIDEO, tourSteps, trainingAssetHref } from '../lib/tour';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fstart', 303);
@@ -20,10 +20,10 @@ const prev = index > 0 ? steps[index - 1] : null;
 const next = index < steps.length - 1 ? steps[index + 1] : null;
 const title = t(lang, step.title);
 const size = (step.shot ? (shots as Record<string, { width: number; height: number }>)[step.shot] : null) ?? { width: 1280, height: 800 };
-const video = TOUR_VIDEO[lang];
+const video = { video: trainingAssetHref(TOUR_VIDEO[lang].video), captions: trainingAssetHref(TOUR_VIDEO[lang].captions), poster: trainingAssetHref(TOUR_VIDEO[lang].poster) };
 // The guide in the reader's language first.
 const guides = (lang === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const)).map((l) => ({
-  href: GUIDE_FILES[l],
+  href: trainingAssetHref(GUIDE_FILES[l]),
   label: t(lang, l === 'en' ? 'guide.download_en' : 'guide.download_fr'),
   size: t(lang, 'guide.size', { size: (edition[l] / 1_048_576).toFixed(1) }),
 }));
@@ -76,7 +76,7 @@ const guides = (lang === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const
       {
         step.shot && (
           <figure class="shot">
-            <img src={`/tour/${lang}/${step.shot}.jpg`} width={size.width} height={size.height} alt={t(lang, 'tour.shot_alt', { title })} loading="lazy" decoding="async" />
+            <img src={trainingAssetHref(`/tour/${lang}/${step.shot}.jpg`)} width={size.width} height={size.height} alt={t(lang, 'tour.shot_alt', { title })} loading="lazy" decoding="async" />
           </figure>
         )
       }

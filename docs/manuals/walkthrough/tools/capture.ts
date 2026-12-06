@@ -5,7 +5,7 @@
 //   npx tsx docs/manuals/walkthrough/tools/capture.ts signin     one stage (later stages need the earlier ones)
 import { close, saveManifest } from './lib';
 
-const STAGES = ['signin', 'shell', 'update', 'approve', 'views', 'records', 'secretariat', 'account', 'admin', 'others'] as const;
+const STAGES = ['signin', 'shell', 'update', 'approve', 'views', 'records', 'secretariat', 'account', 'admin', 'others', 'refresh'] as const;
 const wanted = process.argv[2]?.split(',') ?? [...STAGES];
 try {
   for (const name of STAGES) {

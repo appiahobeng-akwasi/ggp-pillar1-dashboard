@@ -1,0 +1,53 @@
+{
+  "edition": "2026-12-06",
+  "source_commit": "efc3b0fe7612ed9f6d6eb6f3701c7e93737408fd",
+  "listening_review": "not_performed",
+  "files": {
+    "public/guides/GGP_Component1_Dashboard_User_Guide_EN.pdf": {
+      "bytes": 19702668,
+      "sha256": "0df72d3086dd89836ccc123e3aeb22ef24fa086c312aa86188b88371820a4014"
+    },
+    "public/tour/tour-en.mp4": {
+      "bytes": 11947777,
+      "sha256": "8ccaf838a40a39ad77d7f7278b2bba6166c5244eba5aed9e7a4c7e944997c633"
+    },
+    "public/tour/tour-en.vtt": {
+      "bytes": 8566,
+      "sha256": "f1b91c1106a89fe98fb867a7d39a85a91e2efa9a6cd4b51491e70cc4c99b7840"
+    },
+    "public/guides/GGP_Composante1_Tableau_de_bord_Guide_utilisateur_FR.pdf": {
+      "bytes": 20985942,
+      "sha256": "e2da3d603c264ea8622d33d1f93a425b64c9956158ebf5e1bcb52294e5c188d9"
+    },
+    "public/tour/tour-fr.mp4": {
+      "bytes": 12273698,
+      "sha256": "d98aad2a7c2e070c11b964d5edffe7b3d89f5fd8f13e5ac83345c94c84c71479"
+    },
+    "public/tour/tour-fr.vtt": {
+      "bytes": 10120,
+      "sha256": "6df5898a4c9e53f9376a6bada4225cfdf88b4be289d8b33c9766c3aa45bfc6c2"
+    }
+  },
+  "en": {
+    "pages": 53,
+    "video_duration": "391.360000",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "fps": "25/1",
+    "measured_audio_lufs": "-16.25",
+    "measured_audio_true_peak_dbtp": "-1.07"
+  },
+  "fr": {
+    "pages": 53,
+    "video_duration": "399.480000",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "fps": "25/1",
+    "measured_audio_lufs": "-16.09",
+    "measured_audio_true_peak_dbtp": "-1.17"
+  }
+}

@@ -1,6 +1,6 @@
 # Walkthrough guide (with annotated screenshots)
 
-The user guide people can follow screen by screen: 48 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the dashboard's house style in the programme green (decisions 171 and 186): green pages, pale green tables.
+The user guide people can follow screen by screen: 53 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the dashboard's house style in the programme green (decisions 171 and 186): green pages, pale green tables.
 
 | What | Where |
 |---|---|
@@ -10,7 +10,7 @@ The user guide people can follow screen by screen: 48 A4 pages, every task with 
 | The look | `tools/layout.ts` |
 | The screenshots | `shots/` and `shots-fr/`, taken by `tools/capture.ts` and its stages |
 
-The words follow `docs/manuals/user-guide.md`, `quick-guide.md` and `admin-guide.md`. When those change, change `tools/content.ts` too. The guide is in English only. The dashboard's French follows the usage of the DRC (decision 165); a Congolese reader has not yet reviewed it.
+The words follow `docs/manuals/user-guide.md`, `quick-guide.md` and `admin-guide.md`. When those change, change `tools/content.ts` too. Both editions include the current Home page, institution suggestions, queued evidence and Gantt review workflow. The dashboard's French follows the usage of the DRC (decision 165); a Congolese reader has not yet reviewed it.
 
 ## The guide in the dashboard, the tour and its video
 
@@ -20,19 +20,9 @@ The dashboard offers both PDFs under **Help**, **User guide**, and at the end of
 npx tsx docs/manuals/walkthrough/tools/publish.ts
 ```
 
-The published tour uses the revised English and French recordings described in [Narration](narration.md). Keep those recordings when updating the visuals. The commands below generate the original Mac system voices and replace the published recordings and captions.
+The current edition is dated 6 December 2026. Its sixteen narrated chapters use the existing HeyGen stock voices at speed 0.85, with fresh native screenshots and phrase-aligned close-ups. See [Narration](narration.md). The saved local delivery project includes the exact scripts, original WAV files, returned character alignment, native PNG captures and an offline Python/FFmpeg renderer. Rebuilding this project makes no voice-generation requests.
 
-The tour's pictures, its narrated video and captions are made from the same screenshots and the tour's own words (`tour.*` in `src/i18n`). The original generator needs ffmpeg and the Mac's `say` command:
-
-```bash
-npx tsx docs/manuals/walkthrough/tools/tour.ts
-```
-
-```bash
-GUIDE_LANG=fr npx tsx docs/manuals/walkthrough/tools/tour.ts
-```
-
-Do both whenever the screenshots are taken again, so the guide, the tour and the video match the dashboard.
+Do not run `tools/tour.ts` for a release: it is the legacy Mac `say` generator and replaces the accepted narration and captions. For changes to spoken content, update both `tour.*` catalogues and save a new narration and its exact alignment before rendering.
 
 The tour's *Install it* step has no dashboard screen, because installing happens in the browser's own menus. Its picture is made from the guide's install page; make it again whenever that page changes:
 
@@ -72,13 +62,13 @@ Do this when screens change. The capture signs in as example accounts, sends rea
 
    In `.env`: `DATABASE_URL=...:54322/ggp_guide_shots`, `APP_BASE_URL=http://localhost:4391`, `S3_ENDPOINT` and `S3_PUBLIC_ENDPOINT` both `http://127.0.0.1:4392`, `S3_BUCKET=guide-shots`.
 
-2. **A throwaway file store**, so bulk upload has somewhere to keep the file without touching the shared store. It keeps files in memory only.
+2. **A throwaway file store**, supporting S3 multipart uploads and streamed checksums, so evidence and bulk upload has somewhere to keep the file without touching the shared store. It keeps files in memory only.
 
    ```bash
    node docs/manuals/walkthrough/tools/file-store.mjs
    ```
 
-3. **A pretend sign-in.** The example accounts have no real sign-in, so the app is told who is signed in by a cookie. Apply the patch, build, and start the app with the setting that turns it on. The patch only works when `GUIDE_PRETEND_SIGN_IN=1` is set and the database is on this machine. **Never commit it and never deploy a build that has it.**
+3. **A pretend sign-in.** The example accounts have no real sign-in, so the app is told who is signed in by a cookie. Apply the patch, build, and start the app with the setting that turns it on. The patch only works when `GUIDE_PRETEND_SIGN_IN=1` is set and the database is on this machine and named exactly `ggp_guide_shots`. **Never commit it and never deploy a build that has it.**
 
    ```bash
    git apply docs/manuals/walkthrough/tools/pretend-sign-in.patch
@@ -103,6 +93,7 @@ Do this when screens change. The capture signs in as example accounts, sends rea
    ```
 
    ```bash
+   # Archive native PNGs first for the 1080p video project.
    python3 docs/manuals/walkthrough/tools/optimise.py
    ```
 

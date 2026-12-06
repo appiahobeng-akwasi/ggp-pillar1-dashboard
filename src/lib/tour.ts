@@ -7,6 +7,10 @@
 import type { MessageKey } from '../i18n';
 import type { Lang } from '../i18n';
 import { helpAccess } from './help';
+import edition from './guide-edition.json';
+
+/** A new edition must bypass the browser’s week-long cache of training assets. */
+export const trainingAssetHref = (path: string): string => `${path}?v=${edition.date}`;
 
 /** The cookie that remembers, on this device, that the tour was finished or put aside. */
 export const TOUR_COOKIE = 'tour';
@@ -41,10 +45,12 @@ export function tourSteps(role: string): TourStep[] {
     // from any page. Signing in lands on Executive (decision 200), which has its own step below.
     step('home', 'home', '/home'),
     step('layout', '05-shell', null),
-    ...(a.proposes ? [step('my_items', '10-my-items', '/my-items'), step('update', '13-update-card-form', '/my-items')] : []),
+    ...(a.proposes ? [step('my_items', '10-my-items', '/my-items'), step('update', '13-update-card-form', '/my-items'), step('evidence', '14a-queued-evidence', '/my-items')] : []),
     ...(a.approver ? [step('approvals', '20-approvals', '/approvals')] : []),
     step('executive', '30-executive', '/executive'),
     step('pathway', '32-pathway', '/pathway'),
+    step('gantt', '46-gantt', '/gantt'),
+    ...(a.proposes ? [step('gantt_review', '48-gantt-review', '/gantt')] : []),
     step('risks', '35-risks', '/risks'),
     step('decisions', '41-governance', '/governance'),
     step('notices', '26-notices', '/notices'),

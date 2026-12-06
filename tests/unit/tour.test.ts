@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { t } from '../../src/i18n';
-import { currentStep, GUIDE_FILES, isTourState, TOUR_VIDEO, tourSteps } from '../../src/lib/tour';
+import { currentStep, GUIDE_FILES, isTourState, TOUR_VIDEO, tourSteps, trainingAssetHref } from '../../src/lib/tour';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const ids = (role: string) => tourSteps(role).map((s) => s.id);
@@ -21,12 +21,12 @@ describe('the steps of the tour', () => {
   });
 
   it('shows sending and approving only to those who can', () => {
-    expect(ids('contributor')).toContain('update');
+    expect(ids('contributor')).toEqual(expect.arrayContaining(['update', 'evidence', 'gantt_review']));
     expect(ids('contributor')).not.toContain('approvals');
     expect(ids('reform_lead')).toEqual(expect.arrayContaining(['update', 'approvals']));
-    expect(ids('viewer_internal')).not.toContain('update');
+    for (const step of ['update', 'evidence', 'gantt_review']) expect(ids('viewer_internal')).not.toContain(step);
     expect(ids('viewer_internal')).not.toContain('approvals');
-    expect(ids('viewer_counterpart')).toEqual(['welcome', 'home', 'layout', 'executive', 'pathway', 'risks', 'decisions', 'notices', 'install', 'finish']);
+    expect(ids('viewer_counterpart')).toEqual(['welcome', 'home', 'layout', 'executive', 'pathway', 'gantt', 'risks', 'decisions', 'notices', 'install', 'finish']);
   });
 
   it('opens the step named in the address, or the first', () => {
@@ -75,6 +75,13 @@ describe('what the tour shows', () => {
       const home = captions.indexOf(t(lang, 'tour.home_title'));
       expect(home, lang).toBeGreaterThan(0);
       expect(home, lang).toBeLessThan(captions.indexOf(t(lang, 'tour.layout_title')));
+    }
+  });
+
+  it('uses the published edition to refresh cached training downloads and pictures', () => {
+    const edition = JSON.parse(readFileSync(join(ROOT, 'src', 'lib', 'guide-edition.json'), 'utf8')) as { date: string };
+    for (const file of [GUIDE_FILES.en, TOUR_VIDEO.fr.video, TOUR_VIDEO.en.captions, '/tour/fr/home.jpg']) {
+      expect(trainingAssetHref(file)).toBe(`${file}?v=${edition.date}`);
     }
   });
 

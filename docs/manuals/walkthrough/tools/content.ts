@@ -1,3 +1,4 @@
+import { trainingRefresh } from './training-refresh';
 // The words of the walkthrough guide, page by page. One task to a page: what the screen is for,
 // the screen with its numbered callouts, what each number is, then the steps.
 // The facts follow docs/manuals/user-guide.md and admin-guide.md; when those change, change this.
@@ -28,7 +29,7 @@ const P9 = 'Part 9 · Administrators';
 const P10 = 'Part 10 · Reference';
 
 export function pages(): Page[] {
-  return [
+  return trainingRefresh([
     {
       part: 'Before you start',
       title: 'About this guide',
@@ -284,9 +285,9 @@ export function pages(): Page[] {
         lead('The update card opens on its own page, without the menu, so you can concentrate. The cross at the top right takes you back.'),
         who(...SENDERS),
         fig('12-update-card-head', 'The top of the update card for milestone MS-002.', {
-          w: 92,
+          w: 86,
           legend: [
-            ['Institutional owner.', 'The institution responsible. Here it comes from the item’s instrument, and the card says so.'],
+            ['Institutional owner.', 'The institution responsible. Start typing a name, acronym or institution type to see register suggestions, or enter another organisation. Leave blank to inherit the item’s instrument or workstream; the card says where it comes from.'],
             ['Person who updates this.', 'The named person. Reform leads and administrators can change it.'],
             ['Evidence.', 'What is linked to the item today.'],
           ],
@@ -388,11 +389,11 @@ export function pages(): Page[] {
       part: P3,
       title: 'When the checks stop your update',
       blocks: [
-        lead('If something must be fixed, the card says <b>Not sent yet</b> and shows what to fix, beside each field.'),
+        lead('If needed details are empty, choose <b>Fill them in</b> in the warning. Sending anyway does not bypass the checks: a refusal says <b>Not sent yet</b> and shows what to fix beside the fields.'),
         fig('16-update-stopped', 'An item marked Complete with no completion date and no evidence.', {
           w: 88,
           legend: [
-            ['Not sent yet.', `The banner gives the score: here 60, and ${PASS} is needed.`],
+            ['Not sent yet.', `The banner gives the score and the blocking findings; ${PASS} is needed and red findings must be fixed.`],
             ['What to fix.', 'In plain words. Here: attach the evidence and give the date completed.'],
             ['An amber chip.', 'A point that lowers the score without stopping the update. Here the milestone has no acceptance criteria.'],
           ],
@@ -592,7 +593,7 @@ export function pages(): Page[] {
           legend: [
             ['All, RA1, RA2, RA3.', 'Pick one reform, or see all three. Filters for rating, status and institutional owner are on the right.'],
             ['The reform’s details.', 'Its lead institutions and scope note. <b>Edit reform details</b> sends a change for approval.'],
-            ['Stages.', 'Eight numbered steps with dates. A stage in progress gets a card. The line runs to the furthest stage reached; a stage on the way still recorded as not started says <b>Not marked done</b>, with a note below.'],
+            ['Stages.', 'Seven numbered steps with dates. A stage in progress gets a card. The line runs to the furthest stage reached; a stage on the way still recorded as not started says <b>Not marked done</b>, with a note below.'],
             ['Reform instruments.', 'What the reform is developing, by workstream: the institution that owns each one, the stage it has reached, milestones complete, and the next milestone.'],
           ],
         }),
@@ -630,7 +631,7 @@ export function pages(): Page[] {
           'The next stage has a named responsible person.',
           'The gate decision is recorded.',
         ]),
-        p('The checks do not block a decision. The decision makers may go ahead with gaps, and the record shows which were open.'),
+        p('Stages must be completed in order. A stage can be completed only when its gate requirements are met. Record the gate decision, clear the missing requirements, then send the progression for approval. The requirements are checked again when it is approved.'),
         p('<b>Gantt chart</b> shows the same items month by month: activities as bars from start to due date, milestones as diamonds, and a line for today. Choose a reform at the top, or the programme-wide milestones.'),
         note('Ratings always carry their name', 'Blue is complete, green on track, amber at risk, red off track or stalled, grey not started. Colour is never the only signal.'),
       ],
@@ -1251,5 +1252,5 @@ export function pages(): Page[] {
         note('Help', 'Ask your reform lead or the Programme Secretariat. Inside the dashboard, <b>?</b> at the top opens the short guide and the checks in plain words.'),
       ],
     },
-  ];
+  ], 'en');
 }

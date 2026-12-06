@@ -1,26 +1,28 @@
 diff --git a/src/middleware.ts b/src/middleware.ts
-index bb1ffa7..2395d11 100644
+index 7cd4703..eef5459 100644
 --- a/src/middleware.ts
 +++ b/src/middleware.ts
-@@ -50,7 +50,11 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
+@@ -74,7 +74,13 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
    const auth = createAuth(context.cookies, context.request);
    context.locals.auth = auth;
  
--  const claims = await auth.claims();
-+  // GUIDE-SHOTS: pretend sign-in for the walkthrough guide's screenshots. Never commit, never deploy.
-+  // Works only when asked for by name and only against a database on this machine.
-+  const guideOn = process.env.GUIDE_PRETEND_SIGN_IN === '1' && /@(127\.0\.0\.1|localhost)[:/]/.test(env.databaseUrl);
+-  const session = auth.session
++  // GUIDE-SHOTS: private capture fixture only. Never publish this checkout.
++  const captureUrl = new URL(env.databaseUrl);
++  const guideOn = process.env.GUIDE_PRETEND_SIGN_IN === '1' && ['localhost', '127.0.0.1'].includes(captureUrl.hostname) && captureUrl.pathname === '/ggp_guide_shots';
 +  const guideAs = guideOn ? context.cookies.get('guide_as')?.value : undefined;
-+  const claims = guideAs ? await guideClaims(guideAs, context.cookies.get('guide_aal')?.value ?? 'aal2') : await auth.claims();
-   const profile = claims ? await findProfile(claims.sub) : null;
-   context.locals.user = claims && profile ? { ...profile, claims, aal: typeof claims.aal === 'string' ? claims.aal : 'aal1' } : null;
++  const guide = guideAs ? await guideClaims(guideAs, context.cookies.get('guide_aal')?.value ?? 'aal2') : null;
++  const guideProfile = guide ? await findProfile(guide.sub) : null;
++  const session = guide && guideProfile ? { claims: guide, profile: guideProfile } : auth.session
+     ? await auth.session()
+     : await (async () => {
+         const claims = await auth.claims();
+@@ -127,3 +133,12 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
  
-@@ -89,3 +93,12 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
-   }
    return next();
  }
 +
-+// GUIDE-SHOTS: never commit, never deploy.
++// GUIDE-SHOTS: private capture fixture only. Never publish this checkout.
 +let guidePool: import('pg').Pool | undefined;
 +async function guideClaims(email: string, aal: string) {
 +  const pg = (await import('pg')).default;

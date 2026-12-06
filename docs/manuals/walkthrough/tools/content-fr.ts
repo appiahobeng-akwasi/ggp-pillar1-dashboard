@@ -1,3 +1,4 @@
+import { trainingRefresh } from './training-refresh';
 // Le guide, en français tel qu'on l'écrit en RDC (décision 165 ; glossaire dans docs/08 v0.8).
 // Page pour page, la même chose que content.ts. Les mots en gras sont ceux de l'écran : ils
 // viennent du catalogue src/i18n/fr.json ; quand l'écran change, changez-les ici aussi.
@@ -28,7 +29,7 @@ const P9 = 'Partie 9 · Les administrateurs';
 const P10 = 'Partie 10 · Références';
 
 export function pages(): Page[] {
-  return [
+  return trainingRefresh([
     {
       part: 'Avant de commencer',
       title: 'À propos de ce guide',
@@ -260,7 +261,7 @@ export function pages(): Page[] {
         fig('12-update-card-head', "Le haut de la fiche de mise à jour du jalon MS-002.", {
           w: 86,
           legend: [
-            ['Institution responsable.', "L'institution qui répond de l'élément. Ici, elle vient de l'instrument de l'élément, et la fiche le dit."],
+            ['Institution responsable.', "L’institution responsable. Saisissez un nom, un sigle ou un type pour voir les suggestions du registre, ou une autre organisation. Un champ vide hérite de l’instrument ou de l’axe ; la fiche indique la source."],
             ['Personne chargée des mises à jour.', 'La personne nommée. Les responsables de réforme et les administrateurs peuvent la changer.'],
             ['Preuves.', "Ce qui est lié à l'élément aujourd'hui."],
           ],
@@ -287,7 +288,7 @@ export function pages(): Page[] {
       blocks: [
         lead('Ne modifiez que ce qui est différent. La fiche vérifie votre mise à jour au fur et à mesure.'),
         fig('13-update-card-form', 'Statut passé à « À risque », avec une nouvelle date prévue.', {
-          w: 92,
+          w: 86,
           legend: [
             ['Les pastilles.', `Une par champ. Vert, c'est bon ; orange fait baisser la note ; rouge doit être corrigé. La ligne au-dessus donne votre note provisoire : il faut ${PASS}.`],
             ['Statut et dates.', "Choisissez le statut. Si l'élément sera en retard, donnez une <b>Nouvelle date prévue</b>."],
@@ -345,11 +346,11 @@ export function pages(): Page[] {
       part: P3,
       title: 'Quand les contrôles arrêtent votre mise à jour',
       blocks: [
-        lead("S'il faut corriger quelque chose, la fiche indique <b>Pas encore envoyé</b> et montre quoi corriger, à côté de chaque champ."),
+        lead("Un avertissement peut signaler les détails manquants : <b>Compléter</b> retourne aux champs ; <b>Envoyer quand même</b> ne contourne pas les contrôles. Un refus indique <b>Pas encore envoyé</b> et les corrections nécessaires."),
         fig('16-update-stopped', "Un élément marqué « Terminé » sans date d'achèvement ni preuve.", {
           w: 88,
           legend: [
-            ['Pas encore envoyé.', `Le bandeau donne la note : ici 60, et il faut ${PASS}.`],
+            ['Pas encore envoyé.', `Le bandeau donne la note et les constats bloquants : il faut ${PASS} et corriger les points rouges.`],
             ['Ce qu’il faut corriger.', "En clair. Ici : joindre la preuve et donner la date d'achèvement."],
             ['Une pastille orange.', "Un point qui fait baisser la note sans arrêter l'envoi. Ici, le jalon n'a pas de critères d'acceptation."],
           ],
@@ -511,7 +512,7 @@ export function pages(): Page[] {
           legend: [
             ['Tous, RA1, RA2, RA3.', "Choisissez une réforme, ou voyez les trois. Les filtres d'évaluation, de statut et d'institution responsable sont à droite."],
             ['Les détails de la réforme.', 'Ses institutions chefs de file et sa note sur le périmètre. <b>Modifier les détails de la réforme</b> envoie un changement pour approbation.'],
-            ['Étapes.', "Huit étapes numérotées avec leurs dates. Une étape en cours a sa carte. La ligne court jusqu'à l'étape la plus avancée ; une étape « Non marquée terminée » sur le chemin est signalée en orange, avec une note."],
+            ['Étapes.', "Sept étapes numérotées avec leurs dates. Une étape en cours a sa carte. La ligne court jusqu'à l'étape la plus avancée ; une étape « Non marquée terminée » sur le chemin est signalée en orange, avec une note."],
             ['Instruments de réforme.', "Ce que la réforme prépare, par axe de travail : l'institution responsable de chaque instrument, l'étape atteinte, les jalons achevés et le prochain jalon."],
           ],
         }),
@@ -528,7 +529,7 @@ export function pages(): Page[] {
         ),
         h2("Les cinq contrôles du passage d'étape"),
         list(["Les preuves de l'étape sont validées.", "Les risques de la réforme sont revus : aucun risque ouvert n'a dépassé sa date de revue.", 'Chaque élément ouvert a un responsable nommé.', "L'étape suivante a une personne responsable nommée.", 'La décision de passage est enregistrée.']),
-        p("Les contrôles ne bloquent pas la décision. Les décideurs peuvent avancer malgré des manques, et l'enregistrement montre lesquels restaient ouverts."),
+        p("Les étapes se terminent dans l’ordre. Le passage exige les preuves validées, les risques revus, les responsables nommés et une décision favorable. Corrigez les manques puis envoyez la progression pour approbation. Les exigences sont vérifiées de nouveau lors de l’approbation."),
         p("Le <b>Diagramme de Gantt</b> montre les mêmes éléments mois par mois : les activités en barres, du début à l'échéance, les jalons en losanges, et une ligne pour aujourd'hui. Choisissez une réforme en haut, ou les jalons de l'ensemble du programme."),
         note('Une évaluation porte toujours son nom', "Bleu terminé, vert dans les délais, orange à risque, rouge hors délai ou au point mort, gris non démarré. La couleur n'est jamais le seul signal."),
       ],
@@ -961,5 +962,5 @@ export function pages(): Page[] {
         note('Aide', "Adressez-vous à votre responsable de réforme ou au Secrétariat du programme. Dans le tableau de bord, <b>?</b> en haut ouvre le guide court et les contrôles en clair."),
       ],
     },
-  ];
+  ], 'fr');
 }

@@ -9,13 +9,13 @@ import { join } from 'node:path';
 import { LOGO_MARK_WEBP, LOGO_WEBP } from '../../../../src/lib/brand/logo-data';
 import { HERE, LANG } from './lib';
 
-export const VERSION = '1.4';
+export const VERSION = '1.5';
 export const AUTHOR = 'Akwasi Appiah Obeng';
 
 /** The words of the guide's own pages (cover, captions, footer), in its language. */
 export const WORDS = {
   en: {
-    date: '1 December 2026',
+    date: '6 December 2026',
     logoAlt: 'Croissance Verte RDC logo',
     runningTitle: 'Policy Reform Dashboard: User Guide',
     figure: 'Figure',
@@ -33,7 +33,7 @@ export const WORDS = {
     title: 'GGP Component 1 Policy Reform Dashboard: user guide',
   },
   fr: {
-    date: '1er décembre 2026',
+    date: '6 décembre 2026',
     logoAlt: 'Logo Croissance Verte RDC',
     runningTitle: 'Tableau de bord des réformes : Guide de l’utilisateur',
     figure: 'Figure',
@@ -116,8 +116,8 @@ td b { color: #1f3d32; }
 .flow b { display: block; margin-bottom: .6mm; }
 .flow .n { font-size: 7.4pt; letter-spacing: .12em; color: #b9cbc1; display: block; margin-bottom: .6mm; }
 .toc { list-style: none; margin: 0; padding: 0; }
-.toc li { display: flex; gap: 2mm; align-items: baseline; padding: .7mm 0; font-size: 9pt; }
-.toc li.part { margin-top: 2.6mm; color: #fff; font-weight: 700; border-bottom: .25mm solid #6f8f80; padding-bottom: 1.2mm; margin-bottom: .6mm; }
+.toc li { display: flex; gap: 2mm; align-items: baseline; padding: .1mm 0; font-size: 8pt; }
+.toc li.part { margin-top: 1.2mm; color: #fff; font-weight: 700; border-bottom: .25mm solid #6f8f80; padding-bottom: 1.2mm; margin-bottom: .6mm; }
 .toc li.part:first-child { margin-top: 0; }
 .toc .fill { flex: 1; border-bottom: .2mm dotted #7d8aa3; transform: translateY(-1mm); }
 .toc .n { color: #b9cbc1; font-variant-numeric: tabular-nums; }

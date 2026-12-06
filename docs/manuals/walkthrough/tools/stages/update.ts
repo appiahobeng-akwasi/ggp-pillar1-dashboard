@@ -32,8 +32,8 @@ export default async function update(): Promise<void> {
 
   // The update itself: the example text the guide quotes.
   await page.locator('#f-status').selectOption('at_risk');
-  await page.locator('#f-forecast_date').fill('2026-12-11');
-  await page.locator('#f-next_action').fill(X({ en: 'Send the draft parameters to BCC for review by 4 December.', fr: 'Transmettre les paramètres provisoires à la BCC pour examen au plus tard le 4 décembre.' }));
+  await page.locator('#f-forecast_date').fill('2026-12-18');
+  await page.locator('#f-next_action').fill(X({ en: 'Send the draft parameters to BCC for review by 11 December.', fr: 'Transmettre les paramètres provisoires à la BCC pour examen au plus tard le 11 décembre.' }));
   await page.locator('#f-blocker').fill(X({ en: 'The review meeting with the BCC technical team is not yet confirmed.', fr: "La réunion d'examen avec l'équipe technique de la BCC n'est pas encore confirmée." }));
   await page.locator('#f-comments').fill(X({ en: 'Drafting is complete. The review is the remaining step.', fr: "La rédaction est terminée. Il reste l'examen." }));
   await page.locator('#f-comments').blur();
@@ -64,6 +64,8 @@ export default async function update(): Promise<void> {
   await page.locator('#f-status').selectOption('complete');
   await pickApprover(page);
   await page.getByRole('button', { name: L('Send for approval') }).click();
+  const gaps = page.getByTestId('gaps-dialog');
+  if (await gaps.isVisible()) await gaps.locator('[data-gaps="send"]').click();
   await page.waitForTimeout(1500);
   await scrollTo(page, '#update-card', 16);
   await shot(page, '16-update-stopped', [
