@@ -40,6 +40,13 @@ export function submissionFormHref(row: GateRow | undefined): string | null {
   if (row.entity === 'action') return id ? `/records/action/${id}` : '/records/action/new';
   if (row.entity === 'reform' && id) return `/records/reform/${id}`;
   if (row.entity === 'reform_stage') return id ? `/pathway?stage=${id}` : '/pathway';
+  if (row.entity === 'evidence_item') {
+    const link = row.links?.[0];
+    if (link?.object_type === 'reform_stage' && link.object_id) return `/pathway?stage=${encodeURIComponent(link.object_id)}`;
+    if (link && ['workstream', 'deliverable', 'activity', 'milestone'].includes(link.object_type) && link.object_id) {
+      return `/items/${link.object_type}/${encodeURIComponent(link.object_id)}`;
+    }
+  }
   return null;
 }
 
