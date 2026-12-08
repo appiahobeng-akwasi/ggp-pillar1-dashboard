@@ -45,3 +45,53 @@ test('the home page carries the logo on its white card, in the green band, in ei
   await page.emulateMedia({ colorScheme: 'light' });
   expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
 });
+
+// The menu's logo is on every page, so on a slow line it must cost nothing until it is seen
+// (decision 41): a phone's menu is closed, and each page there has 150 KB for everything.
+test("the menu's logo is not fetched on a phone until the menu opens; a narrow menu shows the round mark", async ({ browser }) => {
+  const account = await createAccount('cvmenu', { role: 'viewer_internal' });
+  const signInContext = await browser.newContext();
+  await signIn(await signInContext.newPage(), account);
+  const cookies = await signInContext.cookies();
+  await signInContext.close();
+  // Each width starts in a browser that has fetched nothing yet: one that holds the logo already
+  // shows it at once, at no cost, and would prove nothing. Help has no logo of its own.
+  const open = async (width: number, height: number) => {
+    const context = await browser.newContext({ viewport: { width, height } });
+    await context.addCookies(cookies);
+    const page = await context.newPage();
+    await page.goto('/help', { waitUntil: 'load' });
+    const logo = page.locator('#menu .brand-logo img');
+    const shown = () => logo.evaluate((img) => ({ width: (img as HTMLImageElement).naturalWidth, file: (img as HTMLImageElement).currentSrc.replace(/^.*\//, '') }));
+    const fetched = () => page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((name) => name.includes('/brand/')).map((name) => name.replace(/^.*\//, '')));
+    return { context, page, logo, shown, fetched };
+  };
+
+  // A phone: the menu is closed. Nothing of the logo is fetched, and none of it is inside the page.
+  const phone = await open(375, 812);
+  await expect(phone.logo).toBeHidden();
+  expect(await phone.fetched()).toEqual([]);
+  expect((await phone.shown()).width).toBe(0);
+  expect(await phone.page.content()).not.toContain('data:image/');
+  // Opening the menu fetches it and shows it.
+  await phone.page.locator('a[href="#menu"]').click();
+  await expect(phone.logo).toBeVisible();
+  await expect.poll(async () => (await phone.shown()).width).toBe(504);
+  expect(await phone.fetched()).toEqual(['croissance-verte.webp']);
+  await phone.context.close();
+
+  // A tablet: the menu is narrowed to icons and shows the round mark alone, and fetches only that.
+  const tablet = await open(900, 900);
+  await expect(tablet.logo).toBeVisible();
+  await expect.poll(async () => (await tablet.shown()).width).toBe(142);
+  expect((await tablet.shown()).file).toBe('croissance-verte-mark.webp');
+  expect(await tablet.fetched()).toEqual(['croissance-verte-mark.webp']);
+  await tablet.context.close();
+
+  // A wide screen: the whole logo.
+  const wide = await open(1400, 900);
+  await expect(wide.logo).toBeVisible();
+  await expect.poll(async () => (await wide.shown()).width).toBe(504);
+  expect(await wide.fetched()).toEqual(['croissance-verte.webp']);
+  await wide.context.close();
+});

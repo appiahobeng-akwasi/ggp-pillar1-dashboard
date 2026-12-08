@@ -55,6 +55,9 @@ const groups = [
 <aside class="sidebar" id="menu" aria-label={t(lang, 'nav.menu')}>
   <div class="sidebar-top">
     <a class="brand" href="/home">
+      {/* The logo must cost a phone on a slow line nothing until it is seen (decision 41): there the
+          menu is closed, and a lazy image inside it is not fetched until the menu opens. The round
+          mark is a file, not data inside the page, so only the width that shows it pays for it. */}
       <picture class="brand-logo">
         <source media="(min-width: 768px) and (max-width: 1100px)" srcset={LOGO_MARK_SRC} width={LOGO_SIZE.height} height={LOGO_SIZE.height} />
         <img src={LOGO_SRC} alt={logoAlt(lang)} width={LOGO_SIZE.width} height={LOGO_SIZE.height} loading="lazy" decoding="async" />

@@ -184,6 +184,9 @@ Use `ProgrammeLogo` on a page and `logoCardHtml()` in anything built as a string
   140 px tall; ask for the original artwork before any large use (a poster, a banner).
 - **The round mark alone** (`LOGO_MARK_WEBP`) is for small places such as the guide's running header,
   on a white disc.
+- **In the left menu** the logo loads lazily, and the round mark (shown when the menu is narrowed
+  to icons) is the file `LOGO_MARK_SRC`, never data inside the page: the menu is on every page,
+  and on a phone, where it is closed, the logo must cost nothing (decision 41).
 - **No tricolour strip:** it belonged to the government's identity and is removed.
 - **Weight:** under 5 KB (16 colours) as WebP for pages and as PNG for emails, so Executive stays
   under its 150 KB Slow 3G budget.
