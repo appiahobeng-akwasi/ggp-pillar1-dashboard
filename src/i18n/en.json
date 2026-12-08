@@ -902,6 +902,8 @@
     "returned": "Returned. The person who sent it has been told what to fix.",
     "not_found": "This update is not waiting for your approval, or you may not approve it.",
     "nav_count": "Approvals ({n})",
+    "size_kb": "{n} KB",
+    "size_mb": "{n} MB",
     "empty_value": "(empty)",
     "error_W02": "This update is no longer waiting as you saw it. It may have been approved, returned, withdrawn or sent again since you opened it. Open it again from the list.",
     "error_W03": "The rules changed since this update was checked. Return it so it can be checked again.",

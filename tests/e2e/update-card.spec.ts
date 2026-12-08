@@ -170,6 +170,20 @@ test('a photo is made smaller, sent with a resumable upload, and attached as evi
   await chooseApprover(page);
   await sendForApproval(page);
   await expect(page.getByTestId('sent')).toBeVisible();
+
+  // What the approver reads about the new file: its details and a size in words. Where it is
+  // stored, its fingerprint and its technical type stay out of the comparison; the file itself
+  // opens from the list beside it.
+  const sent = await query<{ id: string }>(
+    "select s.submission_id::text as id from submissions s join app_users u on u.user_id = s.submitted_by where u.email = $1 and s.status = 'proposed'",
+    [email],
+  );
+  await page.goto(`/approvals/${sent[0]!.id}`);
+  const file = page.locator('section.row', { has: page.locator('tr[data-field="evidence_type"]') });
+  await expect(file.locator('h3')).toHaveText(/^Evidence: /);
+  await expect(file.locator('tr[data-field="file_bytes"] .proposed')).toHaveText(/^\d+(\.\d)? (KB|MB)$/);
+  for (const field of ['file_path', 'file_sha256', 'file_mime']) await expect(file.locator(`tr[data-field="${field}"]`)).toHaveCount(0);
+  await expect(page.locator('.evidence-pane .files a').first()).toBeVisible();
 });
 
 test('uploads resume after a break, and files are checked by their contents', async ({ page }) => {

@@ -902,6 +902,8 @@
     "returned": "Renvoyée. La personne qui l'a envoyée sait ce qu'il faut corriger.",
     "not_found": "Cette mise à jour n'attend pas votre approbation, ou vous ne pouvez pas l'approuver.",
     "nav_count": "Approbations ({n})",
+    "size_kb": "{n} Ko",
+    "size_mb": "{n} Mo",
     "empty_value": "(vide)",
     "error_W02": "Cette mise à jour n'est plus en attente telle que vous l'avez vue. Elle a pu être approuvée, renvoyée, retirée ou envoyée à nouveau depuis. Rouvrez-la depuis la liste.",
     "error_W03": "Les règles ont changé depuis la vérification de cette mise à jour. Renvoyez-la pour qu'elle soit vérifiée à nouveau.",

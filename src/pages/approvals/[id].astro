@@ -79,9 +79,15 @@ if (newRecords.length > 0) {
   }).catch(() => similarByRow.clear());
 }
 
+// Where a file is stored, its fingerprint and its technical type are for the system. The approver
+// opens the file itself from the list beside the details.
+const STORAGE_FIELDS = new Set(['file_path', 'file_sha256', 'file_mime']);
+const shownChanges = (row: { entity: string; changes: Change[] }) => (row.entity === 'evidence_item' ? row.changes.filter((c) => !STORAGE_FIELDS.has(c.field)) : row.changes);
+const fileSize = (bytes: number) => (bytes < 1024 * 1024 ? t(lang, 'approvals.size_kb', { n: Math.max(1, Math.round(bytes / 1024)) }) : t(lang, 'approvals.size_mb', { n: (bytes / (1024 * 1024)).toFixed(1) }));
 const show = (entity: string, change: Change, which: 'current' | 'proposed'): string => {
   const value = change[which];
   if (value === null || value === undefined || value === '') return t(lang, 'approvals.empty_value');
+  if (change.field === 'file_bytes' && Number.isFinite(Number(value))) return fileSize(Number(value));
   if (typeof value === 'boolean') return t(lang, value ? 'approvals.yes' : 'approvals.no');
   if (/person_id$/.test(change.field) && typeof value === 'string') return review?.people[value] ?? value;
   // Where a record belongs reads as its ID and name ("WS-RA1-01 · Credit guarantees").
@@ -222,7 +228,7 @@ const title = !review
               <section class="row card" data-row={row.index}>
                 {review.rows.length > 1 && (
                   <h3>
-                    {typeLabel(row.entity)} {row.id ?? ''}
+                    {[typeLabel(row.entity), row.id].filter(Boolean).join(' ')}
                     {row.name && <>: {row.name}</>}
                   </h3>
                 )}
@@ -253,7 +259,7 @@ const title = !review
                         </tr>
                       </thead>
                       <tbody>
-                        {row.changes.map((change) => (
+                        {shownChanges(row).map((change) => (
                           <tr data-field={change.field}>
                             <th scope="row">{fieldLabel(change.field)}</th>
                             {row.op === 'update' && <td class="current">{show(row.entity, change, 'current')}</td>}
