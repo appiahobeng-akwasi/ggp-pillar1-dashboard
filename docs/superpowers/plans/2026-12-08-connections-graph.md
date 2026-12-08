@@ -108,15 +108,19 @@ This is the one design constraint you could easily break, so here is the measure
   rows) costs about 14 KB.
 - So `MAX_DOTS = 80` in `src/lib/link-graph.ts`. A drawing with more records is thinned in two
   steps. `foldLeaves` folds activities and milestones into their deliverable (never the record the
-  person asked to see). If that is not enough, `capGraph` keeps the reforms, then the records that
-  must show (the open record, and in the Gaps view the records with gaps), then the most linked.
+  person asked to see). If that is not enough, `capGraph` keeps the record that must show (the open
+  one, or the centre of "near this"), then the reforms, then in the Gaps view the records with
+  gaps, then the most linked. The record that must show has a place of its own: there can be more
+  records with a gap than one drawing holds.
 - The summary line, the gap counts and the table are always about **every** record the filters
   leave. Only the drawing is thinned, and a notice says so.
-- The worst case measured (the Gaps view, 80 dots, a full table page): **136 KB, 5.4 seconds**.
+- The worst case measured (the Gaps view, 80 dots, a full table page): **138 KB, 5.5 seconds**.
 
 Do not raise `MAX_DOTS`, add attributes to each dot, or switch to scoped styles (Astro would stamp
 an attribute on every dot and line) without running the Slow 3G test in
-`tests/e2e/connections.spec.ts`.
+`tests/e2e/connections.spec.ts`. A dot carries `data-own` or `data-rest` only when its title is
+not its whole ID and name, and `data-rest` holds only what the title's cut took off: never send a
+record's name twice.
 
 ### A6. How the page works (all of it is in the address)
 
@@ -160,10 +164,10 @@ Then the whole change, as the reference patch (A8), was applied to a second fres
 checked again:
 
 - `npm run typecheck`: 0 errors, 0 warnings, 0 hints. `npm run lint`: clean.
-- `npm run test`: 1,494 tests passed in 76 files (1,437 in 73 files before this work).
+- `npm run test`: 1,500 tests passed in 76 files (1,437 in 73 files before this work).
 - `tests/db/link-graph.test.ts`: 10 passed.
-- `tests/e2e/connections.spec.ts`: 10 of 10 passed on a real build. The worst case on Slow 3G was
-  136 KB in 5.4 seconds.
+- `tests/e2e/connections.spec.ts`: 11 of 11 passed on a real build. The worst case on Slow 3G was
+  138 KB in 5.5 seconds.
 - `tests/e2e/views-four.spec.ts`, `tests/e2e/counterpart.spec.ts`: passed, apart from one unrelated
   test that died when another process rebuilt the shared database in the middle of the run.
 - `npm run check:bundle`: 117.1 KB of 300 KB.
@@ -192,7 +196,7 @@ If a code block here and the patch ever differ, the patch is right.
 
 | File | New or changed | Job |
 |---|---|---|
-| `src/lib/link-search.ts` | New | One function: does a record match what was typed? Shared by the server and the page script |
+| `src/lib/link-search.ts` | New | Does a record match what was typed? And a dot's title, with the way back from it to the whole ID and name. Shared by the server and the page script |
 | `src/lib/link-graph.ts` | New | Pure functions: rows to graph, neighbours, filters, "near this", fold, cap, layout, labels, addresses |
 | `src/lib/link-gaps.ts` | New | Pure functions: which records have which gaps, counts, the rule each gap points at |
 | `src/lib/link-graph-sql.ts` | New | The one query, as text, so the database test runs the very text the page runs |
@@ -204,9 +208,9 @@ If a code block here and the patch ever differ, the patch is right.
 | `src/styles/tokens.css`, `src/styles/tokens-dark.css` | Changed | Five colours for dots, light and dark |
 | `src/styles/motion.css` | Changed | The fades and the arrival |
 | `src/lib/shell.ts`, `src/components/Icon.astro` | Changed | The menu entry and its icon |
-| `tests/unit/link-search.test.ts`, `link-graph.test.ts`, `link-gaps.test.ts` | New | Unit tests (3, 35 and 9 tests) |
+| `tests/unit/link-search.test.ts`, `link-graph.test.ts`, `link-gaps.test.ts` | New | Unit tests (8, 36 and 9 tests) |
 | `tests/db/link-graph.test.ts` | New | What the query returns to each role (10 tests) |
-| `tests/e2e/connections.spec.ts` | New | The page in a browser (10 tests), with the Slow 3G budget |
+| `tests/e2e/connections.spec.ts` | New | The page in a browser (11 tests), with the Slow 3G budget |
 | `tests/unit/contrast.test.ts`, `tests/unit/help.test.ts` | Changed | The new colours; the menu lists |
 | `tests/e2e/views-four.spec.ts`, `tests/e2e/counterpart.spec.ts` | Changed | The menu counts |
 | `docs/07_DECISIONS_AND_OPEN_QUESTIONS.md` | Changed | Decision 212 |
@@ -259,7 +263,7 @@ cd ~/ggp-connections && npm run test 2>&1 | tail -5
 ```
 
 Expected: every test passes. On `15c1a49` that is `Tests  1437 passed (1437)` in 73 files. Write
-down the number you get: this work adds 57.
+down the number you get: this work adds 63.
 
 ---
 
@@ -269,8 +273,17 @@ down the number you get: this work adds 57.
 - Create: `src/lib/link-search.ts`
 - Test: `tests/unit/link-search.test.ts`
 
-One small function, in its own file because both the server (the page) and the browser (the page
-script) use it, and the script must stay tiny.
+Three small functions, in their own file because both the server (the page) and the browser (the
+page script) use them, and the script must stay tiny.
+
+- `searchHit(text, typed)`: does the text contain what was typed?
+- `titleParts(whole, max, note)`: a dot's title. It is the record's ID and name cut to `max`
+  characters, with a note after it for a deliverable that has records folded into it. It also
+  returns `own` (how much of the title is the ID and name, given only when a note follows) and
+  `rest` (what the cut took off, given only when there was a cut).
+- `wholeTitle(title, own, rest)`: the whole ID and name again, from those three. The page script
+  searches that as you type, so typing finds what the server finds for the dots that are drawn.
+  It costs the page only the characters the cut took off, never the name a second time (A5).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -280,7 +293,7 @@ Create `tests/unit/link-search.test.ts`:
 ````ts
 // Search on the Connections graph (decision 212): one rule, used by the server and the page script.
 import { describe, expect, it } from 'vitest';
-import { searchHit } from '../../src/lib/link-search';
+import { searchHit, titleParts, wholeTitle } from '../../src/lib/link-search';
 
 describe('searching the graph', () => {
   it('finds a dot by part of its ID or name, whatever the capitals', () => {
@@ -295,6 +308,49 @@ describe('searching the graph', () => {
   it('waits for two characters', () => {
     expect(searchHit('DL-RA1-001: Warehouse receipt financing', 'w')).toBe(false);
     expect(searchHit('DL-RA1-001: Warehouse receipt financing', '  ')).toBe(false);
+  });
+});
+
+describe("a dot's title, and the whole ID and name behind it", () => {
+  const short = 'DL-RA1-001: Warehouse receipt financing';
+  const long = 'MS-818: A milestone whose name runs well past the length that a dot shows, ending in zanzibar';
+  const note = 'activities and milestones folded in: 92';
+  const back = (p: { title: string; own: number | undefined; rest: string | undefined }) => wholeTitle(p.title, p.own?.toString(), p.rest);
+
+  it('leaves a short title as it is and sends nothing more', () => {
+    expect(titleParts(short, 72)).toEqual({ title: short, own: undefined, rest: undefined });
+    expect(wholeTitle(short, null, null)).toBe(short);
+  });
+
+  it('cuts a long title as the graph does, and gets the whole of it back', () => {
+    const parts = titleParts(long, 72);
+    expect(parts.title).toBe(`${long.slice(0, 71)}…`);
+    expect(parts.title).toHaveLength(72);
+    expect(parts.title).not.toContain('zanzibar');
+    expect(parts.own).toBeUndefined();
+    expect(back(parts)).toBe(long);
+    // What is sent is only what the cut took off, not the title a second time.
+    expect(parts.title.length + parts.rest!.length).toBe(long.length + 1);
+  });
+
+  it('keeps the note about what is folded in out of the search text', () => {
+    const parts = titleParts(short, 72, note);
+    expect(parts.title).toBe(`${short} (${note})`);
+    expect(back(parts)).toBe(short);
+    expect(searchHit(back(parts), 'folded in')).toBe(false);
+  });
+
+  it('does both for a long title with a note, even one whose name has brackets in it', () => {
+    const name = `${long} (draft) (2)`;
+    const parts = titleParts(name, 72, note);
+    expect(parts.title).toBe(`${name.slice(0, 71)}… (${note})`);
+    expect(back(parts)).toBe(name);
+  });
+
+  it('gets a title of exactly the length kept back unchanged', () => {
+    const exact = 'x'.repeat(72);
+    expect(titleParts(exact, 72)).toEqual({ title: exact, own: undefined, rest: undefined });
+    expect(back(titleParts(`${exact}y`, 72, note))).toBe(`${exact}y`);
   });
 });
 ````
@@ -318,10 +374,29 @@ Create `src/lib/link-search.ts`:
 // that is sent to the browser stays small.
 export const SEARCH_MIN = 2;
 
-/** True when the dot's title (its ID and name) contains what was typed, whatever the capitals. */
+/** True when the text (a record's ID and name) contains what was typed, whatever the capitals. */
 export function searchHit(title: string, typed: string): boolean {
   const q = typed.trim().toLowerCase();
   return q.length >= SEARCH_MIN && title.toLowerCase().includes(q);
+}
+
+/**
+ * A dot's title is cut short, and a deliverable's also says what is folded into it, so the title is
+ * not always the text the search looks in (the whole ID and name). `titleParts` makes the title and
+ * says how to get that text back from it without sending it twice: `own` is how much of the title is
+ * the ID and name (given only when a note follows them), `rest` is what the cut took off (given only
+ * when there was a cut). `wholeTitle` puts it back together in the page script.
+ */
+export function titleParts(whole: string, max: number, note = ''): { title: string; own: number | undefined; rest: string | undefined } {
+  const cut = whole.length > max;
+  const short = cut ? `${whole.slice(0, max - 1)}…` : whole;
+  return { title: note ? `${short} (${note})` : short, own: note ? short.length : undefined, rest: cut ? whole.slice(max - 1) : undefined };
+}
+
+/** The whole ID and name, from a dot's title and the two values above as the page carries them. */
+export function wholeTitle(title: string, own?: string | null, rest?: string | null): string {
+  const short = own ? title.slice(0, Number(own)) : title;
+  return rest ? short.slice(0, -1) + rest : short;
 }
 ````
 
@@ -331,7 +406,7 @@ export function searchHit(title: string, typed: string): boolean {
 npx vitest run --project unit tests/unit/link-search.test.ts 2>&1 | tail -5
 ```
 
-Expected: `Tests  3 passed (3)`.
+Expected: `Tests  8 passed (8)`.
 
 - [ ] **Step 5: Commit**
 
@@ -356,7 +431,7 @@ Pure functions, no database and no browser. What each exported function does:
 | `filterGraph(graph, { reform, kinds })` | One reform's records and what links to them; only the chosen kinds |
 | `nearTo(graph, key, depth = 2)` | The record and what is within two links of it, or null if it is not there |
 | `foldLeaves(graph, above = MAX_DOTS, keep)` | Above the limit, folds activities and milestones into their deliverable (a count on the dot). Never folds `keep` |
-| `capGraph(graph, max = MAX_DOTS, first)` | Above the limit, keeps reforms, then `first`, then the most linked; ties by key |
+| `capGraph(graph, max = MAX_DOTS, first, keep)` | Above the limit, keeps `keep` (the record that must show), then reforms, then `first` (in the Gaps view, the records with a gap), then the most linked; ties by key. `keep` has a place of its own because `first` can hold more records than fit |
 | `layoutGraph(graph, frame = FRAME)` | Places the dots. Seeded from the record IDs, a fixed number of steps, so the same records always land in the same places |
 | `recordHref`, `nodeTitle`, `nodeLabel`, `shorten`, `nodeKey`, `isNodeKind` | A record's own page, its title, its short label, a shortened text, its key `kind:ID`, a type guard |
 
@@ -623,6 +698,21 @@ describe('the most one drawing holds', () => {
     expect(keys(capped)).toEqual(['deliverable:DL-RA1-001', 'evidence:EV-002', 'milestone:MS-090', 'reform:RA1', 'reform:RA2']);
   });
 
+  it('always keeps the record that must show, even when more records than fit are told to stay', () => {
+    // In the Gaps view every record with a gap is told to stay. When there are more of them than
+    // the drawing holds, the open record must not be the one that is left out.
+    const others = new Set(keys(graph).filter((k) => !k.startsWith('reform:')));
+    const without = new Set(keys(capGraph(graph, 5, others)));
+    const leftOut = keys(graph).filter((k) => !without.has(k));
+    const mustShow = leftOut[leftOut.length - 1]!;
+    const capped = capGraph(graph, 5, others, mustShow);
+    expect(keys(capped)).toHaveLength(5);
+    expect(keys(capped)).toContain(mustShow);
+    expect(keys(capped)).toEqual(expect.arrayContaining(['reform:RA1', 'reform:RA2']));
+    // With no such record the choice is as before.
+    expect(keys(capGraph(graph, 5, others, null))).toEqual([...without].sort());
+  });
+
   it('chooses the same records whatever order they arrive in', () => {
     const reversed = { nodes: [...graph.nodes].reverse(), links: [...graph.links].reverse() };
     expect(keys(capGraph(reversed, 6))).toEqual(keys(capGraph(graph, 6)));
@@ -723,6 +813,7 @@ Create `src/lib/link-graph.ts`:
 // them as lines. Pure functions, no database and no browser: rows in, a laid-out graph out, so
 // the server draws the same picture for the same records every time.
 import type { Lang } from '../i18n';
+import { titleParts } from './link-search';
 
 export const NODE_KINDS = ['reform', 'workstream', 'deliverable', 'activity', 'milestone', 'evidence', 'risk', 'decision', 'institution', 'indicator'] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
@@ -974,14 +1065,16 @@ export function foldLeaves(graph: Graph, above = MAX_DOTS, keep: string | null =
 }
 
 /**
- * Step two, if folding was not enough: past 80 dots it keeps the reforms, then the records named in `first`
- * (the open record, and in the Gaps view the records with a gap), then the records with the most
- * links, and drops the rest with their lines. Ties go by key, so the choice never changes.
+ * Step two, if folding was not enough: past 80 dots it keeps `keep` (the record that must show: the
+ * open one, or the centre of "near this"), then the reforms, then the records named in `first` (in
+ * the Gaps view, the records with a gap), then the records with the most links, and drops the rest
+ * with their lines. `keep` has a place of its own: there can be more records in `first` than the
+ * drawing holds. Ties go by key, so the choice never changes.
  */
-export function capGraph(graph: Graph, max = MAX_DOTS, first: ReadonlySet<string> = new Set()): Graph {
+export function capGraph(graph: Graph, max = MAX_DOTS, first: ReadonlySet<string> = new Set(), keep: string | null = null): Graph {
   if (graph.nodes.length <= max) return graph;
   const next = neighbours(graph);
-  const rank = (n: GraphNode) => (n.kind === 'reform' ? 0 : first.has(n.key) ? 1 : 2);
+  const rank = (n: GraphNode) => (n.key === keep ? 0 : n.kind === 'reform' ? 1 : first.has(n.key) ? 2 : 3);
   const degree = (n: GraphNode) => next.get(n.key)?.size ?? 0;
   const kept = new Set(
     [...graph.nodes]
@@ -1157,7 +1250,7 @@ export function nodeTitle(node: Pick<GraphNode, 'kind' | 'id' | 'name'>): string
 
 /** A text cut to `max` characters, ending in an ellipsis when something was cut. */
 export function shorten(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+  return titleParts(text, max).title;
 }
 
 const LABEL_MAX = 24;
@@ -1173,7 +1266,7 @@ export function nodeLabel(node: Pick<GraphNode, 'id'>): string {
 npx vitest run --project unit tests/unit/link-graph.test.ts 2>&1 | tail -5
 ```
 
-Expected: `Tests  35 passed (35)`.
+Expected: `Tests  36 passed (36)`.
 
 - [ ] **Step 5: Commit**
 
@@ -2056,8 +2149,12 @@ passed in. Points that are easy to get wrong:
 
 - The style is **global** (`<style is:global>`), not scoped. A scoped style would stamp an
   attribute on every dot and line and break the page weight (A5).
-- Places are whole numbers. Dots carry no `data-` attribute. A line names its two dots by their
-  place in the list of dots (`data-a`, `data-b`); the page script reads that.
+- Places are whole numbers. A line names its two dots by their place in the list of dots
+  (`data-a`, `data-b`); the page script reads that.
+- A dot's title comes from `titleParts` (Task 1). Most dots carry no `data-` attribute. A dot
+  whose title was cut carries `data-rest` (what was cut off); a deliverable with records folded
+  into it carries `data-own` (how much of its title is its own ID and name). The page script needs
+  them to search the whole ID and name as you type.
 - A dot is an `<a>`, so it is a link, takes keyboard focus and has a `<title>`.
 - What moves is not here: it is in `motion.css` and the page script.
 
@@ -2074,7 +2171,8 @@ Create `src/components/LinkGraph.astro`:
 // dot and line (decision 41). Every class here starts with "lg" or "k-" and is used by nothing else.
 // What moves (the fades, arriving, following the pointer) is in src/styles/motion.css and
 // src/scripts/link-graph.ts, as docs/08 section 5 asks.
-import { nodeLabel, nodeTitle, shorten, type PlacedGraph, type PlacedNode } from '../lib/link-graph';
+import { nodeLabel, nodeTitle, type PlacedGraph, type PlacedNode } from '../lib/link-graph';
+import { titleParts } from '../lib/link-search';
 
 interface Props {
   graph: PlacedGraph;
@@ -2105,7 +2203,9 @@ const diamond = (n: PlacedNode) => {
 };
 // A dot's title is its ID and the start of its name: the side panel and the table have all of it.
 const TITLE_MAX = 72;
-const title = (n: PlacedNode) => (n.folded > 0 ? `${shorten(nodeTitle(n), TITLE_MAX)} (${foldedText(n.folded)})` : shorten(nodeTitle(n), TITLE_MAX));
+// As you type, the page script searches the whole ID and name, as the server does: where the title
+// is not that text, the dot also carries what the script needs to put it back together.
+const title = (n: PlacedNode) => titleParts(nodeTitle(n), TITLE_MAX, n.folded > 0 ? foldedText(n.folded) : '');
 const text = (n: PlacedNode) => (n.folded > 0 ? `${nodeLabel(n)} +${n.folded}` : nodeLabel(n));
 const places = graph.nodes.map(at);
 ---
@@ -2127,8 +2227,8 @@ const places = graph.nodes.map(at);
       graph.nodes.map((n, i) => {
         const { x, y } = places[i]!;
         return (
-          <a class:list={[`k-${n.kind}`, n.pending && 'pending', rings?.has(n.key) && 'gap', hits?.has(n.key) && 'hit', n.key === openKey && 'open']} href={hrefFor(n.key)}>
-            <title>{title(n)}</title>
+          <a class:list={[`k-${n.kind}`, n.pending && 'pending', rings?.has(n.key) && 'gap', hits?.has(n.key) && 'hit', n.key === openKey && 'open']} href={hrefFor(n.key)} data-own={title(n).own} data-rest={title(n).rest}>
+            <title>{title(n).title}</title>
             {rings?.has(n.key) && <circle class="ring" cx={x} cy={y} r={tenth(n.r + 4)} />}
             {n.kind === 'milestone' && <path d={diamond(n)} />}
             {n.kind === 'indicator' && <rect x={tenth(x - n.r)} y={tenth(y - n.r)} width={tenth(n.r * 2)} height={tenth(n.r * 2)} />}
@@ -2285,7 +2385,12 @@ It only adds to what the server drew. Three things:
 2. **Highlight.** On hover or focus of a dot: class `lg-focus` on the SVG, class `on` on the dot,
    its neighbours and the lines between them.
 3. **Search as you type.** Class `hit` on matching dots and `lg-search` on the SVG, using the same
-   `searchHit` as the server.
+   `searchHit` as the server on the same text: `wholeTitle` rebuilds each dot's whole ID and name
+   from its title, `data-own` and `data-rest`. Typing can only mark the dots that are drawn.
+   Sending the form (Enter or **Apply**) searches every record on the server: that also finds a
+   record folded into a deliverable or left out of a crowded drawing, and filters the table. Do
+   not try to close that gap by sending folded records' names to the browser: it would break the
+   weight budget (A5).
 
 - [ ] **Step 1: Write the script**
 
@@ -2299,7 +2404,7 @@ Create `src/scripts/link-graph.ts`:
 //
 // Motion rules (decision 117): one transform on one group, eased; it stops when it arrives, so
 // nothing loops; off for reduced motion and for touch (no hover there).
-import { searchHit } from '../lib/link-search';
+import { searchHit, wholeTitle } from '../lib/link-search';
 
 const svg = document.querySelector<SVGSVGElement>('[data-link-graph]');
 const body = svg?.querySelector<SVGGElement>('[data-body]');
@@ -2371,12 +2476,15 @@ if (svg && body) {
   svg.addEventListener('focusin', (event) => light(dotOf(event.target)));
   svg.addEventListener('focusout', () => light(null));
 
-  // Search as you type. Enter still sends the form, which filters the table below as well.
+  // Search as you type, in each dot's whole ID and name: its title, without the note about what is
+  // folded in (data-own) and with what was cut off (data-rest). Enter still sends the form: that
+  // also finds records folded into a deliverable or left out of a crowded drawing, and filters the
+  // table below.
   const search = document.querySelector<HTMLInputElement>('[data-link-search]');
   search?.addEventListener('input', () => {
     let any = false;
     for (const dot of dots) {
-      const hit = searchHit(dot.querySelector('title')?.textContent ?? '', search.value);
+      const hit = searchHit(wholeTitle(dot.querySelector('title')?.textContent ?? '', dot.getAttribute('data-own'), dot.getAttribute('data-rest')), search.value);
       dot.classList.toggle('hit', hit);
       any ||= hit;
     }
@@ -2461,6 +2569,16 @@ async function addRecords(): Promise<void> {
   await addEvidence('EV-9841', 'internal', []);
 }
 
+/** Pieces of evidence linked to nothing (EV-9850 onwards): each one is a record with a gap. Returns their IDs. */
+async function addLooseEvidence(count: number): Promise<string[]> {
+  const ids = Array.from({ length: count }, (_, i) => `EV-${9850 + i}`);
+  const remove = () => query('delete from evidence_items where evidence_id = any($1::text[])', [ids]).then(() => undefined);
+  await remove();
+  afterTest(remove);
+  await query("insert into evidence_items (evidence_id, title, evidence_type, access_level) select id, 'Test evidence ' || id || ' with a title of the usual length for a record', 'report', 'internal' from unnest($1::text[]) as id", [ids]);
+  return ids;
+}
+
 async function asStaff(page: Page, label: string): Promise<void> {
   await signIn(page, await createAccount(label, { role: 'viewer_internal' }));
 }
@@ -2522,6 +2640,8 @@ test('exploring: a dot opens the panel with its links; "near this" redraws aroun
 
 test('the filters: one reform, a record type switched off, and search, in the graph and the table', async ({ page }) => {
   await addRecords();
+  // A name longer than the title a dot shows: its last word is past the cut.
+  await query("update milestones set name = 'Test milestone whose name runs well past the length that a dot shows, ending in zanzibar' where milestone_id = 'MS-818'");
   await asStaff(page, 'lgfilter');
   await page.goto('/connections');
   // Programme-wide milestones are on the whole graph, joined to no reform.
@@ -2545,6 +2665,17 @@ test('the filters: one reform, a record type switched off, and search, in the gr
   await page.goto('/connections?reform=RA2&hide=evidence');
   await expect(filter.getByLabel('Evidence')).not.toBeChecked();
   await expect(filter.getByLabel('Risk')).toBeChecked();
+
+  // As you type, the graph marks what the search finds once it is sent: the whole name counts,
+  // not only the part a dot's title shows.
+  await expect(dot(page, key.bare).locator('title')).not.toContainText('zanzibar');
+  await filter.getByLabel('Find a record').fill('zanzibar');
+  await expect(dot(page, key.bare)).toHaveClass(/hit/);
+  await expect(dot(page, key.ms)).not.toHaveClass(/hit/);
+  await filter.getByLabel('Find a record').press('Enter');
+  await expect(page).toHaveURL(/q=zanzibar/);
+  await expect(dot(page, key.bare)).toHaveClass(/hit/);
+  await expect(dot(page, key.ms)).not.toHaveClass(/hit/);
 
   await filter.getByLabel('Find a record').fill('ms-818');
   await filter.getByLabel('Find a record').press('Enter');
@@ -2637,6 +2768,13 @@ test('a crowded graph folds activities and milestones into their deliverable; th
   await expect(page.getByTestId('link-table').locator('tbody tr')).toHaveCount(50);
   await expect(page.locator('#link-table .pager')).toContainText(`Page 1 of ${Math.ceil(records / 50)}`);
 
+  // Typing matches a dot's own ID and name, not the note about what is folded into it.
+  const find = page.getByTestId('link-filter').getByLabel('Find a record');
+  await find.fill('dl-ra2-840');
+  await expect(dot(page, key.dl)).toHaveClass(/hit/);
+  await find.fill('folded in');
+  await expect(dot(page, key.dl)).not.toHaveClass(/hit/);
+
   // Searching for a folded record lights the deliverable it is in, and the table finds the record.
   await page.goto('/connections?reform=RA2&q=AC-RA2-8407');
   await expect(dot(page, key.dl)).toHaveClass(/hit/);
@@ -2650,6 +2788,24 @@ test('a crowded graph folds activities and milestones into their deliverable; th
   await page.goto('/connections?reform=RA2&view=gaps&gap=no_evidence');
   await expect(dot(page, key.dl)).toHaveClass(/gap/);
   await expect(page.getByTestId('gap-counts').locator('[data-gap="no_evidence"]')).toContainText(/No evidence: (9[1-9]|\d{3})/);
+});
+
+test('in a Gaps view too full to draw, the record that is open still has its dot', async ({ page }) => {
+  await addRecords();
+  // More records with a gap than one drawing holds, so some of them are left out.
+  const loose = await addLooseEvidence(100);
+  await asStaff(page, 'lgcapopen');
+  await page.goto('/connections?view=gaps');
+  await expect(dots(page)).toHaveCount(80);
+  await expect(page.getByTestId('link-capped')).toContainText('The graph draws the 80 records with the most links');
+  let leftOut: string | null = null;
+  for (const id of loose) if ((await dot(page, `evidence:${id}`).count()) === 0) leftOut = id;
+  expect(leftOut).not.toBeNull();
+  // Opened by its address, as the table's link does, it is drawn, with its panel.
+  await page.goto(`/connections?${new URLSearchParams({ view: 'gaps', item: `evidence:${leftOut}` }).toString()}`);
+  await expect(dot(page, `evidence:${leftOut}`)).toHaveClass(/open/);
+  await expect(page.getByTestId('side-panel').getByRole('heading', { name: leftOut!, level: 2 })).toBeVisible();
+  await expect(dots(page)).toHaveCount(80);
 });
 
 test('in French the page is Liens, with its labels in French', async ({ page }) => {
@@ -2740,11 +2896,7 @@ test('on a phone over Slow 3G the heaviest view is usable within 8 seconds, unde
   await addRecords();
   // The heaviest this page gets: the Gaps view with as many dots as one drawing holds, each one
   // ringed, and a full page of the table. Fifty pieces of evidence linked to nothing see to that.
-  const extra = Array.from({ length: 50 }, (_, i) => `EV-98${50 + i}`);
-  const remove = () => query('delete from evidence_items where evidence_id = any($1::text[])', [extra]).then(() => undefined);
-  await remove();
-  afterTest(remove);
-  await query("insert into evidence_items (evidence_id, title, evidence_type, access_level) select id, 'Test evidence ' || id || ' with a title of the usual length for a record', 'report', 'internal' from unnest($1::text[]) as id", [extra]);
+  await addLooseEvidence(50);
   await asStaff(page, 'lg3g');
   const phone = await sameSignIn(browser, page, { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const cdp = await phone.context().newCDPSession(phone);
@@ -2890,8 +3042,9 @@ getting it wrong.
 2. Apply the reform and type filters (`filtered`), then "near this" if asked. Call the result
    `whole`: the summary line, the gap counts, the search hits and the table are about `whole`.
 3. Thin for the drawing only: `foldLeaves(whole, MAX_DOTS, mustShow)`, then
-   `capGraph(folded, MAX_DOTS, first)` where `first` is the record that must show and, in the Gaps
-   view, the records with gaps. A ring, a search hit or the open marker for a folded record falls
+   `capGraph(folded, MAX_DOTS, first, mustShow)` where `first` is, in the Gaps view, the records
+   with gaps. The record that must show is passed on its own, not inside `first`: with more gaps
+   than the drawing holds, it would lose its dot and the panel would open with nothing lit. A ring, a search hit or the open marker for a folded record falls
    on its stand-in, the deliverable it was folded into.
 4. Place with `layoutGraph`, draw with `LinkGraph`.
 5. Every link the page writes comes from one helper, `link()`, which keeps the other choices, drops
@@ -3016,7 +3169,7 @@ const standIn = (drawn: ReadonlySet<string>, key: string): string | null => {
 };
 const standIns = (drawn: ReadonlySet<string>, keys: Iterable<string>) => new Set([...keys].flatMap((k) => standIn(drawn, k) ?? []));
 const foldedKeys = new Set(folded.nodes.map((n) => n.key));
-const shown = capGraph(folded, MAX_DOTS, standIns(foldedKeys, [...(mustShow ? [mustShow] : []), ...gapKeys]));
+const shown = capGraph(folded, MAX_DOTS, standIns(foldedKeys, gapKeys), mustShow);
 const placed = layoutGraph(shown);
 const drawn = new Set(placed.nodes.map((n) => n.key));
 const isFolded = folded !== whole;
@@ -3499,7 +3652,7 @@ passes.
 npm run test:e2e -- tests/e2e/connections.spec.ts 2>&1 | tail -20
 ```
 
-Expected: `10 passed`. The last test ("on a phone over Slow 3G ...") is the weight budget: under
+Expected: `11 passed`. The last test ("on a phone over Slow 3G ...") is the weight budget: under
 150 KB, within 8 seconds, at most 2 scripts and both embedded in the page. If it fails on weight,
 read A5 before changing anything.
 
@@ -3567,7 +3720,8 @@ the Gantt chart's review (4 Dec 2026, decision 209)`, with one blank line after 
   dot's title and the table say the type in words.
 - **Labels:** a reform's ID always shows (13 px, semibold). Any other dot shows its ID (11 px, with
   a halo in the surface colour) when it is pointed at, focused, lit as a neighbour, matched by the
-  search or open in the panel. The full name is in the dot's title, the panel and the table.
+  search or open in the panel. The dot's title has the ID and the name, cut at 72 characters; the
+  panel and the table have the name in full.
 - **Focus and the open record:** a 3 px outline in `--color-text` on the mark itself, not a box
   around it.
 - **Stepping back:** what is not the point drops to 18% opacity: everything but a dot and its
@@ -3582,7 +3736,10 @@ the Gantt chart's review (4 Dec 2026, decision 209)`, with one blank line after 
   activities and milestones were folded into their deliverable (the dot then reads "DL-RA2-840 +12")
   or when the least linked records were left out. The table always lists everything.
 - **Classes:** everything starts with `lg` or `k-`; the style is global, not scoped, so no
-  attribute is stamped on each dot (decision 41).
+  attribute is stamped on each dot (decision 41). A dot carries `data-rest` (what its title's cut
+  took off) or `data-own` (how much of its title is its own ID and name, when a note about folded
+  records follows) only when its title is not its whole ID and name. The page script uses them so
+  that typing in the search box finds what the server finds, without the name being sent twice.
 ````
 
 - [ ] **Step 3: Design system, the chart and the motion**
@@ -3617,7 +3774,7 @@ answers "when is each piece of work planned, and is it on time?".`, with one bla
 **Connections** answers "how do the records link, and where is a link missing?". Select **Connections** in the left menu.
 - The drawing shows each record as a dot and each link as a line. A milestone is a diamond. Evidence that is not validated yet is hollow. A dot is larger the more links it has. A dashed line means one item waits for another.
 - Point at a dot, or Tab to it, to light the records it links to. Select it to read the record beside the drawing: its type, its institution and everything it links to. From there, **Open the record** goes to its page and **Show only what is near this** redraws the page around it.
-- Choose a reform, tick the types of record you want, or type in the search box, then select **Apply**. The search looks at IDs and names.
+- Choose a reform, tick the types of record you want, or type in the search box, then select **Apply**. The search looks at IDs and names. As you type, the dots on the drawing whose ID or name matches light up. **Apply** (or Enter) searches every record: it also finds a record folded into a deliverable or left out of a crowded drawing, lights the deliverable it is folded into, and filters the table.
 - A drawing holds at most 80 dots. When there are more records than that, activities and milestones are folded into their deliverable first (the dot then shows a number, such as "+12"), then the least linked records are left out. A line above the drawing says so. The table under the drawing always lists every record, 50 a page.
 - **Gaps** (programme staff only) rings the records with something missing: no evidence, complete with no evidence, no institutional owner, linked only to a reform, or linked to nothing. Select a ringed dot to read what is missing and which rule covers it. Nothing is changed from this page: to fix a gap, send an update for the record in the usual way.
 - With a mouse, the drawing follows the pointer a little. It stays still if your device asks for reduced motion.
@@ -3680,7 +3837,7 @@ Some unit tests read the documents, so run them all.
 npm run test 2>&1 | tail -5; grep -c $'\u2014' docs/manuals/user-guide.md docs/manuals/quick-guide.md
 ```
 
-Expected: every test passes (1,494 in 76 files on `15c1a49`), and `0` beside each manual: the
+Expected: every test passes (1,500 in 76 files on `15c1a49`), and `0` beside each manual: the
 second command counts em dashes, which the house style does not allow.
 
 ```bash
@@ -3700,7 +3857,7 @@ npm run typecheck 2>&1 | tail -6 && npm run lint && npm run test 2>&1 | tail -5
 ```
 
 Expected: `0 errors`, `0 warnings`, `0 hints`; lint prints nothing; your baseline from Task 0 plus
-57 tests, all passing.
+63 tests, all passing.
 
 - [ ] **Step 2: The database test**
 

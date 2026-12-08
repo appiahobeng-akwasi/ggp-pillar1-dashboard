@@ -11,10 +11,10 @@ index 8f93427..a89f79f 100644
  ## Open questions (owner, needed by)
  
 diff --git a/docs/08_DESIGN_SYSTEM.md b/docs/08_DESIGN_SYSTEM.md
-index 4d99ee7..2de1f5a 100644
+index 4d99ee7..9f980a8 100644
 --- a/docs/08_DESIGN_SYSTEM.md
 +++ b/docs/08_DESIGN_SYSTEM.md
-@@ -1,5 +1,39 @@
+@@ -1,5 +1,43 @@
  # Design system: "Growth"
  
 +## Update v0.23: Connections, a drawing of how the records link (8 Dec 2026, decision 212)
@@ -34,7 +34,8 @@ index 4d99ee7..2de1f5a 100644
 +  dot's title and the table say the type in words.
 +- **Labels:** a reform's ID always shows (13 px, semibold). Any other dot shows its ID (11 px, with
 +  a halo in the surface colour) when it is pointed at, focused, lit as a neighbour, matched by the
-+  search or open in the panel. The full name is in the dot's title, the panel and the table.
++  search or open in the panel. The dot's title has the ID and the name, cut at 72 characters; the
++  panel and the table have the name in full.
 +- **Focus and the open record:** a 3 px outline in `--color-text` on the mark itself, not a box
 +  around it.
 +- **Stepping back:** what is not the point drops to 18% opacity: everything but a dot and its
@@ -49,12 +50,15 @@ index 4d99ee7..2de1f5a 100644
 +  activities and milestones were folded into their deliverable (the dot then reads "DL-RA2-840 +12")
 +  or when the least linked records were left out. The table always lists everything.
 +- **Classes:** everything starts with `lg` or `k-`; the style is global, not scoped, so no
-+  attribute is stamped on each dot (decision 41).
++  attribute is stamped on each dot (decision 41). A dot carries `data-rest` (what its title's cut
++  took off) or `data-own` (how much of its title is its own ID and name, when a note about folded
++  records follows) only when its title is not its whole ID and name. The page script uses them so
++  that typing in the search box finds what the server finds, without the name being sent twice.
 +
  ## Update v0.22: Before you send, in the Gantt chart's review (4 Dec 2026, decision 209)
  
  - **Section:** **Before you send** sits between what the change affects and the reason, with the
-@@ -601,6 +635,7 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
+@@ -601,6 +639,7 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
  | BarList | Ranked bars against the largest, name and number in text | Portfolio distribution, Risks bottlenecks, failing rules |
  | Show the numbers | The exact table under a chart, folded, opened on request | Risks bottlenecks, MERL breakdowns, admin data quality |
  | Gantt | One reform's workstreams, deliverables, activities and milestones over time: rounded bars, diamonds, today's line and pill, weeks, months or quarters. Editors drag or type new dates, shown as a dashed outline, and review what the change affects before sending it for approval (decision 206) | Gantt chart (decisions 204 and 206) |
@@ -62,7 +66,7 @@ index 4d99ee7..2de1f5a 100644
  
  Ring drawing: each part is one closed outline (its arc and round ends), shaded from light to deep along its whole length. Round ends stay inside the part's own share, so every gap between parts is the same and nothing overlaps. A part too small to see is shown as a round dot one ring-width long, taking the space from the larger parts; the exact numbers are printed beside the ring.
  
-@@ -658,6 +693,7 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
+@@ -658,6 +697,7 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
  | Graduated bars (MERL sliders) | Band, dots and gap sweep out from the 0 mark to their value, row by row (700 ms) | Arriving on a page or tab |
  | Page tabs (decision 118) | A closed tab lifts 2 px on hover; the open tab slides to the new one on a tab change; its green outline settles around it on arrival | Hover; tab change; arrival |
  | Side menu (decision 122) | As the pointer or keyboard moves through the options, each one's tint pops in with a slight overshoot (320 ms), its icon lifts 2 px and grows to 112%, and its name nudges 2 px along; a press dips the tint to 96%. The page you arrive on pops its tint in. CSS only | Hover and focus; press; arrival |
@@ -70,7 +74,7 @@ index 4d99ee7..2de1f5a 100644
  
  Rules:
  
-@@ -665,7 +701,8 @@ Rules:
+@@ -665,7 +705,8 @@ Rules:
  - The real value is always in the page. The count-up only animates the text (whole numbers 1 to 9999), does nothing if the script runs late, and holds each number's width while it counts. It shares the one small script, which must stay under the size at which it is embedded in the page (about 4 KB), so the Slow 3G test sees no script download.
  - Entrance animations play only when a person arrives from another page or another tab (`?tab=`). The server sets `<html data-motion="enter">` by comparing the referring path and tab. A filter, a side panel or a form result reloads the same page, and nothing replays.
  - `prefers-reduced-motion: reduce` turns all of it off, including page transitions. The browser tests run with reduced motion; `tests/e2e/motion.spec.ts` runs with motion on.
@@ -121,7 +125,7 @@ index e245483..59e3097 100644
  | See decisions and follow-up actions | **Decisions and actions** | Everyone. A counterpart sees their reforms only |
  | See indicators | **Monitoring & Evaluation** | Programme staff |
 diff --git a/docs/manuals/user-guide.md b/docs/manuals/user-guide.md
-index 689a422..5e9242c 100644
+index 689a422..c13ea48 100644
 --- a/docs/manuals/user-guide.md
 +++ b/docs/manuals/user-guide.md
 @@ -92,6 +92,14 @@ On a phone, the steps run down the screen.
@@ -131,7 +135,7 @@ index 689a422..5e9242c 100644
 +**Connections** answers "how do the records link, and where is a link missing?". Select **Connections** in the left menu.
 +- The drawing shows each record as a dot and each link as a line. A milestone is a diamond. Evidence that is not validated yet is hollow. A dot is larger the more links it has. A dashed line means one item waits for another.
 +- Point at a dot, or Tab to it, to light the records it links to. Select it to read the record beside the drawing: its type, its institution and everything it links to. From there, **Open the record** goes to its page and **Show only what is near this** redraws the page around it.
-+- Choose a reform, tick the types of record you want, or type in the search box, then select **Apply**. The search looks at IDs and names.
++- Choose a reform, tick the types of record you want, or type in the search box, then select **Apply**. The search looks at IDs and names. As you type, the dots on the drawing whose ID or name matches light up. **Apply** (or Enter) searches every record: it also finds a record folded into a deliverable or left out of a crowded drawing, lights the deliverable it is folded into, and filters the table.
 +- A drawing holds at most 80 dots. When there are more records than that, activities and milestones are folded into their deliverable first (the dot then shows a number, such as "+12"), then the least linked records are left out. A line above the drawing says so. The table under the drawing always lists every record, 50 a page.
 +- **Gaps** (programme staff only) rings the records with something missing: no evidence, complete with no evidence, no institutional owner, linked only to a reform, or linked to nothing. Select a ringed dot to read what is missing and which rule covers it. Nothing is changed from this page: to fix a gap, send an update for the record in the usual way.
 +- With a mouse, the drawing follows the pointer a little. It stays still if your device asks for reduced motion.
@@ -161,10 +165,10 @@ index fd4aa24..a9a265a 100644
    merl: 'M4 19l5-6 4 3 7-9M4 4v15h16',
 diff --git a/src/components/LinkGraph.astro b/src/components/LinkGraph.astro
 new file mode 100644
-index 0000000..8828db5
+index 0000000..00b1954
 --- /dev/null
 +++ b/src/components/LinkGraph.astro
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,165 @@
 +---
 +// The Connections graph as a drawing (decision 212): server-rendered SVG in which every dot is a
 +// link, so it works with no script, with the keyboard and with a screen reader.
@@ -172,7 +176,8 @@ index 0000000..8828db5
 +// dot and line (decision 41). Every class here starts with "lg" or "k-" and is used by nothing else.
 +// What moves (the fades, arriving, following the pointer) is in src/styles/motion.css and
 +// src/scripts/link-graph.ts, as docs/08 section 5 asks.
-+import { nodeLabel, nodeTitle, shorten, type PlacedGraph, type PlacedNode } from '../lib/link-graph';
++import { nodeLabel, nodeTitle, type PlacedGraph, type PlacedNode } from '../lib/link-graph';
++import { titleParts } from '../lib/link-search';
 +
 +interface Props {
 +  graph: PlacedGraph;
@@ -203,7 +208,9 @@ index 0000000..8828db5
 +};
 +// A dot's title is its ID and the start of its name: the side panel and the table have all of it.
 +const TITLE_MAX = 72;
-+const title = (n: PlacedNode) => (n.folded > 0 ? `${shorten(nodeTitle(n), TITLE_MAX)} (${foldedText(n.folded)})` : shorten(nodeTitle(n), TITLE_MAX));
++// As you type, the page script searches the whole ID and name, as the server does: where the title
++// is not that text, the dot also carries what the script needs to put it back together.
++const title = (n: PlacedNode) => titleParts(nodeTitle(n), TITLE_MAX, n.folded > 0 ? foldedText(n.folded) : '');
 +const text = (n: PlacedNode) => (n.folded > 0 ? `${nodeLabel(n)} +${n.folded}` : nodeLabel(n));
 +const places = graph.nodes.map(at);
 +---
@@ -225,8 +232,8 @@ index 0000000..8828db5
 +      graph.nodes.map((n, i) => {
 +        const { x, y } = places[i]!;
 +        return (
-+          <a class:list={[`k-${n.kind}`, n.pending && 'pending', rings?.has(n.key) && 'gap', hits?.has(n.key) && 'hit', n.key === openKey && 'open']} href={hrefFor(n.key)}>
-+            <title>{title(n)}</title>
++          <a class:list={[`k-${n.kind}`, n.pending && 'pending', rings?.has(n.key) && 'gap', hits?.has(n.key) && 'hit', n.key === openKey && 'open']} href={hrefFor(n.key)} data-own={title(n).own} data-rest={title(n).rest}>
++            <title>{title(n).title}</title>
 +            {rings?.has(n.key) && <circle class="ring" cx={x} cy={y} r={tenth(n.r + 4)} />}
 +            {n.kind === 'milestone' && <path d={diamond(n)} />}
 +            {n.kind === 'indicator' && <rect x={tenth(x - n.r)} y={tenth(y - n.r)} width={tenth(n.r * 2)} height={tenth(n.r * 2)} />}
@@ -690,14 +697,15 @@ index 0000000..43cc81f
 +`;
 diff --git a/src/lib/link-graph.ts b/src/lib/link-graph.ts
 new file mode 100644
-index 0000000..37325b5
+index 0000000..11da1dd
 --- /dev/null
 +++ b/src/lib/link-graph.ts
-@@ -0,0 +1,446 @@
+@@ -0,0 +1,449 @@
 +// The Connections graph (decision 212): the programme's records as dots and the links between
 +// them as lines. Pure functions, no database and no browser: rows in, a laid-out graph out, so
 +// the server draws the same picture for the same records every time.
 +import type { Lang } from '../i18n';
++import { titleParts } from './link-search';
 +
 +export const NODE_KINDS = ['reform', 'workstream', 'deliverable', 'activity', 'milestone', 'evidence', 'risk', 'decision', 'institution', 'indicator'] as const;
 +export type NodeKind = (typeof NODE_KINDS)[number];
@@ -949,14 +957,16 @@ index 0000000..37325b5
 +}
 +
 +/**
-+ * Step two, if folding was not enough: past 80 dots it keeps the reforms, then the records named in `first`
-+ * (the open record, and in the Gaps view the records with a gap), then the records with the most
-+ * links, and drops the rest with their lines. Ties go by key, so the choice never changes.
++ * Step two, if folding was not enough: past 80 dots it keeps `keep` (the record that must show: the
++ * open one, or the centre of "near this"), then the reforms, then the records named in `first` (in
++ * the Gaps view, the records with a gap), then the records with the most links, and drops the rest
++ * with their lines. `keep` has a place of its own: there can be more records in `first` than the
++ * drawing holds. Ties go by key, so the choice never changes.
 + */
-+export function capGraph(graph: Graph, max = MAX_DOTS, first: ReadonlySet<string> = new Set()): Graph {
++export function capGraph(graph: Graph, max = MAX_DOTS, first: ReadonlySet<string> = new Set(), keep: string | null = null): Graph {
 +  if (graph.nodes.length <= max) return graph;
 +  const next = neighbours(graph);
-+  const rank = (n: GraphNode) => (n.kind === 'reform' ? 0 : first.has(n.key) ? 1 : 2);
++  const rank = (n: GraphNode) => (n.key === keep ? 0 : n.kind === 'reform' ? 1 : first.has(n.key) ? 2 : 3);
 +  const degree = (n: GraphNode) => next.get(n.key)?.size ?? 0;
 +  const kept = new Set(
 +    [...graph.nodes]
@@ -1132,7 +1142,7 @@ index 0000000..37325b5
 +
 +/** A text cut to `max` characters, ending in an ellipsis when something was cut. */
 +export function shorten(text: string, max: number): string {
-+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
++  return titleParts(text, max).title;
 +}
 +
 +const LABEL_MAX = 24;
@@ -1142,19 +1152,38 @@ index 0000000..37325b5
 +}
 diff --git a/src/lib/link-search.ts b/src/lib/link-search.ts
 new file mode 100644
-index 0000000..8957b69
+index 0000000..7b17726
 --- /dev/null
 +++ b/src/lib/link-search.ts
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,29 @@
 +// Search on the Connections graph (decision 212): one rule for what counts as a match, shared by
 +// the server (?q=) and the page script (as you type). Kept apart, with no imports, so the script
 +// that is sent to the browser stays small.
 +export const SEARCH_MIN = 2;
 +
-+/** True when the dot's title (its ID and name) contains what was typed, whatever the capitals. */
++/** True when the text (a record's ID and name) contains what was typed, whatever the capitals. */
 +export function searchHit(title: string, typed: string): boolean {
 +  const q = typed.trim().toLowerCase();
 +  return q.length >= SEARCH_MIN && title.toLowerCase().includes(q);
++}
++
++/**
++ * A dot's title is cut short, and a deliverable's also says what is folded into it, so the title is
++ * not always the text the search looks in (the whole ID and name). `titleParts` makes the title and
++ * says how to get that text back from it without sending it twice: `own` is how much of the title is
++ * the ID and name (given only when a note follows them), `rest` is what the cut took off (given only
++ * when there was a cut). `wholeTitle` puts it back together in the page script.
++ */
++export function titleParts(whole: string, max: number, note = ''): { title: string; own: number | undefined; rest: string | undefined } {
++  const cut = whole.length > max;
++  const short = cut ? `${whole.slice(0, max - 1)}…` : whole;
++  return { title: note ? `${short} (${note})` : short, own: note ? short.length : undefined, rest: cut ? whole.slice(max - 1) : undefined };
++}
++
++/** The whole ID and name, from a dot's title and the two values above as the page carries them. */
++export function wholeTitle(title: string, own?: string | null, rest?: string | null): string {
++  const short = own ? title.slice(0, Number(own)) : title;
++  return rest ? short.slice(0, -1) + rest : short;
 +}
 diff --git a/src/lib/shell.ts b/src/lib/shell.ts
 index 0ba83ea..0733538 100644
@@ -1179,7 +1208,7 @@ index 0ba83ea..0733538 100644
        { href: '/governance', key: 'nav.governance', icon: 'governance' },
 diff --git a/src/pages/connections.astro b/src/pages/connections.astro
 new file mode 100644
-index 0000000..4f24f66
+index 0000000..30601a9
 --- /dev/null
 +++ b/src/pages/connections.astro
 @@ -0,0 +1,539 @@
@@ -1293,7 +1322,7 @@ index 0000000..4f24f66
 +};
 +const standIns = (drawn: ReadonlySet<string>, keys: Iterable<string>) => new Set([...keys].flatMap((k) => standIn(drawn, k) ?? []));
 +const foldedKeys = new Set(folded.nodes.map((n) => n.key));
-+const shown = capGraph(folded, MAX_DOTS, standIns(foldedKeys, [...(mustShow ? [mustShow] : []), ...gapKeys]));
++const shown = capGraph(folded, MAX_DOTS, standIns(foldedKeys, gapKeys), mustShow);
 +const placed = layoutGraph(shown);
 +const drawn = new Set(placed.nodes.map((n) => n.key));
 +const isFolded = folded !== whole;
@@ -1724,17 +1753,17 @@ index 0000000..4f24f66
 +</style>
 diff --git a/src/scripts/link-graph.ts b/src/scripts/link-graph.ts
 new file mode 100644
-index 0000000..4b586f9
+index 0000000..4c93863
 --- /dev/null
 +++ b/src/scripts/link-graph.ts
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,93 @@
 +// The Connections graph in the browser (decision 212): the drawing follows the pointer, a dot and
 +// its neighbours light up, and the search box marks matches as you type. It only adds to what the
 +// server drew: with no script every dot is still a link, and filters and search still work.
 +//
 +// Motion rules (decision 117): one transform on one group, eased; it stops when it arrives, so
 +// nothing loops; off for reduced motion and for touch (no hover there).
-+import { searchHit } from '../lib/link-search';
++import { searchHit, wholeTitle } from '../lib/link-search';
 +
 +const svg = document.querySelector<SVGSVGElement>('[data-link-graph]');
 +const body = svg?.querySelector<SVGGElement>('[data-body]');
@@ -1806,12 +1835,15 @@ index 0000000..4b586f9
 +  svg.addEventListener('focusin', (event) => light(dotOf(event.target)));
 +  svg.addEventListener('focusout', () => light(null));
 +
-+  // Search as you type. Enter still sends the form, which filters the table below as well.
++  // Search as you type, in each dot's whole ID and name: its title, without the note about what is
++  // folded in (data-own) and with what was cut off (data-rest). Enter still sends the form: that
++  // also finds records folded into a deliverable or left out of a crowded drawing, and filters the
++  // table below.
 +  const search = document.querySelector<HTMLInputElement>('[data-link-search]');
 +  search?.addEventListener('input', () => {
 +    let any = false;
 +    for (const dot of dots) {
-+      const hit = searchHit(dot.querySelector('title')?.textContent ?? '', search.value);
++      const hit = searchHit(wholeTitle(dot.querySelector('title')?.textContent ?? '', dot.getAttribute('data-own'), dot.getAttribute('data-rest')), search.value);
 +      dot.classList.toggle('hit', hit);
 +      any ||= hit;
 +    }
@@ -2053,10 +2085,10 @@ index 0000000..3bca723
 +});
 diff --git a/tests/e2e/connections.spec.ts b/tests/e2e/connections.spec.ts
 new file mode 100644
-index 0000000..7c456b9
+index 0000000..ebe5077
 --- /dev/null
 +++ b/tests/e2e/connections.spec.ts
-@@ -0,0 +1,357 @@
+@@ -0,0 +1,401 @@
 +// Connections (decision 212): the graph of how the records link. Exploring (a dot opens the side
 +// panel; "near this"; the filters; search), the Gaps view for programme staff, what a government
 +// counterpart sees, a crowded graph, French, no JavaScript, the motion, and the Slow 3G budget.
@@ -2098,6 +2130,16 @@ index 0000000..7c456b9
 +    ['deliverable', 'DL-RA2-840'],
 +  ]);
 +  await addEvidence('EV-9841', 'internal', []);
++}
++
++/** Pieces of evidence linked to nothing (EV-9850 onwards): each one is a record with a gap. Returns their IDs. */
++async function addLooseEvidence(count: number): Promise<string[]> {
++  const ids = Array.from({ length: count }, (_, i) => `EV-${9850 + i}`);
++  const remove = () => query('delete from evidence_items where evidence_id = any($1::text[])', [ids]).then(() => undefined);
++  await remove();
++  afterTest(remove);
++  await query("insert into evidence_items (evidence_id, title, evidence_type, access_level) select id, 'Test evidence ' || id || ' with a title of the usual length for a record', 'report', 'internal' from unnest($1::text[]) as id", [ids]);
++  return ids;
 +}
 +
 +async function asStaff(page: Page, label: string): Promise<void> {
@@ -2161,6 +2203,8 @@ index 0000000..7c456b9
 +
 +test('the filters: one reform, a record type switched off, and search, in the graph and the table', async ({ page }) => {
 +  await addRecords();
++  // A name longer than the title a dot shows: its last word is past the cut.
++  await query("update milestones set name = 'Test milestone whose name runs well past the length that a dot shows, ending in zanzibar' where milestone_id = 'MS-818'");
 +  await asStaff(page, 'lgfilter');
 +  await page.goto('/connections');
 +  // Programme-wide milestones are on the whole graph, joined to no reform.
@@ -2184,6 +2228,17 @@ index 0000000..7c456b9
 +  await page.goto('/connections?reform=RA2&hide=evidence');
 +  await expect(filter.getByLabel('Evidence')).not.toBeChecked();
 +  await expect(filter.getByLabel('Risk')).toBeChecked();
++
++  // As you type, the graph marks what the search finds once it is sent: the whole name counts,
++  // not only the part a dot's title shows.
++  await expect(dot(page, key.bare).locator('title')).not.toContainText('zanzibar');
++  await filter.getByLabel('Find a record').fill('zanzibar');
++  await expect(dot(page, key.bare)).toHaveClass(/hit/);
++  await expect(dot(page, key.ms)).not.toHaveClass(/hit/);
++  await filter.getByLabel('Find a record').press('Enter');
++  await expect(page).toHaveURL(/q=zanzibar/);
++  await expect(dot(page, key.bare)).toHaveClass(/hit/);
++  await expect(dot(page, key.ms)).not.toHaveClass(/hit/);
 +
 +  await filter.getByLabel('Find a record').fill('ms-818');
 +  await filter.getByLabel('Find a record').press('Enter');
@@ -2276,6 +2331,13 @@ index 0000000..7c456b9
 +  await expect(page.getByTestId('link-table').locator('tbody tr')).toHaveCount(50);
 +  await expect(page.locator('#link-table .pager')).toContainText(`Page 1 of ${Math.ceil(records / 50)}`);
 +
++  // Typing matches a dot's own ID and name, not the note about what is folded into it.
++  const find = page.getByTestId('link-filter').getByLabel('Find a record');
++  await find.fill('dl-ra2-840');
++  await expect(dot(page, key.dl)).toHaveClass(/hit/);
++  await find.fill('folded in');
++  await expect(dot(page, key.dl)).not.toHaveClass(/hit/);
++
 +  // Searching for a folded record lights the deliverable it is in, and the table finds the record.
 +  await page.goto('/connections?reform=RA2&q=AC-RA2-8407');
 +  await expect(dot(page, key.dl)).toHaveClass(/hit/);
@@ -2289,6 +2351,24 @@ index 0000000..7c456b9
 +  await page.goto('/connections?reform=RA2&view=gaps&gap=no_evidence');
 +  await expect(dot(page, key.dl)).toHaveClass(/gap/);
 +  await expect(page.getByTestId('gap-counts').locator('[data-gap="no_evidence"]')).toContainText(/No evidence: (9[1-9]|\d{3})/);
++});
++
++test('in a Gaps view too full to draw, the record that is open still has its dot', async ({ page }) => {
++  await addRecords();
++  // More records with a gap than one drawing holds, so some of them are left out.
++  const loose = await addLooseEvidence(100);
++  await asStaff(page, 'lgcapopen');
++  await page.goto('/connections?view=gaps');
++  await expect(dots(page)).toHaveCount(80);
++  await expect(page.getByTestId('link-capped')).toContainText('The graph draws the 80 records with the most links');
++  let leftOut: string | null = null;
++  for (const id of loose) if ((await dot(page, `evidence:${id}`).count()) === 0) leftOut = id;
++  expect(leftOut).not.toBeNull();
++  // Opened by its address, as the table's link does, it is drawn, with its panel.
++  await page.goto(`/connections?${new URLSearchParams({ view: 'gaps', item: `evidence:${leftOut}` }).toString()}`);
++  await expect(dot(page, `evidence:${leftOut}`)).toHaveClass(/open/);
++  await expect(page.getByTestId('side-panel').getByRole('heading', { name: leftOut!, level: 2 })).toBeVisible();
++  await expect(dots(page)).toHaveCount(80);
 +});
 +
 +test('in French the page is Liens, with its labels in French', async ({ page }) => {
@@ -2379,11 +2459,7 @@ index 0000000..7c456b9
 +  await addRecords();
 +  // The heaviest this page gets: the Gaps view with as many dots as one drawing holds, each one
 +  // ringed, and a full page of the table. Fifty pieces of evidence linked to nothing see to that.
-+  const extra = Array.from({ length: 50 }, (_, i) => `EV-98${50 + i}`);
-+  const remove = () => query('delete from evidence_items where evidence_id = any($1::text[])', [extra]).then(() => undefined);
-+  await remove();
-+  afterTest(remove);
-+  await query("insert into evidence_items (evidence_id, title, evidence_type, access_level) select id, 'Test evidence ' || id || ' with a title of the usual length for a record', 'report', 'internal' from unnest($1::text[]) as id", [extra]);
++  await addLooseEvidence(50);
 +  await asStaff(page, 'lg3g');
 +  const phone = await sameSignIn(browser, page, { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 +  const cdp = await phone.context().newCDPSession(phone);
@@ -2622,10 +2698,10 @@ index 0000000..87e1ffe
 +});
 diff --git a/tests/unit/link-graph.test.ts b/tests/unit/link-graph.test.ts
 new file mode 100644
-index 0000000..4cd40a8
+index 0000000..dae28b1
 --- /dev/null
 +++ b/tests/unit/link-graph.test.ts
-@@ -0,0 +1,337 @@
+@@ -0,0 +1,352 @@
 +// The Connections graph (decision 212): building dots and lines from rows, the filters, "near
 +// this", folding a crowded graph, and a layout that is the same every time.
 +import { describe, expect, it } from 'vitest';
@@ -2883,6 +2959,21 @@ index 0000000..4cd40a8
 +    expect(keys(capped)).toEqual(['deliverable:DL-RA1-001', 'evidence:EV-002', 'milestone:MS-090', 'reform:RA1', 'reform:RA2']);
 +  });
 +
++  it('always keeps the record that must show, even when more records than fit are told to stay', () => {
++    // In the Gaps view every record with a gap is told to stay. When there are more of them than
++    // the drawing holds, the open record must not be the one that is left out.
++    const others = new Set(keys(graph).filter((k) => !k.startsWith('reform:')));
++    const without = new Set(keys(capGraph(graph, 5, others)));
++    const leftOut = keys(graph).filter((k) => !without.has(k));
++    const mustShow = leftOut[leftOut.length - 1]!;
++    const capped = capGraph(graph, 5, others, mustShow);
++    expect(keys(capped)).toHaveLength(5);
++    expect(keys(capped)).toContain(mustShow);
++    expect(keys(capped)).toEqual(expect.arrayContaining(['reform:RA1', 'reform:RA2']));
++    // With no such record the choice is as before.
++    expect(keys(capGraph(graph, 5, others, null))).toEqual([...without].sort());
++  });
++
 +  it('chooses the same records whatever order they arrive in', () => {
 +    const reversed = { nodes: [...graph.nodes].reverse(), links: [...graph.links].reverse() };
 +    expect(keys(capGraph(reversed, 6))).toEqual(keys(capGraph(graph, 6)));
@@ -2965,13 +3056,13 @@ index 0000000..4cd40a8
 +});
 diff --git a/tests/unit/link-search.test.ts b/tests/unit/link-search.test.ts
 new file mode 100644
-index 0000000..2fa9cf4
+index 0000000..8ef632e
 --- /dev/null
 +++ b/tests/unit/link-search.test.ts
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,62 @@
 +// Search on the Connections graph (decision 212): one rule, used by the server and the page script.
 +import { describe, expect, it } from 'vitest';
-+import { searchHit } from '../../src/lib/link-search';
++import { searchHit, titleParts, wholeTitle } from '../../src/lib/link-search';
 +
 +describe('searching the graph', () => {
 +  it('finds a dot by part of its ID or name, whatever the capitals', () => {
@@ -2986,5 +3077,48 @@ index 0000000..2fa9cf4
 +  it('waits for two characters', () => {
 +    expect(searchHit('DL-RA1-001: Warehouse receipt financing', 'w')).toBe(false);
 +    expect(searchHit('DL-RA1-001: Warehouse receipt financing', '  ')).toBe(false);
++  });
++});
++
++describe("a dot's title, and the whole ID and name behind it", () => {
++  const short = 'DL-RA1-001: Warehouse receipt financing';
++  const long = 'MS-818: A milestone whose name runs well past the length that a dot shows, ending in zanzibar';
++  const note = 'activities and milestones folded in: 92';
++  const back = (p: { title: string; own: number | undefined; rest: string | undefined }) => wholeTitle(p.title, p.own?.toString(), p.rest);
++
++  it('leaves a short title as it is and sends nothing more', () => {
++    expect(titleParts(short, 72)).toEqual({ title: short, own: undefined, rest: undefined });
++    expect(wholeTitle(short, null, null)).toBe(short);
++  });
++
++  it('cuts a long title as the graph does, and gets the whole of it back', () => {
++    const parts = titleParts(long, 72);
++    expect(parts.title).toBe(`${long.slice(0, 71)}…`);
++    expect(parts.title).toHaveLength(72);
++    expect(parts.title).not.toContain('zanzibar');
++    expect(parts.own).toBeUndefined();
++    expect(back(parts)).toBe(long);
++    // What is sent is only what the cut took off, not the title a second time.
++    expect(parts.title.length + parts.rest!.length).toBe(long.length + 1);
++  });
++
++  it('keeps the note about what is folded in out of the search text', () => {
++    const parts = titleParts(short, 72, note);
++    expect(parts.title).toBe(`${short} (${note})`);
++    expect(back(parts)).toBe(short);
++    expect(searchHit(back(parts), 'folded in')).toBe(false);
++  });
++
++  it('does both for a long title with a note, even one whose name has brackets in it', () => {
++    const name = `${long} (draft) (2)`;
++    const parts = titleParts(name, 72, note);
++    expect(parts.title).toBe(`${name.slice(0, 71)}… (${note})`);
++    expect(back(parts)).toBe(name);
++  });
++
++  it('gets a title of exactly the length kept back unchanged', () => {
++    const exact = 'x'.repeat(72);
++    expect(titleParts(exact, 72)).toEqual({ title: exact, own: undefined, rest: undefined });
++    expect(back(titleParts(`${exact}y`, 72, note))).toBe(`${exact}y`);
 +  });
 +});

@@ -147,7 +147,7 @@ Add the new motion to `docs/08_DESIGN_SYSTEM.md` section 5 and `src/styles/motio
 | Layout | in `link-graph.ts` | A small force layout run on the server for a fixed number of steps, seeded from the record IDs, so the same records always land in the same places. Reforms are pinned apart first, so each reform keeps its own region. |
 | Drawing | `src/components/LinkGraph.astro` | SVG: each dot an `<a>` with its name as its label; colours from the tokens, both themes. |
 | Page | `src/pages/connections.astro` | Filters as plain links and one form, the graph, the table, the side panel. |
-| Search matching | `src/lib/link-search.ts` | One function shared by the page and the script, so both match the same way. |
+| Search matching | `src/lib/link-search.ts` | One rule shared by the page and the script, so both match the same way, on the same text: a dot's title is cut short, so the file also makes the title and gets the whole ID and name back from it for the script. |
 | The query | `src/lib/link-graph-sql.ts` | The query as text, so the database test runs the very text the page runs. |
 | Motion and hover | `src/scripts/link-graph.ts` | Follow, highlight, search-as-you-type. On this page only, embedded in the page, under 2 KB. |
 
