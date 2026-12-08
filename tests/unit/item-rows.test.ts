@@ -121,6 +121,15 @@ describe('a new planned date (decision 107)', () => {
     const row = buildUpdateRow(item, { planned_date: '2027-01-31', date_change_reason: 'Earlier reason', date_change_impact: '' }, cardFields('milestone', false));
     expect(row.fields).toEqual({ planned_date: '2027-01-31', date_change_reason: 'Earlier reason' });
   });
+
+  it('a reason left blank is not sent: the card shows it empty, and that is not a request to remove the earlier one', () => {
+    const other = { ...item, record: { ...item.record, date_change_impact: 'Earlier impact', next_action: null } };
+    const fields = cardFields('milestone', false);
+    // Another field changes: the approver sees that field only.
+    expect(buildUpdateRow(other, { planned_date: '2026-09-15', date_change_reason: '', date_change_impact: null, next_action: 'Call the ministry' }, fields).fields).toEqual({ next_action: 'Call the ministry' });
+    // Nothing changes: the row is a plain confirmation, with no fields.
+    expect(buildUpdateRow(other, { planned_date: '2026-09-15', date_change_reason: null, date_change_impact: '' }, fields).fields).toEqual({});
+  });
 });
 
 describe('attachedFiles', () => {

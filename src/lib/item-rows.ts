@@ -76,9 +76,14 @@ export function buildUpdateRow(
     // A name or a type left blank is not a change: the record keeps what it has.
     if (required.includes(field) && (values[field] === null || values[field] === '')) continue;
     // The reason and impact belong to this change, not to the record (decision 107): send them
-    // whenever they are filled, even if the same words were given for an earlier change.
-    const perChange = (field === 'date_change_reason' || field === 'date_change_impact') && values[field] !== null && values[field] !== '';
-    if (perChange || !sameValue(values[field], item.record[field])) fields[field] = values[field];
+    // whenever they are filled, even if the same words were given for an earlier change. Left
+    // blank they say nothing, so they are not sent: the card always shows them empty, and a blank
+    // must not read as "remove the reason given last time".
+    if (field === 'date_change_reason' || field === 'date_change_impact') {
+      if (values[field] !== null && values[field] !== undefined && values[field] !== '') fields[field] = values[field];
+      continue;
+    }
+    if (!sameValue(values[field], item.record[field])) fields[field] = values[field];
   }
   return { entity: item.entity, op: 'update', id: item.id, fields, base_updated_at: item.version };
 }
