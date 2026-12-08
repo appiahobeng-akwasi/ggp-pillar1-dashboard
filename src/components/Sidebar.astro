@@ -7,8 +7,7 @@
 import { t, type MessageKey } from '../i18n';
 import { navLinks, type Access, type GettingStarted } from '../lib/shell';
 import { isTourState, TOUR_COOKIE } from '../lib/tour';
-import { LOGO_SIZE, LOGO_SRC, logoAlt } from '../lib/brand/logo';
-import { LOGO_MARK_WEBP } from '../lib/brand/logo-data';
+import { LOGO_MARK_SRC, LOGO_SIZE, LOGO_SRC, logoAlt } from '../lib/brand/logo';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -56,9 +55,12 @@ const groups = [
 <aside class="sidebar" id="menu" aria-label={t(lang, 'nav.menu')}>
   <div class="sidebar-top">
     <a class="brand" href="/home">
+      {/* Low bandwidth (decision 41): on a phone the menu is closed, so the logo is fetched only
+          when the menu is opened (loading="lazy"); the round mark is a file, fetched only at
+          tablet width, not a copy inside every page. */}
       <picture class="brand-logo">
-        <source media="(min-width: 768px) and (max-width: 1100px)" srcset={LOGO_MARK_WEBP} width={LOGO_SIZE.height} height={LOGO_SIZE.height} />
-        <img src={LOGO_SRC} alt={logoAlt(lang)} width={LOGO_SIZE.width} height={LOGO_SIZE.height} decoding="async" />
+        <source media="(min-width: 768px) and (max-width: 1100px)" srcset={LOGO_MARK_SRC} width={LOGO_SIZE.height} height={LOGO_SIZE.height} />
+        <img src={LOGO_SRC} alt={logoAlt(lang)} width={LOGO_SIZE.width} height={LOGO_SIZE.height} loading="lazy" decoding="async" />
       </picture>
       <span class="badge">{t(lang, 'app.prototype_badge')}</span>
     </a>

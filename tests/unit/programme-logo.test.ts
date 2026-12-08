@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LOGO_MARK_WEBP, LOGO_PNG, LOGO_SIZE, LOGO_WEBP } from '../../src/lib/brand/logo-data';
-import { LOGO_PNG_PATH, LOGO_SRC, logoAlt, logoCardHtml } from '../../src/lib/brand/logo';
+import { LOGO_MARK_SRC, LOGO_PNG_PATH, LOGO_SRC, logoAlt, logoCardHtml } from '../../src/lib/brand/logo';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 
@@ -12,12 +12,19 @@ describe("the programme's logo", () => {
   it('the copies inside the files are the ones the pages and emails load (run npm run build:logo)', () => {
     expect(LOGO_WEBP).toBe(`data:image/webp;base64,${readFileSync(join(ROOT, 'public', LOGO_SRC)).toString('base64')}`);
     expect(LOGO_PNG).toBe(`data:image/png;base64,${readFileSync(join(ROOT, 'public', LOGO_PNG_PATH)).toString('base64')}`);
-    expect(LOGO_MARK_WEBP.startsWith('data:image/webp;base64,')).toBe(true);
+    expect(LOGO_MARK_WEBP).toBe(`data:image/webp;base64,${readFileSync(join(ROOT, 'public', LOGO_MARK_SRC)).toString('base64')}`);
     expect(LOGO_SIZE).toEqual({ width: 504, height: 142 });
   });
 
   it('stays small enough for a slow line', () => {
-    for (const path of [LOGO_SRC, LOGO_PNG_PATH]) expect(readFileSync(join(ROOT, 'public', path)).length).toBeLessThan(6_000);
+    for (const path of [LOGO_SRC, LOGO_PNG_PATH, LOGO_MARK_SRC]) expect(readFileSync(join(ROOT, 'public', path)).length).toBeLessThan(6_000);
+  });
+
+  it('costs a phone nothing until the menu is opened: the menu loads it lazily, and no copy of it travels inside the page', () => {
+    const sidebar = readFileSync(join(ROOT, 'src', 'components', 'Sidebar.astro'), 'utf8');
+    expect(sidebar).toMatch(/<img src=\{LOGO_SRC\}[^>]*loading="lazy"/);
+    expect(sidebar).toContain('srcset={LOGO_MARK_SRC}');
+    expect(sidebar).not.toContain('LOGO_MARK_WEBP');
   });
 
   it('is described in both languages and sits on its white card in the report and pack', () => {

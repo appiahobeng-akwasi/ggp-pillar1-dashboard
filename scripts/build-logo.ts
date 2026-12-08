@@ -35,6 +35,9 @@ const png = quantised;
 const mark = await logo().extract({ left: 0, top: 0, width: info.height, height: info.height }).webp({ lossless: true, effort: 6 }).toBuffer();
 writeFileSync(join(ROOT, 'public/brand/croissance-verte.webp'), webp);
 writeFileSync(join(ROOT, 'public/brand/croissance-verte.png'), png);
+// The mark as a file too: the menu shows it at tablet width, and a file is fetched only there,
+// where a copy inside the page would be sent to every phone and laptop as well.
+writeFileSync(join(ROOT, 'public/brand/croissance-verte-mark.webp'), mark);
 writeFileSync(
   join(ROOT, 'src/lib/brand/logo-data.ts'),
   `// The programme's logo carried inside files (report, review pack, slides, user guides). Written by
@@ -45,4 +48,4 @@ export const LOGO_PNG = 'data:image/png;base64,${png.toString('base64')}';
 export const LOGO_MARK_WEBP = 'data:image/webp;base64,${mark.toString('base64')}';
 `,
 );
-console.log(`Wrote public/brand/croissance-verte.webp (${webp.length} bytes), croissance-verte.png (${png.length} bytes) and src/lib/brand/logo-data.ts`);
+console.log(`Wrote public/brand/croissance-verte.webp (${webp.length} bytes), croissance-verte.png (${png.length} bytes), croissance-verte-mark.webp (${mark.length} bytes) and src/lib/brand/logo-data.ts`);
