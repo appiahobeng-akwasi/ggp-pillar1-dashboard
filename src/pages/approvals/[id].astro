@@ -55,7 +55,7 @@ if (Astro.request.method === 'POST') {
   const cheer = result.ok && result.cheer ? `&cheer=${result.cheer}` : '';
   if (result.ok) return Astro.redirect(after ? `/approvals/${after.submissionId}?done=${done}${cheer}` : `/approvals?done=${done}${cheer}`, 303);
   error = result.code;
-  errorReference = result.reference ?? null;
+  errorReference = 'reference' in result ? (result.reference ?? null) : null;
 }
 
 const page = pageNumber(Astro.url.searchParams.get('page'));
