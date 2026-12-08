@@ -173,17 +173,17 @@ describe('the left menu', () => {
     expect(menu.some((g) => g.group === 'nav.admin')).toBe(nav.admin.length > 0);
   });
 
-  it('gives a government counterpart Executive, Pathway, the Gantt chart, Risks and Governance, and no staff pages', () => {
+  it('gives a government counterpart Executive, Pathway, the Gantt chart, Connections, Risks and Governance, and no staff pages', () => {
     const nav = navLinks(accessFor('viewer_counterpart'));
     expect(nav.work.map((l) => l.href)).toEqual(['/my-items']);
-    expect(nav.views.map((l) => l.href)).toEqual(['/executive', '/pathway', '/gantt', '/risks', '/governance']);
+    expect(nav.views.map((l) => l.href)).toEqual(['/executive', '/pathway', '/gantt', '/connections', '/risks', '/governance']);
     expect(nav.admin).toEqual([]);
   });
 
   it('gives an administrator the whole menu', () => {
     const nav = navLinks(accessFor('programme_admin'));
     expect(nav.work.map((l) => l.href)).toEqual(['/my-items', '/approvals', '/uploads', '/on-behalf', '/reviews']);
-    expect(nav.views.map((l) => l.href)).toEqual(['/executive', '/reports/executive', '/portfolio', '/pathway', '/gantt', '/risks', '/merl', '/governance']);
+    expect(nav.views.map((l) => l.href)).toEqual(['/executive', '/reports/executive', '/portfolio', '/pathway', '/gantt', '/connections', '/risks', '/merl', '/governance']);
     expect(nav.admin.map((l) => l.href)).toEqual(['/admin/data-quality', '/admin/users', '/admin/jobs', '/admin/errors']);
   });
 });

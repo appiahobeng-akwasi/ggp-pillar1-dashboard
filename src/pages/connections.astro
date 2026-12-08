@@ -1,0 +1,539 @@
+---
+// Connections (decision 212): the programme's records as dots and the links between them as
+// lines, in the manner of a knowledge graph. Two jobs: explore what a record is linked to, and
+// spot what is not linked (the Gaps view, programme staff only).
+//
+// Server-rendered, hand-written SVG. Row-level security decides what each person's graph is
+// built from, so a government counterpart sees their own reforms. Filters, search, the side
+// panel and "near this" are all page addresses, so the page works with no script. The script
+// (src/scripts/link-graph.ts) only adds the motion, the hover highlight and search as you type.
+import Base from '../layouts/Base.astro';
+import EmptyState from '../components/EmptyState.astro';
+import LinkGraph from '../components/LinkGraph.astro';
+import ReformChip from '../components/ReformChip.astro';
+import SampleBadge from '../components/SampleBadge.astro';
+import SidePanel from '../components/SidePanel.astro';
+import { t } from '../i18n';
+import { GAP_KINDS, gapCounts, gapRule, gapsFor, isGapKind, type GapKind } from '../lib/link-gaps';
+import {
+  DEFAULT_KINDS,
+  MAX_DOTS,
+  NODE_KINDS,
+  OPTIONAL_KINDS,
+  buildGraph,
+  capGraph,
+  filterGraph,
+  foldLeaves,
+  isNodeKind,
+  layoutGraph,
+  nearTo,
+  neighbours,
+  nodeKey,
+  nodeTitle,
+  recordHref,
+  shorten,
+  type GraphNode,
+  type LinkKind,
+  type NodeKind,
+} from '../lib/link-graph';
+import { loadGraph } from '../lib/link-graph-server';
+import { SEARCH_MIN, searchHit } from '../lib/link-search';
+import { accessFor } from '../lib/shell';
+import { makeLabeller } from '../lib/views';
+
+const PAGE_SIZE = 50;
+// A name in the table is cut at this length; the side panel shows all of it.
+const NAME_MAX = 80;
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fconnections', 303);
+const access = accessFor(user.role);
+const params = Astro.url.searchParams;
+
+const rows = await loadGraph(user.claims, access.internal);
+const label = makeLabeller(rows.lookups, lang);
+const full = buildGraph(rows, lang);
+const byKey = new Map(full.nodes.map((n) => [n.key, n]));
+
+// What the address asks for. Anything it names that is not there is ignored.
+// Record types arrive two ways: the form sends one "show" for each ticked box, and this page's own
+// links say only what differs from the usual set ("hide" and "add"), which keeps them short: every
+// dot is a link, so a long address would be paid for a hundred times over.
+const ticked = params.getAll('show').filter(isNodeKind);
+const named = (name: string) => (params.get(name) ?? '').split(' ').filter(isNodeKind);
+const kinds = new Set<NodeKind>(ticked.length > 0 ? ticked : [...DEFAULT_KINDS.filter((k) => !named('hide').includes(k)), ...named('add')]);
+// Only programme staff can read indicators, so only they are offered the tick box.
+const kindChoices = OPTIONAL_KINDS.filter((k) => k !== 'indicator' || access.internal);
+if (!access.internal) kinds.delete('indicator');
+const reformAsked = params.get('reform');
+const reform = reformAsked !== null && byKey.has(nodeKey('reform', reformAsked)) ? reformAsked : null;
+const reforms = full.nodes.filter((n) => n.kind === 'reform');
+// Gaps are for programme staff. A counterpart reads only part of the evidence, so "no evidence"
+// would be wrong for them: they get the explore view.
+const gapsView = access.internal && params.get('view') === 'gaps';
+const gapAsked = params.get('gap');
+const gapKind: GapKind | null = gapsView && isGapKind(gapAsked) ? gapAsked : null;
+const q = (params.get('q') ?? '').trim();
+const itemKey = params.get('item');
+const nearKey = params.get('near');
+
+// Gaps are worked out on everything the person may read, before any filter.
+const gaps = access.internal ? gapsFor(full) : new Map<string, GapKind[]>();
+const filtered = filterGraph(full, { reform, kinds });
+const near = nearKey !== null ? nearTo(filtered, nearKey) : null;
+const nearNode = near !== null && nearKey !== null ? (byKey.get(nearKey) ?? null) : null;
+// The record whose side panel is open.
+const open = itemKey !== null ? (byKey.get(itemKey) ?? null) : null;
+// Asked for something that is not on this person's graph: say so, and never hint that it exists.
+const notHere = (itemKey !== null && open === null) || (nearKey !== null && near === null);
+
+// Every record the filters leave. The summary, the gap counts and the table are about all of them.
+const whole = near ?? filtered;
+const matchesGap = (key: string) => {
+  const found = gaps.get(key);
+  return found !== undefined && (gapKind === null || found.includes(gapKind));
+};
+const gapKeys = gapsView ? whole.nodes.filter((n) => matchesGap(n.key)).map((n) => n.key) : [];
+const hitKeys = q.length >= SEARCH_MIN ? new Set(whole.nodes.filter((n) => searchHit(nodeTitle(n), q)).map((n) => n.key)) : null;
+
+// The drawing. A crowded one is thinned, so the page stays light on a slow connection: first
+// activities and milestones fold into their deliverable, then the least connected dots are left
+// out. The record that must show (the open one, or the centre of "near this") always stays.
+const mustShow = open?.key ?? nearNode?.key ?? null;
+const folded = foldLeaves(whole, MAX_DOTS, mustShow);
+/** The dot that stands for a record on a thinned drawing: itself, or the deliverable it is folded into. */
+const standIn = (drawn: ReadonlySet<string>, key: string): string | null => {
+  if (drawn.has(key)) return key;
+  const parent = byKey.get(key)?.parent;
+  return parent && drawn.has(parent) ? parent : null;
+};
+const standIns = (drawn: ReadonlySet<string>, keys: Iterable<string>) => new Set([...keys].flatMap((k) => standIn(drawn, k) ?? []));
+const foldedKeys = new Set(folded.nodes.map((n) => n.key));
+const shown = capGraph(folded, MAX_DOTS, standIns(foldedKeys, gapKeys), mustShow);
+const placed = layoutGraph(shown);
+const drawn = new Set(placed.nodes.map((n) => n.key));
+const isFolded = folded !== whole;
+const isCapped = shown !== folded;
+const rings = gapsView ? standIns(drawn, gapKeys) : null;
+const hits = hitKeys ? standIns(drawn, hitKeys) : null;
+const wholeGaps = new Map(whole.nodes.flatMap((n): [string, GapKind[]][] => (gaps.has(n.key) ? [[n.key, gaps.get(n.key)!]] : [])));
+const counts = gapCounts(wholeGaps);
+
+// The same records as a table: the text alternative, and the view for a phone. 50 rows a page.
+const linked = neighbours(whole);
+const linksOf = (key: string) => linked.get(key)?.size ?? 0;
+const listed = whole.nodes
+  .filter((n) => (!gapsView || matchesGap(n.key)) && (hitKeys === null || hitKeys.has(n.key)))
+  .sort((x, y) => linksOf(y.key) - linksOf(x.key) || (x.key < y.key ? -1 : 1));
+const pages = Math.max(1, Math.ceil(listed.length / PAGE_SIZE));
+const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.get('page')) || 1)));
+const pageRows = listed.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+/** This page's address with some of its settings changed. A change of anything goes back to page 1. */
+const hidden = DEFAULT_KINDS.filter((k) => k !== 'reform' && !kinds.has(k));
+const added = OPTIONAL_KINDS.filter((k) => !DEFAULT_KINDS.includes(k) && kinds.has(k));
+const link = (changes: Record<string, string | null>) => {
+  const p = new URLSearchParams(params);
+  for (const name of ['page', 'show', 'hide', 'add']) p.delete(name);
+  // The form sends its empty boxes too ("q="): they say nothing, so they are left out.
+  for (const [name, value] of [...p]) if (value === '') p.delete(name);
+  if (hidden.length > 0) p.set('hide', hidden.join(' '));
+  if (added.length > 0) p.set('add', added.join(' '));
+  for (const [k, v] of Object.entries(changes)) {
+    // Taken out and put back, so what changes comes last: a dot's address ends with its own item.
+    p.delete(k);
+    if (v !== null) p.set(k, v);
+  }
+  const query = p.toString();
+  return query ? `/connections?${query}` : '/connections';
+};
+const samePage = page > 1 ? { page: String(page) } : {};
+
+// The side panel: one record, its links grouped by what they mean, and its gaps.
+type Relation = { rel: `${LinkKind}_${'out' | 'in'}`; other: GraphNode; stages: string[] };
+const relations: Relation[] = [];
+if (open) {
+  for (const l of full.links) {
+    const out = l.from === open.key;
+    if (!out && l.to !== open.key) continue;
+    const other = byKey.get(out ? l.to : l.from);
+    if (other) relations.push({ rel: `${l.kind}_${out ? 'out' : 'in'}`, other, stages: l.stages });
+  }
+}
+const groups = [...new Set(relations.map((r) => r.rel))].map((rel) => ({ rel, items: relations.filter((r) => r.rel === rel) }));
+const openGaps = open ? (gaps.get(open.key) ?? []) : [];
+const openHref = open ? recordHref(open) : null;
+
+const STATUS_LISTS: Partial<Record<NodeKind, string>> = {
+  workstream: 'delivery_status',
+  deliverable: 'delivery_status',
+  activity: 'delivery_status',
+  milestone: 'delivery_status',
+  evidence: 'validation_status',
+  risk: 'risk_status',
+  decision: 'decision_status',
+};
+const statusOf = (n: GraphNode) => {
+  const list = STATUS_LISTS[n.kind];
+  return list !== undefined && n.status !== null ? label(list, n.status) : null;
+};
+const openStatus = open ? statusOf(open) : null;
+const isItem = (n: GraphNode) => n.kind === 'workstream' || n.kind === 'deliverable' || n.kind === 'activity' || n.kind === 'milestone';
+/** What a record is called in a list: an institution by its name, anything else by its ID. */
+const shortName = (n: GraphNode) => (n.kind === 'institution' ? n.name : n.id);
+const legendKinds = NODE_KINDS.filter((k) => placed.nodes.some((n) => n.kind === k));
+const hasWaits = placed.links.some((l) => l.kind === 'waits');
+---
+
+<Base title={t(lang, 'connections.title')}>
+  <h1>{t(lang, 'connections.title')}</h1>
+  <p class="question">{t(lang, 'connections.question')}</p>
+  <p class="muted">{t(lang, 'connections.intro')}</p>
+  {!access.internal && <p class="notice" data-testid="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
+
+  {
+    full.nodes.length === 0 ? (
+      <EmptyState message={t(lang, 'connections.empty')} />
+    ) : (
+      <>
+        <form method="get" class="filters" data-testid="link-filter">
+          <div>
+            <label for="reform">{t(lang, 'views.filter_reform')}</label>
+            <select id="reform" name="reform">
+              <option value="">{t(lang, 'connections.all_reforms')}</option>
+              {reforms.map((r) => <option value={r.id} selected={r.id === reform}>{`${r.id}: ${r.name}`}</option>)}
+            </select>
+          </div>
+          <fieldset class="lg-kinds">
+            <legend>{t(lang, 'connections.show_label')}</legend>
+            {
+              kindChoices.map((k) => (
+                <label>
+                  <input type="checkbox" name="show" value={k} checked={kinds.has(k)} />
+                  {t(lang, `connections.kind_${k}`)}
+                </label>
+              ))
+            }
+          </fieldset>
+          <div>
+            <label for="q">{t(lang, 'connections.search_label')}</label>
+            <input id="q" type="search" name="q" value={q} data-link-search />
+          </div>
+          {gapsView && <input type="hidden" name="view" value="gaps" />}
+          {gapKind && <input type="hidden" name="gap" value={gapKind} />}
+          <button class="btn btn-secondary" type="submit">{t(lang, 'views.apply')}</button>
+        </form>
+
+        {
+          access.internal && (
+            <nav class="lg-view" aria-label={t(lang, 'connections.view_label')} data-testid="link-view">
+              <a href={link({ view: null, gap: null })} aria-current={gapsView ? undefined : 'page'}>
+                {t(lang, 'connections.view_all')}
+              </a>
+              <a href={link({ view: 'gaps' })} aria-current={gapsView ? 'page' : undefined}>
+                {t(lang, 'connections.view_gaps')}
+              </a>
+            </nav>
+          )
+        }
+
+        <p id="link-summary" data-testid="link-summary">
+          {t(lang, 'connections.summary', { nodes: whole.nodes.length, links: whole.links.length })}
+          {access.internal && ` ${t(lang, 'connections.summary_gaps', { n: wholeGaps.size })}`}
+        </p>
+        {
+          gapsView && (
+            <ul class="lg-gap-counts" data-testid="gap-counts">
+              <li>
+                <a href={link({ gap: null })} aria-current={gapKind === null ? 'true' : undefined}>
+                  {t(lang, 'connections.gap_all', { n: wholeGaps.size })}
+                </a>
+              </li>
+              {GAP_KINDS.filter((k) => counts[k] > 0).map((k) => (
+                <li>
+                  <a href={link({ gap: k })} aria-current={gapKind === k ? 'true' : undefined} data-gap={k}>
+                    {t(lang, 'connections.gap_count', { label: t(lang, `connections.gap_${k}`), n: counts[k] })}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        {
+          nearNode && (
+            <p class="notice" data-testid="near-note">
+              {t(lang, 'connections.near_note', { id: shortName(nearNode) })}{' '}
+              <a href={link({ near: null })}>{t(lang, 'connections.near_clear')}</a>
+            </p>
+          )
+        }
+        {
+          notHere && (
+            <p class="notice" role="status" data-testid="link-not-here">
+              {t(lang, 'connections.not_here')}
+            </p>
+          )
+        }
+        {isFolded && <p class="muted" data-testid="link-folded">{t(lang, 'connections.folded_note')}</p>}
+        {isCapped && <p class="muted" data-testid="link-capped">{t(lang, 'connections.capped_note', { shown: placed.nodes.length, total: folded.nodes.length })}</p>}
+
+        <a class="lg-skip" href="#link-table">{t(lang, 'connections.skip')}</a>
+        <LinkGraph
+          graph={placed}
+          hrefFor={(key) => link({ item: key })}
+          label={t(lang, 'connections.graph_label')}
+          describedBy="link-summary"
+          rings={rings}
+          hits={hits}
+          openKey={mustShow ? standIn(drawn, mustShow) : null}
+          foldedText={(count) => t(lang, 'connections.folded', { n: count })}
+        />
+
+        <section class="lg-legend" aria-labelledby="link-legend-title">
+          <h2 id="link-legend-title">{t(lang, 'connections.legend_title')}</h2>
+          <ul>
+            {legendKinds.map((k) => (
+              <li>
+                <span class={`lg-swatch k-${k}`} aria-hidden="true" />
+                {t(lang, `connections.kind_${k}`)}
+              </li>
+            ))}
+            {legendKinds.includes('evidence') && (
+              <li>
+                <span class="lg-swatch k-evidence pending" aria-hidden="true" />
+                {t(lang, 'connections.legend_pending')}
+              </li>
+            )}
+          </ul>
+          <p class="muted">
+            {t(lang, 'connections.legend_size')}
+            {hasWaits && ` ${t(lang, 'connections.legend_waits')}`}
+            {access.internal && ` ${t(lang, 'connections.legend_gap')}`}
+          </p>
+        </section>
+
+        <section id="link-table" aria-labelledby="link-table-title" tabindex="-1">
+          <h2 id="link-table-title">{t(lang, 'connections.table_title')}</h2>
+          {
+            pageRows.length === 0 ? (
+              <p class="muted" data-testid="link-none">
+                {t(lang, 'connections.none_match')}
+              </p>
+            ) : (
+              <div class="table-wrap">
+                <table class="data-table" data-testid="link-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t(lang, 'connections.col_record')}</th>
+                      <th scope="col">{t(lang, 'connections.col_type')}</th>
+                      <th scope="col">{t(lang, 'connections.col_links')}</th>
+                      {access.internal && <th scope="col">{t(lang, 'connections.col_gaps')}</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pageRows.map((n) => (
+                      <tr data-key={n.key}>
+                        <th scope="row">
+                          <a href={link({ item: n.key, ...samePage })}>{shortName(n)}</a>
+                          {n.kind !== 'institution' && <span class="muted">{` ${shorten(n.name, NAME_MAX)}`}</span>}
+                        </th>
+                        <td>{t(lang, `connections.kind_${n.kind}`)}</td>
+                        <td>{linksOf(n.key)}</td>
+                        {access.internal && (
+                          <td>
+                            {(gaps.get(n.key) ?? []).length === 0 ? (
+                              <span class="muted">{t(lang, 'connections.gap_none')}</span>
+                            ) : (
+                              (gaps.get(n.key) ?? []).map((g) => t(lang, `connections.gap_${g}`)).join(', ')
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+          {
+            pages > 1 && (
+              <nav class="pager">
+                {page > 1 && <a href={link({ page: String(page - 1) })}>{t(lang, 'items.previous')}</a>}
+                <span>{t(lang, 'items.page_of', { n: page, pages })}</span>
+                {page < pages && <a href={link({ page: String(page + 1) })}>{t(lang, 'items.next')}</a>}
+              </nav>
+            )
+          }
+        </section>
+
+        {
+          open && (
+            <SidePanel title={shortName(open)} closeHref={link({ item: null, ...samePage })}>
+              {open.kind !== 'institution' && <p class="lg-lead">{open.name}</p>}
+              <p class="lg-chips">
+                <span class="badge">{t(lang, `connections.kind_${open.kind}`)}</span>
+                {openStatus && <span class="badge">{openStatus}</span>}
+                {open.reformId && open.kind !== 'reform' && <ReformChip reformId={open.reformId} label={open.reformId} />}
+                {open.sample && <SampleBadge />}
+              </p>
+              {isItem(open) && (
+                <dl class="lg-facts" data-testid="link-facts">
+                  <dt>{t(lang, 'connections.panel_owner')}</dt>
+                  <dd>{open.owner ?? <span class="muted">{t(lang, 'views.xp_not_recorded')}</span>}</dd>
+                </dl>
+              )}
+              {openGaps.length > 0 && (
+                <section data-testid="panel-gaps">
+                  <h3>{t(lang, 'connections.gaps_title')}</h3>
+                  <ul>
+                    {openGaps.map((g) => {
+                      const rule = gapRule(g, open.kind);
+                      return (
+                        <li>
+                          {t(lang, `connections.gap_${g}`)}
+                          {rule && ' '}
+                          {rule && <a href={`/rules?open=${rule}`}>{t(lang, 'connections.see_rule', { rule })}</a>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+              <section data-testid="panel-links">
+                <h3>{t(lang, 'connections.panel_links')}</h3>
+                {groups.length === 0 && <p class="muted">{t(lang, 'connections.panel_no_links')}</p>}
+                {groups.map((g) => (
+                  <>
+                    <h4>{t(lang, `connections.rel_${g.rel}`)}</h4>
+                    <ul>
+                      {g.items.map((r) => (
+                        <li>
+                          <a href={link({ item: r.other.key })}>{shortName(r.other)}</a>
+                          {r.other.kind !== 'institution' && <span class="muted">{` ${r.other.name}`}</span>}
+                          {r.stages.length > 0 && <span class="muted">{` ${t(lang, 'connections.panel_stage', { stages: r.stages.join(', ') })}`}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ))}
+              </section>
+              <p class="lg-actions">
+                {openHref && (
+                  <a class="btn" href={openHref} data-testid="link-open-record">
+                    {t(lang, 'connections.open_record')}
+                  </a>
+                )}
+                <a class="btn btn-secondary" href={link({ near: open.key, item: null })} data-testid="link-near">
+                  {t(lang, 'connections.near_this')}
+                </a>
+              </p>
+            </SidePanel>
+          )
+        }
+      </>
+    )
+  }
+</Base>
+
+<script>
+  import '../scripts/link-graph';
+</script>
+
+<style is:global>
+  /* Global, with every class starting "lg-", for the reason given in LinkGraph.astro. */
+  .lg-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .lg-kinds legend {
+    padding: 0;
+    font-weight: 600;
+  }
+  .lg-view,
+  .lg-gap-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lg-view a[aria-current],
+  .lg-gap-counts a[aria-current] {
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--color-text);
+  }
+  /* The link past the graph shows only when the keyboard reaches it. */
+  .lg-skip:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lg-legend ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lg-swatch {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-inline-end: var(--space-2);
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .lg-swatch.k-milestone {
+    border-radius: 0;
+    transform: rotate(45deg) scale(0.85);
+  }
+  .lg-swatch.k-indicator {
+    border-radius: 0;
+  }
+  .lg-swatch.pending {
+    background: var(--color-surface);
+  }
+  /* The side panel's own parts, as on the Risks page. */
+  .lg-lead {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    line-height: 1.4;
+  }
+  .lg-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+  }
+  .lg-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-3) var(--space-4);
+    margin: 0 0 var(--space-4);
+  }
+  .lg-facts dt {
+    color: var(--color-text-muted);
+  }
+  .lg-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .lg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-5) 0 0;
+  }
+</style>

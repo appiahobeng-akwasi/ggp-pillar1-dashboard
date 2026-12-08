@@ -200,12 +200,13 @@ test('counterparts see Executive, Pathway, Risks and Governance for their reform
   }
 });
 
-test('the sidebar: work, the seven views and the executive report, admin; Admin opens the hub', async ({ page }) => {
+test('the sidebar: work, the eight views and the executive report, admin; Admin opens the hub', async ({ page }) => {
   await signInAdmin(page, await createAccount('navadmin', { role: 'programme_admin' }));
-  // The seven views (the Gantt chart is decision 204), plus the executive report after Executive
-  // for programme staff (decision 178).
+  // The eight views (the Gantt chart is decision 204, Connections decision 212), plus the
+  // executive report after Executive for programme staff (decision 178).
   const views = page.getByTestId('nav-views');
-  await expect(views.getByRole('link')).toHaveCount(8);
+  await expect(views.getByRole('link')).toHaveCount(9);
+  await expect(views.getByRole('link', { name: 'Connections', exact: true })).toHaveAttribute('href', '/connections');
   await expect(views.getByRole('link', { name: 'Gantt chart', exact: true })).toHaveAttribute('href', '/gantt');
   await expect(views.getByRole('link', { name: 'Executive report', exact: true })).toHaveAttribute('href', '/reports/executive');
   for (const name of ['My items', 'Approvals', 'Bulk upload', 'For someone else', 'Reviews']) await expect(page.getByTestId('nav-work').getByRole('link', { name })).toBeVisible();

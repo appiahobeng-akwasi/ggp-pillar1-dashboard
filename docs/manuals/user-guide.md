@@ -92,6 +92,14 @@ On a phone, the steps run down the screen.
 
 Ratings always carry their name, not colour alone: blue complete, green on track, amber at risk, red off track or stalled, grey not started. Items marked **Sample** are placeholders for the demo, not real programme data.
 
+**Connections** answers "how do the records link, and where is a link missing?". Select **Connections** in the left menu.
+- The drawing shows each record as a dot and each link as a line. A milestone is a diamond. Evidence that is not validated yet is hollow. A dot is larger the more links it has. A dashed line means one item waits for another.
+- Point at a dot, or Tab to it, to light the records it links to. Select it to read the record beside the drawing: its type, its institution and everything it links to. From there, **Open the record** goes to its page and **Show only what is near this** redraws the page around it.
+- Choose a reform, tick the types of record you want, or type in the search box, then select **Apply**. The search looks at IDs and names. As you type, the dots on the drawing whose ID or name matches light up. **Apply** (or Enter) searches every record: it also finds a record folded into a deliverable or left out of a crowded drawing, lights the deliverable it is folded into, and filters the table.
+- A drawing holds at most 80 dots. When there are more records than that, activities and milestones are folded into their deliverable first (the dot then shows a number, such as "+12"), then the least linked records are left out. A line above the drawing says so. The table under the drawing always lists every record, 50 a page.
+- **Gaps** (programme staff only) rings the records with something missing: no evidence, complete with no evidence, no institutional owner, linked only to a reform, or linked to nothing. Select a ringed dot to read what is missing and which rule covers it. Nothing is changed from this page: to fix a gap, send an update for the record in the usual way.
+- With a mouse, the drawing follows the pointer a little. It stays still if your device asks for reduced motion.
+
 **Gantt chart** answers "when is each piece of work planned, and is it on time?". Select **Gantt chart** in the left menu or on the home page.
 - Choose a reform (or **Programme-wide milestones**) and select **Apply**. The chart shows one reform at a time: each workstream, then its deliverables, then each deliverable's activities and milestones in date order. Items that are not under a deliverable come last, under **Not under a deliverable**. A deliverable whose workstream is not on the chart (for example a cancelled workstream) comes under **Not under a workstream on this chart**.
 - Each month is a column. An activity is a bar from its start date to its due date; the darker part is how much is done. When the forecast date is later than the due date, a dashed bar shows the slip. An item with a forecast date but no due date is drawn dashed all the way, because a forecast is not the plan. A bar of a single day is drawn a little wider so you can see it, but it stays in its month. Deliverables and workstreams have a thin bar from their own dates.
@@ -139,6 +147,7 @@ Ratings always carry their name, not colour alone: blue complete, green on track
 **If you are a government counterpart** (an institutional viewer), you see your own reforms only. This is proposed and waits for the Project Lead's confirmation.
 - **Executive** and **Pathway** show your reforms: their instruments, milestones and stages, the open high risks, the pending decisions and the open actions.
 - **Gantt chart** shows your reforms' activities and milestones month by month.
+- **Connections** shows how your reforms' records link: workstreams, deliverables, activities, milestones, the evidence shared with you, risks, decisions and institutions. You do not see indicators, dependencies or the Gaps view.
 - **Risks** shows your reforms' risks, as a register and a heatmap. Select a risk to read its likelihood, impact, trigger and mitigation.
 - **Decisions and actions** shows your reforms' decisions and follow-up actions. Select a decision to read why it was taken and what follows.
 - An item's page lists its evidence. You can open a file only when it has been marked for sharing with you; otherwise you see what the evidence is, not the file.

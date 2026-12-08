@@ -1,5 +1,43 @@
 # Design system: "Growth"
 
+## Update v0.23: Connections, a drawing of how the records link (8 Dec 2026, decision 212)
+
+- **Frame:** the drawing is one SVG on `--color-surface` with a 1 px border and the medium radius,
+  1200 by 720 units, scaled to the width of the page. Above it: one form (reform, search, record
+  types as tick boxes, **Apply**) and the two views as links (**All links**, **Gaps**). Under it:
+  the legend in muted text, then the table of every record.
+- **Marks:** a record is a circle, a milestone a diamond, an indicator a square. The radius grows
+  with the number of links. Evidence not yet validated is hollow. A link is a 1 px line in
+  `--color-border-strong`; a dependency is dashed (5 4).
+- **Colour:** the delivery chain (reform, workstream, deliverable, activity, milestone) is the
+  accent green; size and shape tell its levels apart. Five new tokens colour the rest:
+  `--color-node-evidence`, `--color-node-risk`, `--color-node-decision`,
+  `--color-node-institution`, `--color-node-indicator`, each with a dark value, each checked
+  against the surface in `tests/unit/contrast.test.ts`. Colour never stands alone: the legend, the
+  dot's title and the table say the type in words.
+- **Labels:** a reform's ID always shows (13 px, semibold). Any other dot shows its ID (11 px, with
+  a halo in the surface colour) when it is pointed at, focused, lit as a neighbour, matched by the
+  search or open in the panel. The dot's title has the ID and the name, cut at 72 characters; the
+  panel and the table have the name in full.
+- **Focus and the open record:** a 3 px outline in `--color-text` on the mark itself, not a box
+  around it.
+- **Stepping back:** what is not the point drops to 18% opacity: everything but a dot and its
+  neighbours while one is lit, everything without a gap in the Gaps view, everything a search did
+  not match.
+- **Gaps:** a 2 px ring in `--color-rag-amber`, 4 units outside the mark. The panel lists the gaps
+  in words with a link to the rule.
+- **Panel:** selecting a dot opens the record beside the drawing (under it on a phone): type, ID,
+  name, institution, its links grouped by what they mean ("Part of", "Contains",
+  "Supported by", "Risks"), then **Open the record** and **Show only what is near this**.
+- **Crowded drawings:** never more than 80 dots. A notice in the usual notice style says when
+  activities and milestones were folded into their deliverable (the dot then reads "DL-RA2-840 +12")
+  or when the least linked records were left out. The table always lists everything.
+- **Classes:** everything starts with `lg` or `k-`; the style is global, not scoped, so no
+  attribute is stamped on each dot (decision 41). A dot carries `data-rest` (what its title's cut
+  took off) or `data-own` (how much of its title is its own ID and name, when a note about folded
+  records follows) only when its title is not its whole ID and name. The page script uses them so
+  that typing in the search box finds what the server finds, without the name being sent twice.
+
 ## Update v0.22: Before you send, in the Gantt chart's review (4 Dec 2026, decision 209)
 
 - **Section:** **Before you send** sits between what the change affects and the reason, with the
@@ -604,6 +642,7 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | BarList | Ranked bars against the largest, name and number in text | Portfolio distribution, Risks bottlenecks, failing rules |
 | Show the numbers | The exact table under a chart, folded, opened on request | Risks bottlenecks, MERL breakdowns, admin data quality |
 | Gantt | One reform's workstreams, deliverables, activities and milestones over time: rounded bars, diamonds, today's line and pill, weeks, months or quarters. Editors drag or type new dates, shown as a dashed outline, and review what the change affects before sending it for approval (decision 206) | Gantt chart (decisions 204 and 206) |
+| LinkGraph | How the records link: a dot for each record (diamond for a milestone, square for an indicator, hollow for evidence not yet validated), a line for each link, dashed for a dependency. Every dot is a link that opens the record's panel; the Gaps view rings records with something missing. At most 80 dots; the table under it lists every record | Connections (decision 212) |
 
 Ring drawing: each part is one closed outline (its arc and round ends), shaded from light to deep along its whole length. Round ends stay inside the part's own share, so every gap between parts is the same and nothing overlaps. A part too small to see is shown as a round dot one ring-width long, taking the space from the larger parts; the exact numbers are printed beside the ring.
 
@@ -661,6 +700,7 @@ Subtle motion makes the dashboard feel responsive. It lives in `src/styles/motio
 | Graduated bars (MERL sliders) | Band, dots and gap sweep out from the 0 mark to their value, row by row (700 ms) | Arriving on a page or tab |
 | Page tabs (decision 118) | A closed tab lifts 2 px on hover; the open tab slides to the new one on a tab change; its green outline settles around it on arrival | Hover; tab change; arrival |
 | Side menu (decision 122) | As the pointer or keyboard moves through the options, each one's tint pops in with a slight overshoot (320 ms), its icon lifts 2 px and grows to 112%, and its name nudges 2 px along; a press dips the tint to 96%. The page you arrive on pops its tint in. CSS only | Hover and focus; press; arrival |
+| Connections drawing (decision 212) | The whole drawing follows the pointer, up to the width of its own margin, easing 8% of the way each frame and stopping when it arrives; it holds still while a dot is lit. A dot and its links light under the pointer or the keyboard while the rest fades to 18% (150 ms). Dots fade in on arrival, then the lines 200 ms later | Pointer over the drawing with a mouse; hover and focus; arriving from another page |
 
 Rules:
 
@@ -668,7 +708,8 @@ Rules:
 - The real value is always in the page. The count-up only animates the text (whole numbers 1 to 9999), does nothing if the script runs late, and holds each number's width while it counts. It shares the one small script, which must stay under the size at which it is embedded in the page (about 4 KB), so the Slow 3G test sees no script download.
 - Entrance animations play only when a person arrives from another page or another tab (`?tab=`). The server sets `<html data-motion="enter">` by comparing the referring path and tab. A filter, a side panel or a form result reloads the same page, and nothing replays.
 - `prefers-reduced-motion: reduce` turns all of it off, including page transitions. The browser tests run with reduced motion; `tests/e2e/motion.spec.ts` runs with motion on.
-- Add new motion here and in `motion.css`, not in components. The one exception is the sign-in chips' script (decision 167), kept apart so the shared script stays inline.
+- Add new motion here and in `motion.css`, not in components. Two scripts are kept apart so the shared script stays inline: the sign-in chips' (decision 167) and the Connections drawing's (decision 212, `src/scripts/link-graph.ts`). The Connections script is small enough to be embedded too, so that page has two inline scripts and still downloads none; its test allows two and holds the page script under 2 KB.
+- The Connections drawing moves by one transform on one group. It moves only while the pointer moves, so it does not loop; it does nothing with reduced motion or without a mouse.
 
 ## 6. Constraints that stay in force
 

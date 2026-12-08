@@ -102,6 +102,12 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-text-muted', 'color-surface'],
     ['color-link', 'color-surface'],
     ['color-heading', 'color-surface'],
+    // The Connections graph (decision 212): each kind of dot on the surface it is drawn on.
+    ['color-node-evidence', 'color-surface'],
+    ['color-node-risk', 'color-surface'],
+    ['color-node-decision', 'color-surface'],
+    ['color-node-institution', 'color-surface'],
+    ['color-node-indicator', 'color-surface'],
   ];
   for (const [text, background] of PAIRS) {
     it(`${text} on ${background}`, () => {
