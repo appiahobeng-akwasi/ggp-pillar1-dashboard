@@ -34,7 +34,8 @@ const listNames = [...new Set(allRows.map((r) => r.list_name))];
 const requestedList = Astro.url.searchParams.get('list');
 const selectedList = requestedList && listNames.includes(requestedList) ? requestedList : (listNames[0] ?? '');
 const shown = allRows.filter((r) => r.list_name === selectedList);
-const saved = Astro.url.searchParams.get('saved') === '1';
+// Not beside an error: the address still says the last save worked.
+const saved = !errorCode && Astro.url.searchParams.get('saved') === '1';
 ---
 
 <Base title={t(lang, 'admin.lists_title')}>
