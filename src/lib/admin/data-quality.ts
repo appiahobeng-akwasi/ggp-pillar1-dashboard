@@ -131,6 +131,8 @@ export type Attempt = {
   outcome: string;
   rejectReason: string | null;
   isUpload: boolean;
+  /** Who ran the check: an upload's page opens only for the person who sent the file. */
+  runBy: string;
 };
 
 const num = (value: unknown): number | null => (value === null || value === undefined ? null : Number(value));
@@ -323,7 +325,7 @@ async function attempts(db: pg.ClientBase, p: unknown[], page: number): Promise<
   const { rows } = await db.query(
     `with ${RUNS}
      select r.dq_run_id, r.submission_id, r.started_at::text, coalesce(pp.full_name, u.email) as name, r.route, r.attempt_no,
-            r.quality_score, r.outcome, r.reject_reason, r.batch_id is not null as is_upload, count(*) over ()::int as total
+            r.quality_score, r.outcome, r.reject_reason, r.batch_id is not null as is_upload, r.run_by::text as run_by, count(*) over ()::int as total
        from runs r join app_users u on u.user_id = r.run_by left join people pp on pp.person_id = u.person_id
       order by r.started_at desc, r.attempt_no desc
       limit ${PAGE_SIZE} offset $6`,
@@ -342,6 +344,7 @@ async function attempts(db: pg.ClientBase, p: unknown[], page: number): Promise<
       outcome: r.outcome,
       rejectReason: r.reject_reason,
       isUpload: r.is_upload,
+      runBy: r.run_by,
     })),
   };
 }
