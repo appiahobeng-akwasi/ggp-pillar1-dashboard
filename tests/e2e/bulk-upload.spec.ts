@@ -54,6 +54,18 @@ test('upload, see what to fix, fix it in the preview, pass; the same file again 
   await expect(page.getByTestId('fix-rows')).toContainText('Rows to fix');
   await expect(page.locator('.rule-link').first()).toHaveAttribute('href', /\/rules\?open=/);
   await expect(page.locator('[data-cell="status2"]')).toHaveClass(/cell-red/);
+  // The table scrolls sideways inside itself. A flagged cell that is out of view must not make the
+  // whole page scroll sideways (its hidden label once did).
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 600, height: 800 });
+  const widths = await page.evaluate(() => ({
+    cell: document.querySelector('[data-cell="status2"]')!.getBoundingClientRect().left,
+    screen: window.innerWidth,
+    sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  expect(widths.cell).toBeGreaterThan(widths.screen);
+  expect(widths.sideways).toBeLessThanOrEqual(0);
+  await page.setViewportSize(size);
   await expect(page.locator('.problems')).toContainText('"finished" is not an accepted value for status');
   const stored = await query<{ cell: string }>(
     "select f.cell from dq_findings f join dq_runs r using (dq_run_id) where r.submission_id = $1 and f.rule_id = 'B04'",

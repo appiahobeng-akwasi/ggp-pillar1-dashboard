@@ -430,6 +430,9 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
     margin-top: var(--space-6);
   }
   .grid-wrap {
+    /* Positioned, so the hidden label of a flagged cell scrolls with the table. Without it the
+       label sits outside the scroll area and makes the whole page scroll sideways. */
+    position: relative;
     overflow-x: auto;
     max-width: 100%;
     border-top: 1px solid var(--color-border-strong);
