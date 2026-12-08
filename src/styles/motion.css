@@ -397,4 +397,20 @@
   :is(.btn, .button):active:not(:disabled) {
     transform: scale(0.98);
   }
+
+  /* The Connections graph (decision 213). Highlights fade; on arriving, dots fade in and lines
+     after them, once. Following the pointer is src/scripts/link-graph.ts: one transform on one
+     group, which stops when it arrives. */
+  .lg :is(a, line) {
+    transition: opacity 150ms ease-out;
+  }
+  .lg a > text {
+    transition: opacity 150ms ease-out;
+  }
+  [data-motion='enter'] .lg a {
+    animation: motion-fade var(--motion-enter) ease-out backwards;
+  }
+  [data-motion='enter'] .lg line {
+    animation: motion-fade var(--motion-enter) ease-out 200ms backwards;
+  }
 }

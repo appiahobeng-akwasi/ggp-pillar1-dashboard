@@ -57,6 +57,13 @@
   --color-rag-red-bg: #fdecea;
   --color-rag-grey-bg: #eef0f3;
   --color-rag-blue-bg: #e7eef9;
+  /* The Connections graph (decision 213): one colour for each kind of record outside the
+     delivery chain, which takes --color-accent. Each passes 4.5:1 on the surface in both themes. */
+  --color-node-evidence: #1d4f91;
+  --color-node-risk: #b4491f;
+  --color-node-decision: #6b3fa0;
+  --color-node-institution: #5b636e;
+  --color-node-indicator: #0f6b7a;
   /* Soft tints for whole cards, such as the Executive tiles (decision 160). Lighter than the
      -bg colours above, so an icon circle or a pill on the card still stands out. Muted text passes
      4.5:1 on each. */

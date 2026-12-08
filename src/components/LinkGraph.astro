@@ -1,0 +1,165 @@
+---
+// The Connections graph as a drawing (decision 213): server-rendered SVG in which every dot is a
+// link, so it works with no script, with the keyboard and with a screen reader.
+// The style is global, not scoped: a scoped style would stamp data-astro-cid attributes on every
+// dot and line (decision 41). Every class here starts with "lg" or "k-" and is used by nothing else.
+// What moves (the fades, arriving, following the pointer) is in src/styles/motion.css and
+// src/scripts/link-graph.ts, as docs/08 section 5 asks.
+import { nodeLabel, nodeTitle, type PlacedGraph, type PlacedNode } from '../lib/link-graph';
+import { titleParts } from '../lib/link-search';
+
+interface Props {
+  graph: PlacedGraph;
+  /** The page address that opens a record's panel. */
+  hrefFor: (key: string) => string;
+  /** What the drawing is, for screen readers. */
+  label: string;
+  /** The id of the summary line, read after the label. */
+  describedBy: string;
+  /** Keys of the records to ring, in the Gaps view. Null in the All links view. */
+  rings: ReadonlySet<string> | null;
+  /** Keys of the records a search matched. Null when nothing was searched for. */
+  hits: ReadonlySet<string> | null;
+  /** The record whose panel is open, or the centre of "near this". */
+  openKey: string | null;
+  /** The words for a deliverable that stands for folded activities and milestones. */
+  foldedText: (count: number) => string;
+}
+const { graph, hrefFor, label, describedBy, rings, hits, openKey, foldedText } = Astro.props;
+
+// Whole numbers for places: the drawing is 1200 units wide, and every digit saved counts on a
+// slow connection. Sizes keep one decimal.
+const tenth = (value: number) => Math.round(value * 10) / 10;
+const at = (n: PlacedNode) => ({ x: Math.round(n.x), y: Math.round(n.y) });
+const diamond = (n: PlacedNode) => {
+  const { x, y } = at(n);
+  return `M${x} ${tenth(y - n.r)}L${tenth(x + n.r)} ${y}L${x} ${tenth(y + n.r)}L${tenth(x - n.r)} ${y}Z`;
+};
+// A dot's title is its ID and the start of its name: the side panel and the table have all of it.
+const TITLE_MAX = 72;
+// As you type, the page script searches the whole ID and name, as the server does: where the title
+// is not that text, the dot also carries what the script needs to put it back together.
+const title = (n: PlacedNode) => titleParts(nodeTitle(n), TITLE_MAX, n.folded > 0 ? foldedText(n.folded) : '');
+const text = (n: PlacedNode) => (n.folded > 0 ? `${nodeLabel(n)} +${n.folded}` : nodeLabel(n));
+const places = graph.nodes.map(at);
+---
+
+<svg
+  class:list={['lg', rings && 'lg-gaps', hits && hits.size > 0 && 'lg-search']}
+  viewBox={`0 0 ${graph.width} ${graph.height}`}
+  role="group"
+  aria-label={label}
+  aria-describedby={describedBy}
+  data-link-graph
+  data-room={graph.pad - 20}
+  data-testid="link-graph"
+>
+  <g data-body>
+    {/* A line names its two dots by their place in the list of dots: the page script reads that. */}
+    {graph.links.map((l) => <line class={l.kind === 'waits' ? 'waits' : undefined} x1={places[l.a]!.x} y1={places[l.a]!.y} x2={places[l.b]!.x} y2={places[l.b]!.y} data-a={l.a} data-b={l.b} />)}
+    {
+      graph.nodes.map((n, i) => {
+        const { x, y } = places[i]!;
+        return (
+          <a class:list={[`k-${n.kind}`, n.pending && 'pending', rings?.has(n.key) && 'gap', hits?.has(n.key) && 'hit', n.key === openKey && 'open']} href={hrefFor(n.key)} data-own={title(n).own} data-rest={title(n).rest}>
+            <title>{title(n).title}</title>
+            {rings?.has(n.key) && <circle class="ring" cx={x} cy={y} r={tenth(n.r + 4)} />}
+            {n.kind === 'milestone' && <path d={diamond(n)} />}
+            {n.kind === 'indicator' && <rect x={tenth(x - n.r)} y={tenth(y - n.r)} width={tenth(n.r * 2)} height={tenth(n.r * 2)} />}
+            {n.kind !== 'milestone' && n.kind !== 'indicator' && <circle cx={x} cy={y} r={n.r} />}
+            <text x={x} y={Math.round(y + n.r + 13)}>{text(n)}</text>
+          </a>
+        );
+      })
+    }
+  </g>
+</svg>
+
+<style is:global>
+  .lg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .lg line {
+    stroke: var(--color-border-strong);
+    stroke-width: 1;
+  }
+  .lg line.waits {
+    stroke-dasharray: 5 4;
+  }
+  .lg line.on {
+    stroke: var(--color-text-muted);
+    stroke-width: 1.5;
+  }
+  /* A dot takes its colour from its kind. The delivery chain (reform to milestone) is one colour:
+     size and shape tell its levels apart. The legend uses the same classes. */
+  :is(.lg, .lg-legend) :is(a, .lg-swatch) {
+    color: var(--color-accent);
+  }
+  :is(.lg, .lg-legend) .k-evidence {
+    color: var(--color-node-evidence);
+  }
+  :is(.lg, .lg-legend) .k-risk {
+    color: var(--color-node-risk);
+  }
+  :is(.lg, .lg-legend) .k-decision {
+    color: var(--color-node-decision);
+  }
+  :is(.lg, .lg-legend) .k-institution {
+    color: var(--color-node-institution);
+  }
+  :is(.lg, .lg-legend) .k-indicator {
+    color: var(--color-node-indicator);
+  }
+  .lg a > :is(circle, path, rect) {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  /* Evidence whose file is not validated yet is hollow. */
+  .lg a.pending > circle:not(.ring) {
+    fill: var(--color-surface);
+  }
+  .lg a > circle.ring {
+    fill: none;
+    stroke: var(--color-rag-amber);
+    stroke-width: 2;
+  }
+  /* A dot's ID shows for reforms always, and for the rest when pointed at, focused, lit as a
+     neighbour, matched by a search or open in the panel. The halo keeps it readable over lines. */
+  .lg text {
+    fill: var(--color-text);
+    stroke: var(--color-surface);
+    stroke-width: 3px;
+    paint-order: stroke;
+    font-size: 11px;
+    text-anchor: middle;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .lg a:is(.k-reform, .on, .hit, .open, :hover, :focus-visible) > text {
+    opacity: 1;
+  }
+  .lg a.k-reform > text {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .lg a:focus-visible {
+    outline: none;
+  }
+  .lg a:is(:focus-visible, .open) > :is(circle, path, rect):not(.ring) {
+    stroke: var(--color-text);
+    stroke-width: 3;
+  }
+  /* What is not the point steps back: everything but a dot and its neighbours, everything without
+     a gap, everything a search did not match. */
+  .lg-focus :is(a:not(.on), line:not(.on)),
+  .lg-gaps:not(.lg-focus) :is(a:not(.gap), line),
+  .lg-search:not(.lg-focus) :is(a:not(.hit), line) {
+    opacity: 0.18;
+  }
+</style>

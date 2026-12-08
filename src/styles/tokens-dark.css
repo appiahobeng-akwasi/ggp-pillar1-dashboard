@@ -51,6 +51,11 @@
     --color-rag-red-bg: #3b1714;
     --color-rag-grey-bg: #252b31;
     --color-rag-blue-bg: #16263f;
+    --color-node-evidence: #9dbdf0;
+    --color-node-risk: #f0a27a;
+    --color-node-decision: #c7a8f0;
+    --color-node-institution: #b3bcc6;
+    --color-node-indicator: #7fd0dc;
     --color-tint-green: #17261e;
     --color-tint-red: #2a1a18;
     --color-tint-blue: #172233;
@@ -145,6 +150,11 @@
     --color-rag-red-bg: #3b1714;
     --color-rag-grey-bg: #252b31;
     --color-rag-blue-bg: #16263f;
+    --color-node-evidence: #9dbdf0;
+    --color-node-risk: #f0a27a;
+    --color-node-decision: #c7a8f0;
+    --color-node-institution: #b3bcc6;
+    --color-node-indicator: #7fd0dc;
     --color-tint-green: #17261e;
     --color-tint-red: #2a1a18;
     --color-tint-blue: #172233;
