@@ -7,10 +7,12 @@
 //     empty, which then pulse (decision 207).
 import * as tus from 'tus-js-client';
 import { JPEG_QUALITY, jpegName, needsShrinking, targetSize } from '../lib/evidence/resize';
+import { MAX_EVIDENCE_BYTES } from '../lib/evidence/sniff';
+import { retryRule, tooLarge } from './upload-retry';
 import { runGate } from '../lib/gate/engine';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import type { GateContext, GateRow } from '../lib/gate/types';
-import { buildUpdateRow, formValue, type DeliveryEntity } from '../lib/item-rows';
+import { buildUpdateRow, evidenceRow, formValue, type DeliveryEntity } from '../lib/item-rows';
 import { fieldFill, flaggedFields, tally } from '../lib/card-fill';
 import { draftStore, DRAFT_MAX_AGE_MS } from './draft-store';
 
@@ -109,28 +111,24 @@ function start(form: HTMLFormElement, config: Config): void {
     const values = Object.fromEntries(config.fields.map((field) => [field, formValue(field, control(field)?.value ?? null)]));
     const stored = config.context.stored?.[itemKey] ?? {};
     const update = buildUpdateRow({ entity: config.entity, id: config.id, record: stored, version: config.version }, values, config.fields);
-    // Each attached file counts as evidence linked to the item (B09), and its filled details are
-    // passed through so the live quality score reflects them accurately (Q08, Q19).
-    const evidence = [...pending.querySelectorAll<HTMLElement>('[data-upload-id]')].map(
-      (box): GateRow => {
-        const uid = box.dataset['uploadId'] ?? '';
-        const read = (prefix: string) =>
-          (box.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${CSS.escape(`${prefix}_${uid}`)}"]`)?.value ?? '').trim() || null;
-        return {
-          entity: 'evidence_item',
-          op: 'create',
-          fields: {
-            title: read('evidence_title'),
-            evidence_type: read('evidence_type') ?? 'other',
-            evidence_date: read('evidence_date'),
-            source_institution: read('evidence_source'),
-            access_level: 'restricted',
-          },
-          links: [{ object_type: config.entity, object_id: config.id }],
-          ...(uid ? { upload_id: uid } : {}),
-        };
-      },
-    );
+    // Each attached file counts as evidence linked to the item (B09), with the details typed for
+    // it, as the server will read them: the score shown while typing is then the score it gives.
+    // Only the item's own row is shown as hints; a file's own points show when the update is sent.
+    const evidence = [...pending.querySelectorAll<HTMLElement>('[data-upload-id]')].map((box): GateRow => {
+      const uploadId = box.dataset['uploadId'] ?? '';
+      const typed = (name: string) => (form.elements.namedItem(`${name}_${uploadId}`) as HTMLInputElement | HTMLSelectElement | null)?.value.trim() ?? '';
+      return evidenceRow(
+        null,
+        {
+          // A blank title is saved as the file's name without its ending.
+          title: typed('evidence_title') || (box.dataset['fileName'] ?? '').replace(/\.[^.]+$/, ''),
+          evidenceType: typed('evidence_type') || 'other',
+          evidenceDate: typed('evidence_date') || null,
+          sourceInstitution: typed('evidence_source') || null,
+        },
+        { entity: config.entity, id: config.id },
+      );
+    });
     return [update, ...evidence];
   }
 
@@ -297,6 +295,7 @@ function start(form: HTMLFormElement, config: Config): void {
     const box = document.createElement('div');
     box.className = 'upload stack';
     box.dataset['uploadId'] = uploadId;
+    box.dataset['fileName'] = fileName;
     const field = (labelText: string, element: HTMLElement, id: string) => {
       const label = document.createElement('label');
       label.htmlFor = id;
@@ -339,6 +338,12 @@ function start(form: HTMLFormElement, config: Config): void {
   /** Sends a file by resumable upload, has the server check it, then hands over the upload ID. */
   function upload(original: File, statusLine: HTMLElement, onReceived: (uploadId: string, fileName: string) => void): void {
     void shrink(original).then((file) => {
+      // Said at once, before anything is sent: a file over the limit would only be refused later.
+      if (tooLarge(file.size, MAX_EVIDENCE_BYTES)) {
+        statusLine.textContent = config.strings['bad_size']!;
+        return;
+      }
+      const mayRetry = retryRule();
       const job = new tus.Upload(file, {
         endpoint: '/api/uploads',
         chunkSize: 1024 * 1024,
@@ -348,12 +353,14 @@ function start(form: HTMLFormElement, config: Config): void {
         onProgress: (sent, total) => {
           statusLine.textContent = fill(config.strings['uploading']!, { name: file.name, percent: Math.floor((sent / total) * 100) });
         },
-        onShouldRetry: () => {
+        onShouldRetry: (error) => {
+          if (!mayRetry(error.originalResponse?.getStatus() ?? 0)) return false;
           statusLine.textContent = config.strings['paused']!;
           return true;
         },
-        onError: () => {
-          statusLine.textContent = config.strings['failed']!;
+        onError: (error) => {
+          const refused = 'originalResponse' in error ? error.originalResponse?.getStatus() : undefined;
+          statusLine.textContent = refused === 413 ? config.strings['bad_size']! : config.strings['failed']!;
         },
         onSuccess: async () => {
           statusLine.textContent = config.strings['checking']!;

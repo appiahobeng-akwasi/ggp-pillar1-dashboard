@@ -6,6 +6,7 @@
 import ApproverPicker from './ApproverPicker.astro';
 import { t } from '../i18n';
 import type { ApproverCandidate } from '../lib/approvers';
+import { MAX_UPLOAD_BYTES } from '../lib/bulk/process';
 import { templateDownload } from '../lib/bulk/template-download';
 import { mayPropose } from '../lib/single-record-server';
 
@@ -20,7 +21,7 @@ interface Props {
 const { approvers, previous = null, tooBig = false, unreadable = false } = Astro.props;
 const { lang, user } = Astro.locals;
 const template = templateDownload();
-const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'evidence.uploading'), paused: t(lang, 'evidence.paused'), failed: t(lang, 'evidence.failed') };
+const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'evidence.uploading'), paused: t(lang, 'evidence.paused'), failed: t(lang, 'evidence.failed'), tooBig: t(lang, 'evidence.bad_size') };
 ---
 
 <ol class="upload-steps" data-testid="upload-steps">
@@ -74,7 +75,7 @@ const strings = { checking: t(lang, 'bulk.checking'), uploading: t(lang, 'eviden
         </p>
       )
     }
-    <form method="post" action={previous ? `/uploads/new?previous=${encodeURIComponent(previous)}` : '/uploads/new'} enctype="multipart/form-data" class="stack" id="bulk-form" data-strings={JSON.stringify(strings)}>
+    <form method="post" action={previous ? `/uploads/new?previous=${encodeURIComponent(previous)}` : '/uploads/new'} enctype="multipart/form-data" class="stack" id="bulk-form" data-strings={JSON.stringify(strings)} data-max-bytes={MAX_UPLOAD_BYTES}>
       <input type="hidden" name="previous" value={previous ?? ''} />
       <div class="drop">
         <label for="file">{t(lang, 'bulk.choose_file')}</label>

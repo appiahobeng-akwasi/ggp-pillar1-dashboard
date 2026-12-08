@@ -2,7 +2,7 @@
 // when real data is missing), counterparts' limited view, and the Slow 3G budget (spec 13.3,
 // decision 41).
 import { expect, test } from '@playwright/test';
-import { addAction, addDecision, addInstrument, addMilestone, addRisk, addWorkstream, createAccount, createPerson, query, removeTestRecords, RUN, sampleData, signIn } from './helpers';
+import { addAction, addDecision, addInstrument, addMilestone, addRisk, addWorkstream, createAccount, createPerson, query, removeTestRecords, RUN, sampleData, signIn, weighPage } from './helpers';
 
 // Milestones of this file's own: MS-860 to MS-875, and MS-721 to MS-749 and MS-780 to MS-797 for
 // the Slow 3G budget, with workstreams WS-RA1-85, WS-RA2-85 and WS-RA3-85 and their instruments
@@ -366,19 +366,13 @@ test.describe('on a phone over Slow 3G (decision 41)', () => {
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 2000, downloadThroughput: 50_000, uploadThroughput: 50_000 });
       await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
 
+      // The budget counts what travels from a host that compresses text (decision 212); the time is
+      // still that of the uncompressed page this server sends. `scripts` is the one shared script
+      // (decision 70), `scriptBytes` any script file the page downloads.
+      const weigh = weighPage(page);
       await page.goto(path, { waitUntil: 'load', timeout: 30_000 });
-      const measured = await page.evaluate(() => {
-        const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-        const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
-        return {
-          loadMs: nav.loadEventEnd - nav.startTime,
-          bytes: nav.transferSize + resources.reduce((sum, r) => sum + r.transferSize, 0),
-          // The one shared script (decision 70): module scripts the page loads, and their size.
-          scripts: [...document.scripts].filter((s) => s.type !== 'application/json').length,
-          scriptBytes: resources.filter((r) => r.initiatorType === 'script').reduce((sum, r) => sum + r.transferSize, 0),
-        };
-      });
-      console.log(`${path} on Slow 3G: ${Math.round(measured.loadMs)} ms, ${Math.round(measured.bytes / 1024)} KB, ${measured.scripts} script (${measured.scriptBytes} bytes)`);
+      const measured = await weigh();
+      console.log(`${path} on Slow 3G: ${Math.round(measured.loadMs)} ms, ${Math.round(measured.bytes / 1024)} KB compressed (${Math.round(measured.rawBytes / 1024)} KB uncompressed), ${measured.scripts} script (${measured.scriptBytes} bytes)`);
       expect(measured.loadMs).toBeLessThan(8000);
       expect(measured.bytes).toBeLessThan(150 * 1024);
       expect(measured.scripts).toBeLessThanOrEqual(1);

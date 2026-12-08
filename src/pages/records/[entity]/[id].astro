@@ -152,7 +152,11 @@ if (Astro.request.method === 'POST' && allowed) {
       approvers = exact.length > 0 ? exact : approvers;
     } else {
       const chosenApprover = exact.length > 0 ? (approverChoice ?? null) : null;
-      const sent = await sendUpdate(user, rows, submissionId, null, formToken, chosenApprover);
+      // One waiting change per record for each sender (decision 208), as for items. The form shows
+      // the record as stored, not the waiting change, so that change's other details are kept and
+      // the values sent now go on top: a corrected date replaces the one waiting, nothing sent
+      // earlier is dropped, and the approver sees one request instead of two that collide.
+      const sent = await sendUpdate(user, rows, submissionId, null, formToken, chosenApprover, stored ? { keepFields: true } : null);
       submissionId = sent.submissionId;
       if (sent.result.outcome === 'pass') {
         const kind =
@@ -171,7 +175,7 @@ if (Astro.request.method === 'POST' && allowed) {
           entity === 'risk' ? '/risks' : '/governance',
           chosenApprover,
           kind,
-          entity === 'decision' ? { tab: 'decisions' } : entity === 'action' ? { tab: 'actions' } : {},
+          { ...(entity === 'decision' ? { tab: 'decisions' } : entity === 'action' ? { tab: 'actions' } : {}), ...(sent.replaced > 0 ? { replaced: '1' } : {}) },
         );
         if (wantsJson) return Response.json({ ok: true, redirect: next });
         return Astro.redirect(next, 303);

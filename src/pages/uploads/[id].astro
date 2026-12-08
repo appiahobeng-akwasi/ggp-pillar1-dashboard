@@ -156,11 +156,17 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
 
   {
     !waitingForApprover && (
-  <div class:list={['summary', run?.outcome === 'pass' ? 'notice passed' : 'error']} role="status" data-testid="summary">
+  <div class:list={['summary', run?.outcome === 'pass' && submission.status !== 'returned' ? 'notice passed' : 'error']} role="status" data-testid="summary">
     <p class="summary-head">
-      <Icon name={run?.outcome === 'pass' ? 'check_circle' : 'warning'} />
+      <Icon name={run?.outcome === 'pass' && submission.status !== 'returned' ? 'check_circle' : 'warning'} />
       {
-        run?.outcome === 'pass' && submission.status !== 'rejected_by_gate'
+        submission.status === 'returned'
+          ? t(lang, 'bulk.head_returned')
+          : submission.status === 'applied' || submission.status === 'approved'
+            ? t(lang, 'bulk.head_applied')
+            : submission.status === 'withdrawn'
+              ? t(lang, 'bulk.head_withdrawn')
+              : run?.outcome === 'pass' && submission.status !== 'rejected_by_gate'
           ? t(lang, 'bulk.passed')
           : fileFindings.length > 0
             ? t(lang, 'bulk.file_rejected')
@@ -168,7 +174,7 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
       }
     </p>
     {run?.quality_score != null && <p data-testid="score">{t(lang, 'card.score', { score: Number(run.quality_score) })}</p>}
-    {fileFindings.length === 0 && <p>{t(lang, 'bulk.summary', { rows: rows.length, red, amber })}</p>}
+    {fileFindings.length === 0 && <p>{rows.length === 1 ? t(lang, 'bulk.summary_one', { red, amber }) : t(lang, 'bulk.summary', { rows: rows.length, red, amber })}</p>}
     {rowsToFix.length > 0 && (
       <p>
         <a class="btn btn-secondary" href="#rows" data-testid="fix-rows">
@@ -424,6 +430,8 @@ const cellText = (value: unknown) => (value === null || value === undefined ? ''
     margin-top: var(--space-6);
   }
   .grid-wrap {
+    /* Positioned, so the hidden label of a flagged cell scrolls with the table. Without it the
+       label sits outside the scroll area and makes the whole page scroll sideways. */
     position: relative;
     overflow-x: auto;
     max-width: 100%;

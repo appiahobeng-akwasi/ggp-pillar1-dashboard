@@ -449,7 +449,7 @@ const tabLink = (changes: Record<string, string | null>) => `${query(changes)}#$
                   <tbody>
                     {report.attempts.rows.map((a) => (
                       <tr data-submission={a.submissionId} data-outcome={a.outcome}>
-                        <td>{a.isUpload ? <a href={`/uploads/${a.submissionId}`}>{formatDateTime(a.startedAt, lang)}</a> : formatDateTime(a.startedAt, lang)}</td>
+                        <td>{a.isUpload && a.runBy === user.userId ? <a href={`/uploads/${a.submissionId}`}>{formatDateTime(a.startedAt, lang)}</a> : formatDateTime(a.startedAt, lang)}</td>
                         <td>{a.name}</td>
                         <td>{t(lang, `approvals.route_${a.route}` as MessageKey)}</td>
                         <td class="number">{a.attemptNo}</td>

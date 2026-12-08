@@ -23,7 +23,8 @@ if (allowed && canEdit && Astro.request.method === 'POST') {
 
 const rulesets = allowed ? await listRulesets(user.claims) : [];
 const current = rulesets.find((r) => r.is_current) ?? null;
-const saved = Astro.url.searchParams.get('saved') === '1';
+// Not beside an error: the address still says the last save worked.
+const saved = !errorCode && Astro.url.searchParams.get('saved') === '1';
 ---
 
 <Base title={t(lang, 'admin.rules_title')}>

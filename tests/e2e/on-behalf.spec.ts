@@ -46,7 +46,11 @@ test('an admin enters an update for a focal point, with proof of the instruction
     [focal.email],
   );
   expect(submissions[0]).toMatchObject({ route: 'on_behalf', on_behalf_channel: 'whatsapp', has_instruction: true });
-  const notices = await query<{ n: number }>("select count(*)::int as n from notification_log n join people p using (person_id) where p.email = $1 and n.kind = 'entered_on_behalf'", [focal.email]);
+  // One notice, in the app: the Notices page lists nothing else.
+  const notices = await query<{ n: number }>(
+    "select count(*)::int as n from notification_log n join people p using (person_id) where p.email = $1 and n.kind = 'entered_on_behalf' and n.channel = 'in_app'",
+    [focal.email],
+  );
   expect(notices[0]!.n).toBe(1);
 
   await approveAsSecondAdmin(submissions[0]!.submission_id);

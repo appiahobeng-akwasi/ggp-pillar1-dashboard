@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { gzipSync } from 'node:zlib';
+import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import { connect, databaseUrl, loadEnv } from '../../scripts/lib/db';
 import { addUser, type NewUser } from '../../scripts/lib/users';
 
@@ -548,4 +549,64 @@ export async function chooseApprover(scope: Page | Locator, approverEmail?: stri
   }
   const first = await list.locator('option:not([value=""])').first().getAttribute('value');
   if (first) await list.selectOption(first);
+}
+
+export type PageWeight = {
+  /** Until the load event, on the line the test set up. */
+  loadMs: number;
+  /** What a phone downloads from a host that compresses text (decisions 41 and 212). */
+  bytes: number;
+  /** The same page as this server sends it: nothing compressed. */
+  rawBytes: number;
+  /** Scripts in the page, not counting data blocks. */
+  scripts: number;
+  /** Script files downloaded, as this server sends them. */
+  scriptBytes: number;
+};
+
+/** The kinds of file a web host compresses on the way out. Images and fonts are compressed already. */
+const COMPRESSIBLE = /^text\/|javascript|json|xml|manifest/;
+
+/**
+ * What a page costs a phone on a slow line (decision 41). Call it before `page.goto()`, then await
+ * what it returns once the page has loaded.
+ *
+ * The budget counts the bytes that travel (decision 212). The server the tests run against sends
+ * everything uncompressed; the hosted site compresses text. So each HTML, CSS, script, JSON or SVG
+ * response is counted at its gzip size, and everything else, and every response's headers, as
+ * measured. gzip at its default level is a cautious stand-in: a host that uses Brotli sends less.
+ * `loadMs` is still timed on the uncompressed page, the worst case.
+ */
+export function weighPage(page: Page): () => Promise<PageWeight> {
+  const responses = new Map<string, Response>();
+  page.on('response', (response) => responses.set(response.url(), response));
+  return async () => {
+    const seen = await page.evaluate(() => {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+      const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      return {
+        loadMs: nav.loadEventEnd - nav.startTime,
+        scripts: [...document.scripts].filter((s) => s.type !== 'application/json').length,
+        entries: [nav, ...resources].map((e) => ({ url: e.name, transfer: e.transferSize, body: e.encodedBodySize, script: e.initiatorType === 'script' })),
+      };
+    });
+    let bytes = 0;
+    for (const entry of seen.entries) {
+      const response = responses.get(entry.url);
+      const headers = response ? await response.allHeaders() : {};
+      let body = entry.body;
+      if (response && !headers['content-encoding'] && COMPRESSIBLE.test(headers['content-type'] ?? '')) {
+        const content = await response.body().catch(() => null);
+        if (content) body = Math.min(body, gzipSync(content).length);
+      }
+      bytes += Math.max(0, entry.transfer - entry.body) + body;
+    }
+    return {
+      loadMs: seen.loadMs,
+      bytes,
+      rawBytes: seen.entries.reduce((sum, e) => sum + e.transfer, 0),
+      scripts: seen.scripts,
+      scriptBytes: seen.entries.filter((e) => e.script).reduce((sum, e) => sum + e.transfer, 0),
+    };
+  };
 }

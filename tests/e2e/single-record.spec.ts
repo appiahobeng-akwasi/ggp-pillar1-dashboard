@@ -221,9 +221,30 @@ test("a reform's scope note is edited, approved by someone else, and shows on Pa
   await expect(page).toHaveURL(/\/pathway\?reform=RA1&sent=reform&to=[0-9a-f-]{36}$/);
   await expect(page.getByTestId('sent')).toHaveText('Sent to E2E reformlead for approval. You will be notified when it is approved.');
   await expect(page.getByTestId('reform-scope-note')).toHaveText(before);
+  const first = await latestSubmission(owner);
+  expect(first.payload.rows[0]).toMatchObject({ entity: 'reform', op: 'update', id: 'RA1' });
+  expect(first.payload.rows[0]!.fields).toEqual({ scope_note: note });
+
+  // A second change while the first still waits replaces it (decision 208): one request for the
+  // approver, with what the first one changed kept.
+  await page.goto('/records/reform/RA1');
+  await page.getByLabel('Scope note').fill(`${note}, second thoughts`);
+  await chooseApprover(page, approver);
+  await page.getByTestId('record-send').click();
+  await expect(page).toHaveURL(/\/pathway\?reform=RA1&sent=reform&to=[0-9a-f-]{36}&replaced=1$/);
+  await expect(page.getByTestId('sent')).toContainText('It replaces your earlier change that was still waiting.');
+  const all = await query<{ status: string }>(
+    `select s.status from submissions s join app_users u on u.user_id = s.submitted_by
+      where u.email = $1 and s.payload -> 'rows' -> 0 ->> 'entity' = 'reform' order by s.created_at`,
+    [owner],
+  );
+  expect(all.map((s) => s.status)).toEqual(['withdrawn', 'proposed']);
+  await page.goto('/records/reform/RA1');
+  await page.getByLabel('Scope note').fill(note);
+  await chooseApprover(page, approver);
+  await page.getByTestId('record-send').click();
+  await expect(page).toHaveURL(/sent=reform/);
   const sent = await latestSubmission(owner);
-  expect(sent.payload.rows[0]).toMatchObject({ entity: 'reform', op: 'update', id: 'RA1' });
-  expect(sent.payload.rows[0]!.fields).toEqual({ scope_note: note });
 
   // The person who sent it may not approve it.
   await page.goto(`/approvals/${sent.submission_id}`);

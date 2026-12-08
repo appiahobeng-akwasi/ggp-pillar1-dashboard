@@ -41,7 +41,8 @@ if (Astro.request.method === 'POST') {
 }
 
 const data = allowed ? await loadEvidenceQueue(user, status) : null;
-const done = Astro.url.searchParams.get('done');
+// A refused action must not show the last success message from the address beside its error.
+const done = error ? null : Astro.url.searchParams.get('done');
 const total = data ? data.counts.pending + data.counts.validated + data.counts.rejected : 0;
 ---
 

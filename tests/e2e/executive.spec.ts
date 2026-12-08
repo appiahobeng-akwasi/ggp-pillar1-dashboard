@@ -36,7 +36,7 @@ test('the tiles and the delivery table give the same figures as the records', as
             (select count(*)::int from milestones m where m.archived_at is null and m.status <> 'cancelled' and m.reform_id = 'RA1') as ra1_total,
             (select count(*)::int from milestones m where m.archived_at is null and m.status = 'complete' and m.reform_id = 'RA1') as ra1_completed,
             (select count(*)::int from risks where status <> 'closed' and inherent_score >= 15) as risks,
-            (select count(*)::int from decisions where status = 'open') as decisions`,
+            (select count(*)::int from decisions where status in ('open', 'in_progress', 'on_hold')) as decisions`,
   );
   const tile = (name: string) => tileFigure(page, name);
   await expect(tile('reforms')).toHaveText('3');
@@ -341,7 +341,7 @@ test('the workstream and institution filters narrow every tile and panel alike, 
             (count(*) filter (where f.days_to_due between 0 and 30))::int as due,
             (count(*) filter (where f.is_stale and f.status <> 'complete'))::int as stale,
             (select count(*)::int from risks k where k.status <> 'closed' and k.inherent_score >= 15 and exists (select 1 from risk_links l where l.risk_id = k.risk_id and l.object_type = 'reform' and l.object_id = 'RA3')) as risks,
-            (select count(*)::int from decisions x where x.status = 'open' and exists (select 1 from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform' and l.object_id = 'RA3')) as decisions,
+            (select count(*)::int from decisions x where x.status in ('open', 'in_progress', 'on_hold') and exists (select 1 from decision_links l where l.decision_id = x.decision_id and l.object_type = 'reform' and l.object_id = 'RA3')) as decisions,
             (select count(*)::int from actions a where a.status = 'open' and (
                exists (select 1 from decision_links l where a.source_type = 'decision' and l.decision_id = a.source_id and l.object_type = 'reform' and l.object_id = 'RA3')
                or exists (select 1 from v_delivery_flags i where i.object_id = a.source_id and i.reform_id = 'RA3'))) as actions
@@ -395,7 +395,7 @@ test('the workstream and institution filters narrow every tile and panel alike, 
 
   // ---- One institution --------------------------------------------------------------------------
   await page.goto('/executive');
-  const [all] = await query<{ risks: number; decisions: number }>("select (select count(*)::int from risks where status <> 'closed' and inherent_score >= 15) as risks, (select count(*)::int from decisions where status = 'open') as decisions");
+  const [all] = await query<{ risks: number; decisions: number }>("select (select count(*)::int from risks where status <> 'closed' and inherent_score >= 15) as risks, (select count(*)::int from decisions where status in ('open', 'in_progress', 'on_hold')) as decisions");
   await filters.locator('select[name="institution"]').selectOption(institution);
   await filters.getByRole('button', { name: 'Apply' }).click();
   await expect(filters.locator('select[name="institution"]')).toHaveValue(institution);

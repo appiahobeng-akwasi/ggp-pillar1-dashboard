@@ -21,7 +21,10 @@ const line =
     : value.kind === 'merl'
       ? date && value.period
         ? t(lang, 'views.as_of_merl', { period: formatDate(value.period.slice(0, 10), lang), date })
-        : t(lang, 'views.as_of_merl_none')
+        : // Approved values loaded with the first data carry no approval date: say what is known.
+          value.period
+          ? t(lang, 'views.as_of_merl_period', { period: formatDate(value.period.slice(0, 10), lang) })
+          : t(lang, 'views.as_of_merl_none')
       : date
         ? t(lang, `views.as_of_${value.kind}`, { date })
         : t(lang, `views.as_of_${value.kind}_none`);

@@ -1,6 +1,7 @@
 // Sends the workbook by resumable upload (spec: resumable above 2 MB), then asks the server to
 // read and check it. Without JavaScript the form posts the file instead.
 import * as tus from 'tus-js-client';
+import { retryRule, tooLarge } from './upload-retry';
 
 const form = document.querySelector<HTMLFormElement>('#bulk-form');
 const input = form?.querySelector<HTMLInputElement>('#file');
@@ -13,6 +14,13 @@ if (form && input && status) {
     const file = input.files?.[0];
     if (!file) return;
     event.preventDefault();
+    // The server keeps nothing larger than this, so say so before sending it.
+    const limit = Number(form.dataset['maxBytes'] ?? 0);
+    if (limit > 0 && tooLarge(file.size, limit)) {
+      status.textContent = strings['tooBig'] ?? '';
+      return;
+    }
+    const mayRetry = retryRule();
     const previous = (form.elements.namedItem('previous') as HTMLInputElement | null)?.value ?? '';
     // "Send to" (decision 181): empty for anyone who may approve it.
     const approver = (form.elements.namedItem('approver_id') as HTMLSelectElement | null)?.value ?? '';
@@ -25,12 +33,14 @@ if (form && input && status) {
       onProgress: (sent, total) => {
         status.textContent = fill(strings['uploading'] ?? '', { name: file.name, percent: Math.floor((sent / total) * 100) });
       },
-      onShouldRetry: () => {
+      onShouldRetry: (error) => {
+        if (!mayRetry(error.originalResponse?.getStatus() ?? 0)) return false;
         status.textContent = strings['paused'] ?? '';
         return true;
       },
-      onError: () => {
-        status.textContent = strings['failed'] ?? '';
+      onError: (error) => {
+        const refused = 'originalResponse' in error ? error.originalResponse?.getStatus() : undefined;
+        status.textContent = (refused === 413 ? strings['tooBig'] : strings['failed']) ?? '';
       },
       onSuccess: async () => {
         status.textContent = strings['checking'] ?? '';

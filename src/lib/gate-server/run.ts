@@ -133,12 +133,14 @@ export async function runGateForSubmission(
 
 /**
  * Tells each person an update was entered for (decisions 31 and 33), so they can object if it is
- * wrong. Queued once per person and submission; sent by the scheduled jobs (build step 12).
+ * wrong. Queued once per person and submission. An in-app notice, like every other notice that
+ * names someone: it shows on their Notices page and is emailed with the rest (notices/tagged-send).
+ * It used to be queued as email only, so the page never showed it.
  */
 export async function notifyEnteredFor(db: pg.ClientBase, submissionId: string): Promise<void> {
   await db.query(
     `insert into notification_log (kind, person_id, channel, object_type, object_id, status)
-     select distinct 'entered_on_behalf', p.person_id, 'email', 'submission', s.submission_id::text, 'queued'
+     select distinct 'entered_on_behalf', p.person_id, 'in_app', 'submission', s.submission_id::text, 'queued'
        from submissions s
        cross join lateral (
          select s.on_behalf_of_person_id as person_id

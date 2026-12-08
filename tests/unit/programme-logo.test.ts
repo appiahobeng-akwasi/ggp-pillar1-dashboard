@@ -24,6 +24,7 @@ describe("the programme's logo", () => {
   it('is not carried inside every page: the menu loads it as a file, and only when it shows', () => {
     const menu = readFileSync(join(ROOT, 'src/components/Sidebar.astro'), 'utf8');
     expect(menu).not.toContain('logo-data');
+    expect(menu).not.toContain('LOGO_MARK_WEBP');
     expect(menu).toMatch(/<source [^>]*srcset=\{LOGO_MARK_SRC\}/);
     expect(menu).toMatch(/<img src=\{LOGO_SRC\}[^>]* loading="lazy"/);
   });

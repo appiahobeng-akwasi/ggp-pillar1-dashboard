@@ -76,9 +76,14 @@ export function buildUpdateRow(
     // A name or a type left blank is not a change: the record keeps what it has.
     if (required.includes(field) && (values[field] === null || values[field] === '')) continue;
     // The reason and impact belong to this change, not to the record (decision 107): send them
-    // whenever they are filled, even if the same words were given for an earlier change.
-    const perChange = (field === 'date_change_reason' || field === 'date_change_impact') && values[field] !== null && values[field] !== '';
-    if (perChange || !sameValue(values[field], item.record[field])) fields[field] = values[field];
+    // whenever they are filled, even if the same words were given for an earlier change. Left
+    // blank they say nothing, so they are not sent: the card always shows them empty, and a blank
+    // must not read as "remove the reason given last time".
+    if (field === 'date_change_reason' || field === 'date_change_impact') {
+      if (values[field] !== null && values[field] !== undefined && values[field] !== '') fields[field] = values[field];
+      continue;
+    }
+    if (!sameValue(values[field], item.record[field])) fields[field] = values[field];
   }
   return { entity: item.entity, op: 'update', id: item.id, fields, base_updated_at: item.version };
 }
@@ -110,8 +115,14 @@ export function attachedFiles(rows: readonly GateRow[], item: { entity: string; 
     }));
 }
 
+/**
+ * The evidence row for a file attached to an item. `upload` is null for the hints shown before
+ * sending: the browser does not know where the file was stored, only the details typed for it.
+ * Those details are what the scored checks read (Q08, Q19), so the score the card shows while
+ * typing is the score the server gives the same content.
+ */
 export function evidenceRow(
-  upload: { upload_id: string; file_name: string; file_path: string; file_sha256: string; file_mime: string; file_bytes: number },
+  upload: { upload_id: string; file_name: string; file_path: string; file_sha256: string; file_mime: string; file_bytes: number } | null,
   details: { title: string; evidenceType: string; evidenceDate: string | null; sourceInstitution: string | null },
   item: { entity: string; id: string },
 ): GateRow {
@@ -124,12 +135,9 @@ export function evidenceRow(
       evidence_date: details.evidenceDate,
       source_institution: details.sourceInstitution,
       access_level: 'restricted',
-      file_path: upload.file_path,
-      file_sha256: upload.file_sha256,
-      file_mime: upload.file_mime,
-      file_bytes: Number(upload.file_bytes),
+      ...(upload ? { file_path: upload.file_path, file_sha256: upload.file_sha256, file_mime: upload.file_mime, file_bytes: Number(upload.file_bytes) } : {}),
     },
     links: [{ object_type: item.entity, object_id: item.id }],
-    upload_id: upload.upload_id,
+    ...(upload ? { upload_id: upload.upload_id } : {}),
   };
 }

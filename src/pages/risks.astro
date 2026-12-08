@@ -254,12 +254,14 @@ const canRecord = mayRecord(user);
 const sentKind = Astro.url.searchParams.get('sent');
 // "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
 const sentTo = sentKind ? await approverName(user, Astro.url.searchParams.get('to')) : null;
-const sentMessage =
+const sentBase =
   sentKind !== 'risk' && sentKind !== 'risk_update'
     ? null
     : sentTo
       ? t(lang, 'approver.sent_to', { name: sentTo })
       : t(lang, sentKind === 'risk' ? 'record.sent_risk' : 'record.sent_risk_update');
+// A change to a risk replaces the sender's change to it that was still waiting (decision 208).
+const sentMessage = sentBase && Astro.url.searchParams.get('replaced') === '1' ? `${sentBase} ${t(lang, 'card.replaced')}` : sentBase;
 ---
 
 <Base title={t(lang, 'risks.title')}>

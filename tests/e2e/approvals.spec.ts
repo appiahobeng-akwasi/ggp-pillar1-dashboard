@@ -98,8 +98,14 @@ test('an approver returns an update with a note; the owner sees the note, fixes 
   await sendCatchUp(ownerPage, 'MS-811', lead);
   const id = await latestSubmission('MS-811', owner);
 
+  // The sender, who is not in their own queue, sees the same reform on it as the approver does.
+  await ownerPage.goto(`/approvals/${id}`);
+  await expect(ownerPage.locator('.detail-head .meta-line')).toContainText('RA2');
+  await expect(ownerPage.locator('.detail-head .meta-line')).not.toContainText('Programme-wide');
+
   const leadPage = await signedIn(browser, lead);
   await leadPage.goto(`/approvals/${id}`);
+  await expect(leadPage.locator('.detail-head .meta-line')).toContainText('RA2');
   await leadPage.getByTestId('decide-bar').getByText('Return for changes').click();
   await leadPage.getByLabel('What needs fixing (required)').fill('Attach the letter from the minister');
   await leadPage.getByRole('button', { name: 'Return with this note' }).click();

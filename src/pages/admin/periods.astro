@@ -30,7 +30,8 @@ if (allowed && canEdit && Astro.request.method === 'POST') {
 }
 
 const periods = allowed ? await listReportingPeriods(user.claims) : [];
-const saved = Astro.url.searchParams.get('saved') === '1';
+// Not beside an error: the address still says the last save worked.
+const saved = !errorCode && Astro.url.searchParams.get('saved') === '1';
 ---
 
 <Base title={t(lang, 'admin.periods_title')}>

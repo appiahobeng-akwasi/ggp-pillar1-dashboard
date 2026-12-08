@@ -72,6 +72,8 @@ test('a rejected upload and its fixed retry both appear on the data quality page
   await expect(adminPage).toHaveURL(/user=/);
   const rows = adminPage.locator(`[data-testid="attempts-list"] tr[data-submission="${id}"]`);
   await expect(rows).toHaveCount(2);
+  // The upload's page opens only for the person who sent the file, so nobody else gets a link to it.
+  await expect(rows.getByRole('link')).toHaveCount(0);
   await expect(rows.nth(0)).toContainText('Passed');
   await expect(rows.nth(1)).toContainText('Not passed');
   await expect(rows.nth(1)).toContainText('red problems');
@@ -244,4 +246,23 @@ test('a super administrator resets a lost authenticator app', async ({ browser }
   const again = await newPage(browser);
   await signIn(again, target);
   await expect(again.getByRole('button', { name: 'Start set-up' })).toBeVisible();
+});
+
+test('a refused change does not show the last "Changes saved." beside its error', async ({ browser }) => {
+  const superAdmin = await createAccount('cfgsaved', { role: 'super_admin' });
+  const page = await newPage(browser);
+  await signInAdmin(page, superAdmin);
+  await page.goto('/admin/rules');
+  // Saving the pass mark as it stands changes nothing and says it saved; the address now ends ?saved=1.
+  await page.getByTestId('threshold-form').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('config-saved')).toBeVisible();
+
+  // A value the server refuses, sent past the browser's own check.
+  await page.getByTestId('threshold-form').evaluate((form: HTMLFormElement) => {
+    form.noValidate = true;
+    (form.elements.namedItem('quality_score_min') as HTMLInputElement).value = '150';
+  });
+  await page.getByTestId('threshold-form').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('config-error')).toBeVisible();
+  await expect(page.getByTestId('config-saved')).toHaveCount(0);
 });
