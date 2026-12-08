@@ -12,7 +12,7 @@ import { retryRule, tooLarge } from './upload-retry';
 import { runGate } from '../lib/gate/engine';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import type { GateContext, GateRow } from '../lib/gate/types';
-import { buildUpdateRow, formValue, type DeliveryEntity } from '../lib/item-rows';
+import { buildUpdateRow, evidenceRow, formValue, type DeliveryEntity } from '../lib/item-rows';
 import { fieldFill, flaggedFields, tally } from '../lib/card-fill';
 import { draftStore, DRAFT_MAX_AGE_MS } from './draft-store';
 
@@ -111,11 +111,24 @@ function start(form: HTMLFormElement, config: Config): void {
     const values = Object.fromEntries(config.fields.map((field) => [field, formValue(field, control(field)?.value ?? null)]));
     const stored = config.context.stored?.[itemKey] ?? {};
     const update = buildUpdateRow({ entity: config.entity, id: config.id, record: stored, version: config.version }, values, config.fields);
-    // Each attached file counts as evidence linked to the item (B09). Only the item's own row
-    // is shown as hints; the server checks each file's details when the update is sent.
-    const evidence = [...pending.querySelectorAll<HTMLElement>('[data-upload-id]')].map(
-      (): GateRow => ({ entity: 'evidence_item', op: 'create', fields: {}, links: [{ object_type: config.entity, object_id: config.id }] }),
-    );
+    // Each attached file counts as evidence linked to the item (B09), with the details typed for
+    // it, as the server will read them: the score shown while typing is then the score it gives.
+    // Only the item's own row is shown as hints; a file's own points show when the update is sent.
+    const evidence = [...pending.querySelectorAll<HTMLElement>('[data-upload-id]')].map((box): GateRow => {
+      const uploadId = box.dataset['uploadId'] ?? '';
+      const typed = (name: string) => (form.elements.namedItem(`${name}_${uploadId}`) as HTMLInputElement | HTMLSelectElement | null)?.value.trim() ?? '';
+      return evidenceRow(
+        null,
+        {
+          // A blank title is saved as the file's name without its ending.
+          title: typed('evidence_title') || (box.dataset['fileName'] ?? '').replace(/\.[^.]+$/, ''),
+          evidenceType: typed('evidence_type') || 'other',
+          evidenceDate: typed('evidence_date') || null,
+          sourceInstitution: typed('evidence_source') || null,
+        },
+        { entity: config.entity, id: config.id },
+      );
+    });
     return [update, ...evidence];
   }
 
@@ -282,6 +295,7 @@ function start(form: HTMLFormElement, config: Config): void {
     const box = document.createElement('div');
     box.className = 'upload stack';
     box.dataset['uploadId'] = uploadId;
+    box.dataset['fileName'] = fileName;
     const field = (labelText: string, element: HTMLElement, id: string) => {
       const label = document.createElement('label');
       label.htmlFor = id;

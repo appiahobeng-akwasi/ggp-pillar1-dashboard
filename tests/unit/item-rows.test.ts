@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { attachedFiles, buildUpdateRow, cardFields, evidenceRow, formValue } from '../../src/lib/item-rows';
-import type { GateRow } from '../../src/lib/gate/types';
+import { runGate } from '../../src/lib/gate/engine';
+import type { GateContext, GateRow } from '../../src/lib/gate/types';
 
 const item = {
   entity: 'milestone' as const,
@@ -54,6 +55,41 @@ describe('update rows', () => {
       links: [{ object_type: 'milestone', object_id: 'MS-008' }],
       upload_id: 'u1',
     });
+  });
+});
+
+describe('the score shown while typing is the score the server gives', () => {
+  const upload = { upload_id: 'u1', file_name: 'minutes.pdf', file_path: 'evidence/2026/abc.pdf', file_sha256: 'abc', file_mime: 'application/pdf', file_bytes: 2048 };
+  const here = { entity: 'milestone', id: 'MS-008' };
+  const update: GateRow = { entity: 'milestone', op: 'update', id: 'MS-008', fields: { status: 'delayed', next_action: 'Call the minister' }, base_updated_at: 'v1' };
+  const context = {
+    today: '2026-12-08',
+    mode: 'gate',
+    lists: {
+      delivery_status: ['not_started', 'on_track', 'at_risk', 'delayed', 'blocked', 'complete', 'cancelled'],
+      evidence_type: ['meeting_minutes', 'letter', 'other'],
+      access_level: ['public', 'internal', 'external', 'restricted'],
+    },
+    existing: ['milestone:MS-008', 'reform:RA1'],
+    stored: { 'milestone:MS-008': { milestone_id: 'MS-008', reform_id: 'RA1', status: 'on_track', name: 'Decree signed', planned_date: '2027-03-01' } },
+  } as GateContext;
+  const score = (rows: GateRow[]) => runGate({ route: 'web_form', rows }, context).qualityScore;
+
+  it('with the details of each file filled in, and with them missing', () => {
+    const full = { title: 'Minutes of the working group', evidenceType: 'meeting_minutes', evidenceDate: '2026-11-05', sourceInstitution: 'MINAGRI' };
+    const bare = { title: 'minutes', evidenceType: 'other', evidenceDate: null, sourceInstitution: null };
+    for (const details of [full, bare]) {
+      // What the browser knows before sending (no stored file) against what the server checks.
+      expect(score([update, evidenceRow(null, details, here)])).toBe(score([update, evidenceRow(upload, details, here)]));
+    }
+    // Missing details cost points, and the browser now says so only when they are missing.
+    expect(score([update, evidenceRow(null, bare, here)])!).toBeLessThan(score([update, evidenceRow(null, full, here)])!);
+  });
+
+  it('a hint row carries no file and no upload', () => {
+    const row = evidenceRow(null, { title: 'Minutes', evidenceType: 'meeting_minutes', evidenceDate: null, sourceInstitution: null }, here);
+    expect(row.upload_id).toBeUndefined();
+    expect(Object.keys(row.fields ?? {})).toEqual(['title', 'evidence_type', 'evidence_date', 'source_institution', 'access_level']);
   });
 });
 

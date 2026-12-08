@@ -110,8 +110,14 @@ export function attachedFiles(rows: readonly GateRow[], item: { entity: string; 
     }));
 }
 
+/**
+ * The evidence row for a file attached to an item. `upload` is null for the hints shown before
+ * sending: the browser does not know where the file was stored, only the details typed for it.
+ * Those details are what the scored checks read (Q08, Q19), so the score the card shows while
+ * typing is the score the server gives the same content.
+ */
 export function evidenceRow(
-  upload: { upload_id: string; file_name: string; file_path: string; file_sha256: string; file_mime: string; file_bytes: number },
+  upload: { upload_id: string; file_name: string; file_path: string; file_sha256: string; file_mime: string; file_bytes: number } | null,
   details: { title: string; evidenceType: string; evidenceDate: string | null; sourceInstitution: string | null },
   item: { entity: string; id: string },
 ): GateRow {
@@ -124,12 +130,9 @@ export function evidenceRow(
       evidence_date: details.evidenceDate,
       source_institution: details.sourceInstitution,
       access_level: 'restricted',
-      file_path: upload.file_path,
-      file_sha256: upload.file_sha256,
-      file_mime: upload.file_mime,
-      file_bytes: Number(upload.file_bytes),
+      ...(upload ? { file_path: upload.file_path, file_sha256: upload.file_sha256, file_mime: upload.file_mime, file_bytes: Number(upload.file_bytes) } : {}),
     },
     links: [{ object_type: item.entity, object_id: item.id }],
-    upload_id: upload.upload_id,
+    ...(upload ? { upload_id: upload.upload_id } : {}),
   };
 }
