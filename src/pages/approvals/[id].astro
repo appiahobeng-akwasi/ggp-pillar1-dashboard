@@ -115,7 +115,8 @@ const checks = !review || review.quality.score === null ? null : errors.length >
 // The item the update is about: its first delivery row (evidence rows ride along with it).
 const DELIVERY = ['workstream', 'deliverable', 'activity', 'milestone'];
 const first = review?.rows.find((r) => DELIVERY.includes(r.entity)) ?? review?.rows[0];
-const reformIds = queue[at]?.reformIds ?? [];
+// From the update itself, not the reader's queue: the sender is not in their own queue.
+const reformIds = review?.reformIds ?? [];
 const typeLabel = (entity: string) => {
   if (entity === 'evidence_item') return t(lang, 'approvals.file_evidence');
   try {

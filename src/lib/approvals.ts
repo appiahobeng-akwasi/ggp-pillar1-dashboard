@@ -107,6 +107,8 @@ export type Review = {
   status: string;
   route: string;
   createdAt: string;
+  /** The reforms its rows belong to; empty for programme-wide rows. Read from the update itself, so the sender sees what the approver sees. */
+  reformIds: string[];
   submittedBy: string;
   onBehalfOf: string | null;
   /** The approver the sender chose (decision 168), and whether that is the person reading. */
@@ -148,6 +150,7 @@ export async function loadReview(user: User, submissionId: string, page: number,
       route: string;
       created_at: string;
       payload: { rows?: GateRow[] };
+      reform_ids: string[] | null;
       submitted_by: string;
       on_behalf: string | null;
       on_behalf_channel: string | null;
@@ -157,7 +160,7 @@ export async function loadReview(user: User, submissionId: string, page: number,
       sent_to: string | null;
       sent_to_me: boolean;
     }>(
-      `select s.status, s.route, s.created_at::text, s.payload, s.dq_run_id, coalesce(user_display_name(s.submitted_by), '') as submitted_by, pb.full_name as on_behalf,
+      `select s.status, s.route, s.created_at::text, s.payload, s.reform_ids, s.dq_run_id, coalesce(user_display_name(s.submitted_by), '') as submitted_by, pb.full_name as on_behalf,
               s.on_behalf_channel, s.on_behalf_received_on::text, s.on_behalf_note,
               case when s.assigned_approver is not null then coalesce(user_display_name(s.assigned_approver), '') end as sent_to,
               s.assigned_approver is not distinct from (select (me()).user_id) as sent_to_me
@@ -253,6 +256,7 @@ export async function loadReview(user: User, submissionId: string, page: number,
       runId: submission.dq_run_id,
       status: submission.status,
       route: submission.route,
+      reformIds: submission.reform_ids ?? [],
       createdAt: submission.created_at,
       submittedBy: submission.submitted_by,
       onBehalfOf: submission.on_behalf,
