@@ -283,7 +283,7 @@ Administrators can run `npm run workplan:convert -- "work plan.xlsx"` to get the
 - Only programme admins (and super_admin) can enter updates for someone else (decision 30). The database enforces this: other roles cannot create on-behalf submissions, and approval refuses per-row reporters in their uploads.
 - Each on-behalf entry records the person, how and when it was received, an optional note and an optional file showing the instruction (decisions 31 and 32). The audit log records the person for every change.
 - In bulk uploads by the Secretariat, each row's reported_by_email becomes that row's person (decision 33): the audit log, the scope check (B11) and four-eyes all work per row.
-- The person is sent a notice (`entered_on_behalf`) when the entry passes the gate.
+- The person is sent a notice (`entered_on_behalf`) when the entry passes the gate. It shows on their Notices page and is emailed to them.
 - Items show "Last updated …, entered by A for B" from the audit log, through `item_last_update()`, for internal users only.
 - An item's Activity tab (sent, approved, returned, by whom, with the approver's note) comes from `item_activity()` (migration 0020). It returns rows only to the item's owner, the leads of its reform and administrators (decision 81); the tests in `tests/db/activity.test.ts` check each role.
 

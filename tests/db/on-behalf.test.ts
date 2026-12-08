@@ -139,11 +139,13 @@ describe('telling people an update was entered for them', () => {
       await passGate(client, id, users.programme_admin);
       await notifyEnteredFor(client, id);
       await notifyEnteredFor(client, id);
-      const { rows } = await client.query<{ person_id: string }>(
-        "select person_id from notification_log where kind = 'entered_on_behalf' and object_id = $1 order by person_id",
+      const { rows } = await client.query<{ person_id: string; channel: string }>(
+        "select person_id, channel from notification_log where kind = 'entered_on_behalf' and object_id = $1 order by person_id",
         [id],
       );
       expect(rows.map((r) => r.person_id)).toEqual([a, b].sort());
+      // In the app, so the Notices page shows it; the email follows from the same row.
+      expect(rows.map((r) => r.channel)).toEqual(['in_app', 'in_app']);
     });
   });
 });
