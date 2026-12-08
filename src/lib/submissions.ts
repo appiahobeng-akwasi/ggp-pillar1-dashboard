@@ -31,13 +31,15 @@ export function submissionFixHref(item: {
 /** Where to re-open the form for a non-bulk submission shown on /submissions/[id]. */
 export function submissionFormHref(row: GateRow | undefined): string | null {
   if (!row) return null;
-  const id = row.id ? encodeURIComponent(row.id) : null;
+  const id = row.op === 'update' && row.id ? encodeURIComponent(row.id) : null;
   if (['workstream', 'deliverable', 'activity', 'milestone'].includes(row.entity)) {
     return id ? `/items/${row.entity}/${id}` : `/items/${row.entity}/new`;
   }
   if (row.entity === 'risk') return id ? `/records/risk/${id}` : '/records/risk/new';
-  if (row.entity === 'decision') return '/records/decision/new';
+  if (row.entity === 'decision') return id ? `/records/decision/${id}` : '/records/decision/new';
+  if (row.entity === 'action') return id ? `/records/action/${id}` : '/records/action/new';
   if (row.entity === 'reform' && id) return `/records/reform/${id}`;
+  if (row.entity === 'reform_stage') return id ? `/pathway?stage=${id}` : '/pathway';
   return null;
 }
 
