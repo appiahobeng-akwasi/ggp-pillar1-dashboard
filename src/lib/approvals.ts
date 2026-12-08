@@ -6,6 +6,7 @@ import { ENTITY_TABLES } from './entity-tables';
 import { ENTITY_SPECS } from './gate/entities';
 import type { GateRow } from './gate/types';
 import { t, type Lang, type MessageKey } from '../i18n';
+import { logError } from './errors';
 import { asUser, inServerTransaction } from './server-db';
 
 type User = NonNullable<App.Locals['user']>;
@@ -279,7 +280,7 @@ export async function loadReview(user: User, submissionId: string, page: number,
 }
 
 /** `autoReturned`: the approval was refused by a live check and the update went back to its sender (decision 190). */
-export type ActionResult = { ok: true; autoReturned?: string; cheer?: Cheer } | { ok: false; code: string };
+export type ActionResult = { ok: true; autoReturned?: string; cheer?: Cheer } | { ok: false; code: string; reference?: string };
 
 /**
  * What an approval moved on, for the little celebration (decision 192): a reform's stage
@@ -313,9 +314,11 @@ async function cheerFor(submissionId: string): Promise<Cheer | undefined> {
  * Refusals the sender has to fix (the approval's live checks and the like, each one an error whose
  * message ends "Return it"): the update goes straight back to the sender with the reason, so it
  * never sits waiting with nobody told. Refusals the approver can resolve (W02, W04, W05, W06,
- * W11) stay with the approver.
+ * W11) stay with the approver. W12 is not raised by the workflow functions: it is the database
+ * refusing a row because a detail it needs is empty (a new item sent with no name), which no
+ * blocking rule catches at the gate.
  */
-export const AUTO_RETURN_CODES = ['W03', 'W07', 'W08', 'W10', 'B01', 'B03', 'B11', 'B12', 'B15', 'B18', 'B19'] as const;
+export const AUTO_RETURN_CODES = ['W03', 'W07', 'W08', 'W10', 'W12', 'B01', 'B03', 'B11', 'B12', 'B15', 'B18', 'B19'] as const;
 const isAutoReturn = (code: string) => (AUTO_RETURN_CODES as readonly string[]).includes(code);
 
 /** The return note, in the sender's language: who tried, and what the sender must do. */
@@ -324,13 +327,15 @@ export function autoReturnNote(lang: Lang, approver: string, code: string): stri
 }
 
 /** Codes the approvals screen has its own message for; any other failure gets the general one. */
-export const APPROVAL_ERROR_CODES = ['W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W10', 'W11', 'B01', 'B03', 'B11', 'B12', 'B15', 'B18', 'B19'] as const;
+export const APPROVAL_ERROR_CODES = ['W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W10', 'W11', 'W12', 'B01', 'B03', 'B11', 'B12', 'B15', 'B18', 'B19'] as const;
 
 /** The workflow code at the start of a database error (W05, B11 ...), or 'other'. */
 export function errorCode(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   // The same file attached twice (or already on another record) breaks the one-file rule at approval.
   if (/evidence_items_file_sha256/.test(message)) return 'B15';
+  // Postgres 23502, not_null_violation: a row was sent without a detail the record cannot be saved without.
+  if ((error as { code?: unknown } | null)?.code === '23502') return 'W12';
   const code = /^(W\d\d|B\d\d)\b/.exec(message)?.[1];
   return code && (APPROVAL_ERROR_CODES as readonly string[]).includes(code) ? code : 'other';
 }
@@ -346,7 +351,10 @@ export async function approve(user: User, submissionId: string, note: string | n
     return cheer ? { ok: true, cheer } : { ok: true };
   } catch (error) {
     const code = errorCode(error);
-    if (!isAutoReturn(code)) return { ok: false, code };
+    // A failure with no message of its own must not vanish: it is logged, and the approver is given
+    // the reference to quote. W12 is logged too, since it means the gate let an incomplete row through.
+    const reference = code === 'other' || code === 'W12' ? await logFailure(user, submissionId, 'approve', error) : undefined;
+    if (!isAutoReturn(code)) return reference ? { ok: false, code, reference } : { ok: false, code };
     // The approval changed nothing (its transaction rolled back). Send it back to the sender, in
     // their language, as the approver: the usual notice and email tell them (decision 190).
     // The sender's language only, read by the server: an approver who is not an administrator may
@@ -369,8 +377,24 @@ export async function returnForChanges(user: User, submissionId: string, note: s
     await asUser(user.claims, (db) => db.query('select return_submission($1, $2, $3)', [submissionId, note, runId]));
     return { ok: true };
   } catch (error) {
-    return { ok: false, code: errorCode(error) };
+    const code = errorCode(error);
+    if (code !== 'other') return { ok: false, code };
+    return { ok: false, code, reference: await logFailure(user, submissionId, 'return', error) };
   }
+}
+
+/** Saves an approval or return that failed for a reason the screen cannot name, and gives its reference. */
+function logFailure(user: User, submissionId: string, action: 'approve' | 'return', error: unknown): Promise<string> {
+  const column = (error as { column?: unknown } | null)?.column;
+  const table = (error as { table?: unknown } | null)?.table;
+  return logError({
+    source: 'request',
+    error,
+    method: 'POST',
+    path: `/approvals/${submissionId}`,
+    userId: user.userId,
+    detail: { action, table: typeof table === 'string' ? table : null, column: typeof column === 'string' ? column : null },
+  });
 }
 
 /** Decision 37: only "nothing changed" confirmations may be approved together. Each is its own transaction. */

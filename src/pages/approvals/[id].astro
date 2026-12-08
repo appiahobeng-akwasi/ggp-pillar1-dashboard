@@ -36,6 +36,7 @@ const next = at >= 0 ? queue[at + 1] : undefined;
 const after = next ?? prev;
 
 let error: string | null = null;
+let errorReference: string | null = null;
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const action = form.get('action');
@@ -54,6 +55,7 @@ if (Astro.request.method === 'POST') {
   const cheer = result.ok && result.cheer ? `&cheer=${result.cheer}` : '';
   if (result.ok) return Astro.redirect(after ? `/approvals/${after.submissionId}?done=${done}${cheer}` : `/approvals?done=${done}${cheer}`, 303);
   error = result.code;
+  errorReference = result.reference ?? null;
 }
 
 const page = pageNumber(Astro.url.searchParams.get('page'));
@@ -179,6 +181,7 @@ const title = !review
             {error && (
               <p class="error" role="alert" data-testid="approval-error">
                 {t(lang, `approvals.error_${error}` as MessageKey)}
+                {errorReference && <span data-testid="approval-error-reference"> {t(lang, 'approvals.error_reference', { reference: errorReference })}</span>}
               </p>
             )}
 

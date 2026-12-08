@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import * as XLSX from 'xlsx';
 import { csv, workbook, type BookSpec } from '../support/workbooks';
-import { addMilestone, afterTest, createAccount, query, removeTestRecords, removeWorkstreams, RUN, signIn } from './helpers';
+import { addMilestone, afterTest, chooseApprover, createAccount, query, removeMilestones, removeTestRecords, removeWorkstreams, RUN, signIn } from './helpers';
 
 // Records of this file's own: milestones MS-820 and MS-821, and what the 1.2.0 upload creates
 // (workstream WS-RA3-86, instrument DL-RA3-860, activity AC-RA3-8600).
@@ -317,4 +317,53 @@ test('Send to on a bulk upload: a person who cannot approve every row is caught,
   await expect(page.getByTestId('sent-to')).toHaveText('Sent to E2E bulksendto3 for approval. You will be notified when it is approved.');
   const sent = await query<{ status: string; to_chosen: boolean }>('select status, assigned_approver = $2 as to_chosen from submissions where submission_id = $1', [id, await idOf(ra3Lead)]);
   expect(sent[0]).toEqual({ status: 'proposed', to_chosen: true });
+});
+
+test('a new row the database cannot save goes back to its sender with the reason, and is logged', async ({ browser }) => {
+  // No blocking rule asks a new row for its name, so the file passes the checks (Q08 only lowers
+  // the score). The approval used to fail with no reason given and nothing logged.
+  const sender = await createAccount('nonamelead', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
+  const approver = await createAccount('nonameapprover', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
+  afterTest(() => removeMilestones('MS-822'));
+  const file = workbook({
+    sheets: {
+      Milestones: [
+        {
+          milestone_id: 'MS-822',
+          reform_id: 'RA1',
+          milestone_type: 'consultation',
+          pathway_stage: 'consultation',
+          is_decision_gate: 'no',
+          owner_email: sender,
+          planned_date: new Date(Date.UTC(2027, 1, 26)),
+          status: 'not_started',
+          next_action: `Book the room. Test run ${RUN}`,
+        },
+      ],
+    },
+  });
+  const senderPage = await (await browser.newContext()).newPage();
+  await signIn(senderPage, sender);
+  await senderPage.goto('/uploads');
+  await senderPage.getByLabel(FILE_LABEL).setInputFiles({ name: 'no-name.xlsx', mimeType: 'application/octet-stream', buffer: file });
+  await chooseApprover(senderPage, approver);
+  await senderPage.getByRole('button', { name: 'Upload and check' }).click();
+  await senderPage.waitForURL(/\/uploads\/[0-9a-f-]{36}$/);
+  const id = uploadIdFrom(senderPage.url());
+  await expect(senderPage.getByTestId('summary')).toContainText('waiting for approval');
+
+  const approverPage = await (await browser.newContext()).newPage();
+  await signIn(approverPage, approver);
+  await approverPage.goto(`/approvals/${id}`);
+  await approverPage.getByRole('button', { name: 'Approve' }).click();
+  await expect(approverPage.getByTestId('done')).toContainText('it went back to the person who sent it');
+  await expect(approverPage.getByTestId('done')).toContainText('such as the name of a new item');
+  const rows = await query<{ status: string; review_note: string; created: number }>(
+    "select s.status, s.review_note, (select count(*)::int from milestones where milestone_id = 'MS-822') as created from submissions s where s.submission_id = $1",
+    [id],
+  );
+  expect(rows[0]).toMatchObject({ status: 'returned', created: 0 });
+  expect(rows[0]!.review_note).toContain('Fill it in and send it again.');
+  const logged = await query<{ column: string | null }>("select detail ->> 'column' as column from error_log where path = $1", [`/approvals/${id}`]);
+  expect(logged).toEqual([{ column: 'name' }]);
 });
