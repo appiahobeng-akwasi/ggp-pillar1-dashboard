@@ -153,11 +153,14 @@ Uploads go in 1 MB pieces, under Vercel's 4.5 MB limit for one request.
 **Moving off this host.** Back up with `npm run backup`, restore into the new Postgres with
 `npm run restore`, copy the files with the same backup, set the same environment variables, and
 build with the default Node adapter (`npm run build`, then `node dist/server/entry.mjs`).
+The Node server does not compress what it sends. Turn compression on at the new host, or put a
+proxy that compresses (gzip or Brotli) in front of it, as Vercel does today: the page budget of
+section 7 counts on it (decision 212).
 
 ## 7. Low-bandwidth design rules
 
 - Server-render every view; hydrate only interactive islands.
-- First load ≤ 300 KB JS compressed; each view ≤ 150 KB data on first paint; paginate at 50 rows.
+- First load ≤ 300 KB JS compressed; each view ≤ 150 KB on first paint, counted as it travels with text compressed (decision 212); paginate at 50 rows.
 - Compress images in the browser before upload; resumable uploads above 2 MB.
 - Cache lookups and labels in the browser; send only changed fields on update.
 - Test every release on a throttled "Slow 3G" profile and on a low-end Android phone.
