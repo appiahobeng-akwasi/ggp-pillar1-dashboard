@@ -36,8 +36,10 @@ const png = quantised;
 // cost every page its weight, on every width (decision 41).
 const mark = await logo().extract({ left: 0, top: 0, width: info.height, height: info.height }).webp({ lossless: true, effort: 6 }).toBuffer();
 writeFileSync(join(ROOT, 'public/brand/croissance-verte.webp'), webp);
-writeFileSync(join(ROOT, 'public/brand/croissance-verte-mark.webp'), mark);
 writeFileSync(join(ROOT, 'public/brand/croissance-verte.png'), png);
+// The mark as a file too: the menu shows it at tablet width, and a file is fetched only there,
+// where a copy inside the page would be sent to every phone and laptop as well.
+writeFileSync(join(ROOT, 'public/brand/croissance-verte-mark.webp'), mark);
 writeFileSync(
   join(ROOT, 'src/lib/brand/logo-data.ts'),
   `// The programme's logo carried inside files (report, review pack, slides, user guides). Written by

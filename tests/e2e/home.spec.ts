@@ -2,7 +2,7 @@
 // without JavaScript), the pages for the reader's role, what needs them, recent activity read
 // through row-level security, and the Slow 3G budget (decision 41).
 import { expect, test } from '@playwright/test';
-import { addMilestone, createAccount, removeTestRecords, signIn } from './helpers';
+import { addMilestone, createAccount, removeTestRecords, signIn, weighPage } from './helpers';
 
 // Records of this file's own: milestones MS-776 to MS-779.
 test.afterEach(removeTestRecords);
@@ -160,19 +160,11 @@ test('on a phone over Slow 3G the home page is usable within 8 seconds, under 15
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 2000, downloadThroughput: 50_000, uploadThroughput: 50_000 });
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
 
+  // The budget counts what travels from a host that compresses text (decision 212).
+  const weigh = weighPage(page);
   await page.goto('/home', { waitUntil: 'load', timeout: 30_000 });
-  const measured = await page.evaluate(() => {
-    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-    const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
-    return {
-      loadMs: nav.loadEventEnd - nav.startTime,
-      bytes: nav.transferSize + resources.reduce((sum, r) => sum + r.transferSize, 0),
-      scripts: [...document.scripts].filter((s) => s.type !== 'application/json').length,
-      scriptBytes: resources.filter((r) => r.initiatorType === 'script').reduce((sum, r) => sum + r.transferSize, 0),
-      sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    };
-  });
-  console.log(`/ on Slow 3G: ${Math.round(measured.loadMs)} ms, ${Math.round(measured.bytes / 1024)} KB, ${measured.scripts} scripts (${measured.scriptBytes} bytes downloaded)`);
+  const measured = { ...(await weigh()), sideways: await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) };
+  console.log(`/ on Slow 3G: ${Math.round(measured.loadMs)} ms, ${Math.round(measured.bytes / 1024)} KB compressed (${Math.round(measured.rawBytes / 1024)} KB uncompressed), ${measured.scripts} scripts (${measured.scriptBytes} bytes downloaded)`);
   expect(measured.loadMs).toBeLessThan(8000);
   expect(measured.bytes).toBeLessThan(150 * 1024);
   // The shared shortcut script and the suggestions, both small enough to sit in the page.

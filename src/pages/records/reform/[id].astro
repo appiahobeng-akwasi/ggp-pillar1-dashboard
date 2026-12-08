@@ -74,10 +74,12 @@ if (Astro.request.method === 'POST') {
     // Nothing is sent until someone who may approve it is chosen.
   } else {
     const chosenApprover = approvers.length > 0 ? (approverChoice ?? null) : null;
-    const sent = await sendUpdate(user, [row], submissionId, null, formToken, chosenApprover);
+    // One waiting change per record for each sender (decision 208): a second change to the reform's
+    // details replaces the first while it still waits, and keeps what the first one changed.
+    const sent = await sendUpdate(user, [row], submissionId, null, formToken, chosenApprover, { keepFields: true });
     submissionId = sent.submissionId;
     if (sent.result.outcome === 'pass') {
-      const next = sentLink(backHref, chosenApprover, 'reform');
+      const next = sentLink(backHref, chosenApprover, 'reform', sent.replaced > 0 ? { replaced: '1' } : {});
       if (wantsJson) return Response.json({ ok: true, redirect: next });
       return Astro.redirect(next, 303);
     }

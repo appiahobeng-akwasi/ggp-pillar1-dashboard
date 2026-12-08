@@ -1,12 +1,13 @@
 // Notices about something a person was named on (decision 171): made owner of an item, a risk, an
 // action or a decision's follow-up; chosen to approve an update; their own update approved or
-// returned; an update entered for them; training suggested to them. Each also goes by email,
+// returned; an update entered for them; training suggested to them; evidence they attached
+// rejected. Each also goes by email,
 // soon after it happens, bundled into one email per person. Pure: tagged-send.ts finds and sends.
 import { t, type Lang, type MessageKey } from '../../i18n';
 import { brandedEmail, button, callout, escapeHtml, para, rows } from '../email/brand';
 import { itemLabel, itemPath } from '../jobs/messages';
 
-export const TAGGED_KINDS = ['assigned', 'approval_needed', 'submission_approved', 'submission_returned', 'entered_on_behalf', 'training_suggested'] as const;
+export const TAGGED_KINDS = ['assigned', 'approval_needed', 'submission_approved', 'submission_returned', 'entered_on_behalf', 'training_suggested', 'evidence_rejected'] as const;
 export type TaggedKind = (typeof TAGGED_KINDS)[number];
 /** Only notices this recent are emailed, so a notice from long ago never arrives as news. */
 export const TAGGED_WINDOW_HOURS = 24;
@@ -19,6 +20,8 @@ export type TaggedNotice = {
   name: string | null;
   /** Why an update was returned, as the approver wrote it. */
   reviewNote: string | null;
+  /** What the notice itself carries: for rejected evidence, its title and the reason given. */
+  detail?: Record<string, unknown> | null;
 };
 
 const DELIVERY = ['workstream', 'deliverable', 'activity', 'milestone'];
@@ -59,6 +62,11 @@ export function taggedText(lang: Lang, n: TaggedNotice): string {
       return t(lang, 'notices.entered_on_behalf');
     case 'training_suggested':
       return t(lang, 'notices.training', { rules: ruleList(lang, n.objectId ?? '') });
+    case 'evidence_rejected': {
+      const title = typeof n.detail?.['title'] === 'string' ? n.detail['title'] : (n.objectId ?? '');
+      const reason = typeof n.detail?.['reason'] === 'string' ? n.detail['reason'] : '';
+      return reason ? t(lang, 'notices.evidence_rejected', { title, reason }) : t(lang, 'notices.evidence_rejected_no_reason', { title });
+    }
   }
 }
 

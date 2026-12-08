@@ -19,7 +19,7 @@ const { lang } = Astro.locals;
 const days = (text: string) => daysSince(text);
 // A bulk upload is named by its file; anything else by its item (an update card may also carry evidence rows).
 const titleOf = (q: QueueItem) =>
-  q.route === 'bulk_upload' || !q.first ? (q.fileName ?? t(lang, 'approvals.rows', { n: q.rowCount })) : firstItemTitle(q.first);
+  q.route === 'bulk_upload' || !q.first ? (q.fileName ?? (q.rowCount === 1 ? t(lang, 'approvals.rows_one') : t(lang, 'approvals.rows', { n: q.rowCount }))) : firstItemTitle(q.first);
 const groups = [...new Set(queue.map((q) => q.submittedBy))].map((name) => ({ name, items: queue.filter((q) => q.submittedBy === name) }));
 ---
 

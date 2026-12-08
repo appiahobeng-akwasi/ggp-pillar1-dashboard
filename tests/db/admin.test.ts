@@ -263,6 +263,21 @@ describe('data quality figures (docs/03 section 7)', () => {
     });
   });
 
+  it('the trend counts attempts refused before a score, as the headline does', async () => {
+    await withUsers(client, async (users) => {
+      await fixture(users);
+      // A workbook refused at file level: a first attempt, a reject, no score.
+      const refused = await addChain({ user: users.lead_ra1, milestone: ra1, at: '2031-06-07T08:00:00Z', outcomes: ['reject'] });
+      await actAsServer(client);
+      await client.query("update dq_runs set quality_score = null, reject_reason = 'file_rules' where submission_id = $1", [refused]);
+      await actAs(client, users.programme_admin);
+      const report = await buildReport(client, { ...ALL, period: '2031-06' }, 1, NOW);
+      const june = report.trend.find((t) => t.month === '2031-06-01')!;
+      expect(report.headline).toMatchObject({ attempts: 8, firstAttempts: 7, firstTimePassRate: 42.9 });
+      expect(june).toMatchObject({ runs: report.headline.attempts, passRate: report.headline.firstTimePassRate, score: report.headline.averageScore });
+    });
+  });
+
   it('training is suggested under 60% over the last five submissions, with the top three rules', async () => {
     await withUsers(client, async (users) => {
       await fixture(users);

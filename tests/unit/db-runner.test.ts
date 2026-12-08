@@ -80,6 +80,7 @@ describe('sqlFiles()', () => {
       'migration:0050_performance_indexes.sql',
       'migration:0051_instruments_view_optimization.sql',
       'migration:0052_stages_in_order.sql',
+      'migration:0053_evidence_rejected_notice.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',

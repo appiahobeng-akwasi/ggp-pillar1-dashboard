@@ -131,6 +131,8 @@ export type Attempt = {
   outcome: string;
   rejectReason: string | null;
   isUpload: boolean;
+  /** Who ran the check: an upload's page opens only for the person who sent the file. */
+  runBy: string;
 };
 
 const num = (value: unknown): number | null => (value === null || value === undefined ? null : Number(value));
@@ -279,15 +281,19 @@ async function timeToFix(db: pg.ClientBase, p: unknown[]): Promise<TimeToFix> {
   };
 }
 
-/** Twelve months of average score and first-time pass rate; route, reform and person filters apply. */
+/**
+ * Twelve months of average score and first-time pass rate; route, reform and person filters apply.
+ * Every attempt counts, as in the headline: a file refused before it could be scored is still a
+ * first attempt that did not pass. Leaving those out made the month's rate differ from the tile's.
+ */
 async function trend(db: pg.ClientBase, filter: Filter, now: Date): Promise<TrendPoint[]> {
   const { rows } = await db.query(
     `with ${RUNS}
      select to_char(started_at at time zone 'Africa/Kinshasa', 'YYYY-MM') || '-01' as month,
             round(avg(quality_score), 1) as score, count(*)::int as runs,
             round(100.0 * count(*) filter (where attempt_no = 1 and outcome = 'pass') / nullif(count(*) filter (where attempt_no = 1), 0), 1) as rate
-       from runs where quality_score is not null
-      group by 1 order by 1`,
+       from runs
+      group by 1 having count(quality_score) > 0 order by 1`,
     params({ ...filter, period: 'last12' }, now),
   );
   return rows.map((r) => ({
@@ -319,7 +325,7 @@ async function attempts(db: pg.ClientBase, p: unknown[], page: number): Promise<
   const { rows } = await db.query(
     `with ${RUNS}
      select r.dq_run_id, r.submission_id, r.started_at::text, coalesce(pp.full_name, u.email) as name, r.route, r.attempt_no,
-            r.quality_score, r.outcome, r.reject_reason, r.batch_id is not null as is_upload, count(*) over ()::int as total
+            r.quality_score, r.outcome, r.reject_reason, r.batch_id is not null as is_upload, r.run_by::text as run_by, count(*) over ()::int as total
        from runs r join app_users u on u.user_id = r.run_by left join people pp on pp.person_id = u.person_id
       order by r.started_at desc, r.attempt_no desc
       limit ${PAGE_SIZE} offset $6`,
@@ -338,6 +344,7 @@ async function attempts(db: pg.ClientBase, p: unknown[], page: number): Promise<
       outcome: r.outcome,
       rejectReason: r.reject_reason,
       isUpload: r.is_upload,
+      runBy: r.run_by,
     })),
   };
 }

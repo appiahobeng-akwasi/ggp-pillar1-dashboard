@@ -229,7 +229,7 @@ const pagedRaci = paginate(raciForReform);
       </div>
     )}
   </div>
-  {sentKind && <Toast testId="sent" message={sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, `record.sent_${sentKind}` as MessageKey)} />}
+  {sentKind && <Toast testId="sent" message={`${sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, `record.sent_${sentKind}` as MessageKey)}${Astro.url.searchParams.get('replaced') === '1' ? ` ${t(lang, 'card.replaced')}` : ''}`} />}
       <>
         <DataAsOf value={data.asOf} />
         {institutional && <p class="notice" data-testid="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}

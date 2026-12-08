@@ -262,6 +262,7 @@ When an approval completes a milestone or moves a reform on to its next stage, a
 - an update is waiting for your approval;
 - your update is approved, or returned (with the note);
 - an update was entered for you;
+- evidence you attached was not accepted (with the reason, and a link to the item so you can attach a corrected file);
 - an administrator suggests training on the checks you trip most often.
 
 Each of these also comes by email, soon after it happens: one email with everything that named you since the last one. These emails come even if you turned off the daily email, because someone is waiting on you.

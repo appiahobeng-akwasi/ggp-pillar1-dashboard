@@ -79,8 +79,9 @@ const pageLink = (n: number) => {
   <DqSummary headline={report.headline} />
 
   <div class="overview">
-    <section class="card" aria-labelledby="my-trend-title">
-      <h2 id="my-trend-title">{t(lang, 'dq.trend_title')}</h2>
+    <section class="card" aria-labelledby="my-trend-heading">
+      {/* Not "my-trend-title": the chart below gives that id to its own title. */}
+      <h2 id="my-trend-heading">{t(lang, 'dq.trend_title')}</h2>
       {report.trend.length === 0 ? (
         <EmptyState icon="quality" title={t(lang, 'dq.trend_none_title')} message={t(lang, 'views.trend_none')} testId="trend-empty" />
       ) : (

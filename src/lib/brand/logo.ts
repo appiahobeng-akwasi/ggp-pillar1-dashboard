@@ -7,7 +7,7 @@ import { t, type Lang } from '../../i18n';
 import { LOGO_SIZE } from './logo-data';
 
 export const LOGO_SRC = '/brand/croissance-verte.webp';
-/** The round mark alone, used when the sidebar collapses to icons on medium screens. */
+/** The round mark alone, for the menu when it collapses to icons at tablet width, where the full logo does not fit. */
 export const LOGO_MARK_SRC = '/brand/croissance-verte-mark.webp';
 /** The PNG emails link to: some email clients cannot show WebP. */
 export const LOGO_PNG_PATH = '/brand/croissance-verte.png';

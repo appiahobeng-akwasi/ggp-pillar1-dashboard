@@ -457,7 +457,7 @@ if (problems.length === 0) {
   const values = Object.fromEntries(fields.map((field) => [field, formValue(field, value(field))]));
   const rows: GateRow[] = [
     buildUpdateRow({ entity, id, record, version: item.version }, values, fields),
-    ...pendingUploads.map((): GateRow => ({ entity: 'evidence_item', op: 'create', fields: {}, links: [{ object_type: entity, object_id: id }] })),
+    ...pendingUploads.map((u) => evidenceRow(null, { title: u.title, evidenceType: u.evidenceType, evidenceDate: u.evidenceDate || null, sourceInstitution: u.source || null }, { entity, id })),
   ];
   shown = runGate({ route: 'web_form', rows }, context)
     .findings.filter((f) => f.severity !== 'fixed' && (f.rowRef === null || f.rowRef === 1))
@@ -900,7 +900,7 @@ const fieldLabel = (field: string) => t(lang, (field === 'owner_person_id' ? 'ca
               <p class="hint">{t(lang, 'evidence.add_hint')}</p>
               <div id="pending-uploads" class="stack">
                 {pendingUploads.map((u) => (
-                  <div class="upload" data-upload-id={u.uploadId}>
+                  <div class="upload" data-upload-id={u.uploadId} data-file-name={u.fileName}>
                     <input type="hidden" name="evidence_upload_id" value={u.uploadId} />
                     <p>
                       <a href={`/evidence/uploads/${u.uploadId}`}>{u.fileName}</a> {t(lang, 'evidence.attached')}

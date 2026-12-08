@@ -14,7 +14,7 @@ const notices = await asUser(user.claims, async (db) => {
   const { rows } = await db.query<Notice>(
     `select n.kind, n.sent_at::text, n.read_at::text, n.object_type, n.object_id, n.detail, s.route, s.review_note,
             coalesce(i.name, k.description, a.description, d.summary, ps.label_en) as name, ps.label_fr as name_fr, coalesce(i.reform_id, st.reform_id) as reform_id,
-            s.payload -> 'rows' -> 0 ->> 'entity' as first_entity, s.payload -> 'rows' -> 0 ->> 'id' as first_id
+            coalesce(s.payload -> 'rows' -> 0 ->> 'entity', el.object_type) as first_entity, coalesce(s.payload -> 'rows' -> 0 ->> 'id', el.object_id) as first_id
        from notification_log n
        left join submissions s on n.object_type = 'submission' and s.submission_id::text = n.object_id
        left join v_delivery_items i on i.object_type = n.object_type and i.object_id = n.object_id
@@ -23,6 +23,10 @@ const notices = await asUser(user.claims, async (db) => {
        left join decisions d on n.object_type = 'decision' and d.decision_id = n.object_id
        left join reform_stages st on n.object_type = 'reform_stage' and st.stage_record_id = n.object_id
        left join pathway_stages ps on ps.code = st.stage
+       left join lateral (select l.object_type, l.object_id from evidence_links l
+                           where n.object_type = 'evidence' and l.evidence_id = n.object_id
+                             and l.object_type in ('workstream', 'deliverable', 'activity', 'milestone')
+                           order by l.object_type, l.object_id limit 1) el on true
       where n.person_id = (me()).person_id and n.channel = 'in_app'
       order by n.sent_at desc limit 100`,
   );
@@ -59,7 +63,9 @@ const text = (n: Notice) =>
         ? t(lang, 'notices.approval_needed')
         : n.kind === 'entered_on_behalf'
           ? t(lang, 'notices.entered_on_behalf')
-          : t(lang, 'notices.other');
+          : n.kind === 'evidence_rejected'
+            ? taggedText(lang, { kind: 'evidence_rejected', objectType: n.object_type, objectId: n.object_id, name: null, reviewNote: null, detail: n.detail })
+            : t(lang, 'notices.other');
 const link = (n: Notice): string | null => {
   if (n.kind === 'assigned') return taggedPath({ kind: 'assigned', objectType: n.object_type, objectId: n.object_id, name: null, reviewNote: null });
   if (n.kind === 'training_suggested') return '/my-data-quality';
@@ -68,6 +74,8 @@ const link = (n: Notice): string | null => {
   if (n.kind === 'error_alert') return '/admin/errors';
   if (JOB_KINDS.includes(n.kind)) return itemPath({ objectType: n.object_type ?? '', objectId: n.object_id ?? '' }, n.reform_id);
   if (!n.object_id) return null;
+  // Rejected evidence: the item it was attached to, where a corrected file can be sent.
+  if (n.kind === 'evidence_rejected') return n.first_entity && n.first_id ? `/items/${n.first_entity}/${n.first_id}` : null;
   if (n.kind === 'approval_needed') return `/approvals/${n.object_id}`;
   if (n.route === 'bulk_upload') return `/uploads/${n.object_id}`;
   if (n.first_entity && n.first_id && ['workstream', 'deliverable', 'activity', 'milestone'].includes(n.first_entity)) {
