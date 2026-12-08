@@ -421,7 +421,7 @@ const gateDetail = (g: StageGate, check: string): string => {
 const reformLink = (reform: string | null) => pathwayLink(params, { reform, stage: null });
 // After one of the single-record forms (decisions 152 and 153): what was sent, waiting for approval.
 const sentKind = params.get('sent');
-const sentMessage =
+const sentText =
   sentKind && sentTo
     ? t(lang, 'approver.sent_to', { name: sentTo })
     : sentKind === 'reform'
@@ -429,6 +429,8 @@ const sentMessage =
       : isAddable(sentKind)
         ? t(lang, `single.sent_${sentKind}`)
         : null;
+// A second change to a reform's details replaced the one still waiting (decision 208).
+const sentMessage = sentText && params.get('replaced') === '1' ? `${sentText} ${t(lang, 'card.replaced')}` : sentText;
 // Add actions sit on a reform's own view, for people who may propose changes for it.
 const mayAdd = (reformId: string) => single && data.proposable.includes(reformId);
 ---
