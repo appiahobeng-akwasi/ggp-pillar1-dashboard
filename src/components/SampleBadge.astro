@@ -7,8 +7,8 @@ const { lang } = Astro.locals;
 
 <span class="badge sample" title={t(lang, 'views.sample_title')}>{t(lang, 'views.sample')}</span>
 
-<style>
-  .sample {
+<style is:global>
+  .badge.sample {
     background: var(--color-rag-grey-bg);
     border-color: var(--color-rag-grey);
     margin-left: var(--space-1);
