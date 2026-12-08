@@ -324,23 +324,22 @@ test('a new row the database cannot save goes back to its sender with the reason
   // the score). The approval used to fail with no reason given and nothing logged.
   const sender = await createAccount('nonamelead', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
   const approver = await createAccount('nonameapprover', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
-  afterTest(() => removeMilestones('MS-822'));
+  afterTest(() => removeMilestones('MS-822', 'MS-823', 'MS-824'));
+  const row = (id: string, name: string | null) => ({
+    milestone_id: id,
+    reform_id: 'RA1',
+    ...(name ? { name } : {}),
+    milestone_type: 'consultation',
+    pathway_stage: 'consultation',
+    is_decision_gate: 'no',
+    owner_email: sender,
+    planned_date: new Date(Date.UTC(2027, 1, 26)),
+    status: 'not_started',
+    next_action: `Book the room. Test run ${RUN}`,
+  });
+  // Two complete rows keep the file's score over the pass mark; the third has no name.
   const file = workbook({
-    sheets: {
-      Milestones: [
-        {
-          milestone_id: 'MS-822',
-          reform_id: 'RA1',
-          milestone_type: 'consultation',
-          pathway_stage: 'consultation',
-          is_decision_gate: 'no',
-          owner_email: sender,
-          planned_date: new Date(Date.UTC(2027, 1, 26)),
-          status: 'not_started',
-          next_action: `Book the room. Test run ${RUN}`,
-        },
-      ],
-    },
+    sheets: { Milestones: [row('MS-823', `Consultation in Goma ${RUN}`), row('MS-824', `Consultation in Bukavu ${RUN}`), row('MS-822', null)] },
   });
   const senderPage = await (await browser.newContext()).newPage();
   await signIn(senderPage, sender);
