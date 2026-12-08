@@ -164,7 +164,7 @@ Then the whole change, as the reference patch (A8), was applied to a second fres
 checked again:
 
 - `npm run typecheck`: 0 errors, 0 warnings, 0 hints. `npm run lint`: clean.
-- `npm run test`: 1,500 tests passed in 76 files (1,437 in 73 files before this work).
+- `npm run test`: 1,500 tests passed in 76 files (1,435 in 73 files before this work).
 - `tests/db/link-graph.test.ts`: 10 passed.
 - `tests/e2e/connections.spec.ts`: 11 of 11 passed on a real build. The worst case on Slow 3G was
   138 KB in 5.5 seconds.
@@ -262,8 +262,9 @@ v0.23 is taken, use the next free number everywhere (see A3). If the page or the
 cd ~/ggp-connections && npm run test 2>&1 | tail -5
 ```
 
-Expected: every test passes. On `15c1a49` that is `Tests  1437 passed (1437)` in 73 files. Write
-down the number you get: this work adds 63.
+Expected: every test passes. On `15c1a49` that is `Tests  1435 passed (1435)` in 73 files. Write
+down the number you get: this work adds 65 (53 in three new files, 10 more colour pairs in `contrast.test.ts`, and 2 in
+`no-hardcoded-strings.test.ts`, which checks each new page and component).
 
 ---
 
@@ -3857,7 +3858,7 @@ npm run typecheck 2>&1 | tail -6 && npm run lint && npm run test 2>&1 | tail -5
 ```
 
 Expected: `0 errors`, `0 warnings`, `0 hints`; lint prints nothing; your baseline from Task 0 plus
-63 tests, all passing.
+65 tests, all passing.
 
 - [ ] **Step 2: The database test**
 
