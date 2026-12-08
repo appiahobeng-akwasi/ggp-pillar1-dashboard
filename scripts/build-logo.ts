@@ -31,10 +31,13 @@ const quantised = await sharp(out, { raw: { width: info.width, height: info.heig
 const logo = () => sharp(quantised);
 const webp = await logo().webp({ lossless: true, effort: 6 }).toBuffer();
 const png = quantised;
-// The round mark alone (the leaves, the ring and the flag), for small places such as a running header.
+// The round mark alone (the leaves, the ring and the flag), for small places such as a running header
+// and the menu when it is narrowed to icons. The menu loads it as a file: inside the page it would
+// cost every page its weight, on every width (decision 41).
 const mark = await logo().extract({ left: 0, top: 0, width: info.height, height: info.height }).webp({ lossless: true, effort: 6 }).toBuffer();
 writeFileSync(join(ROOT, 'public/brand/croissance-verte.webp'), webp);
 writeFileSync(join(ROOT, 'public/brand/croissance-verte.png'), png);
+writeFileSync(join(ROOT, 'public/brand/croissance-verte-mark.webp'), mark);
 writeFileSync(
   join(ROOT, 'src/lib/brand/logo-data.ts'),
   `// The programme's logo carried inside files (report, review pack, slides, user guides). Written by
@@ -45,4 +48,4 @@ export const LOGO_PNG = 'data:image/png;base64,${png.toString('base64')}';
 export const LOGO_MARK_WEBP = 'data:image/webp;base64,${mark.toString('base64')}';
 `,
 );
-console.log(`Wrote public/brand/croissance-verte.webp (${webp.length} bytes), croissance-verte.png (${png.length} bytes) and src/lib/brand/logo-data.ts`);
+console.log(`Wrote public/brand/croissance-verte.webp (${webp.length} bytes), croissance-verte.png (${png.length} bytes), croissance-verte-mark.webp (${mark.length} bytes) and src/lib/brand/logo-data.ts`);
