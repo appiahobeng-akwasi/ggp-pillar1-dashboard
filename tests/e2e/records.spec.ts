@@ -3,7 +3,9 @@
 // through the same checks and approval; without JavaScript the forms still work; unsent work
 // is kept on the device; people who may not record see no buttons.
 import { expect, test, type Page } from '@playwright/test';
-import { approveAsSecondAdmin, chooseApprover, createAccount, query, signIn, signInAdmin } from './helpers';
+import { addRisk, approveAsSecondAdmin, chooseApprover, createAccount, query, removeTestRecords, signIn, signInAdmin } from './helpers';
+
+test.afterEach(removeTestRecords);
 
 const lead = (label: string) => createAccount(label, { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] });
 const latestSubmission = async (email: string) =>
@@ -190,4 +192,36 @@ test('people who may not record see no buttons, and the form says why', async ({
   await page.goto('/records/risk/new');
   await expect(page.getByTestId('record-not-allowed')).toBeVisible();
   await expect(page.locator('#record-form')).toHaveCount(0);
+});
+
+test('a second change to a risk replaces the one still waiting: one request, nothing dropped (decision 208)', async ({ page }) => {
+  const email = await lead('riskagain');
+  // A risk needs a named owner to pass the checks (B08).
+  const [me] = await query<{ person_id: string }>('select person_id from app_users where email = $1', [email]);
+  const risk = await addRisk('RK-840', ['RA1'], { owner_person_id: me!.person_id });
+  await signIn(page, email);
+
+  await page.goto(`/records/risk/${risk.id}`);
+  await page.getByLabel('Mitigation', { exact: true }).fill('Brief the cabinet office');
+  await page.getByLabel('Trigger', { exact: true }).fill('The decree is not on the agenda by March');
+  await chooseApprover(page);
+  await page.getByTestId('record-send').click();
+  await page.waitForURL(/\/risks\?sent=risk_update/);
+  await expect(page.getByTestId('sent')).not.toContainText('replaces');
+
+  // The form shows the risk as stored, so only the corrected mitigation is typed again.
+  await page.goto(`/records/risk/${risk.id}`);
+  await page.getByLabel('Mitigation', { exact: true }).fill('Brief the cabinet office and the ministry of finance');
+  await chooseApprover(page);
+  await page.getByTestId('record-send').click();
+  await page.waitForURL(/\/risks\?sent=risk_update.*replaced=1/);
+  await expect(page.getByTestId('sent')).toContainText('It replaces your earlier change that was still waiting.');
+
+  const sent = await query<{ status: string; fields: Record<string, unknown> }>(
+    `select s.status, s.payload -> 'rows' -> 0 -> 'fields' as fields from submissions s join app_users u on u.user_id = s.submitted_by
+      where u.email = $1 and s.payload -> 'rows' -> 0 ->> 'id' = $2 order by s.created_at`,
+    [email, risk.id],
+  );
+  expect(sent.map((s) => s.status)).toEqual(['withdrawn', 'proposed']);
+  expect(sent[1]!.fields).toMatchObject({ mitigation: 'Brief the cabinet office and the ministry of finance', trigger: 'The decree is not on the agenda by March' });
 });
