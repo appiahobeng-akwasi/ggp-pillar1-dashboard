@@ -279,15 +279,19 @@ async function timeToFix(db: pg.ClientBase, p: unknown[]): Promise<TimeToFix> {
   };
 }
 
-/** Twelve months of average score and first-time pass rate; route, reform and person filters apply. */
+/**
+ * Twelve months of average score and first-time pass rate; route, reform and person filters apply.
+ * Every attempt counts, as in the headline: a file refused before it could be scored is still a
+ * first attempt that did not pass. Leaving those out made the month's rate differ from the tile's.
+ */
 async function trend(db: pg.ClientBase, filter: Filter, now: Date): Promise<TrendPoint[]> {
   const { rows } = await db.query(
     `with ${RUNS}
      select to_char(started_at at time zone 'Africa/Kinshasa', 'YYYY-MM') || '-01' as month,
             round(avg(quality_score), 1) as score, count(*)::int as runs,
             round(100.0 * count(*) filter (where attempt_no = 1 and outcome = 'pass') / nullif(count(*) filter (where attempt_no = 1), 0), 1) as rate
-       from runs where quality_score is not null
-      group by 1 order by 1`,
+       from runs
+      group by 1 having count(quality_score) > 0 order by 1`,
     params({ ...filter, period: 'last12' }, now),
   );
   return rows.map((r) => ({
