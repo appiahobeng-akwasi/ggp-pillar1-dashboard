@@ -52,15 +52,21 @@ export async function loadQueueWithDb(db: pg.ClientBase): Promise<QueueItem[]> {
     first_id: string | null;
     first_name: string | null;
   }>(
-    `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id, coalesce(f.name, rf.name_en, r.proposed_name) as first_name
+    `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id,
+            coalesce(f.name, rf.name_en, k.description, dc.summary, an.description, r.proposed_name) as first_name
        from approvable_submissions() a
        left join submissions s on s.submission_id = a.submission_id
-       left join lateral (select e ->> 'entity' as entity, nullif(btrim(e ->> 'id'), '') as id, e -> 'fields' ->> 'name' as proposed_name
+       left join lateral (select e ->> 'entity' as entity, nullif(btrim(e ->> 'id'), '') as id,
+                                 coalesce(e -> 'fields' ->> 'name', e -> 'fields' ->> 'description', e -> 'fields' ->> 'summary') as proposed_name
                             from jsonb_array_elements(s.payload -> 'rows') with ordinality as x(e, n)
-                           where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone', 'reform')
-                           order by n limit 1) r on true
+                           where e ->> 'entity' in ('workstream', 'deliverable', 'activity', 'milestone', 'reform', 'risk', 'decision', 'action')
+                           -- An item first, as before; a risk, a decision or an action only when the update has no item.
+                           order by (e ->> 'entity' in ('risk', 'decision', 'action')), n limit 1) r on true
        left join v_delivery_flags f on f.object_type = r.entity and f.object_id = r.id
        left join reforms rf on r.entity = 'reform' and rf.reform_id = r.id
+       left join risks k on r.entity = 'risk' and k.risk_id = r.id
+       left join decisions dc on r.entity = 'decision' and dc.decision_id = r.id
+       left join actions an on r.entity = 'action' and an.action_id = r.id
       order by a.created_at, a.submission_id`,
   );
   return rows.map((r) => ({

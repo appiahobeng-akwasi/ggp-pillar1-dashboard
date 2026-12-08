@@ -83,8 +83,8 @@ describe('an email when someone names you (decision 171)', () => {
 
   it('says what you were named on, in English and French, with where to act', () => {
     const ms = assigned('milestone', 'MS-104', 'Validation workshop held');
-    expect(taggedText('en', ms)).toBe('You are now the owner of Milestone MS-104: Validation workshop held.');
-    expect(taggedText('fr', ms)).toBe('Vous êtes désormais responsable de Jalon MS-104 : Validation workshop held.');
+    expect(taggedText('en', ms)).toBe('You are now the owner of this item: Milestone MS-104: Validation workshop held.');
+    expect(taggedText('fr', ms)).toBe('Vous êtes désormais responsable de cet élément : Jalon MS-104 : Validation workshop held.');
     expect(taggedPath(ms)).toBe('/items/milestone/MS-104');
     expect(taggedPath(assigned('risk', 'RK-801', 'Funding gap'))).toBe('/risks?risk=RK-801');
     expect(taggedText('en', assigned('action', 'AC-12', 'Send the letter'))).toBe('You are now the owner of action AC-12: Send the letter');

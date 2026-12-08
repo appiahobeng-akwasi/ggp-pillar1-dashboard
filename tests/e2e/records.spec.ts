@@ -67,6 +67,10 @@ test('a reform lead records a decision with two more actions; once approved, all
   await approver.goto(`/approvals/${sent.submission_id}`);
   await expect(approver.getByText(summary).first()).toBeVisible();
   await expect(approver.getByText('Brief the minister on the delay').first()).toBeVisible();
+  // The list names the decision; it used to say "3 items · Update card".
+  const listed = approver.locator(`li[data-submission="${sent.submission_id}"]`);
+  await expect(listed.locator('.title')).toHaveText(`${decision!.id}: ${summary}`);
+  await expect(listed.locator('.meta')).toContainText('Entered on screen');
   await approver.close();
 
   await approveAsSecondAdmin(sent.submission_id);

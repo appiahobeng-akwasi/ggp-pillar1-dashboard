@@ -365,4 +365,9 @@ test('a new row the database cannot save goes back to its sender with the reason
   expect(rows[0]!.review_note).toContain('Fill it in and send it again.');
   const logged = await query<{ column: string | null }>("select detail ->> 'column' as column from error_log where path = $1", [`/approvals/${id}`]);
   expect(logged).toEqual([{ column: 'name' }]);
+
+  // The sender's page says it came back, not that it is still waiting.
+  await senderPage.reload();
+  await expect(senderPage.getByTestId('summary')).toContainText('Returned for changes.');
+  await expect(senderPage.getByTestId('summary')).not.toContainText('waiting for approval');
 });

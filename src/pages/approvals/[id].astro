@@ -128,7 +128,9 @@ const typeLabel = (entity: string) => {
 const title = !review
   ? t(lang, 'approvals.review_title')
   : review.route === 'bulk_upload'
-    ? t(lang, 'approvals.title_many', { n: review.totalRows })
+    ? review.totalRows === 1
+      ? t(lang, 'approvals.title_many_one')
+      : t(lang, 'approvals.title_many', { n: review.totalRows })
     : first?.isConfirmation
       ? t(lang, 'approvals.title_confirmation', { item: `${typeLabel(first.entity)} ${first.id ?? ''}` })
       : first
