@@ -3006,7 +3006,7 @@
     "folded": "activités et jalons regroupés : {n}",
     "legend_title": "Comment lire le graphe",
     "legend_size": "Plus un point est gros, plus il a de liens.",
-    "legend_pending": "Preuve pas encore validée (point creux)",
+    "legend_pending": "Preuve non validée : en attente de revue, ou rejetée (point creux)",
     "legend_waits": "Un trait en pointillé signifie qu'un élément en attend un autre.",
     "legend_gap": "Dans la vue Lacunes, un anneau orange signale un élément qui a une lacune.",
     "kind_reform": "Réforme",

@@ -3006,7 +3006,7 @@
     "folded": "activities and milestones folded in: {n}",
     "legend_title": "How to read the graph",
     "legend_size": "A bigger dot has more links.",
-    "legend_pending": "Evidence not yet validated (hollow)",
+    "legend_pending": "Evidence not validated: waiting for review, or rejected (hollow)",
     "legend_waits": "A dashed line means one record waits for another.",
     "legend_gap": "In the Gaps view, an amber ring marks a record with a gap.",
     "kind_reform": "Reform",

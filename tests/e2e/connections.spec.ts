@@ -138,6 +138,20 @@ test('the filters: one reform, a record type switched off, and search, in the gr
   await expect(filter.getByLabel('Evidence')).not.toBeChecked();
   await expect(filter.getByLabel('Risk')).toBeChecked();
 
+  // Every box cleared means reforms only: the boxes stay cleared, and the usual set does not come back.
+  for (const box of await filter.getByRole('checkbox').all()) await box.uncheck();
+  await filter.getByRole('button', { name: 'Apply' }).click();
+  await expect(dot(page, 'reform:RA2')).toHaveCount(1);
+  await expect(dots(page)).toHaveCount(1);
+  for (const box of await filter.getByRole('checkbox').all()) await expect(box).not.toBeChecked();
+  // The page's own links keep that choice, and ticking a box brings its records back.
+  await expect(dot(page, 'reform:RA2')).toHaveAttribute('href', /hide=/);
+  await filter.getByLabel('Milestone').check();
+  await filter.getByRole('button', { name: 'Apply' }).click();
+  await expect(dot(page, key.ms)).toHaveCount(1);
+  await expect(filter.getByLabel('Risk')).not.toBeChecked();
+  await page.goto('/connections?reform=RA2&hide=evidence');
+
   // As you type, the graph marks what the search finds once it is sent: the whole name counts,
   // not only the part a dot's title shows.
   await expect(dot(page, key.bare).locator('title')).not.toContainText('zanzibar');

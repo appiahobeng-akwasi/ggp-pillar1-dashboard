@@ -144,9 +144,13 @@ describe('building the graph', () => {
     expect(node(graph, 'milestone:MS-090').owner).toBeNull();
   });
 
-  it('marks evidence whose file is not validated yet', () => {
+  it('marks evidence that is not validated, whether it waits for review or was rejected', () => {
     expect(node(graph, 'evidence:EV-001').pending).toBe(true);
     expect(node(graph, 'evidence:EV-002').pending).toBe(false);
+    // Rejected evidence must not look validated: it is hollow too.
+    const withRejected = rows();
+    withRejected.evidence[1]!.validation_status = 'rejected';
+    expect(node(buildGraph(withRejected, 'en'), 'evidence:EV-002').pending).toBe(true);
   });
 
   it('names reforms and indicators in the reader’s language, falling back to English', () => {

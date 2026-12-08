@@ -56,7 +56,7 @@ export type GraphNode = {
   parent: string | null;
   /** Items only: the institution that owns it, its own or the one it inherits from up the chain. */
   owner: string | null;
-  /** Evidence whose file has not been validated yet (drawn hollow). */
+  /** Evidence that is not validated, whether it waits for review or was rejected (drawn hollow). */
   pending: boolean;
   sample: boolean;
   /** Evidence, risks, decisions: how many links the record has in the database, shown or not. */
@@ -99,7 +99,7 @@ export function buildGraph(rows: GraphRows, lang: Lang): Graph {
       sample: i.is_sample,
     });
   }
-  for (const e of rows.evidence) add('evidence', e.evidence_id, e.title, { status: e.validation_status, pending: e.validation_status === 'pending', linkCount: e.link_count });
+  for (const e of rows.evidence) add('evidence', e.evidence_id, e.title, { status: e.validation_status, pending: e.validation_status !== 'validated', linkCount: e.link_count });
   for (const r of rows.risks) add('risk', r.risk_id, r.description, { status: r.status, linkCount: r.link_count, beyondReform: r.beyond_reform });
   for (const d of rows.decisions) add('decision', d.decision_id, d.summary, { status: d.status, linkCount: d.link_count, beyondReform: d.beyond_reform });
   for (const i of rows.indicators) add('indicator', i.indicator_code, inLang(i.name_en, i.name_fr));

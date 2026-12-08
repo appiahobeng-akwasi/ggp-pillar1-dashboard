@@ -57,10 +57,12 @@ const byKey = new Map(full.nodes.map((n) => [n.key, n]));
 // What the address asks for. Anything it names that is not there is ignored.
 // Record types arrive two ways: the form sends one "show" for each ticked box, and this page's own
 // links say only what differs from the usual set ("hide" and "add"), which keeps them short: every
-// dot is a link, so a long address would be paid for a hundred times over.
+// dot is a link, so a long address would be paid for a hundred times over. The form also sends
+// "types", so that a form with every box cleared is read as "reforms only", not as a first visit.
 const ticked = params.getAll('show').filter(isNodeKind);
+const fromForm = params.has('types') || ticked.length > 0;
 const named = (name: string) => (params.get(name) ?? '').split(' ').filter(isNodeKind);
-const kinds = new Set<NodeKind>(ticked.length > 0 ? ticked : [...DEFAULT_KINDS.filter((k) => !named('hide').includes(k)), ...named('add')]);
+const kinds = new Set<NodeKind>(fromForm ? ticked : [...DEFAULT_KINDS.filter((k) => !named('hide').includes(k)), ...named('add')]);
 // Only programme staff can read indicators, so only they are offered the tick box.
 const kindChoices = OPTIONAL_KINDS.filter((k) => k !== 'indicator' || access.internal);
 if (!access.internal) kinds.delete('indicator');
@@ -133,7 +135,7 @@ const hidden = DEFAULT_KINDS.filter((k) => k !== 'reform' && !kinds.has(k));
 const added = OPTIONAL_KINDS.filter((k) => !DEFAULT_KINDS.includes(k) && kinds.has(k));
 const link = (changes: Record<string, string | null>) => {
   const p = new URLSearchParams(params);
-  for (const name of ['page', 'show', 'hide', 'add']) p.delete(name);
+  for (const name of ['page', 'show', 'types', 'hide', 'add']) p.delete(name);
   // The form sends its empty boxes too ("q="): they say nothing, so they are left out.
   for (const [name, value] of [...p]) if (value === '') p.delete(name);
   if (hidden.length > 0) p.set('hide', hidden.join(' '));
@@ -205,6 +207,7 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
           </div>
           <fieldset class="lg-kinds">
             <legend>{t(lang, 'connections.show_label')}</legend>
+            <input type="hidden" name="types" value="1" />
             {
               kindChoices.map((k) => (
                 <label>

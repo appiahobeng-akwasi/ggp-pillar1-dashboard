@@ -7,7 +7,7 @@
   types as tick boxes, **Apply**) and the two views as links (**All links**, **Gaps**). Under it:
   the legend in muted text, then the table of every record.
 - **Marks:** a record is a circle, a milestone a diamond, an indicator a square. The radius grows
-  with the number of links. Evidence not yet validated is hollow. A link is a 1 px line in
+  with the number of links. Evidence that is not validated (waiting or rejected) is hollow. A link is a 1 px line in
   `--color-border-strong`; a dependency is dashed (5 4).
 - **Colour:** the delivery chain (reform, workstream, deliverable, activity, milestone) is the
   accent green; size and shape tell its levels apart. Five new tokens colour the rest:
@@ -642,7 +642,7 @@ All charts are server-rendered SVG with gradient strokes, no chart library and n
 | BarList | Ranked bars against the largest, name and number in text | Portfolio distribution, Risks bottlenecks, failing rules |
 | Show the numbers | The exact table under a chart, folded, opened on request | Risks bottlenecks, MERL breakdowns, admin data quality |
 | Gantt | One reform's workstreams, deliverables, activities and milestones over time: rounded bars, diamonds, today's line and pill, weeks, months or quarters. Editors drag or type new dates, shown as a dashed outline, and review what the change affects before sending it for approval (decision 206) | Gantt chart (decisions 204 and 206) |
-| LinkGraph | How the records link: a dot for each record (diamond for a milestone, square for an indicator, hollow for evidence not yet validated), a line for each link, dashed for a dependency. Every dot is a link that opens the record's panel; the Gaps view rings records with something missing. At most 80 dots; the table under it lists every record | Connections (decision 213) |
+| LinkGraph | How the records link: a dot for each record (diamond for a milestone, square for an indicator, hollow for evidence that is not validated, waiting or rejected), a line for each link, dashed for a dependency. Every dot is a link that opens the record's panel; the Gaps view rings records with something missing. At most 80 dots; the table under it lists every record | Connections (decision 213) |
 
 Ring drawing: each part is one closed outline (its arc and round ends), shaded from light to deep along its whole length. Round ends stay inside the part's own share, so every gap between parts is the same and nothing overlaps. A part too small to see is shown as a round dot one ring-width long, taking the space from the larger parts; the exact numbers are printed beside the ring.
 
