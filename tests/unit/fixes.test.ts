@@ -68,9 +68,15 @@ describe('submission fix links and withdrawal', () => {
     expect(submissionFormHref({ entity: 'deliverable', op: 'create', fields: {} })).toBe('/items/deliverable/new');
     expect(submissionFormHref({ entity: 'milestone', op: 'update', id: 'MS-001', fields: {} })).toBe('/items/milestone/MS-001');
     expect(submissionFormHref({ entity: 'risk', op: 'create', fields: {} })).toBe('/records/risk/new');
+    expect(submissionFormHref({ entity: 'risk', op: 'create', id: 'RK-105', fields: {} })).toBe('/records/risk/new');
     expect(submissionFormHref({ entity: 'risk', op: 'update', id: 'RK-001', fields: {} })).toBe('/records/risk/RK-001');
     expect(submissionFormHref({ entity: 'decision', op: 'create', fields: {} })).toBe('/records/decision/new');
+    expect(submissionFormHref({ entity: 'decision', op: 'create', id: 'DC-105', fields: {} })).toBe('/records/decision/new');
+    expect(submissionFormHref({ entity: 'decision', op: 'update', id: 'DC-001', fields: {} })).toBe('/records/decision/DC-001');
+    expect(submissionFormHref({ entity: 'action', op: 'create', fields: {} })).toBe('/records/action/new');
+    expect(submissionFormHref({ entity: 'action', op: 'update', id: 'AN-0001', fields: {} })).toBe('/records/action/AN-0001');
     expect(submissionFormHref({ entity: 'reform', op: 'update', id: 'RA1', fields: {} })).toBe('/records/reform/RA1');
+    expect(submissionFormHref({ entity: 'reform_stage', op: 'update', id: 'PT-002', fields: {} })).toBe('/pathway?stage=PT-002');
   });
 
   it('allows withdrawal only for unapproved submission statuses', () => {

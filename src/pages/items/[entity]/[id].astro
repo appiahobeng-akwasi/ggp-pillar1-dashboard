@@ -402,6 +402,7 @@ const context: Omit<GateContext, 'today'> & { today: string } = {
     workstream_type: choices.lists.filter((l) => l.list_name === 'workstream_type').map((l) => l.code),
     milestone_type: choices.lists.filter((l) => l.list_name === 'milestone_type').map((l) => l.code),
     pathway_stage: choices.lists.filter((l) => l.list_name === 'pathway_stage').map((l) => l.code),
+    evidence_type: evidenceTypes.map((e) => e.code),
     ...SCHEMA_LISTS,
   },
   existing: [...choices.people.map((p) => `person:${p.person_id}`), `${entity}:${id}`, ...(item.reformId ? [`reform:${item.reformId}`] : [])],

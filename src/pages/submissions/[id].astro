@@ -74,7 +74,7 @@ const entityLabel = (entity: string) => {
         <ul>
           {shownFindings.map((f) => (
             <li class={f.severity === 'error' ? 'hint-error' : 'hint-warning'}>
-              <a href={`/rules?rule=${encodeURIComponent(f.ruleId)}`}>{f.ruleId}</a>:{' '}
+              <a href={`/rules?open=${encodeURIComponent(f.ruleId)}`}>{f.ruleId}</a>:{' '}
               {withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn)}
             </li>
           ))}

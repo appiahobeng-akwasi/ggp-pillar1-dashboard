@@ -70,7 +70,16 @@ const link = (n: Notice): string | null => {
   if (!n.object_id) return null;
   if (n.kind === 'approval_needed') return `/approvals/${n.object_id}`;
   if (n.route === 'bulk_upload') return `/uploads/${n.object_id}`;
-  if (n.first_entity && n.first_id && ['workstream', 'deliverable', 'activity', 'milestone'].includes(n.first_entity)) return `/items/${n.first_entity}/${n.first_id}`;
+  if (n.first_entity && n.first_id && ['workstream', 'deliverable', 'activity', 'milestone'].includes(n.first_entity)) {
+    return `/items/${n.first_entity}/${n.first_id}`;
+  }
+  if (n.kind === 'submission_returned') return `/submissions/${n.object_id}`;
+  if (n.first_entity === 'risk' && n.first_id) return `/risks?risk=${encodeURIComponent(n.first_id)}`;
+  if (n.first_entity === 'decision' && n.first_id) return `/governance?decision=${encodeURIComponent(n.first_id)}`;
+  if (n.first_entity === 'action') return '/governance?tab=actions';
+  if (n.first_entity === 'reform' && n.first_id) return `/pathway?reform=${encodeURIComponent(n.first_id)}`;
+  if (n.first_entity === 'reform_stage' && n.first_id) return `/pathway?stage=${encodeURIComponent(n.first_id)}`;
+  if (n.object_type === 'submission') return `/submissions/${n.object_id}`;
   return null;
 };
 ---

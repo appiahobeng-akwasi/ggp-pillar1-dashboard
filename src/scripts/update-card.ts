@@ -109,10 +109,27 @@ function start(form: HTMLFormElement, config: Config): void {
     const values = Object.fromEntries(config.fields.map((field) => [field, formValue(field, control(field)?.value ?? null)]));
     const stored = config.context.stored?.[itemKey] ?? {};
     const update = buildUpdateRow({ entity: config.entity, id: config.id, record: stored, version: config.version }, values, config.fields);
-    // Each attached file counts as evidence linked to the item (B09). Only the item's own row
-    // is shown as hints; the server checks each file's details when the update is sent.
+    // Each attached file counts as evidence linked to the item (B09), and its filled details are
+    // passed through so the live quality score reflects them accurately (Q08, Q19).
     const evidence = [...pending.querySelectorAll<HTMLElement>('[data-upload-id]')].map(
-      (): GateRow => ({ entity: 'evidence_item', op: 'create', fields: {}, links: [{ object_type: config.entity, object_id: config.id }] }),
+      (box): GateRow => {
+        const uid = box.dataset['uploadId'] ?? '';
+        const read = (prefix: string) =>
+          (box.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${CSS.escape(`${prefix}_${uid}`)}"]`)?.value ?? '').trim() || null;
+        return {
+          entity: 'evidence_item',
+          op: 'create',
+          fields: {
+            title: read('evidence_title'),
+            evidence_type: read('evidence_type') ?? 'other',
+            evidence_date: read('evidence_date'),
+            source_institution: read('evidence_source'),
+            access_level: 'restricted',
+          },
+          links: [{ object_type: config.entity, object_id: config.id }],
+          ...(uid ? { upload_id: uid } : {}),
+        };
+      },
     );
     return [update, ...evidence];
   }
