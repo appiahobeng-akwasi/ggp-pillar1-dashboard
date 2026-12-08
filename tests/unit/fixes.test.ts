@@ -77,6 +77,14 @@ describe('submission fix links and withdrawal', () => {
     expect(submissionFormHref({ entity: 'action', op: 'update', id: 'AN-0001', fields: {} })).toBe('/records/action/AN-0001');
     expect(submissionFormHref({ entity: 'reform', op: 'update', id: 'RA1', fields: {} })).toBe('/records/reform/RA1');
     expect(submissionFormHref({ entity: 'reform_stage', op: 'update', id: 'PT-002', fields: {} })).toBe('/pathway?stage=PT-002');
+    expect(
+      submissionFormHref({
+        entity: 'evidence_item',
+        op: 'create',
+        fields: {},
+        links: [{ object_type: 'reform_stage', object_id: 'PT-002' }],
+      }),
+    ).toBe('/pathway?stage=PT-002');
   });
 
   it('allows withdrawal only for unapproved submission statuses', () => {

@@ -321,6 +321,13 @@ artwork in `src/lib/brand/croissance-verte-source.jpg` (on a plain light backgro
 the report file, the review pack file, the slides and the guides. Emails load the logo from
 `<app address>/brand/croissance-verte.png`, so keep that file when moving host.
 
+The left menu shows the logo on every page, so it must not add to a page's weight on a phone
+(decision 41). Two things see to that; keep both. The menu's logo loads lazily: on a phone the
+menu is closed, so the logo is not fetched until the menu opens. And the round mark, which the
+menu shows when it is narrowed to icons, is a file (`/brand/croissance-verte-mark.webp`), not data
+inside the page. Without them every page is 7.6 KB heavier on a phone, which put Pathway over its
+150 KB (`tests/e2e/programme-logo.spec.ts` checks both).
+
 ## 12. Scheduled tasks and email
 
 Four tasks keep reminders, escalations and snapshots going (spec 01 section 10, decisions 47 to 52). **Tasks** in the menu shows each task's state, when it runs, its next and last run, what it did and any failure, with **Run now**.

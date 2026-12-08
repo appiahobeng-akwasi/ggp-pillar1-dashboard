@@ -9,6 +9,7 @@
 // no page JavaScript. Filters by link: reform (pills), rating, status, institutional owner (form).
 import DeliveryTable from '../components/DeliveryTable.astro';
 import Icon from '../components/Icon.astro';
+import InstitutionSuggestions from '../components/InstitutionSuggestions.astro';
 import InstrumentTable from '../components/InstrumentTable.astro';
 import PathwayStepper from '../components/PathwayStepper.astro';
 import RagPill from '../components/RagPill.astro';
@@ -23,6 +24,9 @@ import ApproverPicker from '../components/ApproverPicker.astro';
 import Toast from '../components/Toast.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../i18n';
+import { safeExternalUrl } from '../lib/evidence/url';
+import { mayValidateEvidence } from '../lib/evidence/validate';
+import type { InstitutionChoice } from '../lib/institution-choices';
 import { loadInstruments, type PathwayStageName } from '../lib/instruments';
 import { institutionMatches, institutionsOf, NO_INSTITUTION } from '../lib/executive';
 import { fold, nextEscalation, notMarkedDone, orderLeaves, pathwayLink, position, stageState, type Position } from '../lib/pathway';
@@ -31,9 +35,10 @@ import { isAddable } from '../lib/single-record';
 import { reformDetailsOpen } from '../lib/single-record-server';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import { isIsoDate, kinshasaToday } from '../lib/gate/dates';
+import { readStageEvidenceForm, stageEvidenceRow, validateStageEvidenceSource, type StageEvidenceForm } from '../lib/stage-evidence';
 import { completionNeeds, earlierOpenStages, gateChecklist, gateChoiceOf, gateDecisionRow, gateMet, isGateChoice, GATE_DECISIONS, STAGE_ORDER_RULES, type CompletionNeed, type GateChoice, type StageGate } from '../lib/stage-gate';
 import { isStageStatus, markCompleteRows, readStageForm, STAGE_STATUSES, stageUpdateRow, type StageStatus, type StageValues } from '../lib/stage-update';
-import { sendUpdate } from '../lib/updates';
+import { loadUploads, newFormToken, receiveFormFile, sendUpdate } from '../lib/updates';
 import { approverCandidates, approverName, checkApproverChoice, readApproverChoice, type ApproverProblem } from '../lib/approvers';
 
 const { lang, user } = Astro.locals;
@@ -95,7 +100,19 @@ type Stage = {
   stalled: boolean;
 };
 
+type StageEvidenceItem = {
+  evidence_id: string;
+  title: string;
+  evidence_date: string | null;
+  source_institution: string | null;
+  validation_status: string;
+  has_file: boolean;
+  external_url: string | null;
+  rejection_reason: string | null;
+};
+
 const needsStageGate = Boolean(openStageId && user.role !== 'viewer_counterpart');
+const hasOpenStage = Boolean(openStageId);
 const [data, detailsCheck] = await Promise.all([
   asUser(user.claims, async (db) => {
     type PathwayPayload = {
@@ -108,6 +125,8 @@ const [data, detailsCheck] = await Promise.all([
       gate: StageGate | null;
       people: { person_id: string; full_name: string }[];
       gate_pending: boolean;
+      stage_evidence: StageEvidenceItem[];
+      institutions: InstitutionChoice[];
     };
     const { rows } = await db.query<PathwayPayload>(
       `select
@@ -133,7 +152,8 @@ const [data, detailsCheck] = await Promise.all([
          ) t), '[]'::json) as items,
          coalesce((select json_agg(t) from (
            select list_name, code, label_en, label_fr from lookup_values
-            where list_name in ('rag', 'delivery_status', 'stage_status', 'validation_status', 'instrument_type')
+            where list_name in ('rag', 'delivery_status', 'stage_status', 'validation_status', 'instrument_type', 'evidence_type')
+              and is_active
             order by sort_order
          ) t), '[]'::json) as labels,
          coalesce((select json_agg(t) from (
@@ -148,8 +168,19 @@ const [data, detailsCheck] = await Promise.all([
            select 1 from submissions where status = 'proposed'
               and payload @> jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('entity', 'decision',
                     'links', jsonb_build_array(jsonb_build_object('object_type', 'reform_stage', 'object_id', $2::text)))))
-         ) else false end as gate_pending`,
-      [needsStageGate, openStageId],
+         ) else false end as gate_pending,
+         case when $3 then coalesce((select json_agg(t) from (
+           select e.evidence_id, e.title, e.evidence_date::text as evidence_date, e.source_institution,
+                  e.validation_status, e.has_file, e.external_url, e.rejection_reason
+             from evidence_links l join v_evidence_register e on e.evidence_id = l.evidence_id
+            where l.object_type = 'reform_stage' and l.object_id = $2
+            order by e.evidence_id
+         ) t), '[]'::json) else '[]'::json end as stage_evidence,
+         case when $1 then coalesce((select json_agg(t) from (
+           select name, acronym, institution_type from institutions
+            order by lower(coalesce(nullif(acronym, ''), name)), name
+         ) t), '[]'::json) else '[]'::json end as institutions`,
+      [needsStageGate, openStageId, hasOpenStage],
     );
     const raw = rows[0]!;
     // Reform instruments with their stage, worked out in the database from their milestones.
@@ -174,6 +205,8 @@ const [data, detailsCheck] = await Promise.all([
       gate: raw.gate,
       people: raw.people,
       gatePending: raw.gate_pending,
+      stageEvidence: raw.stage_evidence.map((e) => ({ ...e, external_url: safeExternalUrl(e.external_url) })),
+      institutions: raw.institutions,
       instruments,
       pathwayStages: raw.pathway_stages,
       proposable,
@@ -193,7 +226,7 @@ const label = (list: string, code: string) => {
 const ragLabel = (rag: string) => label('rag', rag);
 const stageName = (s: Stage) => (lang === 'fr' ? s.label_fr : s.label_en);
 const reformName = (r: { name_en: string; name_fr: string | null }) => (lang === 'fr' && r.name_fr ? r.name_fr : r.name_en);
-const stageHref = (s: Stage) => pathwayLink(params, { stage: s.stage_record_id, gate_sent: null });
+const stageHref = (s: Stage) => pathwayLink(params, { stage: s.stage_record_id, gate_sent: null, stage_sent: null, ev_sent: null });
 const stagesOf = (reformId: string) => data.stages.filter((s) => s.reform_id === reformId);
 const list = new Intl.ListFormat(lang === 'fr' ? 'fr' : 'en-GB', { type: 'conjunction' });
 const positionText = (p: Position) =>
@@ -242,7 +275,7 @@ const counts = (leaves: Item[]) => ({ open: leaves.filter((x) => x.status !== 'c
 
 const openStage = openStageId ? (data.stages.find((s) => s.stage_record_id === openStageId) ?? null) : null;
 const openStageNumber = openStage ? stagesOf(openStage.reform_id).findIndex((s) => s.stage_record_id === openStage.stage_record_id) + 1 : 0;
-const closeHref = pathwayLink(params, { stage: null, gate_sent: null });
+const closeHref = pathwayLink(params, { stage: null, gate_sent: null, stage_sent: null, ev_sent: null });
 
 // --- Recording the gate decision (decision 109) ---------------------------------------------
 // Reform leads in scope and admins may send one; it goes through the gate and approval like any
@@ -250,6 +283,11 @@ const closeHref = pathwayLink(params, { stage: null, gate_sent: null });
 // and the decision is go (decision 191).
 const isAdmin = user.role === 'super_admin' || user.role === 'programme_admin';
 const canRecordGate = openStage !== null && (isAdmin || (user.role === 'reform_lead' && data.mine.includes(openStage.reform_id)));
+const canAttachEvidence =
+  openStage !== null &&
+  (isAdmin || user.role === 'merl_officer' || ((user.role === 'reform_lead' || user.role === 'contributor') && data.mine.includes(openStage.reform_id)));
+const canValidateEvidence = mayValidateEvidence(user.role);
+const evidenceTypes = data.labels.filter((l) => l.list_name === 'evidence_type');
 const today = kinshasaToday();
 let gateForm = { choice: '' as GateChoice | '', date: today, maker: '', reason: '', followUp: '', followUpOwner: '', followUpDue: '' };
 let gateProblems: { field: string | null; message: string }[] = [];
@@ -303,9 +341,59 @@ let stageNoChanges = false;
 let stageApproverChoice: string | null | undefined = null;
 let stageApproverProblem: ApproverProblem | null = null;
 
-if (Astro.request.method === 'POST' && canRecordGate && openStage) {
+// --- Attaching evidence to a stage on screen --------------------------------------------------
+const evidenceApprovers =
+  canAttachEvidence && openStage
+    ? await approverCandidates(user, [{ entity: 'evidence_item', op: 'create', fields: {}, links: [{ object_type: 'reform_stage', object_id: openStage.stage_record_id }] }])
+    : [];
+let evForm: StageEvidenceForm = { title: '', evidenceType: evidenceTypes[0]?.code ?? 'other', evidenceDate: today, sourceInstitution: '', externalUrl: '' };
+let evUploadError: string | null = null;
+let evProblems: { field: string | null; message: string }[] = [];
+let evApproverChoice: string | null | undefined = null;
+let evApproverProblem: ApproverProblem | null = null;
+let evFormToken = newFormToken();
+
+if (Astro.request.method === 'POST' && openStage) {
   const form = await Astro.request.formData();
-  if (form.get('form_kind') === 'stage_update') {
+  const kind = form.get('form_kind');
+  if (kind === 'stage_evidence') {
+    if (!canAttachEvidence) return new Response(null, { status: 403 });
+    const postedToken = form.get('form_token');
+    if (typeof postedToken === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(postedToken)) evFormToken = postedToken;
+    evForm = readStageEvidenceForm((name) => form.get(name), today);
+    evApproverChoice = readApproverChoice(form);
+    const fileField = form.get('evidence_file');
+    const file = fileField instanceof File && fileField.size > 0 ? fileField : null;
+    const sourceIssue = validateStageEvidenceSource(file !== null, evForm.externalUrl);
+    if (sourceIssue) {
+      evUploadError = t(lang, `evidence.stage_${sourceIssue}` as MessageKey);
+    } else if (!(evApproverProblem = checkApproverChoice(evApproverChoice, evidenceApprovers))) {
+      let upload = null;
+      if (file) {
+        const received = await receiveFormFile(user, file);
+        if (!received.ok) {
+          evUploadError = t(lang, `evidence.bad_${received.reason === 'missing' ? 'type' : received.reason}` as MessageKey);
+        } else {
+          const [loaded] = await loadUploads(user, [received.uploadId]);
+          upload = loaded ?? null;
+        }
+      }
+      if (!evUploadError) {
+        const row = stageEvidenceRow({ stageRecordId: openStage.stage_record_id, stage: openStage.stage, form: evForm, upload });
+        const chosenApprover = evidenceApprovers.length > 0 ? (evApproverChoice ?? null) : null;
+        const sent = await sendUpdate(user, [row], null, null, evFormToken, chosenApprover);
+        if (sent.result.outcome === 'pass') {
+          return Astro.redirect(
+            `${pathwayLink(params, { stage: openStage.stage_record_id, ev_sent: '1', stage_sent: null, gate_sent: null, to: chosenApprover })}#stage-evidence`,
+            303,
+          );
+        }
+        evProblems = sent.result.findings
+          .filter((f) => f.severity !== 'fixed')
+          .map((f) => ({ field: f.field, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
+      }
+    }
+  } else if (canRecordGate && kind === 'stage_update') {
     const fallback: StageStatus = isStageStatus(openStage.status) ? openStage.status : 'not_started';
     stageForm = readStageForm((name) => form.get(name), fallback);
     stageApproverChoice = readApproverChoice(form);
@@ -335,7 +423,7 @@ if (Astro.request.method === 'POST' && canRecordGate && openStage) {
         .filter((f) => f.severity !== 'fixed')
         .map((f) => ({ field: f.field, message: withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn) }));
     }
-  } else if (form.get('form_kind') === 'stage_complete') {
+  } else if (canRecordGate && kind === 'stage_complete') {
     completeLead = String(form.get('next_lead') ?? '').trim().slice(0, 60);
     completeApproverChoice = readApproverChoice(form);
     if (!(completeApproverProblem = checkApproverChoice(completeApproverChoice, stageApprovers))) {
@@ -360,7 +448,7 @@ if (Astro.request.method === 'POST' && canRecordGate && openStage) {
       completeProblems = findings.filter((f) => !STAGE_ORDER_RULES.includes(f.ruleId)).map((f) => withoutRowPrefix(lang === 'fr' ? f.messageFr : f.messageEn));
       if (completeSnag === null && completeProblems.length === 0) completeProblems = [t(lang, 'path.snag_other')];
     }
-  } else {
+  } else if (canRecordGate) {
     const text = (name: string) => String(form.get(name) ?? '').trim().slice(0, 4000);
     const choice = form.get('gate_choice');
     gateForm = {
@@ -390,8 +478,9 @@ if (Astro.request.method === 'POST' && canRecordGate && openStage) {
 const gateSent = params.get('gate_sent') === '1';
 const stageSent = params.get('stage_sent') === '1';
 const completeSent = params.get('stage_sent') === 'complete';
+const evSent = params.get('ev_sent') === '1';
 // "Sent to Marie for approval" (decision 168): the name is looked up, never taken from the address.
-const sentTo = gateSent || stageSent || completeSent || params.get('sent') ? await approverName(user, params.get('to')) : null;
+const sentTo = gateSent || stageSent || completeSent || evSent || params.get('sent') ? await approverName(user, params.get('to')) : null;
 const gate = data.gate;
 // What still stands between the open stage and "complete", shown before anyone tries (decision 191).
 const openNeeds = openStage && openStage.status !== 'complete' ? completionNeeds(gate, earlierOpen) : [];
@@ -859,6 +948,115 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
             </details>
           </section>
         )}
+        <section class="gate stage-evidence" id="stage-evidence" aria-labelledby="stage-evidence-title" data-testid="stage-evidence">
+          <h3 id="stage-evidence-title">
+            {t(lang, 'evidence.stage_title')} <span class="tab-pill quiet">{data.stageEvidence.length}</span>
+          </h3>
+          {data.stageEvidence.length === 0 ? (
+            <p class="meta">{t(lang, 'evidence.none')}</p>
+          ) : (
+            <ul class="stage-ev-list" data-testid="stage-evidence-list">
+              {data.stageEvidence.map((ev) => (
+                <li data-evidence={ev.evidence_id}>
+                  <div class="stage-ev-head">
+                    <span class="stage-ev-title">
+                      {ev.has_file ? (
+                        <a href={`/evidence/${ev.evidence_id}`}>{ev.title}</a>
+                      ) : ev.external_url ? (
+                        <a href={ev.external_url} target="_blank" rel="noopener noreferrer">{ev.title}</a>
+                      ) : (
+                        ev.title
+                      )}
+                    </span>
+                    <span class:list={['pill', ev.validation_status === 'validated' ? 'pill-green' : ev.validation_status === 'rejected' ? 'pill-red' : 'pill-grey']}>
+                      {t(lang, `evidence.status_${ev.validation_status}` as MessageKey)}
+                    </span>
+                  </div>
+                  {(ev.source_institution || ev.evidence_date) && (
+                    <p class="stage-ev-meta">
+                      {ev.source_institution && <span>{ev.source_institution}</span>}
+                      {ev.evidence_date && <span>{formatDate(ev.evidence_date, lang)}</span>}
+                    </p>
+                  )}
+                  {ev.rejection_reason && (
+                    <p class="gate-error">{t(lang, 'evidence.rejected_because', { reason: ev.rejection_reason })}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {canValidateEvidence && data.stageEvidence.some((ev) => ev.validation_status === 'pending') && (
+            <p class="meta">
+              <a href="/evidence?status=pending" data-testid="stage-evidence-validate">{t(lang, 'evidence.stage_validate_link')}</a>
+            </p>
+          )}
+          {evSent && (
+            <p class="gate-note" role="status" data-testid="stage-evidence-sent">
+              {sentTo ? t(lang, 'approver.sent_to', { name: sentTo }) : t(lang, 'evidence.stage_sent')}
+            </p>
+          )}
+          {canAttachEvidence && (
+            <details class="gate-form" open={evUploadError !== null || evProblems.length > 0 || evApproverProblem !== null}>
+              <summary>{t(lang, 'evidence.stage_add')}</summary>
+              <form
+                method="post"
+                enctype="multipart/form-data"
+                action={`${pathwayLink(params, { ev_sent: null, stage_sent: null, gate_sent: null })}#stage-evidence`}
+                data-testid="stage-evidence-form"
+              >
+                <input type="hidden" name="form_kind" value="stage_evidence" />
+                <input type="hidden" name="form_token" value={evFormToken} />
+                {data.institutions.length > 0 && <InstitutionSuggestions institutions={data.institutions} />}
+                <label>
+                  {t(lang, 'evidence.stage_file')}
+                  <input type="file" name="evidence_file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,image/*" />
+                </label>
+                <p class="meta">{t(lang, 'evidence.add_hint')}</p>
+                <label>
+                  {t(lang, 'evidence.add_title')}
+                  <input type="text" name="evidence_title" maxlength="300" value={evForm.title} />
+                </label>
+                <div class="gate-pair">
+                  <label>
+                    {t(lang, 'evidence.type')}
+                    <select name="evidence_type">
+                      {evidenceTypes.map((et) => (
+                        <option value={et.code} selected={evForm.evidenceType === et.code}>
+                          {lang === 'fr' ? et.label_fr : et.label_en}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t(lang, 'evidence.date')}
+                    <input type="date" name="evidence_date" value={evForm.evidenceDate} />
+                  </label>
+                </div>
+                <label>
+                  {t(lang, 'evidence.source')}
+                  <input type="text" name="evidence_source" maxlength="200" list="institution-suggestions" value={evForm.sourceInstitution} />
+                </label>
+                <label>
+                  {t(lang, 'evidence.stage_url')}
+                  <input type="url" name="evidence_url" maxlength="2000" placeholder={t(lang, 'evidence.stage_url_hint')} value={evForm.externalUrl} />
+                </label>
+                {evUploadError && <p class="gate-error" role="alert" data-testid="stage-evidence-error">{evUploadError}</p>}
+                {evProblems.length > 0 && (
+                  <ul class="gate-problems" role="alert" data-testid="stage-evidence-problems">
+                    {evProblems.map((p) => (
+                      <li>{p.message}</li>
+                    ))}
+                  </ul>
+                )}
+                <ApproverPicker candidates={evidenceApprovers} value={evApproverChoice ?? null} problem={evApproverProblem} id="stage-evidence-approver" />
+                <p class="meta">{t(lang, 'gate.send_note')}</p>
+                <button class="btn" type="submit" data-testid="stage-evidence-send">
+                  {t(lang, 'gate.send')}
+                </button>
+              </form>
+            </details>
+          )}
+        </section>
         {
           gate && (
             <section class="gate" id="gate" aria-labelledby="gate-title" data-testid="stage-gate">
@@ -1059,6 +1257,31 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: var(--space-3);
+  }
+  .stage-ev-list {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-2) 0 var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+  .stage-ev-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--space-2);
+  }
+  .stage-ev-title {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .stage-ev-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
   /* Moving a stage on (decision 191) reuses the gate and message styles, so Pathway stays inside
      150 KB. */

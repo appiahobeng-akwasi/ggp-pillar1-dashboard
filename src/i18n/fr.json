@@ -639,7 +639,16 @@
     "error_E11": "Choisissez un statut valide.",
     "error_E12": "Indiquez la raison du rejet de cette preuve.",
     "error_E13": "Cette preuve est introuvable.",
-    "error_unknown": "Impossible d'enregistrer le statut de validation. Réessayez."
+    "error_unknown": "Impossible d'enregistrer le statut de validation. Réessayez.",
+    "stage_title": "Preuves de l'étape",
+    "stage_add": "Joindre une preuve à cette étape",
+    "stage_file": "Fichier (facultatif si vous indiquez un lien web)",
+    "stage_url": "Lien web (facultatif si vous joignez un fichier)",
+    "stage_url_hint": "Adresse complète commençant par https://",
+    "stage_source_needed": "Joignez un fichier ou indiquez un lien web pour cette preuve.",
+    "stage_bad_url": "Indiquez une adresse web complète commençant par https:// ou http://.",
+    "stage_sent": "Preuve envoyée pour approbation. Une fois approuvée et validée, elle compte pour le passage d'étape.",
+    "stage_validate_link": "Valider dans la file des preuves"
   },
   "submissions": {
     "title": "Votre envoi",

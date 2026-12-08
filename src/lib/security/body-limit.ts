@@ -19,8 +19,8 @@ export function bodyLimitFor(method: string, pathname: string): number | null {
   // need only the secret. On Vercel an empty POST arrives without Content-Length, which the check
   // below refused, so no scheduled run ever got through (found 6 Nov 2026).
   if (pathname.startsWith('/api/jobs/')) return null;
-  // Bulk upload (and its fixes form, which can carry many edited cells), the update card.
-  if (pathname.startsWith('/uploads/') || pathname === '/api/bulk/receive' || pathname.startsWith('/items/')) return FILE_FORM_LIMIT;
+  // Bulk upload (and its fixes form, which can carry many edited cells), the update card, and Pathway stage evidence.
+  if (pathname.startsWith('/uploads/') || pathname === '/api/bulk/receive' || pathname.startsWith('/items/') || pathname === '/pathway') return FILE_FORM_LIMIT;
   return FORM_LIMIT;
 }
 

@@ -639,7 +639,16 @@
     "error_E11": "Choose a valid status.",
     "error_E12": "Give a reason for rejecting this evidence.",
     "error_E13": "That evidence item was not found.",
-    "error_unknown": "Could not save the validation status. Try again."
+    "error_unknown": "Could not save the validation status. Try again.",
+    "stage_title": "Stage evidence",
+    "stage_add": "Attach evidence to this stage",
+    "stage_file": "File (optional if giving a web link)",
+    "stage_url": "Web link (optional if attaching a file)",
+    "stage_url_hint": "Full address starting with https://",
+    "stage_source_needed": "Attach a file or enter a web link for this evidence.",
+    "stage_bad_url": "Enter a full web address starting with https:// or http://.",
+    "stage_sent": "Evidence sent for approval. Once approved and validated, it counts towards the stage gate.",
+    "stage_validate_link": "Validate in Evidence queue"
   },
   "submissions": {
     "title": "Your submission",

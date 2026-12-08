@@ -17,14 +17,16 @@ describe("the programme's logo", () => {
   });
 
   it('stays small enough for a slow line', () => {
-    for (const path of [LOGO_SRC, LOGO_PNG_PATH, LOGO_MARK_SRC]) expect(readFileSync(join(ROOT, 'public', path)).length).toBeLessThan(6_000);
+    for (const path of [LOGO_SRC, LOGO_PNG_PATH]) expect(readFileSync(join(ROOT, 'public', path)).length).toBeLessThan(6_000);
+    expect(readFileSync(join(ROOT, 'public', LOGO_MARK_SRC)).length).toBeLessThan(3_000);
   });
 
-  it('costs a phone nothing until the menu is opened: the menu loads it lazily, and no copy of it travels inside the page', () => {
-    const sidebar = readFileSync(join(ROOT, 'src', 'components', 'Sidebar.astro'), 'utf8');
-    expect(sidebar).toMatch(/<img src=\{LOGO_SRC\}[^>]*loading="lazy"/);
-    expect(sidebar).toContain('srcset={LOGO_MARK_SRC}');
-    expect(sidebar).not.toContain('LOGO_MARK_WEBP');
+  it('is not carried inside every page: the menu loads it as a file, and only when it shows', () => {
+    const menu = readFileSync(join(ROOT, 'src/components/Sidebar.astro'), 'utf8');
+    expect(menu).not.toContain('logo-data');
+    expect(menu).not.toContain('LOGO_MARK_WEBP');
+    expect(menu).toMatch(/<source [^>]*srcset=\{LOGO_MARK_SRC\}/);
+    expect(menu).toMatch(/<img src=\{LOGO_SRC\}[^>]* loading="lazy"/);
   });
 
   it('is described in both languages and sits on its white card in the report and pack', () => {

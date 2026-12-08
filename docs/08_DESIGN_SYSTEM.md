@@ -183,12 +183,13 @@ Use `ProgrammeLogo` on a page and `logoCardHtml()` in anything built as a string
   on the report cover. The source is small (504 by 142 px), so do not show it larger than about
   140 px tall; ask for the original artwork before any large use (a poster, a banner).
 - **The round mark alone** (`LOGO_MARK_WEBP`) is for small places such as the guide's running header,
-  on a white disc. A page links to it as a file (`LOGO_MARK_SRC`); it is never copied into the
-  page's own HTML, where every visitor would pay for it.
+  on a white disc.
+- **In the left menu** the logo loads lazily, and the round mark (shown when the menu is narrowed
+  to icons) is the file `LOGO_MARK_SRC`, never data inside the page: the menu is on every page,
+  and on a phone, where it is closed, the logo must cost nothing (decision 41).
 - **No tricolour strip:** it belonged to the government's identity and is removed.
 - **Weight:** under 5 KB (16 colours) as WebP for pages and as PNG for emails, so Executive stays
-  under its 150 KB Slow 3G budget. The menu's logo loads lazily: a phone, where the menu starts
-  closed, fetches it only when the menu is opened.
+  under its 150 KB Slow 3G budget.
 
 ## Update v0.11: the government's logo (29 Nov 2026, decision 182; replaced by v0.12)
 
