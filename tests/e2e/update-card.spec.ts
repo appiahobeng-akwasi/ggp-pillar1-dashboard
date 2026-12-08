@@ -167,6 +167,7 @@ test('a photo is made smaller, sent with a resumable upload, and attached as evi
   await expect(page.locator('#card-status')).toContainText('Not sent yet');
   await expect(page.locator('[data-hint-for="_other"]')).toContainText('is not a valid date between 2026 and 2031');
   await evidenceDate.fill('2026-11-02');
+  await expect(page.locator('#card-status')).toContainText('Quality score so far: 100');
   await chooseApprover(page);
   await sendForApproval(page);
   await expect(page.getByTestId('sent')).toBeVisible();

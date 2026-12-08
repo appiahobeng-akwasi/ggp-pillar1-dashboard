@@ -82,15 +82,15 @@ const heads = (
   )
 }
 
-<style>
+<style is:global>
   .dt {
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
     font-size: var(--text-md);
   }
-  .dt :global(th),
-  .dt :global(td) {
+  .dt th,
+  .dt td {
     padding: var(--space-2);
     border-bottom: 1px solid var(--color-border);
     text-align: left;
@@ -111,10 +111,10 @@ const heads = (
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .dt :global(tbody tr:hover) {
+  .dt tbody tr:hover {
     background: var(--color-surface-hover);
   }
-  .dt :global(.dt-id) {
+  .dt .dt-id {
     width: 6.5rem;
     padding-left: 0;
     font-family: var(--font-mono);
@@ -122,58 +122,58 @@ const heads = (
     color: var(--color-text-muted);
     white-space: nowrap;
   }
-  .dt :global(td.dt-id) {
+  .dt td.dt-id {
     padding-top: 0.7rem;
   }
-  .dt :global(.dt-name a) {
+  .dt .dt-name a {
     color: var(--color-text);
     text-decoration: none;
   }
-  .dt :global(.dt-name a:hover),
-  .dt :global(.dt-name a:focus-visible) {
+  .dt .dt-name a:hover,
+  .dt .dt-name a:focus-visible {
     text-decoration: underline;
   }
-  .dt :global(.dt-type) {
+  .dt .dt-type {
     display: block;
     font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
-  .dt :global(.dt-owner),
-  .dt :global(.dt-due) {
+  .dt .dt-owner,
+  .dt .dt-due {
     width: 9rem;
   }
-  .dt :global(.dt-rating) {
+  .dt .dt-rating {
     width: 5.5rem;
     padding-right: 0;
     text-align: right;
   }
-  .dt :global(.dt-actions) {
+  .dt .dt-actions {
     width: 2.5rem;
     padding-right: 0;
     text-align: right;
   }
-  .dt :global(th.dt-actions) {
+  .dt th.dt-actions {
     font-size: 0;
   }
-  .dt :global(.dt-owner a),
-  .dt :global(.dt-due a) {
+  .dt .dt-owner a,
+  .dt .dt-due a {
     color: inherit;
   }
-  .dt :global(.dt-assign) {
+  .dt .dt-assign {
     color: var(--color-link);
     font-weight: var(--weight-medium);
   }
-  .dt :global(.dt-recorded),
-  .dt :global(.dt-person) {
+  .dt .dt-recorded,
+  .dt .dt-person {
     display: block;
     font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
-  .dt :global(.row-menu) {
+  .dt .row-menu {
     position: relative;
     display: inline-block;
   }
-  .dt :global(.row-menu summary) {
+  .dt .row-menu summary {
     list-style: none;
     cursor: pointer;
     width: 2rem;
@@ -183,15 +183,15 @@ const heads = (
     border-radius: var(--radius-sm);
     color: var(--color-text-muted);
   }
-  .dt :global(.row-menu summary::-webkit-details-marker) {
+  .dt .row-menu summary::-webkit-details-marker {
     display: none;
   }
-  .dt :global(.row-menu summary:hover),
-  .dt :global(.row-menu[open] summary) {
+  .dt .row-menu summary:hover,
+  .dt .row-menu[open] summary {
     background: var(--color-surface-hover);
     color: var(--color-text);
   }
-  .dt :global(.row-menu ul) {
+  .dt .row-menu ul {
     position: absolute;
     right: 0;
     z-index: 20;
@@ -204,7 +204,7 @@ const heads = (
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-float);
   }
-  .dt :global(.row-menu a) {
+  .dt .row-menu a {
     display: block;
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
@@ -212,11 +212,11 @@ const heads = (
     text-decoration: none;
     white-space: nowrap;
   }
-  .dt :global(.row-menu a:hover),
-  .dt :global(.row-menu a:focus-visible) {
+  .dt .row-menu a:hover,
+  .dt .row-menu a:focus-visible {
     background: var(--color-accent-soft);
   }
-  .dt :global(.tol) {
+  .dt .tol {
     display: inline-block;
     margin-left: var(--space-1);
     padding: 0 var(--space-1);
@@ -225,14 +225,14 @@ const heads = (
     font-weight: var(--weight-bold);
     white-space: nowrap;
   }
-  .dt :global(.tol-director) {
+  .dt .tol-director {
     background: var(--color-rag-red-bg);
     color: var(--color-rag-red);
   }
-  .dt :global(.dt-none) {
+  .dt .dt-none {
     color: var(--color-text-muted);
   }
-  .dt :global(.dt-late) {
+  .dt .dt-late {
     display: block;
     font-size: var(--text-xs);
     color: var(--color-rag-red);
@@ -260,7 +260,7 @@ const heads = (
     .dt tbody {
       display: block;
     }
-    .dt :global(tbody tr) {
+    .dt tbody tr {
       display: grid;
       /* The owner takes the room that is left: an institution's name can be long, a date is not. */
       grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -268,38 +268,38 @@ const heads = (
       padding: var(--space-3) 0;
       border-bottom: 1px solid var(--color-border);
     }
-    .dt :global(td) {
+    .dt td {
       width: auto;
       padding: 0;
       border: 0;
     }
-    .dt :global(.dt-name) {
+    .dt .dt-name {
       grid-column: 1 / 4;
       grid-row: 1;
     }
-    .dt :global(.dt-rating) {
+    .dt .dt-rating {
       grid-column: 4;
       grid-row: 1;
       width: auto;
     }
-    .dt :global(td.dt-id),
-    .dt :global(.dt-owner),
-    .dt :global(.dt-due) {
+    .dt td.dt-id,
+    .dt .dt-owner,
+    .dt .dt-due {
       grid-row: 2;
       width: auto;
       padding: 0;
       font-size: var(--text-xs);
       color: var(--color-text-muted);
     }
-    .dt :global(.dt-late),
-    .dt :global(.dt-person) {
+    .dt .dt-late,
+    .dt .dt-person {
       display: inline;
       margin-left: var(--space-1);
     }
-    .dt :global(.dt-due a) {
+    .dt .dt-due a {
       white-space: nowrap;
     }
-    .dt :global(.dt-actions) {
+    .dt .dt-actions {
       grid-column: 4;
       grid-row: 2;
       width: auto;
