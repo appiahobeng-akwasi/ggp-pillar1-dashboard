@@ -1,4 +1,4 @@
-// The Connections graph (decision 212): what its one query returns to each role. The database
+// The Connections graph (decision 213): what its one query returns to each role. The database
 // decides (CLAUDE.md non-negotiable 1); the page only draws what comes back. The test runs the
 // very text the page runs (src/lib/link-graph-sql.ts), as each role, inside a transaction that is
 // rolled back.

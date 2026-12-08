@@ -1,4 +1,4 @@
-// Gaps on the Connections graph (decision 212): for each gap, one record that has it and one
+// Gaps on the Connections graph (decision 213): for each gap, one record that has it and one
 // that does not.
 import { describe, expect, it } from 'vitest';
 import { RULE_SET_V1 } from '../../src/lib/gate/rules';

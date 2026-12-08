@@ -1,4 +1,4 @@
-// Reads the records behind the Connections graph (decision 212) as the signed-in person, so
+// Reads the records behind the Connections graph (decision 213) as the signed-in person, so
 // row-level security decides what comes back. One round trip.
 import type { AuthClaims } from './auth';
 import type { GraphRows } from './link-graph';

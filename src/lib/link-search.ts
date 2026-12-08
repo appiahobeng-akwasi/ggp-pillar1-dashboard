@@ -1,4 +1,4 @@
-// Search on the Connections graph (decision 212): one rule for what counts as a match, shared by
+// Search on the Connections graph (decision 213): one rule for what counts as a match, shared by
 // the server (?q=) and the page script (as you type). Kept apart, with no imports, so the script
 // that is sent to the browser stays small.
 export const SEARCH_MIN = 2;

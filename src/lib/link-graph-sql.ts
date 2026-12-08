@@ -1,4 +1,4 @@
-// The one query behind the Connections graph (decision 212). It is run as the signed-in person
+// The one query behind the Connections graph (decision 213). It is run as the signed-in person
 // (asUser), so row-level security decides what comes back: a government counterpart gets their own
 // reforms, the risks, decisions and evidence shared with them, and nothing else. Kept in its own
 // file, with no imports, so the database tests run the very same text (tests/db/link-graph.test.ts).

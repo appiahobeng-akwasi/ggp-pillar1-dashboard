@@ -1,8 +1,8 @@
-// Connections (decision 212): the graph of how the records link. Exploring (a dot opens the side
+// Connections (decision 213): the graph of how the records link. Exploring (a dot opens the side
 // panel; "near this"; the filters; search), the Gaps view for programme staff, what a government
 // counterpart sees, a crowded graph, French, no JavaScript, the motion, and the Slow 3G budget.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addDecision, addInstrument, addMilestone, addRisk, addWorkstream, afterTest, createAccount, query, removeTestRecords, signIn } from './helpers';
+import { addDecision, addInstrument, addMilestone, addRisk, addWorkstream, afterTest, createAccount, query, removeTestRecords, signIn, weighPage } from './helpers';
 
 // Records of this file's own, all in RA2: workstream WS-RA2-84 (with an institution), instrument
 // DL-RA2-840, milestones MS-817 (with evidence) and MS-818 (with none), the programme-wide
@@ -376,18 +376,12 @@ test('on a phone over Slow 3G the heaviest view is usable within 8 seconds, unde
   // Chrome DevTools' "Slow 3G": 2 s latency, 400 kbit/s each way.
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 2000, downloadThroughput: 50_000, uploadThroughput: 50_000 });
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  // The budget counts what travels from a host that compresses text (decision 212); the time is
+  // still that of the uncompressed page this server sends.
+  const weigh = weighPage(phone);
   await phone.goto('/connections?view=gaps', { waitUntil: 'load', timeout: 30_000 });
-  const measured = await phone.evaluate(() => {
-    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-    const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
-    return {
-      loadMs: nav.loadEventEnd - nav.startTime,
-      bytes: nav.transferSize + resources.reduce((sum, r) => sum + r.transferSize, 0),
-      scripts: [...document.scripts].filter((s) => s.type !== 'application/json').length,
-      scriptBytes: resources.filter((r) => r.initiatorType === 'script').reduce((sum, r) => sum + r.transferSize, 0),
-    };
-  });
-  console.log(`/connections?view=gaps on Slow 3G: ${Math.round(measured.loadMs)} ms, ${Math.round(measured.bytes / 1024)} KB, ${measured.scripts} scripts (${measured.scriptBytes} bytes)`);
+  const measured = await weigh();
+  console.log(`/connections?view=gaps on Slow 3G: ${Math.round(measured.loadMs)} ms, ${Math.round(measured.bytes / 1024)} KB compressed (${Math.round(measured.rawBytes / 1024)} KB uncompressed), ${measured.scripts} scripts (${measured.scriptBytes} bytes)`);
   expect(measured.loadMs).toBeLessThan(8000);
   expect(measured.bytes).toBeLessThan(150 * 1024);
   // The shared shortcut script and the graph's own, which is small enough to travel inside the page.

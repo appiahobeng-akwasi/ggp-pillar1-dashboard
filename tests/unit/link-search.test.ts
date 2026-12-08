@@ -1,4 +1,4 @@
-// Search on the Connections graph (decision 212): one rule, used by the server and the page script.
+// Search on the Connections graph (decision 213): one rule, used by the server and the page script.
 import { describe, expect, it } from 'vitest';
 import { searchHit, titleParts, wholeTitle } from '../../src/lib/link-search';
 

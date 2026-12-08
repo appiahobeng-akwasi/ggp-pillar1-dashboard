@@ -1,4 +1,4 @@
-// The Connections graph (decision 212): building dots and lines from rows, the filters, "near
+// The Connections graph (decision 213): building dots and lines from rows, the filters, "near
 // this", folding a crowded graph, and a layout that is the same every time.
 import { describe, expect, it } from 'vitest';
 import {

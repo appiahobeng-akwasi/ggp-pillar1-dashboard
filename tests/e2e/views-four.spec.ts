@@ -202,7 +202,7 @@ test('counterparts see Executive, Pathway, Risks and Governance for their reform
 
 test('the sidebar: work, the eight views and the executive report, admin; Admin opens the hub', async ({ page }) => {
   await signInAdmin(page, await createAccount('navadmin', { role: 'programme_admin' }));
-  // The eight views (the Gantt chart is decision 204, Connections decision 212), plus the
+  // The eight views (the Gantt chart is decision 204, Connections decision 213), plus the
   // executive report after Executive for programme staff (decision 178).
   const views = page.getByTestId('nav-views');
   await expect(views.getByRole('link')).toHaveCount(9);

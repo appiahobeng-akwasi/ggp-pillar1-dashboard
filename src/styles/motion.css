@@ -398,7 +398,7 @@
     transform: scale(0.98);
   }
 
-  /* The Connections graph (decision 212). Highlights fade; on arriving, dots fade in and lines
+  /* The Connections graph (decision 213). Highlights fade; on arriving, dots fade in and lines
      after them, once. Following the pointer is src/scripts/link-graph.ts: one transform on one
      group, which stops when it arrives. */
   .lg :is(a, line) {

@@ -1,4 +1,4 @@
-// Gaps on the Connections graph (decision 212): what is not connected. Facts about links, worked
+// Gaps on the Connections graph (decision 213): what is not connected. Facts about links, worked
 // out in one place. The graph never passes or fails anything: the data quality gate still decides.
 // Where the gate has a rule for the same fact, the gap names that rule so the page can point to it.
 import type { Graph, GraphNode, NodeKind } from './link-graph';

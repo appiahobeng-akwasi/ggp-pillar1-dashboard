@@ -1,4 +1,4 @@
-// The Connections graph in the browser (decision 212): the drawing follows the pointer, a dot and
+// The Connections graph in the browser (decision 213): the drawing follows the pointer, a dot and
 // its neighbours light up, and the search box marks matches as you type. It only adds to what the
 // server drew: with no script every dot is still a link, and filters and search still work.
 //
