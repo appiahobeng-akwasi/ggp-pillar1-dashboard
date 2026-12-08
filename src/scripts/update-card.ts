@@ -7,6 +7,8 @@
 //     empty, which then pulse (decision 207).
 import * as tus from 'tus-js-client';
 import { JPEG_QUALITY, jpegName, needsShrinking, targetSize } from '../lib/evidence/resize';
+import { MAX_EVIDENCE_BYTES } from '../lib/evidence/sniff';
+import { retryRule, tooLarge } from './upload-retry';
 import { runGate } from '../lib/gate/engine';
 import { withoutRowPrefix } from '../lib/gate/messages';
 import type { GateContext, GateRow } from '../lib/gate/types';
@@ -322,6 +324,12 @@ function start(form: HTMLFormElement, config: Config): void {
   /** Sends a file by resumable upload, has the server check it, then hands over the upload ID. */
   function upload(original: File, statusLine: HTMLElement, onReceived: (uploadId: string, fileName: string) => void): void {
     void shrink(original).then((file) => {
+      // Said at once, before anything is sent: a file over the limit would only be refused later.
+      if (tooLarge(file.size, MAX_EVIDENCE_BYTES)) {
+        statusLine.textContent = config.strings['bad_size']!;
+        return;
+      }
+      const mayRetry = retryRule();
       const job = new tus.Upload(file, {
         endpoint: '/api/uploads',
         chunkSize: 1024 * 1024,
@@ -331,12 +339,14 @@ function start(form: HTMLFormElement, config: Config): void {
         onProgress: (sent, total) => {
           statusLine.textContent = fill(config.strings['uploading']!, { name: file.name, percent: Math.floor((sent / total) * 100) });
         },
-        onShouldRetry: () => {
+        onShouldRetry: (error) => {
+          if (!mayRetry(error.originalResponse?.getStatus() ?? 0)) return false;
           statusLine.textContent = config.strings['paused']!;
           return true;
         },
-        onError: () => {
-          statusLine.textContent = config.strings['failed']!;
+        onError: (error) => {
+          const refused = 'originalResponse' in error ? error.originalResponse?.getStatus() : undefined;
+          statusLine.textContent = refused === 413 ? config.strings['bad_size']! : config.strings['failed']!;
         },
         onSuccess: async () => {
           statusLine.textContent = config.strings['checking']!;

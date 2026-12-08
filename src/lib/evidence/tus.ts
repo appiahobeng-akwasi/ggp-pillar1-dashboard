@@ -13,6 +13,8 @@ import { MAX_EVIDENCE_BYTES } from './sniff';
 import { INCOMING_PREFIX } from './receive';
 
 export const UPLOAD_PATH = '/api/uploads';
+/** Never smaller than the largest file accepted: see the note on the store below. */
+export const UPLOAD_PART_BYTES = MAX_EVIDENCE_BYTES;
 export const OWNER_HEADER = 'x-dashboard-uploader';
 
 let server: Server | undefined;
@@ -25,7 +27,13 @@ export function tusServer(): Server {
     maxSize: MAX_EVIDENCE_BYTES,
     namingFunction: () => `${INCOMING_PREFIX}${randomBytes(16).toString('hex')}`,
     datastore: new S3Store({
-      partSize: 5 * 1024 * 1024,
+      // One part for the whole file. The store works out how far an upload has got from the sizes
+      // of the parts already kept, and Supabase Storage lists parts without their sizes, so after a
+      // first full part every later request was refused (409) and the browser started again, for
+      // ever: no file over 5 MB could be sent. With a part as large as the largest file allowed,
+      // what has arrived waits as one unfinished part, whose size the store reads itself.
+      partSize: UPLOAD_PART_BYTES,
+      minPartSize: UPLOAD_PART_BYTES,
       useTags: false,
       s3ClientConfig: { ...s3ClientConfig(), bucket: env.s3.bucket },
     }),

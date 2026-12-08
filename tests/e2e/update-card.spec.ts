@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { docx, pdf, png } from '../support/files';
 import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, RUN, sendForApproval, signIn } from './helpers';
 
-// Milestones of this file's own: MS-850 to MS-856, all in RA1.
+// Milestones of this file's own: MS-850 to MS-858, all in RA1.
 test.afterEach(removeTestRecords);
 
 const latestStatus = async (milestone: string, email: string) =>
@@ -267,4 +267,35 @@ test('a reform lead sees items with no owner and can assign one', async ({ page 
   await expect(page.getByRole('row').filter({ hasText: 'MS-856' })).toContainText('No owner');
   await page.goto('/items/milestone/MS-856');
   await expect(page.getByLabel('Person who updates this')).toBeVisible();
+});
+
+test('a file over 5 MB and under the 10 MB limit arrives and can be attached', async ({ page }) => {
+  // It used to restart from nothing for ever once 5 MB had been sent ("Connection lost").
+  const email = await createAccount('sixmb', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
+  await addMilestone('MS-857', 'RA1', email);
+  await signIn(page, email);
+  await page.goto('/items/milestone/MS-857');
+  const report = Buffer.concat([pdf(`six megabytes ${RUN}`).subarray(0, -6), Buffer.alloc(6 * 1024 * 1024, '% padding\n'), Buffer.from('%%EOF\n')]);
+  await page.locator('#evidence-file').setInputFiles({ name: 'annual-report.pdf', mimeType: 'application/pdf', buffer: report });
+  await expect(page.locator('#pending-uploads')).toContainText('is ready', { timeout: 60_000 });
+  const uploads = await query<{ file_bytes: string }>(
+    'select e.file_bytes from evidence_uploads e join app_users u on u.user_id = e.uploaded_by where u.email = $1',
+    [email],
+  );
+  expect(Number(uploads[0]!.file_bytes)).toBe(report.length);
+});
+
+test('a file over the 10 MB limit is refused at once, with the reason', async ({ page }) => {
+  const email = await createAccount('toobig', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] });
+  await addMilestone('MS-858', 'RA1', email);
+  await signIn(page, email);
+  await page.goto('/items/milestone/MS-858');
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/uploads')) sent.push(request.method());
+  });
+  const huge = Buffer.concat([pdf(`too big ${RUN}`), Buffer.alloc(10 * 1024 * 1024, '% padding\n')]);
+  await page.locator('#evidence-file').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: huge });
+  await expect(page.locator('#upload-status')).toContainText('This file is larger than 10 MB');
+  expect(sent).toEqual([]);
 });
