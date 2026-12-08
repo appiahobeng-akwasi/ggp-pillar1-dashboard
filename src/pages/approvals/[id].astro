@@ -150,7 +150,10 @@ const title = !review
       <p class="back narrow"><a href="/approvals"><Icon name="arrow_left" /> {t(lang, 'approvals.all_updates')}</a></p>
       {
         !review ? (
-          <p class="notice">{t(lang, 'approvals.not_found')}</p>
+          <>
+            <h1>{title}</h1>
+            <p class="notice">{t(lang, 'approvals.not_found')}</p>
+          </>
         ) : (
           <>
             <header class="detail-head">
