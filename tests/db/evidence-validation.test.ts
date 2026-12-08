@@ -73,6 +73,47 @@ describe('evidence validation workflow (migration 0044)', () => {
     });
   });
 
+  it('tells the person who attached the evidence when it is rejected, and nobody when they reject their own (migration 0053)', async () => {
+    await withUsers(client, async (users) => {
+      await actAsServer(client);
+      await client.query(
+        `insert into evidence_items (evidence_id, title, evidence_type, access_level, uploaded_by)
+         values ('EV-9805', 'Signed minutes', 'meeting_minutes', 'internal', $1), ('EV-9806', 'Own upload', 'report', 'internal', $2), ('EV-9807', 'Seeded entry', 'report', 'internal', null)`,
+        [users.contributor_ra1.userId, users.merl.userId],
+      );
+      const notices = async (id: string) =>
+        (
+          await client.query<{ person_id: string; channel: string; status: string; detail: { title: string; reason: string }; unread: boolean }>(
+            "select person_id::text, channel, status, detail, read_at is null as unread from notification_log where kind = 'evidence_rejected' and object_type = 'evidence' and object_id = $1",
+            [id],
+          )
+        ).rows;
+
+      await actAs(client, users.merl);
+      await client.query("select validate_evidence('EV-9805', 'rejected', 'The second page is missing')");
+      await client.query("select validate_evidence('EV-9806', 'rejected', 'Wrong file')");
+      await client.query("select validate_evidence('EV-9807', 'rejected', 'Not readable')");
+      await client.query("select validate_evidence('EV-9805', 'validated', null)");
+
+      await actAsServer(client);
+      const uploader = (await client.query<{ person_id: string }>('select person_id::text from app_users where user_id = $1', [users.contributor_ra1.userId])).rows[0]!.person_id;
+      expect(await notices('EV-9805')).toEqual([
+        { person_id: uploader, channel: 'in_app', status: 'queued', detail: { title: 'Signed minutes', reason: 'The second page is missing' }, unread: true },
+      ]);
+      expect(await notices('EV-9806')).toEqual([]);
+      expect(await notices('EV-9807')).toEqual([]);
+
+      // Rejected again the same day: still one notice, with the newer reason, unread again.
+      await client.query("update notification_log set read_at = now() where kind = 'evidence_rejected' and object_id = 'EV-9805'");
+      await actAs(client, users.programme_admin);
+      await client.query("select validate_evidence('EV-9805', 'rejected', 'The signature page is cut off')");
+      await actAsServer(client);
+      expect(await notices('EV-9805')).toEqual([
+        { person_id: uploader, channel: 'in_app', status: 'queued', detail: { title: 'Signed minutes', reason: 'The signature page is cut off' }, unread: true },
+      ]);
+    });
+  });
+
   it('refuses non-validators and identities with no account (E10)', async () => {
     await withUsers(client, async (users) => {
       await actAsServer(client);

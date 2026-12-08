@@ -18,6 +18,7 @@ type Row = {
   object_id: string | null;
   name: string | null;
   review_note: string | null;
+  detail: Record<string, unknown> | null;
   for_date: string;
   full_name: string;
   email: string;
@@ -34,7 +35,7 @@ export async function deliverTaggedEmails(mailer: Mailer | null, options: { maxP
   const claimed = await inServerTransaction(async (db) => {
     const { rows } = await db.query<Row>(
       `with candidates as (
-         select n.notification_id, n.person_id, n.kind, n.object_type, n.object_id, (n.sent_at at time zone 'UTC')::date as for_date
+         select n.notification_id, n.person_id, n.kind, n.object_type, n.object_id, n.detail, (n.sent_at at time zone 'UTC')::date as for_date
            from notification_log n
            join app_users u on u.person_id = n.person_id and u.is_active
           where n.kind = any ($1) and n.sent_at > now() - make_interval(hours => $2)
@@ -55,7 +56,7 @@ export async function deliverTaggedEmails(mailer: Mailer | null, options: { maxP
             and notification_log.attempts < $3
          returning object_id)
        select w.notification_id::text, w.person_id::text, w.kind, w.object_type, w.object_id, w.for_date::text,
-              coalesce(i.name, k.description, a.description, d.summary) as name, s.review_note,
+              coalesce(i.name, k.description, a.description, d.summary) as name, s.review_note, w.detail,
               p.full_name, u.email, case when p.preferred_language = 'fr' then 'fr' else 'en' end as lang
          from waiting w
          join claimed c on c.object_id = w.notification_id::text
@@ -80,7 +81,7 @@ export async function deliverTaggedEmails(mailer: Mailer | null, options: { maxP
   let failed = 0;
   for (const [personId, list] of byPerson) {
     const first = list[0]!;
-    const notices: TaggedNotice[] = list.map((r) => ({ kind: r.kind, objectType: r.object_type, objectId: r.object_id, name: r.name, reviewNote: r.review_note }));
+    const notices: TaggedNotice[] = list.map((r) => ({ kind: r.kind, objectType: r.object_type, objectId: r.object_id, name: r.name, reviewNote: r.review_note, detail: r.detail }));
     const ids = list.map((r) => r.notification_id);
     const mark = (status: 'sent' | 'failed', messageId: string | null) =>
       inServerTransaction((db) =>

@@ -992,6 +992,8 @@
     "returned_no_note": "Your update was returned for changes.",
     "approval_needed": "An update is waiting for your approval.",
     "entered_on_behalf": "An update was entered for you.",
+    "evidence_rejected": "Your evidence \"{title}\" was not accepted. Attach a corrected file on the item. Reason given: {reason}",
+    "evidence_rejected_no_reason": "Your evidence \"{title}\" was not accepted. Attach a corrected file on the item.",
     "other": "Notice",
     "open": "Open",
     "unread": "New",

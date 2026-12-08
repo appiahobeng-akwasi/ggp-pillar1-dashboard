@@ -992,6 +992,8 @@
     "returned_no_note": "Votre mise à jour a été renvoyée pour modification.",
     "approval_needed": "Une mise à jour attend votre approbation.",
     "entered_on_behalf": "Une mise à jour a été saisie pour vous.",
+    "evidence_rejected": "Votre preuve « {title} » n'a pas été acceptée. Joignez un fichier corrigé sur l'élément. Raison donnée : {reason}",
+    "evidence_rejected_no_reason": "Votre preuve « {title} » n'a pas été acceptée. Joignez un fichier corrigé sur l'élément.",
     "other": "Notification",
     "open": "Ouvrir",
     "unread": "Nouveau",

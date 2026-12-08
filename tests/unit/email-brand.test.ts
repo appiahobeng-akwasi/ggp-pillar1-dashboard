@@ -90,6 +90,11 @@ describe('an email when someone names you (decision 171)', () => {
     expect(taggedText('en', assigned('action', 'AC-12', 'Send the letter'))).toBe('You are now the owner of action AC-12: Send the letter');
     expect(taggedPath({ kind: 'approval_needed', objectType: 'submission', objectId: 'abc', name: null, reviewNote: null })).toBe('/approvals/abc');
     expect(taggedText('en', { kind: 'submission_returned', objectType: 'submission', objectId: 'abc', name: null, reviewNote: 'Add the date' })).toBe('Your update was returned: Add the date');
+    const rejected: TaggedNotice = { kind: 'evidence_rejected', objectType: 'evidence', objectId: 'EV-101', name: null, reviewNote: null, detail: { title: 'Signed minutes', reason: 'The second page is missing' } };
+    expect(taggedText('en', rejected)).toBe('Your evidence "Signed minutes" was not accepted. Attach a corrected file on the item. Reason given: The second page is missing');
+    expect(taggedText('fr', rejected)).toBe("Votre preuve « Signed minutes » n'a pas été acceptée. Joignez un fichier corrigé sur l'élément. Raison donnée : The second page is missing");
+    expect(taggedText('en', { ...rejected, detail: null })).toBe('Your evidence "EV-101" was not accepted. Attach a corrected file on the item.');
+    expect(taggedPath(rejected)).toBe('/notices');
   });
 
   it('bundles everything into one email, and names in it are escaped', () => {
