@@ -5,13 +5,15 @@
 :root {
   /* Colour: neutrals */
   --color-bg: #ffffff;
-  --color-canvas: #ffffff; /* pure white page (decision 129; was warm off-white, decision 115) */
+  --color-canvas: #ffffff; /* pure white base for print and sign-in (decision 129) */
+  --color-workspace: #f4f6f5; /* soft cool-mist workspace behind floating bento cards */
+  --color-pill-tray: #edf1ef; /* recessed tray behind top navigation pills and segmented controls */
   --color-surface: #ffffff;
-  --color-surface-hover: #f1f4ef;
-  --color-border: #e6e9e4;
-  --color-border-strong: #d4d4ce; /* hairline rules between sections */
+  --color-surface-hover: #f1f5f3;
+  --color-border: #e7ece9;
+  --color-border-strong: #d8e0dc; /* refined hairline borders */
   --color-text: #26312b;
-  --color-text-muted: #66716a;
+  --color-text-muted: #616d66;
   /* Placeholders only: 3.1:1 on white, below 4.5:1, so never for body text. */
   --color-text-faint: #8a938d;
 
@@ -19,12 +21,14 @@
   --color-logo-surface: #ffffff; /* the supplied logo keeps its white backing in both themes */
   --color-forest: #0e3b30;
   --color-forest-text: #bfe8d6;
-  /* The home page's band (decision 193): a lighter green than the forest, white type on it 5:1,
-     and its softer lines 4.7:1; the same in both themes. */
-  --color-band: #1f7d5e;
-  --color-band-text: #f1faf5;
+  /* The home page's band (decision 193): deep botanical green, white type > 7:1,
+     and its softer lines > 6:1; the same in both themes. */
+  --color-band: #1c5746;
+  --color-band-text: #eaf6f0;
   --color-primary: #17634b;
   --color-primary-contrast: #ffffff;
+  --color-lime: #94dc72; /* botanical lime accent pill; paired only with --color-lime-ink (> 9:1) */
+  --color-lime-ink: #0f3326;
   --color-accent: #17634b;
   --color-accent-soft: #e3f5ee;
   --color-link: #17634b;
@@ -64,13 +68,12 @@
   --color-node-decision: #6b3fa0;
   --color-node-institution: #5b636e;
   --color-node-indicator: #0f6b7a;
-  /* Soft tints for whole cards, such as the Executive tiles (decision 160). Lighter than the
-     -bg colours above, so an icon circle or a pill on the card still stands out. Muted text passes
-     4.5:1 on each. */
-  --color-tint-green: #eef7f1;
-  --color-tint-red: #fdf1ef;
-  --color-tint-blue: #eef3fb;
-  --color-tint-amber: #fdf5e6;
+  /* Soft tints for whole cards, such as the Executive tiles (decision 160). Ultra-light pastel
+     surfaces so tiles feel airy and clean against the workspace canvas. Muted text passes 4.5:1. */
+  --color-tint-green: #f4faf6;
+  --color-tint-red: #fef6f5;
+  --color-tint-blue: #f4f8fe;
+  --color-tint-amber: #fefaf0;
 
   /* Colour: reform areas, fixed everywhere (decision 74). Text colours pass 4.5:1 on white. */
   --color-ra1: #61766b;
@@ -104,6 +107,7 @@
   /* Gradients (docs/08 section 1). Text never sits on the bright chart ones
      (emerald, leaf, sun, coral, sky); text on the others passes 4.5:1 at both ends. */
   --gradient-forest: linear-gradient(145deg, #0e3b30, #0e3b30);
+  --gradient-hero: linear-gradient(135deg, #1b4d3e, #2d6b57);
   --gradient-primary: linear-gradient(135deg, #17634b, #17634b);
   --gradient-danger: linear-gradient(135deg, #b42318, #b42318);
   --gradient-emerald: linear-gradient(135deg, #4fe0ad, #008a63);
@@ -141,8 +145,8 @@
   --leading: 1.5;
   --weight-normal: 400;
   --weight-medium: 500;
-  --weight-bold: 500;
-  --weight-heavy: 500; /* hierarchy comes from size and spacing, not bold weight */
+  --weight-bold: 600;
+  --weight-heavy: 600;
 
   /* Space: 4, 8, 12, 16, 20, 24, 32, 48 px */
   --space-1: 0.25rem;
@@ -155,11 +159,14 @@
   --space-12: 3rem;
 
   /* Shape and layout */
-  --radius-sm: 8px; /* inputs, buttons */
-  --radius-md: 12px; /* cards, hero, side panel */
-  --radius-round: 999px; /* pills, chips */
+  --radius-sm: 10px; /* inputs, controls */
+  --radius-md: 16px; /* floating bento cards, panels */
+  --radius-lg: 20px; /* hero cards, spotlight bands */
+  --radius-round: 999px; /* pills, buttons, chips */
   --focus-ring: 2px solid var(--color-focus);
-  --shadow-card: none; /* v0.3: views have no shadows; the name is kept for older rules */
+  --shadow-card: 0 1px 2px rgb(14 59 48 / 4%), 0 4px 16px rgb(14 59 48 / 4%);
+  --shadow-card-hover: 0 2px 6px rgb(14 59 48 / 6%), 0 10px 24px rgb(14 59 48 / 6%);
+  --shadow-pill: 0 1px 2px rgb(14 59 48 / 7%), 0 1px 3px rgb(14 59 48 / 4%);
   --shadow-float: 0 12px 32px rgb(14 59 48 / 10%), 0 2px 6px rgb(14 59 48 / 5%); /* menus, the phone tab bar */
   --content-max: 72rem;
   --reading-max: 45rem; /* 720 px */

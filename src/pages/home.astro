@@ -239,12 +239,12 @@ const recent = recentEntries(lang, data.recent);
 </script>
 
 <style>
-  /* The green band (decision 193): a lighter green than the forest, white type, and the search box
-     with a white button. Popular follows it, as on GOV.UK. */
+  /* Deep botanical gradient spotlight hero band, paired with floating bento cards below. */
   .hero-band {
     padding: var(--space-8);
-    border-radius: var(--radius-md);
-    background: var(--color-band);
+    border-radius: var(--radius-lg);
+    background: var(--color-band) var(--gradient-hero);
+    box-shadow: var(--shadow-card);
     color: var(--color-primary-contrast);
   }
   .hero-kicker {
@@ -255,7 +255,8 @@ const recent = recentEntries(lang, data.recent);
   .hero-band h1 {
     margin: 0 0 var(--space-2);
     color: var(--color-primary-contrast);
-    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+    letter-spacing: -0.03em;
   }
   .hero-lead {
     margin: 0 0 var(--space-6);
@@ -265,7 +266,7 @@ const recent = recentEntries(lang, data.recent);
   }
   .home-search label {
     color: var(--color-primary-contrast);
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
   }
   .search-row {
     display: flex;
@@ -279,25 +280,29 @@ const recent = recentEntries(lang, data.recent);
   }
   .combo input {
     min-height: 3rem;
+    padding: 0 var(--space-4);
     font-size: var(--text-base);
-    border: 2px solid var(--color-band-text);
+    border: 1px solid transparent;
+    border-radius: var(--radius-round);
+    box-shadow: var(--shadow-pill);
   }
   .combo input:focus-visible {
-    outline: 3px solid var(--color-primary-contrast);
+    outline: 3px solid var(--color-lime);
     outline-offset: 1px;
   }
   .search-row .btn {
     min-height: 3rem;
   }
-  /* The search button: white on the green, in the band's green. */
+  /* Botanical lime CTA pill on the deep forest hero card. */
   .btn-band {
-    background: rgb(255 255 255);
-    color: var(--color-band);
+    background: var(--color-lime);
+    color: var(--color-lime-ink);
     border-color: transparent;
     font-weight: var(--weight-bold);
+    box-shadow: var(--shadow-pill);
   }
   .btn-band:hover {
-    background: var(--color-band-text);
+    filter: brightness(0.95);
   }
   .search-hint {
     margin: var(--space-2) 0 0;
@@ -343,7 +348,12 @@ const recent = recentEntries(lang, data.recent);
   }
 
   .band {
-    margin-top: var(--space-8);
+    margin-top: var(--space-5);
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
   }
   .band > h2 {
     margin: 0 0 var(--space-4);
@@ -353,24 +363,23 @@ const recent = recentEntries(lang, data.recent);
     color: var(--color-text-muted);
     font-size: var(--text-md);
   }
-  /* Two columns as on GOV.UK: the main list (two thirds) and a side list (one third), divided
-     from the section above by a rule. */
+  /* Bento two-column grid of floating white cards. */
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: var(--space-8);
-    margin-top: var(--space-8);
-    border-top: 2px solid var(--color-accent);
+    gap: var(--space-5);
+    margin-top: var(--space-5);
+    align-items: start;
   }
   .columns > .band {
-    margin-top: var(--space-6);
+    margin-top: 0;
   }
 
-  /* Popular: GOV.UK's action links, an arrow in a pale circle, three to a row. */
+  /* Popular: crisp interactive pill cards. */
   .popular {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: var(--space-4) var(--space-6);
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -379,22 +388,34 @@ const recent = recentEntries(lang, data.recent);
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    font-size: var(--text-base);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-workspace);
+    color: var(--color-heading);
+    font-size: var(--text-md);
     font-weight: var(--weight-bold);
-    text-underline-offset: 0.15em;
+    text-decoration: none;
+    transition: background var(--motion), border-color var(--motion), box-shadow var(--motion);
+  }
+  .action-link:hover {
+    background: var(--color-surface);
+    border-color: var(--color-accent-line-strong);
+    box-shadow: var(--shadow-pill);
   }
   .action-arrow {
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.15rem;
+    height: 2.15rem;
     border-radius: 50%;
-    background: var(--color-tint-green);
-    color: var(--color-text);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
   }
   .action-link:hover .action-arrow {
-    background: var(--color-accent-soft);
+    background: var(--color-lime);
+    color: var(--color-lime-ink);
   }
 
   /* Rows with a chevron, as GOV.UK's Services and information and Government activity. */
@@ -546,11 +567,12 @@ const recent = recentEntries(lang, data.recent);
   @media (max-width: 1023px) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0;
+      gap: var(--space-5);
     }
   }
   @media (max-width: 767px) {
-    .hero-band {
+    .hero-band,
+    .band {
       padding: var(--space-5) var(--space-4);
     }
   }

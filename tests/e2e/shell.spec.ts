@@ -180,3 +180,36 @@ test('without JavaScript the menu button still shows and hides the menu', async 
   await expect(noScript.getByTestId('nav-views')).toBeHidden();
   await plain.close();
 });
+
+test('wide full-screen pages show the top pill navigation bar and respect role visibility', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await signInFullScreen(page, await createAccount('topnavstaff', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] }));
+  await page.goto('/executive');
+  const topNav = page.getByTestId('top-nav');
+  await expect(topNav).toBeVisible();
+  await expect(topNav.getByRole('link', { name: 'Executive' })).toHaveAttribute('aria-current', 'page');
+  await expect(topNav.getByRole('link', { name: 'Portfolio' })).toBeVisible();
+  await expect(topNav.getByRole('link', { name: 'MERL' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+  // Opening the sidebar hides the top pill bar so links are never duplicated on screen.
+  await page.getByRole('button', { name: 'Show navigation' }).click();
+  await expect(page.getByTestId('nav-views')).toBeVisible();
+  await expect(topNav).toBeHidden();
+  await page.getByRole('button', { name: 'Hide navigation' }).click();
+  await expect(topNav).toBeVisible();
+
+  // Clicking a pill navigates directly and moves the active capsule.
+  await topNav.getByRole('link', { name: 'Pathway' }).click();
+  await expect(page).toHaveURL(/\/pathway$/);
+  await expect(page.getByTestId('top-nav').getByRole('link', { name: 'Pathway' })).toHaveAttribute('aria-current', 'page');
+
+  // Counterparts never see programme-only views in the top pill bar.
+  await page.context().clearCookies();
+  await signInFullScreen(page, await createAccount('topnavcp', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
+  await page.goto('/executive');
+  await expect(topNav).toBeVisible();
+  await expect(topNav.getByRole('link', { name: 'Pathway' })).toBeVisible();
+  await expect(topNav.getByRole('link', { name: 'Portfolio' })).toHaveCount(0);
+  await expect(topNav.getByRole('link', { name: 'MERL' })).toHaveCount(0);
+});

@@ -67,7 +67,11 @@
     "user_guide": "User guide",
     "home": "Home",
     "gantt": "Gantt chart",
-    "connections": "Connections"
+    "connections": "Connections",
+    "top_label": "Primary views",
+    "top_gantt": "Gantt",
+    "top_merl": "MERL",
+    "top_governance": "Decisions"
   },
   "language": {
     "label": "Language",
