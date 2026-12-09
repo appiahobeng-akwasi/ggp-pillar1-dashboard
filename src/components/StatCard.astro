@@ -34,26 +34,30 @@ const Tag = href ? 'a' : 'div';
   .stat {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     height: 100%;
-    padding: var(--space-3) 0 var(--space-2);
-    background: transparent;
-    border: 0;
-    border-top: 1px solid var(--color-border-strong);
-    border-radius: 0;
+    padding: var(--space-4) var(--space-5);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
     color: var(--color-text);
     text-decoration: none;
+    transition: border-color var(--motion), box-shadow var(--motion), transform var(--motion);
   }
-  /* A figure that filters the table: the rule turns green on hover and stays green when chosen. */
+  /* A figure that filters the table lifts gently on hover and outlines cleanly when selected. */
   a.stat:hover {
-    border-top-color: var(--color-accent);
+    border-color: var(--color-accent-line-strong);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-1px);
   }
   .stat.selected {
-    border-top: 2px solid var(--color-accent);
-    padding-top: calc(var(--space-3) - 1px);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 1px var(--color-accent), var(--shadow-card);
   }
   .stat.selected .stat-label {
     color: var(--color-heading);
+    font-weight: var(--weight-medium);
   }
   .stat-label {
     display: inline-flex;
@@ -77,10 +81,11 @@ const Tag = href ? 'a' : 'div';
     background: var(--gradient-leaf);
   }
   .stat-value {
-    font-size: 1.85rem;
-    font-weight: 300;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
+    font-size: 2rem;
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--color-heading);
     font-variant-numeric: tabular-nums;
   }
   .tone-red .stat-value {
@@ -90,7 +95,7 @@ const Tag = href ? 'a' : 'div';
     color: var(--color-rag-amber);
   }
   .stat-context {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
 </style>

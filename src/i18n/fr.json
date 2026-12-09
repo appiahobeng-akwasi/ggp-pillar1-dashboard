@@ -67,7 +67,11 @@
     "user_guide": "Guide de l'utilisateur",
     "home": "Accueil",
     "gantt": "Diagramme de Gantt",
-    "connections": "Liens"
+    "connections": "Liens",
+    "top_label": "Vues principales",
+    "top_gantt": "Gantt",
+    "top_merl": "Suivi-éval.",
+    "top_governance": "Décisions"
   },
   "language": {
     "label": "Langue",

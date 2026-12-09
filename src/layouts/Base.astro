@@ -191,12 +191,14 @@ try {
   .shell {
     display: flex;
     min-height: 100vh;
+    background: var(--color-workspace);
   }
   .main {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    background: var(--color-workspace);
   }
   @media (min-width: 768px) {
     .shell[data-sidebar-hidden='true'] :global(.sidebar) {
@@ -210,7 +212,7 @@ try {
     flex: 1;
     min-width: 0;
     width: 100%;
-    padding: var(--space-8) var(--space-8) var(--space-12);
+    padding: var(--space-6) var(--space-8) var(--space-12);
   }
   .site-footer {
     padding: var(--space-4) var(--space-8);
@@ -225,6 +227,14 @@ try {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    background: var(--color-workspace);
+  }
+  @media print {
+    .shell,
+    .main,
+    .focus {
+      background: var(--color-canvas);
+    }
   }
   .focus-top {
     position: sticky;

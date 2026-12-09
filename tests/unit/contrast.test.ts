@@ -108,6 +108,15 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-node-decision', 'color-surface'],
     ['color-node-institution', 'color-surface'],
     ['color-node-indicator', 'color-surface'],
+    // Workspace canvas behind bento cards, pill trays, and botanical lime action pills.
+    ['color-text', 'color-workspace'],
+    ['color-text-muted', 'color-workspace'],
+    ['color-heading', 'color-workspace'],
+    ['color-link', 'color-workspace'],
+    ['color-text', 'color-pill-tray'],
+    ['color-text-muted', 'color-pill-tray'],
+    ['color-heading', 'color-pill-tray'],
+    ['color-lime-ink', 'color-lime'],
   ];
   for (const [text, background] of PAIRS) {
     it(`${text} on ${background}`, () => {
@@ -122,6 +131,8 @@ describe.each(Object.keys(THEMES) as ThemeName[])('colour contrast of text in th
     ['color-primary-contrast', 'gradient-danger'],
     ['color-primary-contrast', 'gradient-forest'],
     ['color-forest-text', 'gradient-forest'],
+    ['color-primary-contrast', 'gradient-hero'],
+    ['color-band-text', 'gradient-hero'],
     ['color-text', 'gradient-canvas'],
     ['color-text-muted', 'gradient-canvas'],
     ['color-text-muted', 'gradient-card'],
