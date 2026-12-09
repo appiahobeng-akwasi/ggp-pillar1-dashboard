@@ -3082,6 +3082,17 @@
     "rel_measures_out": "Mesure",
     "rel_measures_in": "Mesuré par",
     "rel_waits_out": "Attend",
-    "rel_waits_in": "Attendu par"
+    "rel_waits_in": "Attendu par",
+    "controls_label": "Commandes du graphe",
+    "zoom_in": "Agrandir",
+    "zoom_out": "Réduire",
+    "reset_view": "Réinitialiser la vue",
+    "toggle_labels": "Afficher toutes les étiquettes",
+    "hint_explore": "Survolez pour éclairer · Glissez pour explorer · Sélectionnez pour inspecter",
+    "hud_links": "{n} liens",
+    "hud_link_one": "1 lien",
+    "search_placeholder": "Identifiant ou titre…",
+    "search_hits": "{n} affichés",
+    "search_hit_one": "1 affiché"
   }
 }

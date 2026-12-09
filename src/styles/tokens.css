@@ -68,6 +68,22 @@
   --color-node-decision: #6b3fa0;
   --color-node-institution: #5b636e;
   --color-node-indicator: #0f6b7a;
+  /* Obsidian constellation stage for the Connections knowledge graph: deep botanical midnight
+     canvas with luminous high-contrast node hues (all > 7:1 on --color-graph-bg and surface). */
+  --color-graph-bg: #070e0c;
+  --color-graph-surface: #0e1a17;
+  --color-graph-border: #1d322b;
+  --color-graph-text: #eaf6f1;
+  --color-graph-muted: #9ab8ac;
+  --color-graph-edge: #4d7065;
+  --color-graph-node-chain: #4fe0ad;
+  --color-graph-node-evidence: #7cc0ff;
+  --color-graph-node-risk: #ff9466;
+  --color-graph-node-decision: #cfa8ff;
+  --color-graph-node-institution: #c1d0db;
+  --color-graph-node-indicator: #63e6e2;
+  --color-graph-ring-gap: #fbbf24;
+  --color-graph-ring-hit: #94dc72;
   /* Soft tints for whole cards, such as the Executive tiles (decision 160). Ultra-light pastel
      surfaces so tiles feel airy and clean against the workspace canvas. Muted text passes 4.5:1. */
   --color-tint-green: #f4faf6;

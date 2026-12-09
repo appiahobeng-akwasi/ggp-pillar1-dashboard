@@ -3082,6 +3082,17 @@
     "rel_measures_out": "Measures",
     "rel_measures_in": "Measured by",
     "rel_waits_out": "Waits for",
-    "rel_waits_in": "Waited for by"
+    "rel_waits_in": "Waited for by",
+    "controls_label": "Graph controls",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "reset_view": "Reset view",
+    "toggle_labels": "Show all labels",
+    "hint_explore": "Hover to illuminate links · Drag nodes or canvas · Select to inspect",
+    "hud_links": "{n} links",
+    "hud_link_one": "1 link",
+    "search_placeholder": "ID or title…",
+    "search_hits": "{n} shown",
+    "search_hit_one": "1 shown"
   }
 }
