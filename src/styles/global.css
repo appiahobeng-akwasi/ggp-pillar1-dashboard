@@ -284,6 +284,7 @@ input[type='radio'] {
 input[type='file'] {
   font: inherit;
   font-size: var(--text-md);
+  max-width: 100%;
 }
 
 /* A group of fields: no box (v0.3); the legend reads as the group's label. */
@@ -693,6 +694,18 @@ fieldset {
   border-radius: var(--radius-md);
   padding: var(--space-6);
   box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 767px) {
+  .card {
+    padding: var(--space-4);
+  }
+  .btn,
+  .button {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
 }
 
 .card .table-wrap {
