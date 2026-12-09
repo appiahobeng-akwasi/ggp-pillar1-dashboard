@@ -84,6 +84,22 @@ export default async function views(): Promise<void> {
   await go(page, '/portfolio');
   await shot(page, '44-portfolio');
 
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await go(page, '/connections');
+  await page.waitForTimeout(300);
+  await shot(page, '49a-connections', [
+    { n: 1, on: '[data-testid="link-view"]', at: 'bl' },
+    { n: 2, on: '[data-testid="link-filter"]', at: 'tl' },
+    { n: 3, on: '[data-testid="link-graph"]', at: 'tl' },
+    { n: 4, on: '[data-lg-controls]', at: 'tl' },
+  ]);
+  await go(page, '/connections?view=gaps');
+  await page.waitForTimeout(300);
+  await shot(page, '49b-connections-gaps', [
+    { n: 1, on: '[data-testid="gap-counts"]', at: 'tl' },
+    { n: 2, on: '[data-testid="link-graph"]', at: 'tl' },
+  ]);
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await go(page, '/search?q=guarantee');
   await shot(page, '45-search', [

@@ -135,7 +135,7 @@ export function pages(): Page[] {
         fig('05-shell', 'Le cadre de chaque page, ici sur Mes éléments.', {
           legend: [
             ['Travail.', "Ce que vous faites : Mes éléments et, selon le rôle, Approbations, Importation groupée, Pour quelqu'un d'autre et Revues."],
-            ['Vues.', 'Ce que vous lisez : Synthèse, Portefeuille, Parcours, Diagramme de Gantt, Risques, Suivi-évaluation et Décisions et actions.'],
+            ['Vues.', 'Ce que vous lisez : Synthèse, Portefeuille, Parcours, Diagramme de Gantt, Liens, Risques, Suivi-évaluation et Décisions et actions.'],
             ['Recherche.', "Saisissez un identifiant comme MS-002, ou une partie d'un nom. Ctrl + K (Cmd + K sur Mac) ou / y mène directement."],
             ['EN | FR.', 'Change la langue. Votre choix est enregistré dans votre profil.'],
             ['Clair ou sombre.', 'La lune passe le site en mode sombre. Le soleil le remet en clair.'],
@@ -146,7 +146,7 @@ export function pages(): Page[] {
           ],
         }),
         p(
-          "Le petit bouton à gauche de la recherche masque ou affiche le menu. À chaque connexion, le tableau de bord s'ouvre en plein écran, menu masqué, et ce bouton clignote doucement jusqu'à ce que vous l'utilisiez. Tant que vous êtes nouveau, une note <b>Premiers pas</b> en haut du menu indique la prochaine étape. Les administrateurs ont aussi un groupe <b>Administration</b> en bas du menu.",
+          "Sur tablette et ordinateur, une barre horizontale en haut permet de passer directement d’une vue à l’autre, tandis que le bouton tout à gauche masque ou affiche le menu complet. À chaque connexion, le tableau de bord s'ouvre en plein écran, menu masqué. Tant que vous êtes nouveau, une note <b>Premiers pas</b> guide votre démarrage ; les administrateurs ont aussi un groupe <b>Administration</b> en bas du menu.",
         ),
       ],
     },
@@ -529,7 +529,7 @@ export function pages(): Page[] {
         ),
         h2("Les cinq contrôles du passage d'étape"),
         list(["Les preuves de l'étape sont validées.", "Les risques de la réforme sont revus : aucun risque ouvert n'a dépassé sa date de revue.", 'Chaque élément ouvert a un responsable nommé.', "L'étape suivante a une personne responsable nommée.", 'La décision de passage est enregistrée.']),
-        p("Les étapes se terminent dans l’ordre. Le passage exige les preuves validées, les risques revus, les responsables nommés et une décision favorable. Corrigez les manques puis envoyez la progression pour approbation. Les exigences sont vérifiées de nouveau lors de l’approbation."),
+        p("Les étapes se terminent dans l’ordre. Ouvrez une étape pour joindre directement une preuve d’étape (fichier ou lien web), enregistrer la décision de passage, corriger les manques puis envoyer la progression pour approbation. Les exigences sont vérifiées de nouveau lors de l’approbation."),
         p("Le <b>Diagramme de Gantt</b> montre les mêmes éléments mois par mois : les activités en barres, du début à l'échéance, les jalons en losanges, et une ligne pour aujourd'hui. Choisissez une réforme en haut, ou les jalons de l'ensemble du programme."),
         note('Une évaluation porte toujours son nom', "Bleu terminé, vert dans les délais, orange à risque, rouge hors délai ou au point mort, gris non démarré. La couleur n'est jamais le seul signal."),
       ],
@@ -943,7 +943,7 @@ export function pages(): Page[] {
       part: P10,
       title: 'Source et statut de ce guide',
       blocks: [
-        p("Ce guide décrit le tableau de bord tel qu'il était le 19 novembre 2026, après la révision du périmètre de travail du 18 novembre 2026. Il suit le guide de l'utilisateur, le guide court et le guide de l'administrateur conservés avec le code source du tableau de bord, et chaque écran a été pris dans l'application en fonctionnement."),
+        p("Ce guide décrit le tableau de bord tel qu'il était le 9 décembre 2026, après la révision du périmètre du 18 novembre 2026 et les mises à jour de décembre 2026 (nouvelle interface, preuves d’étape à l’écran, aperçu des fichiers et graphe Liens). Chaque écran a été pris dans l'application en fonctionnement."),
         h2('À confirmer avant une large diffusion'),
         list([
           "<b>Le français.</b> Ce guide et le tableau de bord suivent l'usage administratif de la RDC (décision 165). Aucun lecteur congolais ne les a encore relus ; deux choix méritent une confirmation : <i>point focal</i> comme nom de rôle, et <i>endéans</i>.",

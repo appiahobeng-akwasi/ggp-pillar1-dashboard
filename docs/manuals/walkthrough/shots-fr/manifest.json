@@ -400,6 +400,24 @@
    1
   ]
  },
+ "49a-connections": {
+  "width": 1440,
+  "height": 960,
+  "marks": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "49b-connections-gaps": {
+  "width": 1440,
+  "height": 960,
+  "marks": [
+   1,
+   2
+  ]
+ },
  "50-add-record": {
   "width": 1280,
   "height": 1000,

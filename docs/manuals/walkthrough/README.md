@@ -1,6 +1,6 @@
 # Walkthrough guide (with annotated screenshots)
 
-The user guide people can follow screen by screen: 53 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the dashboard's house style in the programme green (decisions 171 and 186): green pages, pale green tables.
+The user guide people can follow screen by screen: 55 A4 pages, every task with the real screen, numbered callouts and steps. It comes in two editions: English, and French as written in the DRC (decision 165), with the dashboard shown in French. It uses the dashboard's house style in the programme green (decisions 171 and 186): green pages, pale green tables.
 
 | What | Where |
 |---|---|
@@ -10,7 +10,7 @@ The user guide people can follow screen by screen: 53 A4 pages, every task with 
 | The look | `tools/layout.ts` |
 | The screenshots | `shots/` and `shots-fr/`, taken by `tools/capture.ts` and its stages |
 
-The words follow `docs/manuals/user-guide.md`, `quick-guide.md` and `admin-guide.md`. When those change, change `tools/content.ts` too. Both editions include the current Home page, institution suggestions, queued evidence and Gantt review workflow. The dashboard's French follows the usage of the DRC (decision 165); a Congolese reader has not yet reviewed it.
+The words follow `docs/manuals/user-guide.md`, `quick-guide.md` and `admin-guide.md`. When those change, change `tools/content.ts` too. Both editions include the floating bento layout and top navigation bar, the current Home page, institution suggestions, queued evidence with in-page file preview, on-screen Pathway stage evidence upload, Gantt review workflow and the interactive Connections knowledge graph and Gaps view. The dashboard's French follows the usage of the DRC (decision 165); a Congolese reader has not yet reviewed it.
 
 ## The guide in the dashboard, the tour and its video
 
@@ -20,7 +20,7 @@ The dashboard offers both PDFs under **Help**, **User guide**, and at the end of
 npx tsx docs/manuals/walkthrough/tools/publish.ts
 ```
 
-The current edition is dated 6 December 2026. Its sixteen narrated chapters use the existing HeyGen stock voices at speed 0.85, with fresh native screenshots and phrase-aligned close-ups. See [Narration](narration.md). The saved local delivery project includes the exact scripts, original WAV files, returned character alignment, native PNG captures and an offline Python/FFmpeg renderer. Rebuilding this project makes no voice-generation requests.
+The current edition is dated 9 December 2026 (version 1.6, 55 pages). Its sixteen narrated chapters use the existing HeyGen stock voices at speed 0.85, with fresh native screenshots reflecting the floating bento UI, top horizontal navigation bar, stage evidence upload and interactive Connections knowledge graph. See [Narration](narration.md). The saved local delivery project (`deliverables/tour-and-guide/2026-12-09-refresh/`) includes the exact scripts, original WAV files, returned character alignment, native PNG captures and an offline Python/FFmpeg renderer. Rebuilding this project makes no voice-generation requests.
 
 Do not run `tools/tour.ts` for a release: it is the legacy Mac `say` generator and replaces the accepted narration and captions. For changes to spoken content, update both `tour.*` catalogues and save a new narration and its exact alignment before rendering.
 

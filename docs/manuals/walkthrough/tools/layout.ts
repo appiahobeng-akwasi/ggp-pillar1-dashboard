@@ -9,13 +9,13 @@ import { join } from 'node:path';
 import { LOGO_MARK_WEBP, LOGO_WEBP } from '../../../../src/lib/brand/logo-data';
 import { HERE, LANG } from './lib';
 
-export const VERSION = '1.5';
+export const VERSION = '1.6';
 export const AUTHOR = 'Akwasi Appiah Obeng';
 
 /** The words of the guide's own pages (cover, captions, footer), in its language. */
 export const WORDS = {
   en: {
-    date: '6 December 2026',
+    date: '9 December 2026',
     logoAlt: 'Croissance Verte RDC logo',
     runningTitle: 'Policy Reform Dashboard: User Guide',
     figure: 'Figure',
@@ -33,7 +33,7 @@ export const WORDS = {
     title: 'GGP Component 1 Policy Reform Dashboard: user guide',
   },
   fr: {
-    date: '6 décembre 2026',
+    date: '9 décembre 2026',
     logoAlt: 'Logo Croissance Verte RDC',
     runningTitle: 'Tableau de bord des réformes : Guide de l’utilisateur',
     figure: 'Figure',
