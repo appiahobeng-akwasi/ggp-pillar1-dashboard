@@ -239,7 +239,16 @@ Once a file is attached, the card lists it with the words "is attached. It will 
 - Files are checked when they arrive. Word or Excel files with macros are refused.
 - An item marked complete needs evidence and the date it was completed.
 
-Evidence files open through a link that works for one minute only, for people allowed to see them.
+**Looking at an evidence file.** Select an evidence item's title on an item's page, on My items or on Pathway. Its own page opens, with what it is (source institution, date, status, file size) and the file below, for people allowed to see it.
+
+- A photo or a PDF shows in the page.
+- An Excel workbook shows as a table: the first 100 rows and 20 columns of each sheet, with a tab for each sheet. It shows the values the file last saved; formulas are not worked out again. A line under the table says when rows or columns were left out.
+- A Word document shows as text only: headings, paragraphs, lists and tables. Pictures, layout, footnotes and comments are not shown.
+- **Download** saves the file as it was sent. Use it when you need the whole workbook or the document as written. The download link works for one minute only; select **Download** again if it has expired.
+- **Full screen** shows the file on the whole screen; **Exit full screen** or Esc brings you back. **Open in a new tab** shows a photo or PDF in its own tab.
+- If a PDF does not show in the page (some phone browsers cannot), select **Open in a new tab** or **Download**.
+
+**Validating evidence** (Monitoring & Evaluation officers and administrators). On the **Evidence validation** page, select an item's title or **Show preview** to read the file in its card, then validate it or reject it with a reason on the same page. **Close preview** folds it away. From an evidence item's own page, the link under the file takes you to it there.
 
 ## Approving updates
 
@@ -247,7 +256,7 @@ For reform leads (their reforms, where they may approve), Monitoring & Evaluatio
 
 1. Open **Approvals**. On the left, updates wait in a list grouped by the person who sent them, oldest first. Each shows the item, its reform, how it was sent and how many days it has waited (in red after a week). Only updates you may approve are listed; never your own, and never one entered for you.
 2. Open one. In the middle you see what it is ("Update to Milestone MS-008: …"), who sent it and when, and a box with what the checks found: green when they passed, amber when there are points to look at, red when there is a problem. Below it, **What would change** lists each field with its current value crossed out and the proposed value in bold. New items show all their values.
-3. On the right are the files: evidence, proof of an instruction, or the original upload. Select **Show preview** to see a photo in place; previews load only when you ask, to save data. Select **Full screen** to see it on the whole screen, scaled to fit; **Exit full screen** or Esc brings you back. **Open in a new tab** shows it in its own tab, also where full screen is not offered (on an iPhone, for example). Other files open in a new tab. Links work for one minute.
+3. On the right are the files: evidence, proof of an instruction, or the original upload. Select a file's name or **Show preview** to read it without leaving the page. A photo or a PDF shows as it is. An Excel workbook shows as a table (the first 100 rows and 20 columns of each sheet, a tab for each sheet). A Word document shows as text only, without its pictures or layout. Previews load only when you ask, to save data. On a wide screen the list of waiting updates makes room for the file; **Close preview** brings it back. **Full screen** shows the file on the whole screen; **Exit full screen** or Esc brings you back. **Open in a new tab** shows a photo or PDF in its own tab, also where full screen is not offered (on an iPhone, for example). **Download** saves the file to your device, through a link that works for one minute. You can approve or return the update with the preview open.
 4. Decide in the bar at the bottom. **Approve** (or Ctrl + Enter); **Add a note** first if you want to. Or **Return for changes**, write what needs fixing and select **Return with this note**. Approvers cannot edit an update; return it instead. The next update opens straight away. **Previous** and **Next** (or the K and J keys) move through the list without deciding.
 5. When you approve, the system checks again that nothing has changed since the update was sent. If something has, it says what and changes nothing; return the update so it can be redone.
 

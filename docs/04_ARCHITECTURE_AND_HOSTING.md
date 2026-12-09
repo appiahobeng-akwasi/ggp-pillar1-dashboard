@@ -76,7 +76,7 @@ Whichever is chosen: daily database backups kept 30 days, weekly export of datab
 - Service-role key only in server code; never in the browser bundle.
 - Rate limits on auth, upload and submit endpoints.
 - Uploads: check magic bytes, not just extension; reject macro-enabled files; size caps; strip formulas; store originals privately.
-- Evidence served by signed URLs with short expiry.
+- Evidence served by signed URLs with short expiry. A preview in the page passes through the app, which checks the reader's rights on every request; an uploaded file is shown only under its checked content type, and a workbook or Word file only as escaped text (decision 214).
 - Central error logging and an alert on failed cron jobs.
 - DMARC at quarantine or reject for the sending domain.
 

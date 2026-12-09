@@ -15,6 +15,8 @@ import Celebration from '../../components/Celebration.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
+import { loadPreview } from '../../lib/evidence/open';
+import { fileKind } from '../../lib/evidence/preview';
 import { approve, AUTO_RETURN_CODES, type Change, isCheer, loadQueue, loadReview, PARENT_FIELDS, returnForChanges } from '../../lib/approvals';
 import { ENTITY_SPECS } from '../../lib/gate/entities';
 import { withoutRowPrefix } from '../../lib/gate/messages';
@@ -114,8 +116,22 @@ const cheer = isCheer(cheerParam) ? cheerParam : null;
 // An approval refused by a live check went back to the sender (decision 190); only known codes are shown.
 const autoReturned = /^auto_([WB]\d\d)$/.exec(done ?? '')?.[1] ?? null;
 const shownAutoReturn = autoReturned && (AUTO_RETURN_CODES as readonly string[]).includes(autoReturned) ? autoReturned : null;
-const preview = Astro.url.searchParams.get('preview');
-const IMAGE = /\.(jpe?g|png|webp|gif)$/i;
+// A file previewed beside the decision (decisions 82 and 214): only when asked, and only a file
+// the database listed for this reader. A workbook or a Word document is read on the server here; a
+// photo or a PDF is fetched by the browser from /approvals/{id}/file, which checks again.
+const previewPath = Astro.url.searchParams.get('preview');
+const previewFile = review?.files.find((f) => f.path === previewPath) ?? null;
+const previewSheet = Number(Astro.url.searchParams.get('sheet') ?? '0');
+const previewData = previewFile ? await loadPreview(previewFile.path, Number.isInteger(previewSheet) ? previewSheet : 0) : null;
+/** This page with or without a preview open, keeping the page of rows the reader is on. */
+const pageWith = (path: string | null, sheet = 0): string => {
+  const query = new URLSearchParams();
+  if (page > 1) query.set('page', String(page));
+  if (path) query.set('preview', path);
+  if (path && sheet > 0) query.set('sheet', String(sheet));
+  const text = query.toString();
+  return `/approvals/${id}${text ? `?${text}` : ''}${path ? '#evidence-title' : ''}`;
+};
 const errors = review?.quality.points.filter((p) => p.severity === 'error') ?? [];
 const checks = !review || review.quality.score === null ? null : errors.length > 0 ? 'fail' : review.quality.points.length > 0 ? 'points' : 'pass';
 // The item the update is about: its first delivery row (evidence rows ride along with it).
@@ -149,7 +165,7 @@ const title = !review
   {done === 'approved' && cheer && <Celebration message={t(lang, `approvals.cheer_${cheer}`)} testId="done" />}
   {done === 'returned' && <Toast message={t(lang, 'approvals.returned')} testId="done" />}
   {shownAutoReturn && <Toast message={t(lang, 'approvals.auto_returned', { reason: t(lang, `approvals.auto_reason_${shownAutoReturn}` as MessageKey) })} testId="done" />}
-  <div class="inbox">
+  <div class:list={['inbox', { previewing: previewData !== null }]}>
     <div class="list-pane">
       <p class="back"><a href="/approvals"><Icon name="arrow_left" /> {t(lang, 'approvals.all_updates')}</a></p>
       {queue.length > 0 && <ApprovalList queue={queue} selected={id} />}
@@ -381,26 +397,39 @@ const title = !review
             <ul class="files">
               {review.files.map((f) => {
                 const href = `/approvals/${id}/file?path=${encodeURIComponent(f.path)}`;
-                const image = IMAGE.test(f.path);
+                const kind = fileKind(f.path);
+                const open = previewData !== null && previewFile?.path === f.path;
                 return (
-                  <li class="card file">
+                  <li class="card file" data-kind={kind ?? 'other'}>
                     <p class="file-head">
                       <ObjectIcon kind="evidence" size="sm" />
                       <span>
-                        <a href={href}>{f.label}</a>
-                        <span class="sub">{t(lang, `approvals.file_${f.kind}` as MessageKey)}</span>
+                        {/* The file's name opens the preview; a file with none is downloaded. */}
+                        <a href={kind ? pageWith(f.path) : href}>{f.label}</a>
+                        <span class="sub">
+                          {t(lang, `approvals.file_${f.kind}` as MessageKey)}
+                          {kind && <> · {t(lang, `preview.type_${kind}`)}</>}
+                        </span>
                       </span>
                     </p>
-                    {preview === f.path && image ? (
-                      <FilePreview src={`${href}&inline=1`} alt={t(lang, 'approvals.preview_alt', { name: f.label })} />
-                    ) : image ? (
-                      <a class="btn btn-secondary preview-link" href={`/approvals/${id}?preview=${encodeURIComponent(f.path)}`}>
-                        {t(lang, 'approvals.preview')}
-                      </a>
+                    {open && previewData ? (
+                      <>
+                        <FilePreview preview={previewData} src={`${href}&inline=1`} downloadHref={href} name={f.label} sheetHref={(index) => pageWith(f.path, index)} />
+                        <a class="btn btn-ghost preview-link" href={pageWith(null)} data-testid="close-preview">
+                          <Icon name="close" /> {t(lang, 'preview.close')}
+                        </a>
+                      </>
                     ) : (
-                      <a class="btn btn-secondary preview-link" href={href} target="_blank" rel="noopener">
-                        <Icon name="external" /> {t(lang, 'approvals.open_file')}
-                      </a>
+                      <p class="file-actions">
+                        {kind && (
+                          <a class="btn btn-secondary" href={pageWith(f.path)}>
+                            {t(lang, 'approvals.preview')}
+                          </a>
+                        )}
+                        <a class="btn btn-secondary" href={href} data-testid="download-file">
+                          <Icon name="download" /> {t(lang, 'preview.download')}
+                        </a>
+                      </p>
                     )}
                   </li>
                 );
@@ -762,6 +791,35 @@ const title = !review
   }
   .preview-link {
     width: 100%;
+    margin-top: var(--space-2);
+  }
+  .file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .file-actions .btn {
+    flex: 1 1 auto;
+  }
+  /* Arriving at the files after asking for a preview: clear of the fixed top bar. The link lands
+     on the heading, not the pane: a pane that scrolls takes the keyboard focus, and its ring. */
+  .evidence-pane h2 {
+    scroll-margin-top: 6rem;
+  }
+  /* A preview open on a wide screen (decision 214): the file sits beside the update, each with
+     half the room, and the waiting list gives way to it. J and K still move through the list, and
+     "All updates" is one link away. Closing the preview brings the list back. */
+  @media (min-width: 1280px) {
+    .inbox.previewing {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .inbox.previewing .list-pane {
+      display: none;
+    }
+    .inbox.previewing .back.narrow {
+      display: block;
+    }
   }
   .small {
     font-size: var(--text-xs);

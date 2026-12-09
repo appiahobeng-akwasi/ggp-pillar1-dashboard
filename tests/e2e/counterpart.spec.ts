@@ -175,11 +175,15 @@ test('evidence on an item: the register entry, and the file only where its acces
   // Restricted: what it is, and no link to the file. External on their reform: the link, as before.
   await expect(section).toContainText('Test evidence EV-9830');
   await expect(section.getByRole('link', { name: 'Test evidence EV-9830' })).toHaveCount(0);
-  await expect(section.getByRole('link', { name: 'Test evidence EV-9831' })).toHaveAttribute('href', '/evidence/EV-9831');
+  await expect(section.getByRole('link', { name: 'Test evidence EV-9831' })).toHaveAttribute('href', '/evidence/EV-9831/view');
   await expect(section).not.toContainText('EV-9832');
   await expect(page.locator('main')).not.toContainText('Named Uploader');
   // The file address refuses what the register did not offer.
-  for (const id of ['EV-9830', 'EV-9832']) expect((await page.request.get(`/evidence/${id}`, { maxRedirects: 0 })).status(), id).toBe(404);
+  for (const id of ['EV-9830', 'EV-9832']) {
+    for (const address of [`/evidence/${id}`, `/evidence/${id}?inline=1`, `/evidence/${id}/view`]) {
+      expect((await page.request.get(address, { maxRedirects: 0 })).status(), address).toBe(404);
+    }
+  }
   // They can read the item and not update it.
   await expect(page.getByText('You can view this item but not update it.')).toBeVisible();
 });

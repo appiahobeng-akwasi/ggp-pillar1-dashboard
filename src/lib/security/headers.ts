@@ -14,6 +14,9 @@ const COMMON: Record<string, string> = {
   'x-permitted-cross-domain-policies': 'none',
 };
 
+/** For the few responses a page of this site shows in a frame: never a page, only a checked file. */
+export const FRAME_SAME_SITE = 'SAMEORIGIN';
+
 export type HeaderOptions = {
   /** Over HTTPS, tell browsers to use HTTPS only (HSTS). */
   https: boolean;
@@ -29,7 +32,10 @@ export function withSecurityHeaders(response: Response, options: HeaderOptions):
   } catch {
     out = new Response(response.body, { status: response.status, statusText: response.statusText, headers: new Headers(response.headers) });
   }
-  for (const [name, value] of Object.entries(COMMON)) out.headers.set(name, value);
+  // A response may say it can be shown in a frame of this site only (a PDF previewed in the page,
+  // decision 214). Anything else, and every other response, may not be framed at all.
+  const frameable = out.headers.get('x-frame-options') === FRAME_SAME_SITE;
+  for (const [name, value] of Object.entries(COMMON)) out.headers.set(name, name === 'x-frame-options' && frameable ? FRAME_SAME_SITE : value);
   if (options.https) out.headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
   if (options.personal && !out.headers.has('cache-control')) out.headers.set('cache-control', 'private, no-store');
   return out;

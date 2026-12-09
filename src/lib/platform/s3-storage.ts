@@ -82,6 +82,24 @@ export const storage = {
     return object.Body!.transformToByteArray();
   },
 
+  /**
+   * An object's size and its first `count` bytes, so its type can be checked before it is sent.
+   * A second, small request: the object itself is then sent as a stream (`stream`).
+   */
+  async start(key: string, count: number): Promise<{ size: number; bytes: Uint8Array }> {
+    const head = await s3().send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+    const size = head.ContentLength ?? 0;
+    if (size === 0) return { size, bytes: new Uint8Array() };
+    const part = await s3().send(new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=0-${Math.min(count, size) - 1}` }));
+    return { size, bytes: (await part.Body!.transformToByteArray()).subarray(0, count) };
+  },
+
+  /** An object as a stream, for a response that passes it on without holding the whole file in memory. */
+  async stream(key: string): Promise<ReadableStream<Uint8Array>> {
+    const object = await s3().send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    return object.Body!.transformToWebStream() as ReadableStream<Uint8Array>;
+  },
+
   async put(key: string, body: Uint8Array, contentType: string): Promise<void> {
     await s3().send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: body, ContentType: contentType }));
   },
