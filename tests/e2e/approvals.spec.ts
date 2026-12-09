@@ -71,8 +71,10 @@ test('the approver reads current and proposed side by side, opens the evidence, 
   await leadPage.getByText('Points the checks raised').click();
   await expect(leadPage.locator('.checks details')).toContainText('Rate how confident you are in the evidence.');
 
-  const fileLink = leadPage.getByRole('link', { name: 'cover-letter' });
-  const file = await leadPage.request.get((await fileLink.getAttribute('href'))!, { maxRedirects: 0 });
+  // The file's name opens its preview on this page (decision 214); Download is the signed link, for one minute.
+  await expect(leadPage.getByRole('link', { name: 'cover-letter' })).toHaveAttribute('href', /\/approvals\/[^?]+\?.*preview=/);
+  const download = leadPage.locator('.file-actions').getByTestId('download-file');
+  const file = await leadPage.request.get((await download.getAttribute('href'))!, { maxRedirects: 0 });
   expect(file.status()).toBe(302);
   expect(file.headers()['location']).toContain('X-Amz-Expires=60');
 

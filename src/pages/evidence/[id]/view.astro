@@ -1,0 +1,153 @@
+---
+// One evidence entry and its file, read in the dashboard (decision 214). The links on a record's
+// page, on My items and on the Pathway come here, where the file is previewed, instead of saving
+// it to the reader's device. Row-level security decides who gets the entry at all: a person who
+// could not download the file does not see this page's contents either.
+import FilePreview from '../../../components/FilePreview.astro';
+import Icon from '../../../components/Icon.astro';
+import Base from '../../../layouts/Base.astro';
+import { formatDate, t, type MessageKey } from '../../../i18n';
+import { evidenceFile } from '../../../lib/evidence/access';
+import { loadPreview } from '../../../lib/evidence/open';
+import { safeExternalUrl } from '../../../lib/evidence/url';
+import { mayValidateEvidence } from '../../../lib/evidence/validate';
+
+const { lang, user } = Astro.locals;
+const id = Astro.params['id'] ?? '';
+if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/evidence/${id}/view`)}`, 303);
+
+const record = /^EV-\d{3,4}$/.test(id) ? await evidenceFile(user.claims, id) : null;
+if (!record) Astro.response.status = 404;
+const sheet = Number(Astro.url.searchParams.get('sheet') ?? '0');
+const preview = record?.file ? await loadPreview(record.file.path, Number.isInteger(sheet) ? sheet : 0) : null;
+const link = record && !record.file && user.role !== 'viewer_counterpart' ? safeExternalUrl(record.externalUrl) : null;
+const size = (bytes: number) => (bytes < 1024 * 1024 ? t(lang, 'approvals.size_kb', { n: Math.max(1, Math.round(bytes / 1024)) }) : t(lang, 'approvals.size_mb', { n: (bytes / (1024 * 1024)).toFixed(1) }));
+
+// Back to the page the reader came from, when that was a page of this site.
+let back: string | null = null;
+try {
+  const from = new URL(Astro.request.headers.get('referer') ?? '');
+  if (from.origin === Astro.url.origin && from.pathname !== Astro.url.pathname) back = from.pathname + from.search;
+} catch {
+  back = null;
+}
+---
+
+<Base title={record?.title ?? t(lang, 'evidence.view_not_found')}>
+  {
+    back && (
+      <p class="crumb">
+        <a href={back}>
+          <Icon name="arrow_left" /> {t(lang, 'evidence.view_back')}
+        </a>
+      </p>
+    )
+  }
+  {
+    !record ? (
+      <p class="notice" data-testid="evidence-not-found">
+        {t(lang, 'evidence.view_not_found')}
+      </p>
+    ) : (
+      <>
+        <div class="page-head">
+          <p class="ev-id">{record.evidenceId}</p>
+          <h1>{record.title}</h1>
+        </div>
+        <dl class="facts" data-testid="evidence-facts">
+          {record.sourceInstitution && (
+            <div>
+              <dt>{t(lang, 'evidence.view_source')}</dt>
+              <dd>{record.sourceInstitution}</dd>
+            </div>
+          )}
+          {record.evidenceDate && (
+            <div>
+              <dt>{t(lang, 'evidence.view_date')}</dt>
+              <dd>{formatDate(record.evidenceDate, lang)}</dd>
+            </div>
+          )}
+          <div>
+            <dt>{t(lang, 'evidence.view_status')}</dt>
+            <dd>
+              <span class:list={['pill', record.validationStatus === 'validated' ? 'pill-green' : record.validationStatus === 'rejected' ? 'pill-red' : 'pill-grey']}>
+                {t(lang, `evidence.status_${record.validationStatus}` as MessageKey)}
+              </span>
+            </dd>
+          </div>
+          {record.file && record.fileBytes !== null && (
+            <div>
+              <dt>{t(lang, 'evidence.view_size')}</dt>
+              <dd>{size(record.fileBytes)}</dd>
+            </div>
+          )}
+        </dl>
+
+        {record.file && preview ? (
+          <div class="view-preview">
+            <FilePreview
+              preview={preview}
+              src={`/evidence/${record.evidenceId}?inline=1`}
+              downloadHref={`/evidence/${record.evidenceId}`}
+              name={record.title}
+              sheetHref={(index) => `/evidence/${record.evidenceId}/view${index > 0 ? `?sheet=${index}` : ''}`}
+            />
+          </div>
+        ) : link ? (
+          <p>
+            <a class="btn btn-secondary" href={link} target="_blank" rel="noopener noreferrer">
+              <Icon name="external" /> {t(lang, 'evidence.open_link')}
+            </a>
+          </p>
+        ) : (
+          <p class="muted">{t(lang, 'evidence.no_file')}</p>
+        )}
+
+        {mayValidateEvidence(user.role) && (
+          <p class="validate-link">
+            <a href={`/evidence?status=${record.validationStatus}&preview=${record.evidenceId}#ev-${record.evidenceId}`}>{t(lang, 'evidence.view_validate')}</a>
+          </p>
+        )}
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .crumb {
+    font-size: var(--text-sm);
+    margin: 0 0 var(--space-2);
+  }
+  .crumb a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .ev-id {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-sm);
+  }
+  .facts dt {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+  .facts dd {
+    margin: 0;
+  }
+  .view-preview {
+    max-width: 64rem;
+  }
+  .validate-link {
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+  }
+</style>

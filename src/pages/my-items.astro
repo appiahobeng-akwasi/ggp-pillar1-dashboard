@@ -625,7 +625,7 @@ const ragOf = (rag: string) => label('rag', rag);
                   {panel.evidence.map((e) => (
                     <li>
                       {e.hasFile ? (
-                        <a href={`/evidence/${e.evidenceId}`}>{e.title}</a>
+                        <a href={`/evidence/${e.evidenceId}/view`}>{e.title}</a>
                       ) : e.externalUrl ? (
                         <a href={e.externalUrl} target="_blank" rel="noopener noreferrer">{e.title}</a>
                       ) : (

@@ -1,36 +1,179 @@
 ---
-// A file previewed in the page, such as a photo sent as evidence (decision 195). **Full screen**
-// puts the preview box on the whole screen through the browser's Fullscreen API, the picture scaled
-// to fit; the button then reads **Exit full screen**, and Esc leaves as it always does. The button
-// shows only where the browser can do it (not without JavaScript, nor on an iPhone); **Open in a
-// new tab** always works. Both use the address the page already shows the file from, which checks
-// who may open it each time (restricted evidence is never put in the page any other way).
+// A file previewed in the page, so a reviewer can read it and decide without leaving the
+// dashboard (decisions 82, 195 and 214). What is shown depends on the kind of file:
+//
+//   photo      the picture, from an address of this site that checks who may open it;
+//   PDF        the browser's own PDF reader, in a frame, from the same kind of address;
+//   Excel      a plain table the server made from one sheet: values only, the first rows;
+//   Word       the document's text the server read: headings, paragraphs, lists and tables;
+//   otherwise  a line saying why there is no preview.
+//
+// **Download** is always there and always saves the file. **Open in a new tab** is offered for a
+// photo or a PDF, where the browser can show the file on its own. **Full screen** puts the box on
+// the whole screen through the browser's Fullscreen API (shown only where the browser can do it;
+// Esc leaves). Nothing from an uploaded file is put in the page as markup: the table and the text
+// are plain text the page escapes, and a PDF runs in the browser's reader, not as this site.
 import Icon from './Icon.astro';
-import { t } from '../i18n';
+import { formatNumber, t } from '../i18n';
+import type { Preview } from '../lib/evidence/open';
+import { columnLetter, sheetCut } from '../lib/evidence/preview';
 
 interface Props {
-  /** Where the picture is read from: an address of this site that checks who may open the file. */
+  preview: Preview;
+  /** Where a photo or PDF is read from: an address of this site that checks who may open the file. */
   src: string;
-  alt: string;
+  /** The address that saves the file. */
+  downloadHref: string;
+  /** The file's name as the reader knows it. */
+  name: string;
+  /** The page's address for another sheet of a workbook, by the sheet's position. */
+  sheetHref?: ((index: number) => string) | undefined;
   testId?: string | undefined;
 }
-const { src, alt, testId = 'file-preview' } = Astro.props;
+const { preview, src, downloadHref, name, sheetHref, testId = 'file-preview' } = Astro.props;
 const { lang } = Astro.locals;
+const number = (n: number) => formatNumber(n, lang);
+// Asks the browser's PDF reader to fit the page to the width it has and keep its list of pages
+// closed: the preview often sits in a narrow column. A reader that does not know these ignores them.
+const PDF_VIEW = '#navpanes=0&pagemode=none&view=FitH';
+const sheet = preview.kind === 'sheet' ? preview.sheet : null;
+// What the table leaves out, by the size of the sheet and not of the table (see sheetCut).
+const cut = sheet ? sheetCut(sheet) : null;
+const doc = preview.kind === 'document' ? preview.document : null;
 ---
 
-<div class="file-preview" data-fullscreen data-testid={testId}>
-  {/* The class "preview" is kept for the browser tests and the guide's capture tools. */}
-  <img class="preview" src={src} alt={alt} loading="lazy" />
+<div class="file-preview" data-fullscreen data-kind={preview.kind} data-testid={testId}>
+  {/* The actions come first, so they are in view however long the file is. */}
   <p class="file-preview-bar">
-    <button class="btn btn-secondary fs-toggle" type="button" data-fullscreen-toggle hidden>
-      <Icon name="expand" />
-      <span class="fs-enter">{t(lang, 'preview.full_screen')}</span>
-      <span class="fs-exit">{t(lang, 'preview.exit_full_screen')}</span>
-    </button>
-    <a class="btn btn-secondary" href={src} target="_blank" rel="noopener" data-testid="open-new-tab">
-      <Icon name="external" /> {t(lang, 'preview.open_new_tab')}
+    {
+      preview.kind !== 'none' && (
+        <button class="btn btn-secondary fs-toggle" type="button" data-fullscreen-toggle hidden>
+          <Icon name="expand" />
+          <span class="fs-enter">{t(lang, 'preview.full_screen')}</span>
+          <span class="fs-exit">{t(lang, 'preview.exit_full_screen')}</span>
+        </button>
+      )
+    }
+    {
+      (preview.kind === 'image' || preview.kind === 'pdf') && (
+        <a class="btn btn-secondary" href={src} target="_blank" rel="noopener" data-testid="open-new-tab">
+          <Icon name="external" /> {t(lang, 'preview.open_new_tab')}
+        </a>
+      )
+    }
+    <a class="btn btn-secondary" href={downloadHref} data-testid="download-file">
+      <Icon name="download" /> {t(lang, 'preview.download')}
     </a>
   </p>
+  {/* The class "preview" is kept for the browser tests and the guide's capture tools. */}
+  {preview.kind === 'image' && <img class="preview" src={src} alt={t(lang, 'approvals.preview_alt', { name })} loading="lazy" />}
+
+  {
+    preview.kind === 'pdf' && (
+      <>
+        {/* No sandbox on this frame: browsers switch their PDF reader off in a sandboxed frame. The
+            address sends the file as a PDF and nothing else (see src/lib/evidence/open.ts). */}
+        <iframe class="preview-frame" src={`${src}${PDF_VIEW}`} title={t(lang, 'approvals.preview_alt', { name })} loading="lazy" data-testid="pdf-frame" />
+        <p class="preview-note">{t(lang, 'preview.pdf_note')}</p>
+      </>
+    )
+  }
+
+  {
+    sheet && (
+      <>
+        {sheet.sheets.length > 1 && (
+          <nav class="sheet-tabs" aria-label={t(lang, 'preview.sheets')}>
+            {sheet.sheets.map((s, i) => (
+              <a href={sheetHref ? sheetHref(i) : undefined} aria-current={i === sheet.active ? 'page' : undefined}>
+                {s.name}
+                {s.hidden && <span class="sheet-hidden"> {t(lang, 'preview.sheet_hidden')}</span>}
+              </a>
+            ))}
+          </nav>
+        )}
+        {sheet.rows.length === 0 ? (
+          <p class="preview-note">{t(lang, 'preview.sheet_empty')}</p>
+        ) : (
+          <div class="preview-scroll" tabindex="0" role="region" aria-label={t(lang, 'approvals.preview_alt', { name })}>
+            <table class="sheet" data-testid="sheet-table">
+              <thead>
+                <tr>
+                  <td />
+                  {Array.from({ length: sheet.columns }, (_, c) => (
+                    <th scope="col">{columnLetter(c)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sheet.rows.map((row, r) => (
+                  <tr>
+                    <th scope="row">{r + 1}</th>
+                    {row.map((text) => (
+                      <td>{text}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p class="preview-note" data-testid="preview-limits">
+          {cut?.rows && <span>{t(lang, 'preview.rows_cut', { shown: number(cut.rows.shown), total: number(cut.rows.total) })} </span>}
+          {cut?.columns && <span>{t(lang, 'preview.columns_cut', { shown: number(cut.columns.shown), total: number(cut.columns.total) })} </span>}
+          {cut?.sheets && <span>{t(lang, 'preview.sheets_cut', { shown: number(cut.sheets.shown), total: number(cut.sheets.total) })} </span>}
+          <span>{t(lang, 'preview.sheet_note')}</span>
+        </p>
+      </>
+    )
+  }
+
+  {
+    doc && (
+      <>
+        {doc.blocks.length === 0 ? (
+          <p class="preview-note">{t(lang, 'preview.document_empty')}</p>
+        ) : (
+          <div class="preview-scroll doc" tabindex="0" role="region" aria-label={t(lang, 'approvals.preview_alt', { name })} data-testid="document-text">
+            {doc.blocks.map((block) =>
+              block.kind === 'heading' ? (
+                <p class:list={['doc-heading', `doc-h${block.level}`]} role="heading" aria-level={block.level + 2}>
+                  {block.text}
+                </p>
+              ) : block.kind === 'paragraph' ? (
+                <p class:list={{ 'doc-item': block.listItem }}>{block.text}</p>
+              ) : (
+                <table class="sheet">
+                  <tbody>
+                    {block.rows.map((row) => (
+                      <tr>
+                        {row.map((text) => (
+                          <td>{text}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ),
+            )}
+          </div>
+        )}
+        <p class="preview-note" data-testid="preview-limits">
+          {doc.cut && <span>{t(lang, 'preview.document_cut')} </span>}
+          <span>{t(lang, 'preview.document_note')}</span>
+        </p>
+      </>
+    )
+  }
+
+  {
+    preview.kind === 'none' && (
+      <p class="preview-note preview-none" data-testid="no-preview">
+        {t(lang, `preview.none_${preview.reason}`)}
+      </p>
+    )
+  }
+
 </div>
 
 <script>
@@ -41,11 +184,129 @@ const { lang } = Astro.locals;
   .file-preview {
     display: grid;
     gap: var(--space-2);
+    min-width: 0;
   }
   .preview {
     display: block;
     width: 100%;
     border-radius: var(--radius-sm);
+  }
+  /* A PDF in the browser's own reader: tall enough to read a page, never taller than the screen. */
+  .preview-frame {
+    display: block;
+    width: 100%;
+    height: min(70vh, 48rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+  /* A table or a document scrolls inside its box, both ways, so a wide sheet never widens the page. */
+  .preview-scroll {
+    max-height: min(70vh, 48rem);
+    overflow: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+  .preview-scroll:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* As wide as its cells ask for (each up to 18rem), never squeezed to the box: the box scrolls. */
+  .sheet {
+    width: max-content;
+    border-collapse: collapse;
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+  .sheet th,
+  .sheet td {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-width: 3rem;
+    max-width: 18rem;
+  }
+  /* Column letters and row numbers, as a spreadsheet shows them, stay in view while scrolling. */
+  .sheet thead th,
+  .sheet thead td,
+  .sheet tbody th {
+    position: sticky;
+    background: var(--color-surface-hover);
+    color: var(--color-text-muted);
+    font-weight: var(--weight-normal);
+    text-align: center;
+    min-width: 0;
+  }
+  .sheet thead th,
+  .sheet thead td {
+    top: 0;
+    z-index: 1;
+  }
+  .sheet tbody th {
+    left: 0;
+  }
+  .sheet-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    font-size: var(--text-xs);
+  }
+  .sheet-tabs a {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+  }
+  .sheet-tabs a[aria-current='page'] {
+    background: var(--color-surface-hover);
+    font-weight: var(--weight-bold);
+    text-decoration: none;
+  }
+  .sheet-hidden {
+    color: var(--color-text-muted);
+    font-weight: var(--weight-normal);
+  }
+  .doc {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .doc p {
+    margin: 0 0 var(--space-2);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .doc .doc-heading {
+    margin-top: var(--space-3);
+    font-weight: var(--weight-bold);
+  }
+  .doc .doc-h1 {
+    font-size: var(--text-lg);
+  }
+  .doc .doc-h2 {
+    font-size: var(--text-base);
+  }
+  .doc .doc-item {
+    padding-left: var(--space-4);
+    text-indent: calc(-1 * var(--space-3));
+  }
+  .doc .doc-item::before {
+    content: '•';
+    display: inline-block;
+    width: var(--space-3);
+    text-indent: 0;
+  }
+  .doc .sheet {
+    margin: 0 0 var(--space-2);
+  }
+  .preview-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
   .file-preview-bar {
     display: flex;
@@ -65,17 +326,27 @@ const { lang } = Astro.locals;
   .file-preview:fullscreen .fs-enter {
     display: none;
   }
-  /* Full screen: the picture takes all the room the buttons leave, scaled to fit, never cropped. */
+  /* Full screen: the file takes all the room the buttons and notes leave. A picture is scaled to
+     fit, never cropped; a PDF, a table or a document scrolls in the room it has. */
   .file-preview:fullscreen {
-    grid-template-rows: minmax(0, 1fr) auto;
+    display: flex;
+    flex-direction: column;
     padding: var(--space-4);
     background: var(--color-surface-hover);
   }
   .file-preview:fullscreen .preview {
+    flex: 1 1 0;
+    min-height: 0;
     width: 100%;
-    height: 100%;
     border-radius: 0;
     object-fit: contain;
+  }
+  .file-preview:fullscreen .preview-frame,
+  .file-preview:fullscreen .preview-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
   }
   .file-preview:fullscreen .file-preview-bar {
     justify-content: center;

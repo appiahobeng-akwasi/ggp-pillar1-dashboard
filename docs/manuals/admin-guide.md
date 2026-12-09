@@ -258,7 +258,12 @@ Evidence files are kept in S3-compatible storage: Supabase Storage today, any S3
 
 - Files arrive by resumable upload (the tus protocol at `/api/uploads`) as `incoming-…` objects. The server then checks each one: its type from its own bytes, no macros, at most 10 MB. It stores the checked file as `evidence/{year}/{sha256}.{ext}` (decision 25) and records it in `evidence_uploads`. Duplicate files are caught by their fingerprint.
 - A file becomes an evidence item only when the update it came with is approved.
-- Files open through signed links that expire after 60 seconds, issued only to people whose row-level security lets them see that evidence.
+- **Download** is a signed link that expires after 60 seconds and always saves the file. It is issued only to people whose row-level security lets them see that evidence.
+- **Previews (decision 214).** A reader sees a file in the page on the approval page, the Evidence validation page and the evidence item's own page (`/evidence/{id}/view`), only after asking for it. Every preview request looks the file up as the reader first, so it is refused (404) wherever the download is.
+  - A photo or PDF is sent through the app (`?inline=1` on the file's address), never from the file store's own address, with `private, no-store`. It is sent only if its first bytes match its name; otherwise the reader gets the download. A PDF is the one response sent with `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'`, so this site can frame it; every page keeps `DENY`.
+  - An Excel workbook is read on the server and shown as a table: 100 rows, 20 columns and 20 sheets at most, one sheet a request, saved values only. A Word document is shown as text only: 300 blocks or 40,000 characters at most. The limits are `SHEET_LIMITS` and `DOCUMENT_LIMITS` in `src/lib/evidence/preview.ts`. Nothing from either file reaches the browser except escaped text.
+  - Reading a workbook or Word file for a preview holds up to 10 MB in the server's memory for that request. Photos and PDFs are streamed.
+  - No file is sent to a third-party viewer.
 - `S3_PUBLIC_ENDPOINT` is the address browsers use for those links, if it differs from the address the server uses.
 - Uploads never attached or approved are left as `incoming-…` objects. There is no clean-up of them yet (open question 36); they are small in number on a trial, and they are included in each backup.
 - **Hosting note:** with more than one app server, resumable uploads need a shared lock and cache (for example Redis). One server is fine for the prototype.

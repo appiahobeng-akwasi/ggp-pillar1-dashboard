@@ -3,10 +3,13 @@
 // super administrators review evidence items, open their files or web links, and mark them
 // validated or rejected (with a reason). Every decision is audited in the database.
 import EmptyState from '../../components/EmptyState.astro';
+import FilePreview from '../../components/FilePreview.astro';
 import Icon from '../../components/Icon.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, t, type MessageKey } from '../../i18n';
+import { evidenceFile } from '../../lib/evidence/access';
+import { loadPreview } from '../../lib/evidence/open';
 import {
   linkedObjectHref,
   loadEvidenceQueue,
@@ -44,6 +47,20 @@ const data = allowed ? await loadEvidenceQueue(user, status) : null;
 // A refused action must not show the last success message from the address beside its error.
 const done = error ? null : Astro.url.searchParams.get('done');
 const total = data ? data.counts.pending + data.counts.validated + data.counts.rejected : 0;
+
+// The file of one entry, shown in its card when the validator asks (decision 214), so they can
+// read it and then validate or reject it on the same page. The entry is read again as this person
+// before its file is opened: row-level security decides, as it does for the download.
+const previewId = allowed ? Astro.url.searchParams.get('preview') : null;
+const previewRecord = previewId && data?.rows.some((r) => r.evidenceId === previewId && r.hasFile) ? await evidenceFile(user.claims, previewId) : null;
+const previewSheet = Number(Astro.url.searchParams.get('sheet') ?? '0');
+const previewData = previewRecord?.file ? await loadPreview(previewRecord.file.path, Number.isInteger(previewSheet) ? previewSheet : 0) : null;
+const queueWith = (evidenceId: string | null, sheet = 0): string => {
+  const query = new URLSearchParams({ status });
+  if (evidenceId) query.set('preview', evidenceId);
+  if (evidenceId && sheet > 0) query.set('sheet', String(sheet));
+  return `/evidence?${query.toString()}${evidenceId ? `#ev-${evidenceId}` : ''}`;
+};
 ---
 
 <Base title={t(lang, 'evidence.validation_title')}>
@@ -88,13 +105,13 @@ const total = data ? data.counts.pending + data.counts.validated + data.counts.r
         ) : (
           <ul class="ev-list" data-testid="evidence-queue">
             {data.rows.map((ev) => (
-              <li class="ev-card" data-evidence={ev.evidenceId}>
+              <li class="ev-card" id={`ev-${ev.evidenceId}`} data-evidence={ev.evidenceId}>
                 <div class="ev-head">
                   <div>
                     <p class="ev-id">{ev.evidenceId}</p>
                     <h2>
                       {ev.hasFile ? (
-                        <a href={`/evidence/${ev.evidenceId}`}>{ev.title}</a>
+                        <a href={queueWith(ev.evidenceId)}>{ev.title}</a>
                       ) : ev.externalUrl ? (
                         <a href={ev.externalUrl} target="_blank" rel="noopener noreferrer">{ev.title}</a>
                       ) : (
@@ -111,13 +128,36 @@ const total = data ? data.counts.pending + data.counts.validated + data.counts.r
                   {ev.sourceInstitution && <span>{ev.sourceInstitution}</span>}
                   {ev.evidenceDate && <span>{formatDate(ev.evidenceDate, lang)}</span>}
                   {ev.hasFile ? (
-                    <a href={`/evidence/${ev.evidenceId}`}>{t(lang, 'evidence.open_file')}</a>
+                    <>
+                      {previewId === ev.evidenceId && previewData ? (
+                        <a href={queueWith(null)} data-testid="close-preview">
+                          {t(lang, 'preview.close')}
+                        </a>
+                      ) : (
+                        <a href={queueWith(ev.evidenceId)}>{t(lang, 'approvals.preview')}</a>
+                      )}
+                      <a href={`/evidence/${ev.evidenceId}`} data-testid="download-file">
+                        {t(lang, 'preview.download')}
+                      </a>
+                    </>
                   ) : ev.externalUrl ? (
                     <a href={ev.externalUrl} target="_blank" rel="noopener noreferrer">{t(lang, 'evidence.open_link')}</a>
                   ) : (
                     <span class="muted">{t(lang, 'evidence.no_file')}</span>
                   )}
                 </p>
+
+                {previewId === ev.evidenceId && previewData && (
+                  <div class="ev-preview">
+                    <FilePreview
+                      preview={previewData}
+                      src={`/evidence/${ev.evidenceId}?inline=1`}
+                      downloadHref={`/evidence/${ev.evidenceId}`}
+                      name={ev.title}
+                      sheetHref={(index) => queueWith(ev.evidenceId, index)}
+                    />
+                  </div>
+                )}
 
                 {ev.links.length > 0 && (
                   <p class="ev-links">
@@ -194,6 +234,12 @@ const total = data ? data.counts.pending + data.counts.validated + data.counts.r
   .ev-card {
     border-top: 1px solid var(--color-border-strong);
     padding-top: var(--space-4);
+    /* Arriving at an entry after asking for its preview: clear of the fixed top bar. */
+    scroll-margin-top: 5rem;
+  }
+  .ev-preview {
+    margin-top: var(--space-3);
+    max-width: 60rem;
   }
   .ev-head {
     display: flex;

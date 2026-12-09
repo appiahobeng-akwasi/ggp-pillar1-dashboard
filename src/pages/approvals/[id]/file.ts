@@ -1,38 +1,18 @@
-import { isUuid } from '../../../lib/http';
 import type { APIRoute } from 'astro';
-import { storage } from '../../../lib/platform/s3-storage';
-import { asUser } from '../../../lib/server-db';
+import { reviewFile } from '../../../lib/evidence/access';
+import { fileResponse } from '../../../lib/evidence/open';
+import { isUuid } from '../../../lib/http';
 
-// Opens one of a submission's files for someone who may review it (decision 35): the database
-// lists the files that person may open; the link works for 60 seconds. With inline=1, an image is
-// sent through the app instead (decision 82), so the inbox can preview it on request without
-// letting the page load images from the storage host. Only photos: never SVG or HTML.
-const PREVIEW_TYPES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
-const PREVIEW_MAX_BYTES = 10 * 1024 * 1024;
+// One of a submission's files, for someone who may review it (decision 35): the database lists
+// the files that person may open. A plain request downloads the file through a link that works for
+// 60 seconds. With inline=1, a photo or a PDF is sent through the app instead (decisions 82 and
+// 214), so the page can show it on request without loading anything from the storage host.
 export const GET: APIRoute = async ({ params, url, locals }) => {
   const user = locals.user;
   const id = params['id'] ?? '';
   const path = url.searchParams.get('path') ?? '';
   if (!user || !isUuid(id) || !path) return new Response(null, { status: 404 });
-  const file = await asUser(user.claims, async (db) => {
-    const { rows } = await db.query<{ label: string; file_path: string }>('select label, file_path from review_files($1) where file_path = $2', [id, path]);
-    return rows[0] ?? null;
-  });
+  const file = await reviewFile(user.claims, id, path);
   if (!file) return new Response(null, { status: 404 });
-  const extension = (file.file_path.split('.').pop() ?? '').toLowerCase();
-  const previewType = PREVIEW_TYPES[extension];
-  if (url.searchParams.get('inline') === '1' && previewType) {
-    try {
-      const bytes = await storage.read(file.file_path, PREVIEW_MAX_BYTES);
-      return new Response(new Blob([new Uint8Array(bytes)], { type: previewType }), {
-        status: 200,
-        headers: { 'content-type': previewType, 'content-disposition': 'inline', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' },
-      });
-    } catch (error) {
-      // Too large to preview: fall back to the 60-second download link below.
-      if (!(error instanceof RangeError)) throw error;
-    }
-  }
-  const name = file.label.endsWith(`.${extension}`) ? file.label : `${file.label}.${extension}`;
-  return new Response(null, { status: 302, headers: { location: await storage.signedDownloadUrl(file.file_path, name), 'cache-control': 'no-store' } });
+  return fileResponse(file.path, file.label, url.searchParams.get('inline') === '1');
 };
