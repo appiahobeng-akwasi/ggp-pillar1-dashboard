@@ -181,8 +181,8 @@ test('without JavaScript the menu button still shows and hides the menu', async 
   await plain.close();
 });
 
-test('wide full-screen pages show the top pill navigation bar and respect role visibility', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 900 });
+test('tablet and desktop pages always show the horizontal top pill bar and respect role visibility', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
   await signInFullScreen(page, await createAccount('topnavstaff', { role: 'reform_lead', scope: [{ reformId: 'RA1', canApprove: true }] }));
   await page.goto('/executive');
   const topNav = page.getByTestId('top-nav');
@@ -192,12 +192,16 @@ test('wide full-screen pages show the top pill navigation bar and respect role v
   await expect(topNav.getByRole('link', { name: 'MERL' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
-  // Opening the sidebar hides the top pill bar so links are never duplicated on screen.
+  // Opening the sidebar keeps the horizontal pill bar visible cleanly underneath.
   await page.getByRole('button', { name: 'Show navigation' }).click();
   await expect(page.getByTestId('nav-views')).toBeVisible();
-  await expect(topNav).toBeHidden();
+  await expect(topNav).toBeVisible();
   await page.getByRole('button', { name: 'Hide navigation' }).click();
   await expect(topNav).toBeVisible();
+
+  // Wide full-screen desktop also keeps zero horizontal overflow.
+  await page.setViewportSize({ width: 1366, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
   // Clicking a pill navigates directly and moves the active capsule.
   await topNav.getByRole('link', { name: 'Pathway' }).click();

@@ -33,7 +33,7 @@ test.describe('with motion', () => {
     await signIn(page, await createAccount('motion', { role: 'viewer_internal' }));
     await page.goto('/my-items');
     await recordOverdue(page);
-    await page.getByRole('navigation').getByRole('link', { name: 'Executive', exact: true }).click();
+    await page.getByTestId('nav-views').getByRole('link', { name: 'Executive', exact: true }).click();
     await expect(page).toHaveURL(/\/executive$/);
 
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'enter');
@@ -175,7 +175,7 @@ test.describe('side menu (decision 122)', () => {
   test('an option pops as the pointer reaches it; the page you arrive on pops in', async ({ page }) => {
     await signIn(page, await createAccount('motion5', { role: 'viewer_internal' }));
     await page.goto('/executive');
-    await page.getByRole('navigation').getByRole('link', { name: 'Risks' }).click();
+    await page.getByTestId('nav-views').getByRole('link', { name: 'Risks' }).click();
     await expect(page).toHaveURL(/\/risks$/);
     const current = page.locator('.sidebar a[aria-current="page"]');
     await expect(current).toHaveText(/Risks/);
@@ -231,7 +231,7 @@ test.describe('with reduced motion', () => {
     await signIn(page, await createAccount('still', { role: 'viewer_internal' }));
     await page.goto('/my-items');
     await recordOverdue(page);
-    await page.getByRole('navigation').getByRole('link', { name: 'Executive', exact: true }).click();
+    await page.getByTestId('nav-views').getByRole('link', { name: 'Executive', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'enter');
     for (const selector of ['.xp-tile', '.stage-track li', '.content > *']) expect((await animationOf(page, selector)).name, selector).toBe('none');
     await page.waitForTimeout(800);
