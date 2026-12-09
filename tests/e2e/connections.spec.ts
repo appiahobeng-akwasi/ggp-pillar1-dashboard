@@ -378,6 +378,44 @@ test.describe('with motion', () => {
   });
 });
 
+test('interactive Obsidian controls: live HUD, zoom dock, labels toggle, and node drag without navigating', async ({ page }) => {
+  await addRecords();
+  await asStaff(page, 'lgcontrols');
+  await page.goto('/connections?reform=RA2');
+
+  const dock = page.locator('[data-lg-controls]');
+  await expect(dock).toBeVisible();
+  const pct = dock.locator('[data-lg-reset]');
+  await expect(pct).toHaveText('100%');
+
+  // Zoom in via dock, toggle all labels, then reset cleanly.
+  await dock.locator('[data-lg-zoom="in"]').click();
+  await expect(pct).toHaveText('125%');
+  const labelsBtn = dock.locator('[data-lg-labels]');
+  await labelsBtn.click();
+  await expect(labelsBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(graph(page)).toHaveClass(/lg-all-labels/);
+  await dock.locator('[data-lg-reset-all]').click();
+  await expect(pct).toHaveText('100%');
+
+  // Focusing a node updates the floating HUD with its title and link count.
+  await dot(page, key.dl).focus();
+  await expect(page.locator('[data-lg-hud-title]')).toContainText('DL-RA2-840');
+  await expect(page.locator('[data-lg-hud-meta]')).toContainText(/Deliverable · \d+ links?/);
+
+  // Dragging a node repositions it smoothly without triggering link navigation.
+  const target = dot(page, key.dl);
+  const box = (await target.locator('.lg-core').boundingBox())!;
+  const beforeUrl = page.url();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 25, { steps: 6 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(beforeUrl);
+  const draggedTransform = await target.evaluate((el) => (el as SVGAElement).style.transform);
+  expect(draggedTransform).toMatch(/^translate\(/);
+});
+
 test('on a phone over Slow 3G the heaviest view is usable within 8 seconds, under 150 KB', async ({ page, browser }) => {
   await addRecords();
   // The heaviest this page gets: the Gaps view with as many dots as one drawing holds, each one

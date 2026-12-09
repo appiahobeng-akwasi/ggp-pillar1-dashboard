@@ -1,12 +1,14 @@
 ---
 // Connections (decision 213): the programme's records as dots and the links between them as
-// lines, in the manner of a knowledge graph. Two jobs: explore what a record is linked to, and
-// spot what is not linked (the Gaps view, programme staff only).
+// luminous curved filaments, styled as an Obsidian knowledge graph on an Antigravity spatial
+// field. Two jobs: explore what a record is linked to, and spot what is not linked (Gaps view,
+// programme staff only).
 //
 // Server-rendered, hand-written SVG. Row-level security decides what each person's graph is
 // built from, so a government counterpart sees their own reforms. Filters, search, the side
 // panel and "near this" are all page addresses, so the page works with no script. The script
-// (src/scripts/link-graph.ts) only adds the motion, the hover highlight and search as you type.
+// (src/scripts/link-graph.ts) adds pointer parallax, hover illumination, dragging, zoom/pan,
+// live HUD readout and search as you type.
 import Base from '../layouts/Base.astro';
 import EmptyState from '../components/EmptyState.astro';
 import LinkGraph from '../components/LinkGraph.astro';
@@ -55,10 +57,6 @@ const full = buildGraph(rows, lang);
 const byKey = new Map(full.nodes.map((n) => [n.key, n]));
 
 // What the address asks for. Anything it names that is not there is ignored.
-// Record types arrive two ways: the form sends one "show" for each ticked box, and this page's own
-// links say only what differs from the usual set ("hide" and "add"), which keeps them short: every
-// dot is a link, so a long address would be paid for a hundred times over. The form also sends
-// "types", so that a form with every box cleared is read as "reforms only", not as a first visit.
 const ticked = params.getAll('show').filter(isNodeKind);
 const fromForm = params.has('types') || ticked.length > 0;
 const named = (name: string) => (params.get(name) ?? '').split(' ').filter(isNodeKind);
@@ -97,9 +95,7 @@ const matchesGap = (key: string) => {
 const gapKeys = gapsView ? whole.nodes.filter((n) => matchesGap(n.key)).map((n) => n.key) : [];
 const hitKeys = q.length >= SEARCH_MIN ? new Set(whole.nodes.filter((n) => searchHit(nodeTitle(n), q)).map((n) => n.key)) : null;
 
-// The drawing. A crowded one is thinned, so the page stays light on a slow connection: first
-// activities and milestones fold into their deliverable, then the least connected dots are left
-// out. The record that must show (the open one, or the centre of "near this") always stays.
+// The drawing. A crowded one is thinned, so the page stays light on a slow connection.
 const mustShow = open?.key ?? nearNode?.key ?? null;
 const folded = foldLeaves(whole, MAX_DOTS, mustShow);
 /** The dot that stands for a record on a thinned drawing: itself, or the deliverable it is folded into. */
@@ -136,12 +132,10 @@ const added = OPTIONAL_KINDS.filter((k) => !DEFAULT_KINDS.includes(k) && kinds.h
 const link = (changes: Record<string, string | null>) => {
   const p = new URLSearchParams(params);
   for (const name of ['page', 'show', 'types', 'hide', 'add']) p.delete(name);
-  // The form sends its empty boxes too ("q="): they say nothing, so they are left out.
   for (const [name, value] of [...p]) if (value === '') p.delete(name);
   if (hidden.length > 0) p.set('hide', hidden.join(' '));
   if (added.length > 0) p.set('add', added.join(' '));
   for (const [k, v] of Object.entries(changes)) {
-    // Taken out and put back, so what changes comes last: a dot's address ends with its own item.
     p.delete(k);
     if (v !== null) p.set(k, v);
   }
@@ -184,12 +178,29 @@ const isItem = (n: GraphNode) => n.kind === 'workstream' || n.kind === 'delivera
 const shortName = (n: GraphNode) => (n.kind === 'institution' ? n.name : n.id);
 const legendKinds = NODE_KINDS.filter((k) => placed.nodes.some((n) => n.kind === k));
 const hasWaits = placed.links.some((l) => l.kind === 'waits');
+const kindLabels = Object.fromEntries(NODE_KINDS.map((k) => [k, t(lang, `connections.kind_${k}`)])) as Record<NodeKind, string>;
 ---
 
 <Base title={t(lang, 'connections.title')}>
-  <h1>{t(lang, 'connections.title')}</h1>
-  <p class="question">{t(lang, 'connections.question')}</p>
-  <p class="muted">{t(lang, 'connections.intro')}</p>
+  <header class="page-head with-action lg-head">
+    <div>
+      <h1>{t(lang, 'connections.title')}</h1>
+      <p class="question">{t(lang, 'connections.question')}</p>
+    </div>
+    {
+      full.nodes.length > 0 && access.internal && (
+        <nav class="lg-view" aria-label={t(lang, 'connections.view_label')} data-testid="link-view">
+          <a href={link({ view: null, gap: null })} aria-current={gapsView ? undefined : 'page'}>
+            {t(lang, 'connections.view_all')}
+          </a>
+          <a class="lg-view-gaps" href={link({ view: 'gaps' })} aria-current={gapsView ? 'page' : undefined}>
+            {t(lang, 'connections.view_gaps')}
+          </a>
+        </nav>
+      )
+    }
+  </header>
+
   {!access.internal && <p class="notice" data-testid="counterpart-note">{t(lang, 'views.counterpart_note')}</p>}
 
   {
@@ -197,52 +208,57 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
       <EmptyState message={t(lang, 'connections.empty')} />
     ) : (
       <>
-        <form method="get" class="filters" data-testid="link-filter">
-          <div>
-            <label for="reform">{t(lang, 'views.filter_reform')}</label>
-            <select id="reform" name="reform">
-              <option value="">{t(lang, 'connections.all_reforms')}</option>
-              {reforms.map((r) => <option value={r.id} selected={r.id === reform}>{`${r.id}: ${r.name}`}</option>)}
-            </select>
+        <form method="get" class="lg-studio" data-testid="link-filter">
+          <div class="lg-studio-top">
+            <div class="lg-field">
+              <label for="reform">{t(lang, 'views.filter_reform')}</label>
+              <select id="reform" name="reform">
+                <option value="">{t(lang, 'connections.all_reforms')}</option>
+                {reforms.map((r) => <option value={r.id} selected={r.id === reform}>{`${r.id}: ${r.name}`}</option>)}
+              </select>
+            </div>
+            <div class="lg-field lg-field-search">
+              <label for="q">{t(lang, 'connections.search_label')}</label>
+              <div class="lg-search-wrap">
+                <input
+                  id="q"
+                  type="search"
+                  name="q"
+                  value={q}
+                  placeholder={t(lang, 'connections.search_placeholder')}
+                  data-link-search
+                />
+                <span
+                  class="lg-hits"
+                  data-lg-hits
+                  data-hits-many={t(lang, 'connections.search_hits')}
+                  data-hits-one={t(lang, 'connections.search_hit_one')}
+                  hidden
+                ></span>
+              </div>
+            </div>
+            {gapsView && <input type="hidden" name="view" value="gaps" />}
+            {gapKind && <input type="hidden" name="gap" value={gapKind} />}
+            <button class="btn btn-secondary lg-apply" type="submit">{t(lang, 'views.apply')}</button>
+            <p id="link-summary" class="lg-summary" data-testid="link-summary">
+              {t(lang, 'connections.summary', { nodes: whole.nodes.length, links: whole.links.length })}
+              {access.internal && ` ${t(lang, 'connections.summary_gaps', { n: wholeGaps.size })}`}
+            </p>
           </div>
           <fieldset class="lg-kinds">
             <legend>{t(lang, 'connections.show_label')}</legend>
             <input type="hidden" name="types" value="1" />
             {
               kindChoices.map((k) => (
-                <label>
-                  <input type="checkbox" name="show" value={k} checked={kinds.has(k)} />
-                  {t(lang, `connections.kind_${k}`)}
+                <label class={`lg-chip k-${k}`}>
+                  <input class="lg-chip-box" type="checkbox" name="show" value={k} checked={kinds.has(k)} />
+                  <span>{t(lang, `connections.kind_${k}`)}</span>
                 </label>
               ))
             }
           </fieldset>
-          <div>
-            <label for="q">{t(lang, 'connections.search_label')}</label>
-            <input id="q" type="search" name="q" value={q} data-link-search />
-          </div>
-          {gapsView && <input type="hidden" name="view" value="gaps" />}
-          {gapKind && <input type="hidden" name="gap" value={gapKind} />}
-          <button class="btn btn-secondary" type="submit">{t(lang, 'views.apply')}</button>
         </form>
 
-        {
-          access.internal && (
-            <nav class="lg-view" aria-label={t(lang, 'connections.view_label')} data-testid="link-view">
-              <a href={link({ view: null, gap: null })} aria-current={gapsView ? undefined : 'page'}>
-                {t(lang, 'connections.view_all')}
-              </a>
-              <a href={link({ view: 'gaps' })} aria-current={gapsView ? 'page' : undefined}>
-                {t(lang, 'connections.view_gaps')}
-              </a>
-            </nav>
-          )
-        }
-
-        <p id="link-summary" data-testid="link-summary">
-          {t(lang, 'connections.summary', { nodes: whole.nodes.length, links: whole.links.length })}
-          {access.internal && ` ${t(lang, 'connections.summary_gaps', { n: wholeGaps.size })}`}
-        </p>
         {
           gapsView && (
             <ul class="lg-gap-counts" data-testid="gap-counts">
@@ -263,7 +279,7 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
         }
         {
           nearNode && (
-            <p class="notice" data-testid="near-note">
+            <p class="notice lg-banner" data-testid="near-note">
               {t(lang, 'connections.near_note', { id: shortName(nearNode) })}{' '}
               <a href={link({ near: null })}>{t(lang, 'connections.near_clear')}</a>
             </p>
@@ -271,50 +287,64 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
         }
         {
           notHere && (
-            <p class="notice" role="status" data-testid="link-not-here">
+            <p class="notice lg-banner" role="status" data-testid="link-not-here">
               {t(lang, 'connections.not_here')}
             </p>
           )
         }
-        {isFolded && <p class="muted" data-testid="link-folded">{t(lang, 'connections.folded_note')}</p>}
-        {isCapped && <p class="muted" data-testid="link-capped">{t(lang, 'connections.capped_note', { shown: placed.nodes.length, total: folded.nodes.length })}</p>}
+        {isFolded && <p class="muted lg-note" data-testid="link-folded">{t(lang, 'connections.folded_note')}</p>}
+        {isCapped && <p class="muted lg-note" data-testid="link-capped">{t(lang, 'connections.capped_note', { shown: placed.nodes.length, total: folded.nodes.length })}</p>}
 
         <a class="lg-skip" href="#link-table">{t(lang, 'connections.skip')}</a>
-        <LinkGraph
-          graph={placed}
-          hrefFor={(key) => link({ item: key })}
-          label={t(lang, 'connections.graph_label')}
-          describedBy="link-summary"
-          rings={rings}
-          hits={hits}
-          openKey={mustShow ? standIn(drawn, mustShow) : null}
-          foldedText={(count) => t(lang, 'connections.folded', { n: count })}
-        />
 
-        <section class="lg-legend" aria-labelledby="link-legend-title">
-          <h2 id="link-legend-title">{t(lang, 'connections.legend_title')}</h2>
-          <ul>
-            {legendKinds.map((k) => (
-              <li>
-                <span class={`lg-swatch k-${k}`} aria-hidden="true" />
-                {t(lang, `connections.kind_${k}`)}
-              </li>
-            ))}
-            {legendKinds.includes('evidence') && (
-              <li>
-                <span class="lg-swatch k-evidence pending" aria-hidden="true" />
-                {t(lang, 'connections.legend_pending')}
-              </li>
-            )}
-          </ul>
-          <p class="muted">
-            {t(lang, 'connections.legend_size')}
-            {hasWaits && ` ${t(lang, 'connections.legend_waits')}`}
-            {access.internal && ` ${t(lang, 'connections.legend_gap')}`}
-          </p>
-        </section>
+        <div class="lg-stage">
+          <LinkGraph
+            graph={placed}
+            hrefFor={(key) => link({ item: key })}
+            label={t(lang, 'connections.graph_label')}
+            describedBy="link-summary"
+            rings={rings}
+            hits={hits}
+            openKey={mustShow ? standIn(drawn, mustShow) : null}
+            foldedText={(count) => t(lang, 'connections.folded', { n: count })}
+            hud={{
+              controlsLabel: t(lang, 'connections.controls_label'),
+              zoomIn: t(lang, 'connections.zoom_in'),
+              zoomOut: t(lang, 'connections.zoom_out'),
+              resetView: t(lang, 'connections.reset_view'),
+              toggleLabels: t(lang, 'connections.toggle_labels'),
+              hint: t(lang, 'connections.hint_explore'),
+              linksMany: t(lang, 'connections.hud_links'),
+              linksOne: t(lang, 'connections.hud_link_one'),
+              kinds: kindLabels,
+            }}
+          />
 
-        <section id="link-table" aria-labelledby="link-table-title" tabindex="-1">
+          <section class="lg-legend" aria-labelledby="link-legend-title">
+            <h2 id="link-legend-title" class="visually-hidden">{t(lang, 'connections.legend_title')}</h2>
+            <ul>
+              {legendKinds.map((k) => (
+                <li>
+                  <span class={`lg-swatch k-${k}`} aria-hidden="true" />
+                  {t(lang, `connections.kind_${k}`)}
+                </li>
+              ))}
+              {legendKinds.includes('evidence') && (
+                <li>
+                  <span class="lg-swatch k-evidence pending" aria-hidden="true" />
+                  {t(lang, 'connections.legend_pending')}
+                </li>
+              )}
+            </ul>
+            <p class="lg-legend-note">
+              {t(lang, 'connections.legend_size')}
+              {hasWaits && ` ${t(lang, 'connections.legend_waits')}`}
+              {access.internal && ` ${t(lang, 'connections.legend_gap')}`}
+            </p>
+          </section>
+        </div>
+
+        <section id="link-table" class="lg-table-section" aria-labelledby="link-table-title" tabindex="-1">
           <h2 id="link-table-title">{t(lang, 'connections.table_title')}</h2>
           {
             pageRows.length === 0 ? (
@@ -328,7 +358,7 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
                     <tr>
                       <th scope="col">{t(lang, 'connections.col_record')}</th>
                       <th scope="col">{t(lang, 'connections.col_type')}</th>
-                      <th scope="col">{t(lang, 'connections.col_links')}</th>
+                      <th scope="col" class="number">{t(lang, 'connections.col_links')}</th>
                       {access.internal && <th scope="col">{t(lang, 'connections.col_gaps')}</th>}
                     </tr>
                   </thead>
@@ -336,11 +366,13 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
                     {pageRows.map((n) => (
                       <tr data-key={n.key}>
                         <th scope="row">
-                          <a href={link({ item: n.key, ...samePage })}>{shortName(n)}</a>
+                          <a class="row-link" href={link({ item: n.key, ...samePage })}>{shortName(n)}</a>
                           {n.kind !== 'institution' && <span class="muted">{` ${shorten(n.name, NAME_MAX)}`}</span>}
                         </th>
-                        <td>{t(lang, `connections.kind_${n.kind}`)}</td>
-                        <td>{linksOf(n.key)}</td>
+                        <td>
+                          <span class={`lg-type-pill k-${n.kind}`}>{t(lang, `connections.kind_${n.kind}`)}</span>
+                        </td>
+                        <td class="number">{linksOf(n.key)}</td>
                         {access.internal && (
                           <td>
                             {(gaps.get(n.key) ?? []).length === 0 ? (
@@ -385,7 +417,7 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
                 </dl>
               )}
               {openGaps.length > 0 && (
-                <section data-testid="panel-gaps">
+                <section class="lg-panel-section lg-panel-gaps" data-testid="panel-gaps">
                   <h3>{t(lang, 'connections.gaps_title')}</h3>
                   <ul>
                     {openGaps.map((g) => {
@@ -401,7 +433,7 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
                   </ul>
                 </section>
               )}
-              <section data-testid="panel-links">
+              <section class="lg-panel-section" data-testid="panel-links">
                 <h3>{t(lang, 'connections.panel_links')}</h3>
                 {groups.length === 0 && <p class="muted">{t(lang, 'connections.panel_no_links')}</p>}
                 {groups.map((g) => (
@@ -443,33 +475,261 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
 
 <style is:global>
   /* Global, with every class starting "lg-", for the reason given in LinkGraph.astro. */
+  .lg-head {
+    margin-bottom: var(--space-3);
+    padding-bottom: 0;
+  }
+  .lg-head .question {
+    font-size: var(--text-md);
+  }
+
+  /* Segmented pill toggle (All links | Gaps), echoing the top bar's recessed pill tray. */
+  .lg-view {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-round);
+    background: var(--color-pill-tray);
+    flex: none;
+  }
+  .lg-view a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-round);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background var(--motion), color var(--motion), box-shadow var(--motion);
+  }
+  .lg-view a:hover {
+    color: var(--color-text);
+  }
+  .lg-view a[aria-current] {
+    background: var(--color-surface);
+    color: var(--color-heading);
+    font-weight: var(--weight-bold);
+    box-shadow: var(--shadow-pill);
+  }
+  .lg-view a.lg-view-gaps::before {
+    content: '';
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: var(--color-rag-amber);
+  }
+
+  /* Compact floating bento filter studio: keeps the entire graph comfortably above the fold. */
+  .lg-studio {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: 0.65rem var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .lg-studio-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .lg-field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .lg-field label {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+  .lg-studio select,
+  .lg-studio input[type='search'] {
+    width: auto;
+    min-height: 2.05rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-round);
+    font-size: var(--text-sm);
+    background: var(--color-workspace);
+    border-color: var(--color-border-strong);
+  }
+  .lg-studio select {
+    max-width: 15.5rem;
+  }
+  .lg-field-search {
+    min-width: 14rem;
+    flex: 0 1 19rem;
+  }
+  .lg-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+  }
+  .lg-search-wrap input[type='search'] {
+    width: 100%;
+    padding-right: 4.5rem;
+  }
+  .lg-hits {
+    position: absolute;
+    right: 0.45rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--radius-round);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: 0.7rem;
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .lg-hits[hidden] {
+    display: none;
+  }
+  button.lg-apply {
+    min-height: 2.05rem;
+    padding: 0 var(--space-4);
+    font-size: var(--text-sm);
+  }
+  p.lg-summary {
+    margin: 0 0 0 auto;
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--radius-round);
+    background: var(--color-pill-tray);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Colour-coded pill filter chips wrapping real native checkboxes for full a11y & no-JS support. */
   .lg-kinds {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
+    align-items: center;
+    gap: 0.35rem;
     margin: 0;
-    padding: 0;
+    padding: var(--space-2) 0 0;
     border: 0;
+    border-top: 1px solid var(--color-border);
   }
   .lg-kinds legend {
+    float: left;
+    margin: 0 var(--space-2) 0 0;
     padding: 0;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    line-height: 1.85rem;
   }
-  .lg-view,
+  .lg-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.25rem 0.65rem 0.25rem 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-round);
+    background: var(--color-workspace);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: 1.35;
+    cursor: pointer;
+    transition: background var(--motion), border-color var(--motion), color var(--motion);
+  }
+  .lg-chip:hover {
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+  }
+  .lg-chip:has(:checked) {
+    background: var(--color-surface);
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+    box-shadow: var(--shadow-pill);
+  }
+  input[type='checkbox'].lg-chip-box {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 0.62rem;
+    height: 0.62rem;
+    margin: 0;
+    border: 2px solid var(--chip-color);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    flex: none;
+    transition: background var(--motion), transform var(--motion);
+  }
+  input[type='checkbox'].lg-chip-box:checked {
+    background: var(--chip-color);
+  }
+  .lg-chip.k-milestone input[type='checkbox'].lg-chip-box {
+    border-radius: 1px;
+    transform: rotate(45deg) scale(0.86);
+  }
+  .lg-chip.k-indicator input[type='checkbox'].lg-chip-box {
+    border-radius: 2px;
+  }
+  input[type='checkbox'].lg-chip-box:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Gap filter pill strip in Gaps view. */
   .lg-gap-counts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin: var(--space-3) 0;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
     padding: 0;
     list-style: none;
   }
-  .lg-view a[aria-current],
-  .lg-gap-counts a[aria-current] {
-    font-weight: 600;
+  .lg-gap-counts a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.28rem 0.78rem;
+    border: 1px solid var(--color-rag-amber-line);
+    border-radius: var(--radius-round);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
     text-decoration: none;
-    color: var(--color-text);
+    transition: background var(--motion), color var(--motion), border-color var(--motion);
   }
+  .lg-gap-counts a:hover {
+    background: var(--color-rag-amber-bg);
+    color: var(--color-rag-amber);
+  }
+  .lg-gap-counts a[aria-current] {
+    background: var(--color-rag-amber-bg);
+    border-color: var(--color-rag-amber);
+    color: var(--color-rag-amber);
+    font-weight: var(--weight-bold);
+  }
+
+  .lg-banner {
+    margin: 0 0 var(--space-3);
+    background: var(--color-surface);
+  }
+  .lg-note {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+  }
+
   /* The link past the graph shows only when the keyboard reaches it. */
   .lg-skip:not(:focus) {
     position: absolute;
@@ -479,39 +739,112 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  /* Unified Obsidian × Antigravity constellation stage card + integrated dark legend footer. */
+  .lg-stage {
+    overflow: hidden;
+    border: 1px solid var(--color-graph-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-graph-bg);
+    box-shadow:
+      0 20px 50px rgb(6 14 11 / 24%),
+      0 4px 14px rgb(6 14 11 / 14%),
+      inset 0 1px 0 rgb(148 220 114 / 12%);
+  }
+  .lg-stage .lg-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--color-graph-border);
+    background: var(--color-graph-surface);
+    color: var(--color-graph-text);
+    font-size: var(--text-xs);
+  }
   .lg-legend ul {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2) var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  .lg-legend li {
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-graph-text);
+  }
+  .lg-legend-note {
+    margin: 0;
+    color: var(--color-graph-muted);
+    font-size: var(--text-xs);
+  }
   .lg-swatch {
     display: inline-block;
-    width: 0.7rem;
-    height: 0.7rem;
-    margin-inline-end: var(--space-2);
+    width: 0.62rem;
+    height: 0.62rem;
+    margin-inline-end: 0.42rem;
     border: 2px solid currentColor;
     border-radius: 50%;
     background: currentColor;
+    box-shadow: 0 0 7px currentColor;
+    flex: none;
   }
   .lg-swatch.k-milestone {
-    border-radius: 0;
+    border-radius: 1px;
     transform: rotate(45deg) scale(0.85);
   }
   .lg-swatch.k-indicator {
-    border-radius: 0;
+    border-radius: 2px;
   }
   .lg-swatch.pending {
-    background: var(--color-surface);
+    background: var(--color-graph-surface);
+    box-shadow: none;
   }
-  /* The side panel's own parts, as on the Risks page. */
+
+  /* Table section below the graph. */
+  .lg-table-section {
+    margin-top: var(--space-6);
+  }
+  .lg-type-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    --type-dot: var(--color-accent);
+  }
+  .lg-type-pill.k-evidence { --type-dot: var(--color-node-evidence); }
+  .lg-type-pill.k-risk { --type-dot: var(--color-node-risk); }
+  .lg-type-pill.k-decision { --type-dot: var(--color-node-decision); }
+  .lg-type-pill.k-institution { --type-dot: var(--color-node-institution); }
+  .lg-type-pill.k-indicator { --type-dot: var(--color-node-indicator); }
+  .lg-type-pill::before {
+    content: '';
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 50%;
+    background: var(--type-dot);
+    flex: none;
+  }
+  .lg-type-pill.k-milestone::before {
+    border-radius: 1px;
+    transform: rotate(45deg) scale(0.85);
+  }
+  .lg-type-pill.k-indicator::before {
+    border-radius: 1.5px;
+  }
+
+  /* Side panel styling. */
   .lg-lead {
     margin: 0 0 var(--space-3);
     font-size: var(--text-lg);
     font-weight: var(--weight-bold);
     line-height: 1.4;
+    color: var(--color-heading);
   }
   .lg-chips {
     display: flex;
@@ -525,18 +858,114 @@ const hasWaits = placed.links.some((l) => l.kind === 'waits');
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-3) var(--space-4);
     margin: 0 0 var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-workspace);
   }
   .lg-facts dt {
     color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
   .lg-facts dd {
     margin: 0;
     overflow-wrap: anywhere;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .lg-panel-section {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+  .lg-panel-section h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+  .lg-panel-section h4 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-heading);
+  }
+  .lg-panel-section ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.3rem;
+    font-size: var(--text-sm);
+  }
+  .lg-panel-gaps {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-rag-amber-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-rag-amber-bg);
+  }
+  .lg-panel-gaps h3 {
+    color: var(--color-rag-amber);
   }
   .lg-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
     margin: var(--space-5) 0 0;
+  }
+
+  @media (max-width: 767px) {
+    .lg-studio {
+      padding: var(--space-3);
+    }
+    .lg-field,
+    .lg-field-search {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.2rem;
+      width: 100%;
+      min-width: 0;
+      flex: 1 1 100%;
+    }
+    .lg-studio select {
+      width: 100%;
+      max-width: none;
+    }
+    .lg-summary {
+      margin-left: 0;
+      width: 100%;
+    }
+    .lg-stage .lg-legend {
+      padding: var(--space-3);
+    }
+  }
+
+  @media print {
+    .lg-stage {
+      border-color: var(--color-border-strong);
+      background: var(--color-canvas);
+      box-shadow: none;
+    }
+    .lg-stage .lg-legend {
+      border-top-color: var(--color-border-strong);
+      background: var(--color-canvas);
+      color: var(--color-text);
+    }
+    .lg-legend li {
+      color: var(--color-text);
+    }
+    .lg-legend-note {
+      color: var(--color-text-muted);
+    }
+    .lg-swatch {
+      box-shadow: none;
+      color: var(--color-accent);
+    }
+    .lg-swatch.k-evidence { color: var(--color-node-evidence); }
+    .lg-swatch.k-risk { color: var(--color-node-risk); }
+    .lg-swatch.k-decision { color: var(--color-node-decision); }
+    .lg-swatch.k-institution { color: var(--color-node-institution); }
+    .lg-swatch.k-indicator { color: var(--color-node-indicator); }
+    .lg-swatch.pending {
+      background: var(--color-canvas);
+    }
   }
 </style>

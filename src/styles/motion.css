@@ -398,19 +398,23 @@
     transform: scale(0.98);
   }
 
-  /* The Connections graph (decision 213). Highlights fade; on arriving, dots fade in and lines
-     after them, once. Following the pointer is src/scripts/link-graph.ts: one transform on one
-     group, which stops when it arrives. */
-  .lg :is(a, line) {
-    transition: opacity 150ms ease-out;
+  /* The Connections graph (decision 213). Highlights and spotlight fade; on arriving, dots fade
+     in and curved filaments after them, once. Following the pointer is src/scripts/link-graph.ts:
+     one transform on [data-body], which stops when it arrives. */
+  .lg :is(a, .lg-edges path) {
+    transition:
+      opacity 180ms ease-out,
+      stroke-opacity 180ms ease-out,
+      stroke-width 180ms ease-out;
   }
-  .lg a > text {
-    transition: opacity 150ms ease-out;
+  .lg a > text,
+  .lg-spot {
+    transition: opacity 200ms ease-out;
   }
   [data-motion='enter'] .lg a {
     animation: motion-fade var(--motion-enter) ease-out backwards;
   }
-  [data-motion='enter'] .lg line {
-    animation: motion-fade var(--motion-enter) ease-out 200ms backwards;
+  [data-motion='enter'] .lg-edges path {
+    animation: motion-fade var(--motion-enter) ease-out 180ms backwards;
   }
 }

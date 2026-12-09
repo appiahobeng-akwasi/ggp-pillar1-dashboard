@@ -1,11 +1,11 @@
 ---
 // The Connections graph as a drawing (decision 213): server-rendered SVG in which every dot is a
 // link, so it works with no script, with the keyboard and with a screen reader.
+// Styled as an Obsidian-inspired luminous knowledge graph on an Antigravity spatial field.
 // The style is global, not scoped: a scoped style would stamp data-astro-cid attributes on every
-// dot and line (decision 41). Every class here starts with "lg" or "k-" and is used by nothing else.
-// What moves (the fades, arriving, following the pointer) is in src/styles/motion.css and
-// src/scripts/link-graph.ts, as docs/08 section 5 asks.
-import { nodeLabel, nodeTitle, type PlacedGraph, type PlacedNode } from '../lib/link-graph';
+// dot and line (decision 41). Every class here starts with "lg", "k-" or "e-" and is used by
+// nothing else. Motion lives in src/styles/motion.css and src/scripts/link-graph.ts.
+import { nodeLabel, nodeTitle, type NodeKind, type PlacedGraph, type PlacedNode } from '../lib/link-graph';
 import { titleParts } from '../lib/link-search';
 
 interface Props {
@@ -24,8 +24,20 @@ interface Props {
   openKey: string | null;
   /** The words for a deliverable that stands for folded activities and milestones. */
   foldedText: (count: number) => string;
+  /** Localized labels for the floating HUD and zoom controls. */
+  hud: {
+    controlsLabel: string;
+    zoomIn: string;
+    zoomOut: string;
+    resetView: string;
+    toggleLabels: string;
+    hint: string;
+    linksMany: string;
+    linksOne: string;
+    kinds: Record<NodeKind, string>;
+  };
 }
-const { graph, hrefFor, label, describedBy, rings, hits, openKey, foldedText } = Astro.props;
+const { graph, hrefFor, label, describedBy, rings, hits, openKey, foldedText, hud } = Astro.props;
 
 // Whole numbers for places: the drawing is 1200 units wide, and every digit saved counts on a
 // slow connection. Sizes keep one decimal.
@@ -33,8 +45,21 @@ const tenth = (value: number) => Math.round(value * 10) / 10;
 const at = (n: PlacedNode) => ({ x: Math.round(n.x), y: Math.round(n.y) });
 const diamond = (n: PlacedNode) => {
   const { x, y } = at(n);
-  return `M${x} ${tenth(y - n.r)}L${tenth(x + n.r)} ${y}L${x} ${tenth(y + n.r)}L${tenth(x - n.r)} ${y}Z`;
+  const r = tenth(n.r * 1.12);
+  return `M${x} ${tenth(y - r)}L${tenth(x + r)} ${y}L${x} ${tenth(y + r)}L${tenth(x - r)} ${y}Z`;
 };
+// Organic quadratic Bezier filament between two dots: gently bowed so crossing links fan apart
+// like an Obsidian constellation rather than colliding on straight lines.
+const arc = (a: { x: number; y: number }, b: { x: number; y: number }, sign: number) => {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const bend = Math.min(34, dist * 0.11) * sign;
+  const cx = Math.round((a.x + b.x) / 2 - (dy / dist) * bend);
+  const cy = Math.round((a.y + b.y) / 2 + (dx / dist) * bend);
+  return `M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}`;
+};
+
 // A dot's title is its ID and the start of its name: the side panel and the table have all of it.
 const TITLE_MAX = 72;
 // As you type, the page script searches the whole ID and name, as the server does: where the title
@@ -42,124 +67,569 @@ const TITLE_MAX = 72;
 const title = (n: PlacedNode) => titleParts(nodeTitle(n), TITLE_MAX, n.folded > 0 ? foldedText(n.folded) : '');
 const text = (n: PlacedNode) => (n.folded > 0 ? `${nodeLabel(n)} +${n.folded}` : nodeLabel(n));
 const places = graph.nodes.map(at);
+const cx = Math.round(graph.width / 2);
+const cy = Math.round(graph.height / 2);
 ---
 
-<svg
-  class:list={['lg', rings && 'lg-gaps', hits && hits.size > 0 && 'lg-search']}
-  viewBox={`0 0 ${graph.width} ${graph.height}`}
-  role="group"
-  aria-label={label}
-  aria-describedby={describedBy}
-  data-link-graph
-  data-room={graph.pad - 20}
-  data-testid="link-graph"
->
-  <g data-body>
-    {/* A line names its two dots by their place in the list of dots: the page script reads that. */}
-    {graph.links.map((l) => <line class={l.kind === 'waits' ? 'waits' : undefined} x1={places[l.a]!.x} y1={places[l.a]!.y} x2={places[l.b]!.x} y2={places[l.b]!.y} data-a={l.a} data-b={l.b} />)}
-    {
-      graph.nodes.map((n, i) => {
-        const { x, y } = places[i]!;
-        return (
-          <a class:list={[`k-${n.kind}`, n.pending && 'pending', rings?.has(n.key) && 'gap', hits?.has(n.key) && 'hit', n.key === openKey && 'open']} href={hrefFor(n.key)} data-own={title(n).own} data-rest={title(n).rest}>
-            <title>{title(n).title}</title>
-            {rings?.has(n.key) && <circle class="ring" cx={x} cy={y} r={tenth(n.r + 4)} />}
-            {n.kind === 'milestone' && <path d={diamond(n)} />}
-            {n.kind === 'indicator' && <rect x={tenth(x - n.r)} y={tenth(y - n.r)} width={tenth(n.r * 2)} height={tenth(n.r * 2)} />}
-            {n.kind !== 'milestone' && n.kind !== 'indicator' && <circle cx={x} cy={y} r={n.r} />}
-            <text x={x} y={Math.round(y + n.r + 13)}>{text(n)}</text>
-          </a>
-        );
-      })
-    }
-  </g>
-</svg>
+<div class="lg-canvas">
+  <svg
+    class:list={['lg', rings && 'lg-gaps', hits && hits.size > 0 && 'lg-search']}
+    viewBox={`0 0 ${graph.width} ${graph.height}`}
+    role="group"
+    aria-label={label}
+    aria-describedby={describedBy}
+    data-link-graph
+    data-room={graph.pad - 20}
+    data-hud-hint={hud.hint}
+    data-hud-links={hud.linksMany}
+    data-hud-link-one={hud.linksOne}
+    data-hud-kinds={JSON.stringify(hud.kinds)}
+    data-testid="link-graph"
+  >
+    <defs>
+      <pattern id="lg-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+        <circle cx="14" cy="14" r="0.85" fill="#8de6c5" fill-opacity="0.16" />
+      </pattern>
+      <radialGradient id="lg-neb-1" cx="50%" cy="28%" r="54%">
+        <stop offset="0%" stop-color="#22c58b" stop-opacity="0.17" />
+        <stop offset="55%" stop-color="#14533f" stop-opacity="0.06" />
+        <stop offset="100%" stop-color="#070e0c" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="lg-neb-2" cx="82%" cy="76%" r="48%">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.13" />
+        <stop offset="55%" stop-color="#1e3a5f" stop-opacity="0.05" />
+        <stop offset="100%" stop-color="#070e0c" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="lg-neb-3" cx="18%" cy="74%" r="46%">
+        <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.11" />
+        <stop offset="60%" stop-color="#2e1f4d" stop-opacity="0.04" />
+        <stop offset="100%" stop-color="#070e0c" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="lg-spot" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#4fe0ad" stop-opacity="0.14" />
+        <stop offset="45%" stop-color="#5ce1e6" stop-opacity="0.05" />
+        <stop offset="100%" stop-color="#070e0c" stop-opacity="0" />
+      </radialGradient>
+      <filter id="lg-glow" x="-70%" y="-70%" width="240%" height="240%">
+        <feGaussianBlur stdDeviation="4.5" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="lg-glow-soft" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="2.2" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+
+    {/* Atmospheric Antigravity spatial field: outside [data-body] so pointer parallax moves only the graph. */}
+    <g class="lg-backdrop" aria-hidden="true">
+      <rect class="lg-bg" width={graph.width} height={graph.height} />
+      <rect class="lg-neb" width={graph.width} height={graph.height} fill="url(#lg-neb-1)" />
+      <rect class="lg-neb" width={graph.width} height={graph.height} fill="url(#lg-neb-2)" />
+      <rect class="lg-neb" width={graph.width} height={graph.height} fill="url(#lg-neb-3)" />
+      <rect class="lg-grid" width={graph.width} height={graph.height} fill="url(#lg-grid)" />
+      <circle class="lg-guide" cx={cx} cy={cy} r="175" />
+      <circle class="lg-guide lg-guide-dash" cx={cx} cy={cy} r="315" />
+      <circle class="lg-guide" cx={cx} cy={cy} r="460" />
+      <line class="lg-axis" x1="0" y1={cy} x2={graph.width} y2={cy} />
+      <line class="lg-axis" x1={cx} y1="0" x2={cx} y2={graph.height} />
+      <path class="lg-corner" d={`M20 36V20h16M${graph.width - 36} 20h16v16M20 ${graph.height - 36}v16h16M${graph.width - 36} ${graph.height - 20}h16v-16`} />
+      <circle class="lg-spot" data-lg-spot cx={cx} cy={cy} r="230" fill="url(#lg-spot)" />
+    </g>
+
+    {/* Outer camera group handles zoom/pan; inner [data-body] keeps pure pointer-follow parallax. */}
+    <g data-camera>
+      <g data-body>
+        <g class="lg-edges">
+          {
+            graph.links.map((l) => (
+              <path
+                class:list={[l.kind === 'waits' && 'waits', l.kind !== 'chain' && `e-${l.kind}`]}
+                d={arc(places[l.a]!, places[l.b]!, (l.a + l.b) % 2 === 0 ? 1 : -1)}
+                data-a={l.a}
+                data-b={l.b}
+              />
+            ))
+          }
+        </g>
+        {
+          graph.nodes.map((n, i) => {
+            const { x, y } = places[i]!;
+            const isReform = n.kind === 'reform';
+            const isHub = !isReform && n.degree >= 5;
+            return (
+              <a
+                class:list={[
+                  `k-${n.kind}`,
+                  n.pending && 'pending',
+                  rings?.has(n.key) && 'gap',
+                  hits?.has(n.key) && 'hit',
+                  n.key === openKey && 'open',
+                  isHub && 'lg-hub',
+                ]}
+                href={hrefFor(n.key)}
+                data-own={title(n).own}
+                data-rest={title(n).rest}
+                data-p={`${x},${y}`}
+                data-kind={n.kind}
+              >
+                <title>{title(n).title}</title>
+                {isReform && <circle class="lg-aura" cx={x} cy={y} r={tenth(n.r + 17)} />}
+                {isReform && <circle class="lg-orbit" cx={x} cy={y} r={tenth(n.r + 7.5)} />}
+                {isHub && <circle class="lg-aura" cx={x} cy={y} r={tenth(n.r + 8)} />}
+                {rings?.has(n.key) && <circle class="ring" cx={x} cy={y} r={tenth(n.r + 5)} />}
+                {n.kind === 'milestone' && <path class="lg-core" d={diamond(n)} />}
+                {n.kind === 'indicator' && <rect class="lg-core" x={tenth(x - n.r)} y={tenth(y - n.r)} width={tenth(n.r * 2)} height={tenth(n.r * 2)} rx="2.5" />}
+                {n.kind !== 'milestone' && n.kind !== 'indicator' && <circle class="lg-core" cx={x} cy={y} r={n.r} />}
+                {isReform && <circle class="lg-glint" cx={tenth(x - n.r * 0.28)} cy={tenth(y - n.r * 0.28)} r={tenth(n.r * 0.24)} />}
+                <text x={x} y={Math.round(y + n.r + (isReform ? 19 : 14))}>{text(n)}</text>
+              </a>
+            );
+          })
+        }
+      </g>
+    </g>
+  </svg>
+
+  {/* Floating glassmorphic Obsidian HUD: bottom corners only, revealed progressively when JS boots. */}
+  <div class="lg-hud" data-lg-hud aria-live="polite" hidden>
+    <span class="lg-hud-dot" data-lg-hud-dot aria-hidden="true"></span>
+    <span class="lg-hud-title" data-lg-hud-title>{hud.hint}</span>
+    <span class="lg-hud-meta" data-lg-hud-meta hidden></span>
+  </div>
+
+  <div class="lg-dock" data-lg-controls role="toolbar" aria-label={hud.controlsLabel} hidden>
+    <button type="button" class="lg-dock-btn" data-lg-zoom="out" aria-label={hud.zoomOut} title={hud.zoomOut}>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+    </button>
+    <button type="button" class="lg-dock-btn lg-dock-pct" data-lg-reset aria-label={hud.resetView} title={hud.resetView}>100%</button>
+    <button type="button" class="lg-dock-btn" data-lg-zoom="in" aria-label={hud.zoomIn} title={hud.zoomIn}>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+    </button>
+    <span class="lg-dock-sep" aria-hidden="true"></span>
+    <button type="button" class="lg-dock-btn" data-lg-labels aria-pressed="false" aria-label={hud.toggleLabels} title={hud.toggleLabels}>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 11.5L5.2 4.5h1.1l2.7 7M3.5 9.2h4.4M10.8 7.5c1.5 0 2.5.7 2.5 2v2M13.3 9.7c-1.4 0-2.6.3-2.6 1.1 0 .6.6 1 1.4 1 .7 0 1.2-.4 1.2-1.1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </button>
+    <button type="button" class="lg-dock-btn" data-lg-reset-all aria-label={hud.resetView} title={hud.resetView}>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 6.5A4.8 4.8 0 0 1 12.2 5M12.5 9.5A4.8 4.8 0 0 1 3.8 11M12.5 2.8v2.5H10M3.5 13.2v-2.5H6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </button>
+  </div>
+</div>
 
 <style is:global>
+  .lg-canvas {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 60% 48% at 50% 24%, rgb(34 197 139 / 15%), transparent 70%),
+      radial-gradient(ellipse 52% 46% at 84% 78%, rgb(56 189 248 / 11%), transparent 70%),
+      radial-gradient(ellipse 48% 44% at 16% 76%, rgb(167 139 250 / 10%), transparent 70%),
+      radial-gradient(rgb(141 230 197 / 16%) 0.85px, transparent 0.85px) 14px 14px / 28px 28px,
+      var(--color-graph-bg);
+  }
   .lg {
     display: block;
     width: 100%;
     height: auto;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+    max-height: min(63vh, 610px);
+    min-height: 20rem;
+    background: transparent;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
   }
-  .lg line {
-    stroke: var(--color-border-strong);
+  .lg.lg-panning,
+  .lg.lg-dragging {
+    cursor: grabbing;
+  }
+  .lg [data-camera] {
+    transform-origin: 0 0;
+  }
+  .lg-bg,
+  .lg-neb,
+  .lg-grid {
+    opacity: 0;
+  }
+  .lg-guide {
+    fill: none;
+    stroke: var(--color-graph-node-chain);
+    stroke-opacity: 0.065;
     stroke-width: 1;
   }
-  .lg line.waits {
-    stroke-dasharray: 5 4;
+  .lg-guide-dash {
+    stroke-dasharray: 3 8;
+    stroke-opacity: 0.09;
   }
-  .lg line.on {
-    stroke: var(--color-text-muted);
-    stroke-width: 1.5;
+  .lg-axis {
+    stroke: var(--color-graph-node-chain);
+    stroke-opacity: 0.04;
+    stroke-width: 1;
   }
-  /* A dot takes its colour from its kind. The delivery chain (reform to milestone) is one colour:
-     size and shape tell its levels apart. The legend uses the same classes. */
-  :is(.lg, .lg-legend) :is(a, .lg-swatch) {
-    color: var(--color-accent);
-  }
-  :is(.lg, .lg-legend) .k-evidence {
-    color: var(--color-node-evidence);
-  }
-  :is(.lg, .lg-legend) .k-risk {
-    color: var(--color-node-risk);
-  }
-  :is(.lg, .lg-legend) .k-decision {
-    color: var(--color-node-decision);
-  }
-  :is(.lg, .lg-legend) .k-institution {
-    color: var(--color-node-institution);
-  }
-  :is(.lg, .lg-legend) .k-indicator {
-    color: var(--color-node-indicator);
-  }
-  .lg a > :is(circle, path, rect) {
-    fill: currentColor;
-    stroke: currentColor;
-    stroke-width: 1.5;
-  }
-  /* Evidence whose file is not validated yet is hollow. */
-  .lg a.pending > circle:not(.ring) {
-    fill: var(--color-surface);
-  }
-  .lg a > circle.ring {
+  .lg-corner {
     fill: none;
-    stroke: var(--color-rag-amber);
-    stroke-width: 2;
+    stroke: var(--color-graph-node-chain);
+    stroke-opacity: 0.22;
+    stroke-width: 1.2;
+    stroke-linecap: round;
   }
-  /* A dot's ID shows for reforms always, and for the rest when pointed at, focused, lit as a
-     neighbour, matched by a search or open in the panel. The halo keeps it readable over lines. */
-  .lg text {
-    fill: var(--color-text);
-    stroke: var(--color-surface);
-    stroke-width: 3px;
-    paint-order: stroke;
-    font-size: 11px;
-    text-anchor: middle;
+  .lg-spot {
     opacity: 0;
     pointer-events: none;
   }
-  .lg a:is(.k-reform, .on, .hit, .open, :hover, :focus-visible) > text {
+  .lg.lg-lit .lg-spot {
     opacity: 1;
   }
-  .lg a.k-reform > text {
-    font-size: 13px;
-    font-weight: 600;
+
+  /* Organic curved constellation filaments. */
+  .lg-edges path {
+    fill: none;
+    stroke: var(--color-graph-edge);
+    stroke-opacity: 0.52;
+    stroke-width: 1.15;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .lg-edges path.waits {
+    stroke: var(--color-graph-ring-gap);
+    stroke-opacity: 0.52;
+    stroke-dasharray: 5 4;
+  }
+  .lg-edges path.on {
+    stroke: var(--color-graph-node-chain);
+    stroke-opacity: 0.94;
+    stroke-width: 1.95;
+    filter: url(#lg-glow-soft);
+  }
+  .lg-edges path.on.e-supports {
+    stroke: var(--color-graph-node-evidence);
+  }
+  .lg-edges path.on.e-threatens {
+    stroke: var(--color-graph-node-risk);
+  }
+  .lg-edges path.on.e-decided {
+    stroke: var(--color-graph-node-decision);
+  }
+  .lg-edges path.on.e-owns {
+    stroke: var(--color-graph-node-institution);
+  }
+  .lg-edges path.on.e-measures {
+    stroke: var(--color-graph-node-indicator);
+  }
+  .lg-edges path.on.waits {
+    stroke: var(--color-graph-ring-gap);
+  }
+
+  /* Luminous constellation node palette on the Obsidian stage (and its integrated legend & HUD). */
+  :is(.lg, .lg-stage .lg-legend, .lg-hud) :is(a, .lg-swatch, .lg-hud-dot) {
+    color: var(--color-graph-node-chain);
+  }
+  :is(.lg, .lg-stage .lg-legend, .lg-hud) .k-evidence {
+    color: var(--color-graph-node-evidence);
+  }
+  :is(.lg, .lg-stage .lg-legend, .lg-hud) .k-risk {
+    color: var(--color-graph-node-risk);
+  }
+  :is(.lg, .lg-stage .lg-legend, .lg-hud) .k-decision {
+    color: var(--color-graph-node-decision);
+  }
+  :is(.lg, .lg-stage .lg-legend, .lg-hud) .k-institution {
+    color: var(--color-graph-node-institution);
+  }
+  :is(.lg, .lg-stage .lg-legend, .lg-hud) .k-indicator {
+    color: var(--color-graph-node-indicator);
+  }
+
+  /* Filter chips sit on the light/dark surface card, so they keep the surface-calibrated palette. */
+  .lg-kinds .lg-chip {
+    --chip-color: var(--color-accent);
+  }
+  .lg-kinds .lg-chip.k-evidence { --chip-color: var(--color-node-evidence); }
+  .lg-kinds .lg-chip.k-risk { --chip-color: var(--color-node-risk); }
+  .lg-kinds .lg-chip.k-decision { --chip-color: var(--color-node-decision); }
+  .lg-kinds .lg-chip.k-institution { --chip-color: var(--color-node-institution); }
+  .lg-kinds .lg-chip.k-indicator { --chip-color: var(--color-node-indicator); }
+
+  .lg a {
+    cursor: pointer;
+  }
+  .lg a > .lg-core {
+    fill: currentColor;
+    stroke: var(--color-graph-bg);
+    stroke-width: 1.4;
+  }
+  .lg a.k-reform > .lg-core {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    filter: url(#lg-glow);
+  }
+  .lg a.lg-hub > .lg-core {
+    filter: url(#lg-glow-soft);
+  }
+  .lg a > .lg-aura {
+    fill: currentColor;
+    fill-opacity: 0.13;
+    stroke: none;
+    pointer-events: none;
+  }
+  .lg a.k-reform > .lg-aura {
+    fill-opacity: 0.16;
+  }
+  .lg a > .lg-orbit {
+    fill: none;
+    stroke: currentColor;
+    stroke-opacity: 0.42;
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+    pointer-events: none;
+  }
+  .lg a > .lg-glint {
+    fill: var(--color-graph-text);
+    fill-opacity: 0.42;
+    stroke: none;
+    pointer-events: none;
+  }
+  /* Evidence whose file is not validated yet is hollow with a crisp luminous ring. */
+  .lg a.pending > .lg-core {
+    fill: var(--color-graph-bg);
+    stroke: currentColor;
+    stroke-width: 2.2;
+  }
+  .lg a > circle.ring {
+    fill: none;
+    stroke: var(--color-graph-ring-gap);
+    stroke-width: 2.2;
+    filter: url(#lg-glow-soft);
+    pointer-events: none;
+  }
+
+  /* Illuminated active, hovered, focused, searched and open nodes. */
+  .lg a:is(:hover, :focus-visible, .lg-active) > .lg-core {
+    stroke: var(--color-graph-text);
+    stroke-width: 2.4;
+    filter: url(#lg-glow);
+  }
+  .lg a.open > .lg-core {
+    stroke: var(--color-graph-text);
+    stroke-width: 2.8;
+    filter: url(#lg-glow);
+  }
+  .lg a.hit > .lg-core {
+    stroke: var(--color-graph-ring-hit);
+    stroke-width: 2.8;
+    filter: url(#lg-glow);
   }
   .lg a:focus-visible {
     outline: none;
   }
-  .lg a:is(:focus-visible, .open) > :is(circle, path, rect):not(.ring) {
-    stroke: var(--color-text);
-    stroke-width: 3;
+
+  /* Crisp Obsidian constellation typography with dark halo so labels never clash with filaments. */
+  .lg text {
+    fill: var(--color-graph-text);
+    stroke: var(--color-graph-bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-anchor: middle;
+    opacity: 0;
+    pointer-events: none;
   }
-  /* What is not the point steps back: everything but a dot and its neighbours, everything without
-     a gap, everything a search did not match. */
-  .lg-focus :is(a:not(.on), line:not(.on)),
-  .lg-gaps:not(.lg-focus) :is(a:not(.gap), line),
-  .lg-search:not(.lg-focus) :is(a:not(.hit), line) {
-    opacity: 0.18;
+  .lg:not(.lg-focus):not(.lg-gaps):not(.lg-search) a.lg-hub > text {
+    opacity: 0.56;
+    font-size: 10px;
+  }
+  .lg:is(.lg-zoomed, .lg-all-labels) a > text {
+    opacity: 0.88;
+  }
+  .lg a:is(.k-reform, .on, .hit, .open, .lg-active, :hover, :focus-visible) > text {
+    opacity: 1;
+  }
+  .lg a.k-reform > text {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  /* Ego-network spotlight: non-matching records softly recede into deep space. */
+  .lg-focus :is(a:not(.on), .lg-edges path:not(.on)),
+  .lg-gaps:not(.lg-focus) :is(a:not(.gap), .lg-edges path),
+  .lg-search:not(.lg-focus) :is(a:not(.hit), .lg-edges path) {
+    opacity: 0.14;
+  }
+  .lg-focus a.lg-active > .lg-aura {
+    fill-opacity: 0.28;
+  }
+
+  /* Bottom-left frosted glass live inspector HUD (pointer-events: none so canvas stays open). */
+  .lg-hud {
+    position: absolute;
+    left: var(--space-4);
+    bottom: var(--space-4);
+    max-width: min(38rem, calc(100% - 14rem));
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--color-graph-border);
+    border-radius: var(--radius-round);
+    background: rgb(10 21 18 / 82%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--color-graph-text);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  .lg-hud[hidden] {
+    display: none;
+  }
+  .lg-hud-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+    flex: none;
+  }
+  .lg-hud-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--weight-medium);
+  }
+  .lg-hud-meta {
+    flex: none;
+    padding-left: var(--space-2);
+    border-left: 1px solid var(--color-graph-border);
+    color: var(--color-graph-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .lg-hud-meta[hidden] {
+    display: none;
+  }
+
+  /* Bottom-right Obsidian floating zoom & labels dock. */
+  .lg-dock {
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0.25rem;
+    border: 1px solid var(--color-graph-border);
+    border-radius: var(--radius-round);
+    background: rgb(10 21 18 / 84%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  }
+  .lg-dock[hidden] {
+    display: none;
+  }
+  .lg-dock-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.85rem;
+    height: 1.85rem;
+    padding: 0 0.45rem;
+    border: 0;
+    border-radius: var(--radius-round);
+    background: transparent;
+    color: var(--color-graph-text);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .lg-dock-btn:hover {
+    background: rgb(79 224 173 / 16%);
+  }
+  .lg-dock-btn:focus-visible {
+    outline: 2px solid var(--color-graph-node-chain);
+    outline-offset: -1px;
+  }
+  .lg-dock-btn[aria-pressed='true'] {
+    background: rgb(79 224 173 / 24%);
+    color: var(--color-graph-node-chain);
+  }
+  .lg-dock-pct {
+    min-width: 2.85rem;
+    color: var(--color-graph-muted);
+    font-weight: var(--weight-medium);
+  }
+  .lg-dock-sep {
+    width: 1px;
+    height: 1rem;
+    margin: 0 0.15rem;
+    background: var(--color-graph-border);
+  }
+
+  @media (max-width: 767px) {
+    .lg {
+      min-height: 16rem;
+      max-height: 55vh;
+    }
+    .lg-hud {
+      display: none;
+    }
+    .lg-dock {
+      right: var(--space-2);
+      bottom: var(--space-2);
+    }
+  }
+
+  /* Print stays ink-friendly on white paper with crisp dark labels and light-surface node colours. */
+  @media print {
+    .lg-canvas,
+    .lg {
+      background: var(--color-canvas);
+      max-height: none;
+      min-height: 0;
+    }
+    .lg-bg {
+      fill: var(--color-canvas);
+    }
+    .lg-neb,
+    .lg-grid,
+    .lg-spot,
+    .lg-aura,
+    .lg-glint,
+    .lg-hud,
+    .lg-dock {
+      display: none;
+    }
+    .lg-edges path {
+      stroke: var(--color-border-strong);
+      stroke-opacity: 1;
+      filter: none;
+    }
+    .lg a { color: var(--color-accent); }
+    .lg .k-evidence { color: var(--color-node-evidence); }
+    .lg .k-risk { color: var(--color-node-risk); }
+    .lg .k-decision { color: var(--color-node-decision); }
+    .lg .k-institution { color: var(--color-node-institution); }
+    .lg .k-indicator { color: var(--color-node-indicator); }
+    .lg a > .lg-core {
+      stroke: var(--color-canvas);
+      filter: none;
+    }
+    .lg a.pending > .lg-core {
+      fill: var(--color-canvas);
+      stroke: currentColor;
+    }
+    .lg text {
+      fill: var(--color-text);
+      stroke: var(--color-canvas);
+    }
   }
 </style>

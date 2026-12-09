@@ -362,7 +362,9 @@ export function layoutGraph(graph: Graph, frame: { width: number; height: number
         const dy = y[i]! - y[j]!;
         const d2 = dx * dx + dy * dy + 0.01;
         const d = Math.sqrt(d2);
-        const push = 1800 / d2;
+        const nearReform = nodes[i]!.kind === 'reform' || nodes[j]!.kind === 'reform';
+        const minSep = nearReform ? 66 : 44;
+        const push = 1800 / d2 + (d < minSep ? (minSep - d) * (nearReform ? 0.85 : 0.45) : 0);
         fx[i]! += (dx / d) * push;
         fy[i]! += (dy / d) * push;
         fx[j]! -= (dx / d) * push;
