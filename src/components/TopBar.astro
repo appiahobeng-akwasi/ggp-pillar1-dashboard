@@ -327,8 +327,9 @@ const shortcuts: [string, MessageKey][] = [
     }
   }
 
-  /* Centred top pill navigation bar: shown on wide screens while the left sidebar is hidden, so
-     navigation is one click away without duplicating the open sidebar. */
+  /* Horizontal pill navigation bar: always visible on tablet and desktop (>= 768 px), whether the
+     sidebar is open or hidden. Sits inline on wide full-screen viewports (>= 1280 px) and wraps
+     onto its own centred strip at medium widths or while the sidebar is open. */
   .topbar .top-nav {
     display: none;
     align-items: center;
@@ -339,6 +340,7 @@ const shortcuts: [string, MessageKey][] = [
     background: var(--color-pill-tray);
     border: 1px solid var(--color-border);
     max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -347,7 +349,7 @@ const shortcuts: [string, MessageKey][] = [
   }
   .topbar .top-nav a {
     flex: none;
-    padding: 0.42rem 0.85rem;
+    padding: 0.4rem 0.75rem;
     border-radius: var(--radius-round);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
@@ -366,18 +368,43 @@ const shortcuts: [string, MessageKey][] = [
     font-weight: var(--weight-bold);
     box-shadow: var(--shadow-pill);
   }
-  @media (min-width: 1120px) {
-    .shell[data-sidebar-hidden='true'] .topbar .top-nav {
+  @media (min-width: 768px) {
+    .topbar {
+      flex-wrap: wrap;
+      row-gap: var(--space-2);
+    }
+    .topbar .top-nav {
       display: flex;
+      order: 10;
+      flex: 0 1 auto;
+      justify-content: flex-start;
+    }
+    /* Force the pill bar onto its own centred strip below the controls until wide full-screen. */
+    .topbar::after {
+      content: '';
+      order: 9;
+      flex-basis: 100%;
+      height: 0;
+    }
+  }
+  @media (min-width: 1380px) {
+    .shell[data-sidebar-hidden='true'] .topbar {
+      flex-wrap: nowrap;
+    }
+    .shell[data-sidebar-hidden='true'] .topbar::after {
+      display: none;
+    }
+    .shell[data-sidebar-hidden='true'] .topbar .top-nav {
+      order: 0;
     }
     .shell[data-sidebar-hidden='true'] .topbar .search {
-      flex: 0 1 11.5rem;
-      min-width: 9.5rem;
-      max-width: 15rem;
+      flex: 0 1 11rem;
+      min-width: 9rem;
+      max-width: 14rem;
       transition: flex-basis var(--motion);
     }
     .shell[data-sidebar-hidden='true'] .topbar .search:focus-within {
-      flex-basis: 15rem;
+      flex-basis: 14rem;
     }
     .shell[data-sidebar-hidden='true'] .topbar .tools {
       margin-left: 0;
