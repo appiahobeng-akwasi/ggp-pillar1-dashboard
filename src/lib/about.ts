@@ -43,7 +43,6 @@ export function licenceParagraphs(holder: string): string[] {
 /** The main open-source parts the dashboard is built on, with their licences. */
 export const CREDITS: { name: string; licence: string; url: string }[] = [
   { name: 'Astro', licence: 'MIT', url: 'https://astro.build' },
-  { name: 'React', licence: 'MIT', url: 'https://react.dev' },
   { name: 'PostgreSQL', licence: 'PostgreSQL Licence', url: 'https://www.postgresql.org' },
   { name: 'Supabase', licence: 'MIT / Apache-2.0', url: 'https://supabase.com' },
   { name: 'node-postgres', licence: 'MIT', url: 'https://node-postgres.com' },

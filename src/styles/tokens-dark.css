@@ -100,14 +100,10 @@
     --color-heat-low-off-a: #1b211e;
     --color-heat-low-off-b: #212824;
 
-    --color-notice-bg: #332b0e;
-    --color-notice-border: #6b5a1a;
-
     --gradient-forest: linear-gradient(145deg, #134a3b, #134a3b);
     --gradient-hero: linear-gradient(135deg, #133c30, #215947);
     --gradient-primary: linear-gradient(135deg, #1f7d5e, #1f7d5e);
     --gradient-danger: linear-gradient(135deg, #c0392b, #c0392b);
-    --gradient-elapsed: linear-gradient(90deg, #2a342f, #36423c);
     --gradient-canvas: linear-gradient(180deg, #0e1311, #0e1311);
     --gradient-card: linear-gradient(180deg, #141a17, #141a17);
     --gradient-accent-soft: linear-gradient(135deg, #143a2e, #143a2e);
@@ -221,14 +217,10 @@
     --color-heat-low-off-a: #1b211e;
     --color-heat-low-off-b: #212824;
 
-    --color-notice-bg: #332b0e;
-    --color-notice-border: #6b5a1a;
-
     --gradient-forest: linear-gradient(145deg, #134a3b, #134a3b);
     --gradient-hero: linear-gradient(135deg, #133c30, #215947);
     --gradient-primary: linear-gradient(135deg, #1f7d5e, #1f7d5e);
     --gradient-danger: linear-gradient(135deg, #c0392b, #c0392b);
-    --gradient-elapsed: linear-gradient(90deg, #2a342f, #36423c);
     --gradient-canvas: linear-gradient(180deg, #0e1311, #0e1311);
     --gradient-card: linear-gradient(180deg, #141a17, #141a17);
     --gradient-accent-soft: linear-gradient(135deg, #143a2e, #143a2e);

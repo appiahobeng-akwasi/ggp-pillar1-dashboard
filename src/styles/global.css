@@ -783,8 +783,7 @@ fieldset {
   height: 1.5rem;
 }
 
-.auth-form .button,
-.auth-form .btn-primary-wide {
+.auth-form .button {
   width: 100%;
   min-height: 3rem;
   font-size: var(--text-base);
@@ -810,14 +809,13 @@ fieldset {
 }
 
 /* ---------------------------------------------------------------------------
-   Hero band (v0.3): the page's main number in a ring and a breakdown, on the page between
-   hairline rules. The leaf shapes of v0.2 are no longer shown.
+   Hero band (v0.3): the page's main number in a ring and a breakdown, inside a floating card.
    --------------------------------------------------------------------------- */
 .hero {
   position: relative;
   overflow: hidden;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 15rem;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-6) var(--space-8);
   align-items: center;
   margin-bottom: var(--space-6);
@@ -827,23 +825,6 @@ fieldset {
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
   color: var(--color-text);
-}
-
-.hero .hero-leaves {
-  display: none;
-  grid-column: 3;
-  grid-row: 1;
-  align-self: end;
-  width: 19rem;
-  max-width: none;
-  margin: 0 calc(-1 * var(--space-8)) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
-  pointer-events: none;
-}
-
-@media (max-width: 1279px) {
-  .hero {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
 }
 
 .hero h2 {
