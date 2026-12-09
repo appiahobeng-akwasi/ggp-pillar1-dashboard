@@ -179,6 +179,7 @@ if (svg && body) {
   let drag: { mode: 'node' | 'pan'; idx: number; sx: number; sy: number; last: { x: number; y: number }; moved: boolean } | null = null;
   let suppressClick = false;
 
+  svg.addEventListener('dragstart', (event) => event.preventDefault());
   svg.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     const idx = dotIndexOf(event.target);

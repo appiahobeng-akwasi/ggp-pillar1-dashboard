@@ -405,7 +405,7 @@ test('interactive Obsidian controls: live HUD, zoom dock, labels toggle, and nod
 
   // Dragging a node repositions it smoothly without triggering link navigation.
   const target = dot(page, key.dl);
-  const box = (await target.boundingBox())!;
+  const box = (await target.locator('.lg-core').boundingBox())!;
   const beforeUrl = page.url();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
