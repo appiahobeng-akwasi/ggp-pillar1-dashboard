@@ -16,7 +16,7 @@
 import Icon from './Icon.astro';
 import { formatNumber, t } from '../i18n';
 import type { Preview } from '../lib/evidence/open';
-import { columnLetter, SHEET_LIMITS } from '../lib/evidence/preview';
+import { columnLetter, sheetCut } from '../lib/evidence/preview';
 
 interface Props {
   preview: Preview;
@@ -37,6 +37,8 @@ const number = (n: number) => formatNumber(n, lang);
 // closed: the preview often sits in a narrow column. A reader that does not know these ignores them.
 const PDF_VIEW = '#navpanes=0&pagemode=none&view=FitH';
 const sheet = preview.kind === 'sheet' ? preview.sheet : null;
+// What the table leaves out, by the size of the sheet and not of the table (see sheetCut).
+const cut = sheet ? sheetCut(sheet) : null;
 const doc = preview.kind === 'document' ? preview.document : null;
 ---
 
@@ -117,13 +119,9 @@ const doc = preview.kind === 'document' ? preview.document : null;
           </div>
         )}
         <p class="preview-note" data-testid="preview-limits">
-          {sheet.totalRows > sheet.rows.length && sheet.rows.length >= SHEET_LIMITS.rows && (
-            <span>{t(lang, 'preview.rows_cut', { shown: number(sheet.rows.length), total: number(sheet.totalRows) })} </span>
-          )}
-          {sheet.totalColumns > sheet.columns && sheet.columns >= SHEET_LIMITS.columns && (
-            <span>{t(lang, 'preview.columns_cut', { shown: number(sheet.columns), total: number(sheet.totalColumns) })} </span>
-          )}
-          {sheet.totalSheets > sheet.sheets.length && <span>{t(lang, 'preview.sheets_cut', { shown: number(sheet.sheets.length), total: number(sheet.totalSheets) })} </span>}
+          {cut?.rows && <span>{t(lang, 'preview.rows_cut', { shown: number(cut.rows.shown), total: number(cut.rows.total) })} </span>}
+          {cut?.columns && <span>{t(lang, 'preview.columns_cut', { shown: number(cut.columns.shown), total: number(cut.columns.total) })} </span>}
+          {cut?.sheets && <span>{t(lang, 'preview.sheets_cut', { shown: number(cut.sheets.shown), total: number(cut.sheets.total) })} </span>}
           <span>{t(lang, 'preview.sheet_note')}</span>
         </p>
       </>

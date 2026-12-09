@@ -29,7 +29,7 @@ vi.mock('../../src/lib/platform/s3-storage', () => ({
 }));
 
 const { fileResponse, inlineHeaders, inlineResponse, loadPreview } = await import('../../src/lib/evidence/open');
-const { DOCUMENT_LIMITS, SHEET_LIMITS, columnLetter, documentPreview, fileKind, sheetPreview } = await import('../../src/lib/evidence/preview');
+const { DOCUMENT_LIMITS, SHEET_LIMITS, columnLetter, documentPreview, fileKind, sheetCut, sheetPreview } = await import('../../src/lib/evidence/preview');
 const { unzipFile } = await import('../../src/lib/evidence/unzip');
 const { FRAME_SAME_SITE, withSecurityHeaders } = await import('../../src/lib/security/headers');
 
@@ -151,6 +151,39 @@ describe('a spreadsheet as a table', () => {
     expect(read.value.columns).toBe(2);
     expect(read.value.rows[0]![0]).toBe('<script>alert(1)</script>');
     expect(read.value.rows[0]![1]).toBe(`${'x'.repeat(SHEET_LIMITS.cellChars)}…`);
+  });
+
+  it('keeps a blank row between filled rows as an empty row', () => {
+    // A workbook stores nothing for a blank row, so the reader has no row there at all.
+    const read = sheetPreview(workbook({ S: [['Title', 'x'], [], [], ['After the gap']] }));
+    expect(read.ok && read.value.rows).toEqual([['Title', 'x'], ['', ''], ['', ''], ['After the gap', '']]);
+    expect(read.ok && read.value).toMatchObject({ columns: 2, totalRows: 4, totalColumns: 2 });
+    // The same when the first rows are the blank ones.
+    const late = sheetPreview(workbook({ S: [[], [], ['Starts on row 3']] }));
+    expect(late.ok && late.value.rows).toEqual([[''], [''], ['Starts on row 3']]);
+  });
+
+  it('says what was left out by the size of the sheet, not by the size of what is shown', () => {
+    // Only column A has anything in the first 20 columns and the first 100 rows; column U and row 150 hold more.
+    const rows: unknown[][] = Array.from({ length: 150 }, () => []);
+    rows[0] = ['Only column A'];
+    rows[0]![20] = 'In column U';
+    rows[149] = ['Row 150'];
+    const read = sheetPreview(workbook({ S: rows }));
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.value.rows).toEqual([['Only column A']]);
+    expect(read.value).toMatchObject({ columns: 1, totalRows: 150, totalColumns: 21 });
+    expect(sheetCut(read.value)).toEqual({ rows: { shown: SHEET_LIMITS.rows, total: 150 }, columns: { shown: SHEET_LIMITS.columns, total: 21 }, sheets: null });
+  });
+
+  it('says nothing was left out of a sheet within the limits, and counts the sheets not listed', () => {
+    const small = sheetPreview(workbook({ S: [['a', 'b'], ['c']] }));
+    expect(small.ok && sheetCut(small.value)).toEqual({ rows: null, columns: null, sheets: null });
+    const exact = sheetPreview(workbook({ S: Array.from({ length: SHEET_LIMITS.rows }, (_, r) => Array.from({ length: SHEET_LIMITS.columns }, (_, c) => `${r}.${c}`)) }));
+    expect(exact.ok && sheetCut(exact.value)).toEqual({ rows: null, columns: null, sheets: null });
+    const many = sheetPreview(workbook(Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`Sheet ${i + 1}`, [['x']]]))));
+    expect(many.ok && sheetCut(many.value)).toEqual({ rows: null, columns: null, sheets: { shown: SHEET_LIMITS.sheets, total: 25 } });
   });
 
   it('an empty sheet is an empty table, not an error', () => {
@@ -315,6 +348,31 @@ describe('what the page shows for a file', () => {
     expect(await loadPreview('evidence/2026/a.jpg')).toEqual({ kind: 'image' });
     expect(await loadPreview('evidence/2026/a.xlsx')).toMatchObject({ kind: 'sheet', sheet: { rows: [['Item', 'USD']] } });
     expect(await loadPreview('evidence/2026/a.docx')).toMatchObject({ kind: 'document', document: { blocks: [{ text: 'A letter' }] } });
+  });
+
+  it('a reader that fails on a valid file gives "no preview", never an error page', async () => {
+    stored.set('evidence/2026/gap.xlsx', workbook({ S: [['Title'], [], ['After the gap']] }));
+    expect(await loadPreview('evidence/2026/gap.xlsx')).toMatchObject({ kind: 'sheet' });
+    // Whatever goes wrong inside a reader, the page still loads and offers the download.
+    const broken = vi.spyOn(XLSX.SSF, 'is_date').mockImplementation(() => {
+      throw new Error('reader failed');
+    });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const sheet = XLSX.utils.aoa_to_sheet([['Signed on']]);
+      sheet['A2'] = { t: 'n', v: 46357, z: 'dd/mm/yyyy' };
+      sheet['!ref'] = 'A1:A2';
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, sheet, 'Dates');
+      stored.set('evidence/2026/dates.xlsx', new Uint8Array(XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }) as Buffer));
+      expect(await loadPreview('evidence/2026/dates.xlsx')).toEqual({ kind: 'none', reason: 'unreadable' });
+      // The failure is logged, with the file's address and nothing from inside it.
+      expect(logged).toHaveBeenCalledOnce();
+      expect(JSON.parse(String(logged.mock.calls[0]![0]))).toMatchObject({ level: 'error', source: 'preview', path: 'evidence/2026/dates.xlsx', message: 'reader failed' });
+    } finally {
+      broken.mockRestore();
+      logged.mockRestore();
+    }
   });
 
   it('says why there is no preview: the type, a file that cannot be read, a file that is gone', async () => {

@@ -20,8 +20,11 @@ function workbook(): Buffer {
   const book = XLSX.utils.book_new();
   const rows: unknown[][] = [['Item', 'USD', 'Note'], ['Seeds', 1200.5, `<script>window.fromFile = 1</script> ${RUN}`]];
   for (let r = 3; r <= 150; r++) rows.push([`Line ${r}`, r, '']);
+  // One cell far to the right, past the 20 columns shown, with nothing between.
+  rows[0]![22] = 'Far column';
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), 'Budget');
-  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Checked by MINAGRI']]), 'Notes');
+  // A blank row between two filled ones: the file stores nothing for it.
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Checked by MINAGRI'], [], ['Second note']]), 'Notes');
   return XLSX.write(book, { type: 'buffer', bookType: 'xlsx', compression: true }) as Buffer;
 }
 
@@ -154,8 +157,16 @@ test('a reviewer previews a PDF, a photo, a spreadsheet and a Word document in t
   await expect(table.locator('tbody tr').nth(1)).toContainText('<script>window.fromFile = 1</script>');
   expect(await page.evaluate(() => (window as { fromFile?: number }).fromFile)).toBeUndefined();
   await expect(box.getByTestId('preview-limits')).toContainText('Showing the first 100 of 150 rows.');
+  // The table is three columns wide, and the page still says a column further right was left out.
+  await expect(table.locator('thead th')).toHaveCount(3);
+  await expect(table).not.toContainText('Far column');
+  await expect(box.getByTestId('preview-limits')).toContainText('Showing the first 20 of 23 columns.');
   await box.getByRole('link', { name: 'Notes' }).click();
   await expect(box.getByTestId('sheet-table')).toContainText('Checked by MINAGRI');
+  // A blank row in the file is a blank row in the table, not an error page.
+  await expect(box.getByTestId('sheet-table').locator('tbody tr')).toHaveCount(3);
+  await expect(box.getByTestId('sheet-table').locator('tbody tr').nth(2)).toContainText('Second note');
+  await expect(box.getByTestId('preview-limits')).not.toContainText('Showing the first');
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
   expect(await downloaded(page, () => box.getByTestId('download-file').click())).toMatch(/\.xlsx$/);
 

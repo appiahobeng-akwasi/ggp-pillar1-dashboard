@@ -76,7 +76,8 @@ export type Preview =
  * What to show for a stored file. Call it only with a path the database returned for this reader
  * (`reviewFile`, `evidenceFile` in ./access): this function does not check who is asking. A photo
  * or a PDF costs nothing here, since the browser asks for it afterwards; a workbook or a Word
- * document is read now, so call this only when the reader asked for the preview.
+ * document is read now, so call this only when the reader asked for the preview. It never throws
+ * for what is inside a file: a file that cannot be read has no preview.
  */
 export async function loadPreview(path: string, sheet = 0): Promise<Preview> {
   const kind = fileKind(path);
@@ -91,10 +92,19 @@ export async function loadPreview(path: string, sheet = 0): Promise<Preview> {
     if (status === 404) return { kind: 'none', reason: 'missing' };
     throw error;
   }
-  if (kind === 'sheet') {
-    const read = sheetPreview(bytes, sheet);
-    return read.ok ? { kind, sheet: read.value } : { kind: 'none', reason: 'unreadable' };
+  // A reader that fails on a file it should have read is our fault, not the reviewer's: the page
+  // still loads, says the file has no preview and offers the download, and the failure is logged.
+  try {
+    if (kind === 'sheet') {
+      const read = sheetPreview(bytes, sheet);
+      return read.ok ? { kind, sheet: read.value } : { kind: 'none', reason: 'unreadable' };
+    }
+    const read = documentPreview(bytes);
+    return read.ok ? { kind, document: read.value } : { kind: 'none', reason: 'unreadable' };
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    // The file's address in the store and the kind of failure: nothing from inside the file.
+    console.error(JSON.stringify({ level: 'error', source: 'preview', at: new Date().toISOString(), path, name: err.name, message: err.message.slice(0, 200) }));
+    return { kind: 'none', reason: 'unreadable' };
   }
-  const read = documentPreview(bytes);
-  return read.ok ? { kind, document: read.value } : { kind: 'none', reason: 'unreadable' };
 }

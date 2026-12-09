@@ -37,7 +37,7 @@ export type SheetPreview = {
   /** The cells as text: `rows[r][c]`, every row as long as `columns`. */
   rows: string[][];
   columns: number;
-  /** The size of the whole sheet, so the page can say what was left out. */
+  /** The size of the whole sheet as the workbook states it, so the page can say what was left out (`sheetCut`). */
   totalRows: number;
   totalColumns: number;
 };
@@ -88,8 +88,13 @@ export function sheetPreview(bytes: Uint8Array, sheet = 0): Read<SheetPreview> {
   const date1904 = Boolean(book.Workbook?.WBProps?.date1904);
 
   const source = book.Sheets[names[active]!];
-  const grid = ((source?.['!data'] as (XLSX.CellObject | undefined)[][] | undefined) ?? []).slice(0, SHEET_LIMITS.rows);
-  const rows = grid.map((row) => Array.from({ length: Math.min(row?.length ?? 0, SHEET_LIMITS.columns) }, (_, c) => cellText(row?.[c], date1904)));
+  const grid = (source?.['!data'] as ((XLSX.CellObject | undefined)[] | undefined)[] | undefined) ?? [];
+  // A workbook stores nothing for a blank row, so the reader leaves a gap there, and a gap for a
+  // cell never filled. Every row is made here, gap or not, so a blank row is an empty row.
+  const rows = Array.from({ length: Math.min(grid.length, SHEET_LIMITS.rows) }, (_, r) => {
+    const row = grid[r] ?? [];
+    return Array.from({ length: Math.min(row.length, SHEET_LIMITS.columns) }, (_, c) => cellText(row[c], date1904));
+  });
   // Empty rows at the end and empty columns on the right are formatting, not content.
   while (rows.length > 0 && rows[rows.length - 1]!.every((text) => text === '')) rows.pop();
   const columns = rows.reduce((widest, row) => Math.max(widest, row.findLastIndex((text) => text !== '') + 1), 0);
@@ -111,6 +116,22 @@ export function sheetPreview(bytes: Uint8Array, sheet = 0): Read<SheetPreview> {
     }
   }
   return { ok: true, value: { sheets, totalSheets: names.length, active, rows, columns, totalRows, totalColumns } };
+}
+
+export type Cut = { shown: number; total: number };
+
+/**
+ * What the preview leaves out of a workbook, for the line under the table: null where nothing is.
+ * It goes by the size of the sheet, not by the size of the table shown: a sheet with one filled
+ * cell in its first 20 columns and more in column U shows one column, and still left some out.
+ */
+export function sheetCut(sheet: SheetPreview): { rows: Cut | null; columns: Cut | null; sheets: Cut | null } {
+  const past = (total: number, limit: number): Cut | null => (total > limit ? { shown: limit, total } : null);
+  return {
+    rows: past(sheet.totalRows, SHEET_LIMITS.rows),
+    columns: past(sheet.totalColumns, SHEET_LIMITS.columns),
+    sheets: past(sheet.totalSheets, SHEET_LIMITS.sheets),
+  };
 }
 
 /** A, B, ... Z, AA, as a spreadsheet names its columns. */
