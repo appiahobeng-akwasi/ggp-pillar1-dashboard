@@ -42,7 +42,6 @@
   },
   "dependencies": {
     "@astrojs/node": "^11.1.13",
-    "@astrojs/react": "^7.1.9",
     "@aws-sdk/client-s3": "^3.1168.0",
     "@aws-sdk/s3-request-presigner": "^3.1168.0",
     "@supabase/ssr": "^0.12.7",
@@ -53,8 +52,6 @@
     "nodemailer": "^10.5.0",
     "pg": "^8.23.1",
     "pptxgenjs": "^4.0.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
     "tus-js-client": "^4.3.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
@@ -75,8 +72,6 @@
     "@types/node": "^24.19.2",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
     "autocannon": "^9.0.0",
     "eslint": "^10.14.0",
     "eslint-plugin-astro": "^3.2.1",

@@ -45,12 +45,3 @@ export function makeLabeller(rows: LookupRow[], lang: Lang): Labeller {
   const map = new Map(rows.map((r) => [`${r.list_name}:${r.code}`, lang === 'fr' && r.label_fr ? r.label_fr : r.label_en]));
   return (list, code) => (code === null ? '' : (map.get(`${list}:${code}`) ?? code));
 }
-
-/** Labels for list values, falling back to the code itself. */
-export async function loadLabels(db: pg.ClientBase, lists: string[], lang: Lang): Promise<Labeller> {
-  const { rows } = await db.query<LookupRow>(
-    'select list_name, code, label_en, label_fr from lookup_values where list_name = any ($1)',
-    [lists],
-  );
-  return makeLabeller(rows, lang);
-}

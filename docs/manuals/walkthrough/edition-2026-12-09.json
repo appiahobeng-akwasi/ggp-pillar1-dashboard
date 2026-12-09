@@ -1,0 +1,62 @@
+{
+  "edition": "2026-12-09",
+  "source_commit": "129be17a6c54e7e8cae5f53b7de29c53712c1528",
+  "listening_review": "not_performed",
+  "files": {
+    "public/guides/GGP_Component1_Dashboard_User_Guide_EN.pdf": {
+      "bytes": 12590135,
+      "sha256": "ac014c73ced0083cd2564922ebee6425ae33edf044bea3719116e2a1e1178ae3"
+    },
+    "public/tour/tour-en.mp4": {
+      "bytes": 11306692,
+      "sha256": "f6e07a983e60c0ac430c022a3bfe4ba9b66d1914ed858d0186cd6cd8d42e58b1"
+    },
+    "public/tour/tour-en.vtt": {
+      "bytes": 8566,
+      "sha256": "f1b91c1106a89fe98fb867a7d39a85a91e2efa9a6cd4b51491e70cc4c99b7840"
+    },
+    "public/guides/GGP_Composante1_Tableau_de_bord_Guide_utilisateur_FR.pdf": {
+      "bytes": 13360558,
+      "sha256": "1ea21a812cb8cf3c8bc547560335fb480bcac30a195cb7243e97a507a50b817a"
+    },
+    "public/tour/tour-fr.mp4": {
+      "bytes": 11546303,
+      "sha256": "81f36ed2ca712d7a3b3f41f85225a38b66a9c60421a8b96b7d0007f420a88f06"
+    },
+    "public/tour/tour-fr.vtt": {
+      "bytes": 10120,
+      "sha256": "6df5898a4c9e53f9376a6bada4225cfdf88b4be289d8b33c9766c3aa45bfc6c2"
+    }
+  },
+  "en": {
+    "pages": 55,
+    "video_duration": "391.400000",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "fps": "25/1",
+    "measured_audio_lufs": "-16.25",
+    "measured_audio_true_peak_dbtp": "-1.07"
+  },
+  "fr": {
+    "pages": 55,
+    "video_duration": "399.500000",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "fps": "25/1",
+    "measured_audio_lufs": "-16.09",
+    "measured_audio_true_peak_dbtp": "-1.17"
+  },
+  "local_checks": {
+    "unit_tests": 1615,
+    "unit_files": 79,
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed",
+    "client_js_gzip_kb": 50.7
+  },
+  "release_notes": "Refreshed both bilingual user guides (v1.6, 55 pages, ~36% lighter PDFs) and both 1080p training videos (preserving accepted HeyGen voices) for the floating bento UI, horizontal top pill navigation bar, Pathway stage evidence upload, in-page file preview and reimagined Connections knowledge graph and Gaps view."
+}

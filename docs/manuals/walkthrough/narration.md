@@ -1,4 +1,24 @@
-# Current narration and visuals: 6 December 2026
+# Current narration and visuals: 9 December 2026
+
+Both published training videos and both 55-page bilingual PDF user guides (version 1.6) have been rebuilt around the refreshed dashboard UI: the floating bento layout, always-visible horizontal top navigation bar, Pathway on-screen stage evidence upload, in-page evidence file preview and the reimagined interactive Connections knowledge graph and Gaps view. All captures use isolated example accounts and records against a throwaway local database (`ggp_guide_shots`) and in-memory file store. The Croissance Verte logo and encircled-leaf app icon match the application.
+
+The accepted HeyGen stock voices are preserved unchanged: Themba – Warm & Expressive (South African English, `5b80f77e671848498b1bf2ab28bfacf8`) and Gaston – Warm & Expressive (France French, `010423a487a246789a200c47a8dc27e3`). No new voice generation, custom voice or subscription upgrade was performed. French retains the available France French stock voice; it is not presented as an African French accent.
+
+English video runs 391.40 seconds; French runs 399.50 seconds. Playback is 1.0x. Video is 1920×1080 at 25 fps, using native device-scale-2 PNG screenshots with framing updated to keep the top navigation bar visible (`defaultcrop=(0.16, 0, 1, 1)`), H.264 (`-crf 21`) and AAC delivery. Captions use exact returned character timing, preserve every submitted word and are available as WebVTT plus an embedded subtitle track. Audio uses two-pass loudness normalisation targeting −16 LUFS and −1.5 dBTP, without time-stretching.
+
+The saved local project is `deliverables/tour-and-guide/2026-12-09-refresh/`. It includes exact submitted scripts, original WAV audio, returned alignment without download URLs, fresh native PNG capture sources, scene/timing metadata, captions and `render.py`. Rebuild with `python3 render.py /path/to/dashboard both`; no synthesis or network access is performed.
+
+Each bilingual PDF guide now has 55 A4 pages (including two new Connections chapters covering the interactive knowledge graph and the Gaps view) and weighs 12.0 MB in English and 12.7 MB in French after optimising guide JPEGs to 1560 px max width at quality 82 (~36% lighter than the 6 December edition while keeping print-grade sharpness). Full video and audio decode (zero errors), caption ordering, representative encoded frames and audio loudness were checked before release. Measured final AAC audio is −16.25 LUFS / −1.07 dBTP in English and −16.09 LUFS / −1.17 dBTP in French. Listening review was not performed in the editing environment.
+
+Training links include the edition date (`2026-12-09`) so browsers bypass previously cached copies.
+
+The original `tools/tour.ts` command uses Mac system voices and must not replace these recordings in a release.
+
+---
+
+## Earlier editions (historical)
+
+### 6 December 2026
 
 Both published training videos have been rebuilt around the current dashboard, with sixteen spoken chapters. They cover Home, institution suggestions, evidence queues and safe resubmission, approvals, the seven-stage pathway, Gantt reading and date-change review, risks, governance, notices and installation. All captures use isolated example accounts and records. The Croissance Verte logo and encircled-leaf app icon match the application.
 
@@ -16,11 +36,7 @@ Training links include the edition date so browsers bypass previously cached cop
 
 The original `tools/tour.ts` command uses Mac system voices and must not replace these recordings in a release.
 
----
-
-## Earlier editions (historical)
-
-# Tour narration, 26 November 2026
+### Tour narration, 26 November 2026
 
 The published English and French tour videos use existing HeyGen male voices. The English voice is Themba – Warm & Expressive, a South African English voice (`5b80f77e671848498b1bf2ab28bfacf8`). The French voice is Gaston – Warm & Expressive, a France French voice (`010423a487a246789a200c47a8dc27e3`). The existing voices were selected to work within the free plan. No custom voice or subscription upgrade was purchased.
 

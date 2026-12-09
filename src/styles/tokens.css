@@ -116,10 +116,6 @@
   --color-heat-low-off-a: #f3f4f5;
   --color-heat-low-off-b: #e4e7ea;
 
-  /* Notices */
-  --color-notice-bg: #fff8db;
-  --color-notice-border: #e3c75a;
-
   /* Gradients (docs/08 section 1). Text never sits on the bright chart ones
      (emerald, leaf, sun, coral, sky); text on the others passes 4.5:1 at both ends. */
   --gradient-forest: linear-gradient(145deg, #0e3b30, #0e3b30);
@@ -133,7 +129,6 @@
   --gradient-cta: linear-gradient(135deg, #9a5b00, #7a4800);
   --gradient-coral: linear-gradient(135deg, #ff9b7a, #e0453a);
   --gradient-sky: linear-gradient(135deg, #8db8ff, #3a68dc);
-  --gradient-elapsed: linear-gradient(90deg, #e1e7e2, #c9d3cc);
   --gradient-canvas: linear-gradient(180deg, #ffffff, #ffffff);
   --gradient-card: linear-gradient(180deg, #ffffff, #ffffff);
   --gradient-accent-soft: linear-gradient(135deg, #e3f5ee, #e3f5ee);

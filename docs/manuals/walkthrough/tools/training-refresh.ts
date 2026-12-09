@@ -1,5 +1,5 @@
 // Additional walkthrough pages for the current dashboard, in the same order in both editions.
-import { fig, lead, list, note, steps, who, type Page } from './layout';
+import { fig, lead, list, note, steps, table, who, type Page } from './layout';
 
 export function trainingRefresh(pages: Page[], lang: 'en' | 'fr'): Page[] {
   const en = lang === 'en';
@@ -47,11 +47,11 @@ export function trainingRefresh(pages: Page[], lang: 'en' | 'fr'): Page[] {
       list(en ? [
         'If the checks refuse the update, correct the fields and send again. Files already queued stay with the update.',
         'If your own change is already waiting for approval, edit it and resend. This replaces that waiting change instead of submitting the same file twice.',
-        'The record and its evidence become current only after another authorised person approves the update.',
+        'Attached PDFs and photos preview directly inside the page, with <b>Download</b> as a separate action. The record and its evidence become current only after approval.',
       ] : [
         'Si les contrôles refusent la mise à jour, corrigez les champs puis renvoyez. Les fichiers déjà prêts restent joints.',
         'Si votre changement attend déjà une approbation, modifiez-le puis renvoyez. Il remplace le changement en attente sans envoyer le même fichier deux fois.',
-        'L’élément et ses preuves ne deviennent courants qu’après approbation par une autre personne habilitée.',
+        'Les PDF et photos joints s’affichent directement dans la page, avec <b>Télécharger</b> séparément. L’élément et ses preuves ne deviennent courants qu’après approbation.',
       ]),
     ],
   };
@@ -123,12 +123,102 @@ export function trainingRefresh(pages: Page[], lang: 'en' | 'fr'): Page[] {
       ],
     },
   ];
+  const connections: Page[] = [
+    {
+      part,
+      title: en ? 'Connections: explore how records link' : 'Liens : explorer les relations entre éléments',
+      blocks: [
+        lead(
+          en
+            ? 'Connections draws the programme as a knowledge graph so you can trace how reforms, instruments, milestones, evidence, risks, decisions and institutions link.'
+            : 'La vue Liens dessine le programme comme un graphe de connaissances pour suivre les relations entre réformes, instruments, jalons, preuves, risques, décisions et institutions.',
+        ),
+        fig(
+          '49a-connections',
+          en ? 'The Connections knowledge graph across all three reforms.' : 'Le graphe Liens pour les trois réformes.',
+          {
+            w: 96,
+            legend: en
+              ? [
+                  ['All links or Gaps.', 'Switch between exploring every connection and spotting missing links (programme staff only).'],
+                  ['Filter studio.', 'Narrow by reform, search live by ID or title, and switch individual record types on or off.'],
+                  ['Knowledge graph.', 'Point at any node to illuminate its links and live readout; drag nodes or empty space to explore; select a node to open its inspector panel.'],
+                  ['Zoom and labels.', 'Zoom in or out, reveal all labels (Aa), or reset the canvas and node positions.'],
+                ]
+              : [
+                  ['Tous les liens ou Lacunes.', 'Passez de l’exploration complète au repérage des liens manquants (personnel du programme).'],
+                  ['Filtres.', 'Filtrez par réforme, cherchez en direct par identifiant ou titre, et activez ou masquez chaque type d’élément.'],
+                  ['Graphe de connaissances.', 'Survolez un nœud pour éclairer ses liens et lire sa fiche en direct ; faites glisser pour explorer ; sélectionnez un nœud pour ouvrir son panneau.'],
+                  ['Zoom et étiquettes.', 'Agrandissez, réduisez, affichez toutes les étiquettes (Aa) ou réinitialisez la vue.'],
+                ],
+          },
+        ),
+        list(
+          en
+            ? [
+                'Selecting a node opens its side panel with grouped links, <b>Open the record</b> and <b>Show only what is near this</b> (within two hops).',
+                'Below the graph, the same records appear as a sortable, accessible table that works on phones and without JavaScript.',
+              ]
+            : [
+                'Sélectionner un nœud ouvre son panneau latéral avec ses liens regroupés, <b>Ouvrir l’élément</b> et <b>Afficher seulement ce qui est proche</b> (à deux liens).',
+                'Sous le graphe, les mêmes éléments figurent dans un tableau accessible qui fonctionne sur téléphone et sans JavaScript.',
+              ],
+        ),
+      ],
+    },
+    {
+      part,
+      title: en ? 'Connections: spot missing links (Gaps)' : 'Liens : repérer les lacunes',
+      blocks: [
+        who(en ? 'Programme staff (administrators, reform leads, M&E officers and internal viewers)' : 'Personnel du programme (administrateurs, responsables de réforme, suivi-évaluation et lecteurs internes)'),
+        fig(
+          '49b-connections-gaps',
+          en ? 'The Gaps view rings every record that is missing a link.' : 'La vue Lacunes entoure chaque élément auquel il manque un lien.',
+          {
+            w: 92,
+            legend: en
+              ? [
+                  ['Gap filters.', 'Select a gap type to isolate only those records on the graph and in the table below.'],
+                  ['Amber rings.', 'Records with a gap stay illuminated while complete links step back. Select any ringed node to inspect its gap and rule link.'],
+                ]
+              : [
+                  ['Filtres de lacunes.', 'Sélectionnez un type de lacune pour isoler ces éléments sur le graphe et dans le tableau ci-dessous.'],
+                  ['Anneaux orange.', 'Les éléments avec lacune restent éclairés. Sélectionnez un nœud entouré pour lire sa lacune et la règle associée.'],
+                ],
+          },
+        ),
+        table(
+          en ? ['Gap', 'What it means'] : ['Lacune', 'Ce que cela signifie'],
+          en
+            ? [
+                ['No evidence / Complete, with no evidence', 'An open or completed deliverable, activity or milestone has no supporting evidence linked yet (rule B09 when complete).'],
+                ['No institutional owner', 'An open workstream, deliverable, activity or milestone has no institutional owner recorded or inherited.'],
+                ['Linked only to a reform', 'An open risk or decision is tied only to a broad reform (RA1–RA3) and not yet linked to a specific workstream, deliverable, activity or milestone.'],
+                ['Linked to nothing', 'Evidence, a risk or a decision has zero links to any record (rule B16 for evidence).'],
+              ]
+            : [
+                ['Aucune preuve / Terminé, sans preuve', 'Un livrable, une activité ou un jalon ouvert ou achevé n’a encore aucune preuve liée (règle B09 lorsqu’il est terminé).'],
+                ['Aucune institution responsable', 'Un axe, livrable, activité ou jalon ouvert n’a aucune institution responsable enregistrée ni héritée.'],
+                ['Lié seulement à une réforme', 'Un risque ou une décision ouvert est rattaché uniquement à une réforme (RA1–RA3), sans lien vers un axe, livrable, activité ou jalon précis.'],
+                ['Lié à rien', 'Une preuve, un risque ou une décision n’a aucun lien avec un autre élément (règle B16 pour une preuve).'],
+              ],
+          [34, 66],
+        ),
+        note(
+          en ? 'Advisory view' : 'Vue indicative',
+          en
+            ? 'Gaps highlight missing linkages to strengthen programme traceability; the data quality checks still decide whether an update passes. Government counterparts see only All links for their own reforms.'
+            : 'Les lacunes signalent les liens manquants pour renforcer la traçabilité ; les contrôles de qualité décident toujours de la recevabilité. La partie gouvernementale voit uniquement Tous les liens pour ses propres réformes.',
+        ),
+      ],
+    },
+  ];
   const result = [...pages];
   const frameAt = result.findIndex((page) => page.title === (en ? 'The screen: a menu on the left, a bar at the top' : "L'écran : un menu à gauche, une barre en haut"));
   result.splice(frameAt + 1, 0, home);
   const evidenceAt = result.findIndex((page) => page.title === (en ? 'Next action, blockers and evidence' : 'Prochaine action, blocages et preuves'));
   result.splice(evidenceAt + 1, 0, evidence);
   const risksAt = result.findIndex((page) => page.title === (en ? 'Risks and bottlenecks' : "Risques et goulots d'étranglement"));
-  result.splice(risksAt, 0, ...gantt);
+  result.splice(risksAt, 0, ...gantt, ...connections);
   return result;
 }

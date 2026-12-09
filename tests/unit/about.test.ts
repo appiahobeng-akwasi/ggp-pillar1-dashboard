@@ -71,7 +71,7 @@ describe('the open-source notice', () => {
   });
 
   it('credits each main open-source part with its licence', () => {
-    expect(CREDITS.map((c) => c.name)).toEqual(expect.arrayContaining(['Astro', 'React', 'PostgreSQL', 'Supabase']));
+    expect(CREDITS.map((c) => c.name)).toEqual(expect.arrayContaining(['Astro', 'PostgreSQL', 'Supabase']));
     for (const c of CREDITS) expect(c.url).toMatch(/^https:\/\//);
   });
 });

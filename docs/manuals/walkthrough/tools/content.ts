@@ -139,7 +139,7 @@ export function pages(): Page[] {
         fig('05-shell', 'The frame of every page, here on My items.', {
           legend: [
             ['Work.', 'What you do: My items, and for some roles Approvals, Bulk upload, For someone else and Reviews.'],
-            ['Views.', 'What you read: Executive, Portfolio, Pathway, Gantt chart, Risks, Monitoring & Evaluation and Decisions and actions.'],
+            ['Views.', 'What you read: Executive, Portfolio, Pathway, Gantt chart, Connections, Risks, Monitoring & Evaluation and Decisions and actions.'],
             ['Search.', 'Type an ID such as MS-002, or part of a name. Ctrl + K (Cmd + K on a Mac) or / jumps here.'],
             ['EN | FR.', 'Switches language. Your choice is saved to your profile.'],
             ['Light or dark.', 'The moon turns the site dark. The sun turns it light again.'],
@@ -150,7 +150,7 @@ export function pages(): Page[] {
           ],
         }),
         p(
-          'The small icon to the left of the search box hides or shows the left menu. Each sign-in opens the dashboard full screen with the menu hidden, and this icon glows gently until you use it. While you are new, a <b>Getting started</b> note at the top of the menu shows your next step. Administrators also have an <b>Admin</b> group at the bottom of the menu.',
+          'On tablets and desktops a horizontal pill bar across the top switches directly between your main pages, while the button at the far left hides or shows the full left menu. Each sign-in opens full screen with the menu hidden. While you are new, a <b>Getting started</b> note at the top of the menu shows your next step; administrators also have an <b>Admin</b> group at the bottom.',
         ),
       ],
     },
@@ -631,7 +631,7 @@ export function pages(): Page[] {
           'The next stage has a named responsible person.',
           'The gate decision is recorded.',
         ]),
-        p('Stages must be completed in order. A stage can be completed only when its gate requirements are met. Record the gate decision, clear the missing requirements, then send the progression for approval. The requirements are checked again when it is approved.'),
+        p('Stages must be completed in order. Open a stage to attach stage evidence (a file or web link) directly on screen, record the gate decision, clear missing requirements and send progression for approval. Requirements are checked again when approved.'),
         p('<b>Gantt chart</b> shows the same items month by month: activities as bars from start to due date, milestones as diamonds, and a line for today. Choose a reform at the top, or the programme-wide milestones.'),
         note('Ratings always carry their name', 'Blue is complete, green on track, amber at risk, red off track or stalled, grey not started. Colour is never the only signal.'),
       ],
@@ -1233,11 +1233,11 @@ export function pages(): Page[] {
       title: 'Source and status of this guide',
       blocks: [
         p(
-          `This guide describes the dashboard as it stood on ${'19 November 2026'}, after the Revised Scope of Work of 18 November 2026. It follows the user guide, the quick guide and the administrator guide kept with the dashboard’s source, and every screen in it was taken from the running application.`,
+          'This guide describes the dashboard as it stood on 9 December 2026, after the Revised Scope of Work of 18 November 2026 and the December 2026 interface, stage-evidence, file-preview and Connections graph updates. Every screen in it was taken from the running application.',
         ),
         h2('What to confirm before wide circulation'),
         list([
-          '<b>French.</b> The dashboard is in English and French. A French speaker has not yet reviewed the French wording, and this guide is in English only.',
+          '<b>French.</b> The dashboard and this guide are published in both English and DRC French. A Congolese reader has not yet reviewed the French wording.',
           '<b>Counterpart access.</b> What a government counterpart reads is a proposal and waits for the Project Lead’s confirmation.',
           '<b>Readiness score.</b> The method on Portfolio is proposed and not yet agreed.',
           '<b>Provisional records.</b> IDs and dates in the revised records of 18 November 2026 are provisional. Life-of-programme targets show only once confirmed.',
