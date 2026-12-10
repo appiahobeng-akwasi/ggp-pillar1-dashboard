@@ -164,7 +164,7 @@ test('on a phone no page is wider than the screen', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   await signInAdmin(page, await createAccount('wfwidth', { role: 'programme_admin' }));
   const update = (await query<{ id: string }>("select submission_id as id from submissions where status = 'proposed' order by created_at limit 1"))[0]?.id;
-  const paths = ['/my-items', '/approvals', '/approvals?show=confirmations', '/uploads', '/uploads/new', '/executive', '/portfolio', '/pathway', '/risks', '/merl', '/governance', '/reviews', '/notices', '/account', '/my-data-quality', '/admin', '/admin/data-quality', '/admin/users', '/on-behalf', '/search?q=MS', '/items/milestone/MS-002'];
+  const paths = ['/my-items', '/approvals', '/approvals?show=confirmations', '/uploads', '/uploads/new', '/executive', '/portfolio', '/pathway', '/risks', '/merl', '/governance', '/reviews', '/notices', '/account', '/my-data-quality', '/guide', '/admin', '/admin/health', '/admin/data-quality', '/admin/users', '/on-behalf', '/search?q=MS', '/items/milestone/MS-002'];
   if (update) paths.push(`/approvals/${update}`);
   for (const path of paths) {
     await page.goto(path);

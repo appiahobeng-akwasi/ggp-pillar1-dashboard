@@ -5,12 +5,26 @@
 // matches the dashboard people are using; guide-edition.json records the date and sizes.
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { formatDate, t } from '../i18n';
+import { formatDate, t, type MessageKey } from '../i18n';
 import edition from '../lib/guide-edition.json';
+import { accessFor } from '../lib/shell';
 import { GUIDE_FILES, trainingAssetHref } from '../lib/tour';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fguide', 303);
+const access = accessFor(user.role);
+
+const quickTasks = [
+  ...(access.sends
+    ? [
+        { key: 'confirm', href: '/my-items' },
+        { key: 'update', href: '/pathway' },
+      ]
+    : []),
+  ...(access.approver ? [{ key: 'approve', href: '/approvals' }] : []),
+  ...(access.bulk ? [{ key: 'bulk', href: '/uploads' }] : []),
+  { key: 'views', href: '/executive' },
+] as const;
 
 const guides = (lang === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const)).map((l) => ({
   lang: l,
@@ -29,6 +43,21 @@ const guides = (lang === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const
       <p class="as-of">{t(lang, 'guide.edition', { date: formatDate(edition.date, lang) })}</p>
     </div>
 
+    <section class="card quick-guide" aria-labelledby="quick-guide-title" data-testid="guide-quick-html">
+      <h2 id="quick-guide-title">{t(lang, 'guide.quick_title')}</h2>
+      <p class="muted">{t(lang, 'guide.quick_intro')}</p>
+      <ol class="task-list">
+        {quickTasks.map((task) => (
+          <li>
+            <h3>{t(lang, `guide.task_${task.key}_title` as MessageKey)}</h3>
+            <p>{t(lang, `guide.task_${task.key}_body` as MessageKey)}</p>
+            <a class="task-link" href={task.href}>{t(lang, `guide.task_${task.key}_link` as MessageKey)}</a>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <p class="muted pdf-note" data-testid="guide-pdf-note">{t(lang, 'guide.quick_pdf_note')}</p>
     <ul class="downloads" data-testid="guide-downloads">
       {
         guides.map((g) => (
@@ -68,6 +97,45 @@ const guides = (lang === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-text-muted);
+  }
+  .quick-guide {
+    margin: 0 0 var(--space-4);
+  }
+  .quick-guide h2 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-lg);
+  }
+  .quick-guide > p {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-md);
+  }
+  .task-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--space-3);
+  }
+  .task-list li {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+  .task-list h3 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-md);
+  }
+  .task-list p {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-md);
+    color: var(--color-text-muted);
+  }
+  .task-link {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+  .pdf-note {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-sm);
   }
   .downloads {
     display: grid;

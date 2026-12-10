@@ -96,8 +96,9 @@ International Data Transfer Agreement]**.
 | Sign-in session | Ends after 14 days without use (24 hours for administrators) |
 | Encrypted backups | 30 days |
 | Sign-in attempt counters (scrambled) | Cleared regularly, usually within a few hours |
+| Security and access log (sign-ins, sign-outs, file opens, previews and exports; shortened network prefix and browser family only) | 24 months online by default (purged automatically each night; adjustable by a super administrator), never used for staff performance monitoring |
 | Your account | While you have access, then **[To be confirmed by ASI]** |
-| Programme records, updates, approvals and the audit trail | For the life of the programme, then **[To be confirmed by ASI: retention required by the FCDO contract]** |
+| Programme records, updates, approvals and the audit trail | For the life of the programme, then scheduled for 7 years in the handover archive **[To be confirmed by ASI against the FCDO contract]** |
 | Emails and notices sent to you, error records | **[To be confirmed by ASI]** |
 
 ## Cookies

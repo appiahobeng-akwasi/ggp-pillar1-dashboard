@@ -216,6 +216,12 @@ const title = !review
               {review.note && <p class="sender-note">{t(lang, 'approvals.note', { note: review.note })}</p>}
             </header>
 
+            {review.sentTo && !review.sentTo.isMe && review.canApprove && (
+              <p class="notice" data-testid="backup-cover-note">
+                {t(lang, 'approvals.backup_banner', { name: review.sentTo.name })}
+              </p>
+            )}
+
             {error && (
               <p class="error" role="alert" data-testid="approval-error">
                 {t(lang, `approvals.error_${error}` as MessageKey)}

@@ -42,8 +42,9 @@ Web (WCAG) 2.2 de niveau AA par un spécialiste de l'accessibilité, qui n'a pas
 ## Ce que nous savons ne pas être entièrement accessible
 
 - **Les guides d'utilisation (PDF)** ne sont pas balisés pour les lecteurs d'écran : l'ordre de
-  lecture et les titres peuvent ne pas être annoncés. La même aide figure dans les pages Aide du
-  tableau de bord. Nous prévoyons de produire des PDF balisés.
+  lecture et les titres peuvent ne pas être annoncés. Un guide rapide léger en HTML est disponible
+  directement sur `/guide` en plus des pages d'aide complètes sur `/help` (moins de 50 Ko,
+  accessible aux lecteurs d'écran). Nous prévoyons de produire des PDF balisés.
 - **La vidéo de la visite** a des sous-titres en anglais et en français. Deux courtes cartes (la
   page d'accueil et l'installation de l'application) n'ont pas de narration : leurs mots sont à
   l'écran et dans les sous-titres. Il n'y a pas d'audiodescription.

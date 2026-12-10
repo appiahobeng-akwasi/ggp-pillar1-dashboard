@@ -266,3 +266,18 @@ test('a refused change does not show the last "Changes saved." beside its error'
   await expect(page.getByTestId('config-error')).toBeVisible();
   await expect(page.getByTestId('config-saved')).toHaveCount(0);
 });
+
+test('programme admin opens Programme health from the Admin hub and sees North Star and aggregate adoption (decision 229)', async ({ browser }) => {
+  const admin = await createAccount('healthadmin', { role: 'programme_admin' });
+  const page = await newPage(browser);
+  await signInAdmin(page, admin);
+  await page.goto('/admin');
+  await page.locator('#main').getByRole('link', { name: 'Programme health', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/health$/);
+  await expect(page.getByTestId('health-disclaimer')).toContainText('Never used for individual staff performance monitoring');
+  await expect(page.getByTestId('north-star-card')).toBeVisible();
+  await expect(page.getByTestId('north-star-value')).toBeVisible();
+  await expect(page.getByTestId('health-tiles')).toBeVisible();
+  await expect(page.getByTestId('health-reforms')).toBeVisible();
+  await expect(page.getByTestId('health-roles')).toContainText('Programme administrator');
+});

@@ -38,8 +38,9 @@ at level AA by an accessibility specialist, which has not been done yet.
 ## What we know is not fully accessible
 
 - **The user guides (PDF)** are not tagged for screen readers, so their reading order and headings
-  may not be announced. The same help is in the dashboard's Help pages. We plan to produce tagged
-  PDFs.
+  may not be announced. A lightweight HTML quick task guide is available directly on `/guide`
+  alongside the full Help pages on `/help` (under 50 KB, accessible to screen readers). We plan to
+  produce tagged PDFs.
 - **The tour video** has captions in English and French. Two short cards (the home page and
   installing the app) have no narration: their words are on screen and in the captions. There is no
   audio description.

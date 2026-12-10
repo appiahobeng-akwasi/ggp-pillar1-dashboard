@@ -202,12 +202,20 @@ test('the Gaps view rings what is not connected, counts each gap and points to t
   await expect(rows.filter({ hasText: 'MS-818' })).toHaveCount(0);
 
   // The panel names a record's gaps. Where the check has a rule for the same fact, it links to it.
+  // A read-only viewer sees no repair links; a reform lead sees governed repair links (decision 228).
   await page.goto(`/connections?view=gaps&item=${encodeURIComponent(key.loose)}`);
   const gaps = page.getByTestId('side-panel').getByTestId('panel-gaps');
   await expect(gaps).toContainText('Linked to nothing');
   await expect(gaps.getByRole('link', { name: 'See rule B16' })).toHaveAttribute('href', '/rules?open=B16');
+  await expect(gaps.getByTestId('gap-fix-link')).toHaveCount(0);
   await page.goto(`/connections?view=gaps&item=${encodeURIComponent(key.wide)}`);
   await expect(page.getByTestId('side-panel').getByTestId('panel-gaps')).toContainText('No institutional owner');
+
+  const lead = await createAccount('lgfixlead', { role: 'reform_lead', scope: [{ reformId: 'RA2', canApprove: true }] });
+  await page.context().clearCookies();
+  await signIn(page, lead);
+  await page.goto(`/connections?view=gaps&item=${encodeURIComponent(key.bare)}`);
+  await expect(page.getByTestId('side-panel').getByTestId('gap-fix-link').first()).toHaveAttribute('href', '/items/milestone/MS-818#evidence-uploads');
 });
 
 test('a government counterpart explores their own reform, with no gaps and nothing kept from them hinted at', async ({ page }) => {

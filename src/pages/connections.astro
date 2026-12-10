@@ -16,7 +16,9 @@ import ReformChip from '../components/ReformChip.astro';
 import SampleBadge from '../components/SampleBadge.astro';
 import SidePanel from '../components/SidePanel.astro';
 import { t } from '../i18n';
-import { GAP_KINDS, gapCounts, gapRule, gapsFor, isGapKind, type GapKind } from '../lib/link-gaps';
+import { GAP_KINDS, gapCounts, gapFixAction, gapRule, gapsFor, isGapKind, type GapKind } from '../lib/link-gaps';
+import { mayValidateEvidence } from '../lib/evidence/validate';
+import { mayRecord } from '../lib/record-server';
 import {
   DEFAULT_KINDS,
   MAX_DOTS,
@@ -49,6 +51,7 @@ const NAME_MAX = 80;
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fconnections', 303);
 const access = accessFor(user.role);
+const fixPerms = { sends: access.sends, records: mayRecord(user), validates: mayValidateEvidence(user.role) };
 const params = Astro.url.searchParams;
 
 const rows = await loadGraph(user.claims, access.internal);
@@ -378,7 +381,20 @@ const kindLabels = Object.fromEntries(NODE_KINDS.map((k) => [k, t(lang, `connect
                             {(gaps.get(n.key) ?? []).length === 0 ? (
                               <span class="muted">{t(lang, 'connections.gap_none')}</span>
                             ) : (
-                              (gaps.get(n.key) ?? []).map((g) => t(lang, `connections.gap_${g}`)).join(', ')
+                              <>
+                                {(gaps.get(n.key) ?? []).map((g) => t(lang, `connections.gap_${g}`)).join(', ')}
+                                {gapsView &&
+                                  (() => {
+                                    const firstFix = (gaps.get(n.key) ?? []).map((g) => gapFixAction(g, n, fixPerms)).find((a) => a !== null) ?? null;
+                                    return firstFix ? (
+                                      <span class="lg-gap-fix-wrap">
+                                        <a class="lg-gap-fix" href={firstFix.href} data-testid="table-gap-fix">
+                                          {t(lang, firstFix.labelKey)}
+                                        </a>
+                                      </span>
+                                    ) : null;
+                                  })()}
+                              </>
                             )}
                           </td>
                         )}
@@ -422,11 +438,19 @@ const kindLabels = Object.fromEntries(NODE_KINDS.map((k) => [k, t(lang, `connect
                   <ul>
                     {openGaps.map((g) => {
                       const rule = gapRule(g, open.kind);
+                      const fix = gapFixAction(g, open, fixPerms);
                       return (
                         <li>
-                          {t(lang, `connections.gap_${g}`)}
-                          {rule && ' '}
-                          {rule && <a href={`/rules?open=${rule}`}>{t(lang, 'connections.see_rule', { rule })}</a>}
+                          <span>
+                            {t(lang, `connections.gap_${g}`)}
+                            {rule && ' '}
+                            {rule && <a href={`/rules?open=${rule}`}>{t(lang, 'connections.see_rule', { rule })}</a>}
+                          </span>
+                          {fix && (
+                            <a class="lg-gap-fix" href={fix.href} data-testid="gap-fix-link">
+                              {t(lang, fix.labelKey)}
+                            </a>
+                          )}
                         </li>
                       );
                     })}
@@ -936,6 +960,24 @@ const kindLabels = Object.fromEntries(NODE_KINDS.map((k) => [k, t(lang, `connect
     .lg-stage .lg-legend {
       padding: var(--space-3);
     }
+  }
+
+  .lg-gap-fix-wrap {
+    display: block;
+    margin-top: var(--space-1);
+  }
+  .lg-gap-fix {
+    display: inline-block;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    color: var(--color-accent);
+  }
+  .lg-panel-gaps li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 
   @media print {

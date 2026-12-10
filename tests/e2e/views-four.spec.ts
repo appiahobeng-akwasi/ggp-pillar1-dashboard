@@ -112,6 +112,9 @@ test('MERL: tiles, indicators by level, the unconfirmed life-of-programme target
   await page.locator('[data-indicator="O1.2"]').getByRole('link').click();
   await expect(page.getByTestId('lop')).toHaveText('Not confirmed');
   await expect(page.getByTestId('indicator-facts')).toContainText('Baseline');
+  await expect(page.getByTestId('indicator-cadence')).toBeVisible();
+  await expect(page.getByTestId('indicator-freshness')).toBeVisible();
+  await expect(page.getByTestId('indicator-source')).toBeVisible();
   await page.getByTestId('side-panel').getByRole('link', { name: 'Close' }).click();
 
   const tabs = page.getByRole('navigation', { name: 'Sections of the Monitoring & Evaluation view' });

@@ -1,0 +1,264 @@
+---
+// Programme health and adoption view (/admin/health, decision 229).
+// Admin-only, server-rendered, zero page JS. Computes the North Star readiness figure, 30-day
+// approval turnaround, first-pass data quality, aggregate sign-in adoption by role, MERL/evidence
+// coverage and scheduled-job health directly from existing operational tables under RLS.
+import Base from '../../layouts/Base.astro';
+import StatCard from '../../components/StatCard.astro';
+import { formatDate, formatNumber, t, type MessageKey } from '../../i18n';
+import { loadAdminHealth, pctOf } from '../../lib/admin/health';
+import { ADMIN_ROLES } from '../../lib/admin/users';
+
+const { lang, user } = Astro.locals;
+if (!user) return Astro.redirect('/sign-in?next=%2Fadmin%2Fhealth', 303);
+const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
+
+const report = allowed ? await loadAdminHealth(user.claims) : null;
+const formatHours = (hours: number) =>
+  hours < 48
+    ? t(lang, 'approvals.sla_hours', { n: formatNumber(Math.max(1, Math.round(hours)), lang) })
+    : t(lang, 'approvals.sla_days', { n: formatNumber(Number((hours / 24).toFixed(1)), lang) });
+const pctLabel = (value: number | null) => (value === null ? t(lang, 'dq.none') : `${formatNumber(value, lang)}%`);
+const reformLabel = (r: { reformId: string | null; nameEn: string | null; nameFr: string | null }) => {
+  if (!r.reformId) return t(lang, 'items.programme_wide');
+  const name = lang === 'fr' ? (r.nameFr ?? r.nameEn) : r.nameEn;
+  return name ? `${r.reformId} · ${name}` : r.reformId;
+};
+---
+
+<Base title={t(lang, 'admin.health_title')}>
+  <div class="page-head">
+    <h1>{t(lang, 'admin.health_title')}</h1>
+    {report && <p>{t(lang, 'admin.health_intro')}</p>}
+    {report && <p class="as-of">{t(lang, 'views.data_as_of', { date: formatDate(report.asOfDate, lang) })}</p>}
+  </div>
+
+  {
+    !report ? (
+      <p class="notice">{t(lang, 'admin.not_allowed')}</p>
+    ) : (
+      <>
+        <p class="disclaimer" data-testid="health-disclaimer">{t(lang, 'admin.health_disclaimer')}</p>
+
+        <section class="card north-star" aria-labelledby="ns-title" data-testid="north-star-card">
+          <div class="ns-head">
+            <div>
+              <p class="ns-label" id="ns-title">{t(lang, 'admin.health_ns_label')}</p>
+              <p class="ns-detail" data-testid="north-star-detail">
+                {report.northStar.activeItems > 0
+                  ? t(lang, 'admin.health_ns_detail', {
+                      confirmed: formatNumber(report.northStar.confirmedOwned, lang),
+                      total: formatNumber(report.northStar.activeItems, lang),
+                      stale: formatNumber(report.northStar.staleItems, lang),
+                      unowned: formatNumber(report.northStar.unownedItems, lang),
+                      overdue: formatNumber(report.northStar.overdueItems, lang),
+                    })
+                  : t(lang, 'admin.health_ns_empty')}
+              </p>
+            </div>
+            <strong class="ns-figure tabular" data-testid="north-star-value">{pctLabel(report.northStar.pct)}</strong>
+          </div>
+          <p class="ns-actions">
+            <a class="btn btn-secondary" href="/my-items?tab=exceptions">{t(lang, 'admin.health_open_exceptions')}</a>
+          </p>
+        </section>
+
+        <ul class="stats health-tiles" aria-label={t(lang, 'admin.health_title')} data-testid="health-tiles">
+          <StatCard
+            label={t(lang, 'admin.health_card_approvals')}
+            value={report.approvals.waitingNow}
+            tone={report.approvals.waitingOverSla > 0 ? 'amber' : 'default'}
+            href="/approvals"
+            context={
+              report.approvals.decided30d > 0 && report.approvals.medianHours !== null
+                ? `${t(lang, 'admin.health_card_approvals_waiting', { waiting: report.approvals.waitingNow, over: report.approvals.waitingOverSla })} · ${t(lang, 'admin.health_card_approvals_turnaround', { median: formatHours(report.approvals.medianHours), n: report.approvals.decided30d })}`
+                : t(lang, 'admin.health_card_approvals_waiting', { waiting: report.approvals.waitingNow, over: report.approvals.waitingOverSla })
+            }
+            testId="health-approvals"
+          />
+          <StatCard
+            label={t(lang, 'admin.health_card_dq')}
+            value={pctLabel(report.quality.firstPassPct)}
+            href="/admin/data-quality"
+            context={
+              report.quality.attempts30d > 0
+                ? t(lang, 'admin.health_card_dq_detail', {
+                    attempts: formatNumber(report.quality.attempts30d, lang),
+                    score: report.quality.avgScore === null ? t(lang, 'dq.none') : formatNumber(report.quality.avgScore, lang),
+                  })
+                : t(lang, 'admin.health_card_dq_empty')
+            }
+            testId="health-dq"
+          />
+          <StatCard
+            label={t(lang, 'admin.health_card_adoption')}
+            value={pctLabel(pctOf(report.adoption.signedIn30d, report.adoption.activeAccounts))}
+            href="/admin/activity"
+            context={t(lang, 'admin.health_card_adoption_detail', {
+              active: formatNumber(report.adoption.signedIn30d, lang),
+              total: formatNumber(report.adoption.activeAccounts, lang),
+              events: formatNumber(report.adoption.signInEvents30d, lang),
+            })}
+            testId="health-adoption"
+          />
+          <StatCard
+            label={t(lang, 'admin.health_card_merl')}
+            value={`${formatNumber(report.merlAndEvidence.indicatorsWithValue, lang)}/${formatNumber(report.merlAndEvidence.indicatorsTotal, lang)}`}
+            tone={report.merlAndEvidence.indicatorsOverdue > 0 ? 'amber' : 'default'}
+            href="/merl"
+            context={t(lang, 'admin.health_card_merl_detail', {
+              withVal: formatNumber(report.merlAndEvidence.indicatorsWithValue, lang),
+              total: formatNumber(report.merlAndEvidence.indicatorsTotal, lang),
+              overdue: formatNumber(report.merlAndEvidence.indicatorsOverdue, lang),
+              pending: formatNumber(report.merlAndEvidence.evidencePending, lang),
+            })}
+            testId="health-merl"
+          />
+          <StatCard
+            label={t(lang, 'admin.health_card_jobs')}
+            value={`${formatNumber(report.jobs.healthy, lang)}/${formatNumber(report.jobs.total, lang)}`}
+            tone={report.jobs.overdueOrFailed > 0 ? 'red' : 'default'}
+            href="/admin/jobs"
+            context={
+              report.jobs.overdueOrFailed > 0
+                ? t(lang, 'admin.health_card_jobs_warn', { bad: report.jobs.overdueOrFailed, healthy: report.jobs.healthy })
+                : t(lang, 'admin.health_card_jobs_ok', { healthy: report.jobs.healthy })
+            }
+            testId="health-jobs"
+          />
+        </ul>
+
+        <section class="health-section" aria-labelledby="reforms-heading" data-testid="health-reforms">
+          <div class="section-head">
+            <h2 id="reforms-heading">{t(lang, 'admin.health_reforms_title')}</h2>
+          </div>
+          {report.northStar.byReform.length === 0 ? (
+            <p class="muted">{t(lang, 'admin.health_ns_empty')}</p>
+          ) : (
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(lang, 'admin.health_col_reform')}</th>
+                    <th scope="col" class="number">{t(lang, 'admin.health_col_active')}</th>
+                    <th scope="col" class="number">{t(lang, 'admin.health_col_ready')}</th>
+                    <th scope="col" class="number">{t(lang, 'admin.health_col_unowned')}</th>
+                    <th scope="col" class="number">{t(lang, 'admin.health_col_stale')}</th>
+                    <th scope="col" class="number">{t(lang, 'admin.health_col_overdue')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.northStar.byReform.map((r) => (
+                    <tr data-reform={r.reformId ?? 'programme'}>
+                      <th scope="row">
+                        {r.reformId ? <a href={`/pathway?reform=${r.reformId}`}>{reformLabel(r)}</a> : reformLabel(r)}
+                      </th>
+                      <td class="number tabular">{formatNumber(r.activeItems, lang)}</td>
+                      <td class="number tabular">
+                        {formatNumber(r.confirmedOwned, lang)} ({pctLabel(r.northStarPct)})
+                      </td>
+                      <td class="number tabular">{formatNumber(r.unownedItems, lang)}</td>
+                      <td class="number tabular">{formatNumber(r.staleItems, lang)}</td>
+                      <td class="number tabular">{formatNumber(r.overdueItems, lang)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section class="health-section" aria-labelledby="roles-heading" data-testid="health-roles">
+          <div class="section-head">
+            <h2 id="roles-heading">{t(lang, 'admin.health_roles_title')}</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t(lang, 'admin.health_col_role')}</th>
+                  <th scope="col" class="number">{t(lang, 'admin.health_col_accounts')}</th>
+                  <th scope="col" class="number">{t(lang, 'admin.health_col_signed_in')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.adoption.byRole.map((r) => (
+                  <tr data-role={r.role}>
+                    <th scope="row">{t(lang, `roles.${r.role}` as MessageKey)}</th>
+                    <td class="number tabular">{formatNumber(r.activeAccounts, lang)}</td>
+                    <td class="number tabular">
+                      {formatNumber(r.signedIn30d, lang)} ({pctLabel(pctOf(r.signedIn30d, r.activeAccounts))})
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <nav class="quick-links" aria-label={t(lang, 'admin.hub_title')}>
+          <a class="btn btn-secondary" href="/approvals">{t(lang, 'admin.health_open_approvals')}</a>
+          <a class="btn btn-secondary" href="/admin/data-quality">{t(lang, 'admin.health_open_dq')}</a>
+          <a class="btn btn-secondary" href="/admin/jobs">{t(lang, 'admin.health_open_jobs')}</a>
+          <a class="btn btn-secondary" href="/admin/activity">{t(lang, 'admin.health_open_activity')}</a>
+          <a class="btn btn-secondary" href="/merl">{t(lang, 'admin.health_open_merl')}</a>
+        </nav>
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .disclaimer {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .north-star {
+    margin: 0 0 var(--space-5);
+    padding: var(--space-5);
+  }
+  .ns-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .ns-label {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    color: var(--color-heading);
+  }
+  .ns-detail {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+  }
+  .ns-figure {
+    font-size: var(--text-hero);
+    font-weight: var(--weight-heavy);
+    color: var(--color-accent);
+    line-height: 1;
+  }
+  .ns-actions {
+    margin: var(--space-4) 0 0;
+  }
+  .health-tiles {
+    margin-bottom: var(--space-6);
+  }
+  .health-section {
+    margin-bottom: var(--space-6);
+  }
+  .section-head h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+  }
+  .quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+</style>
