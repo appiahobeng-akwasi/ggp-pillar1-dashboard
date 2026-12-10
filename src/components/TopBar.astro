@@ -40,6 +40,7 @@ const topViews: TopView[] = [
   { href: '/risks', key: 'nav.risks', fullKey: 'nav.risks' },
   ...(access.internal ? [{ href: '/merl', key: 'nav.top_merl', fullKey: 'nav.merl' } as TopView] : []),
   { href: '/governance', key: 'nav.top_governance', fullKey: 'nav.governance' },
+  ...(access.admin ? [{ href: '/admin', key: 'nav.top_admin', fullKey: 'nav.admin' } as TopView] : []),
 ];
 const initials = (user?.name ?? '')
   .split(/\s+/)

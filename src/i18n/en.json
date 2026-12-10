@@ -53,6 +53,8 @@
     "views_label": "Views",
     "work_label": "Work",
     "people_access": "People and access",
+    "activity": "Activity",
+    "files": "Files",
     "errors": "Errors",
     "menu": "Menu",
     "open_menu": "Open the menu",
@@ -71,7 +73,8 @@
     "top_label": "Primary views",
     "top_gantt": "Gantt",
     "top_merl": "MERL",
-    "top_governance": "Decisions"
+    "top_governance": "Decisions",
+    "top_admin": "Admin"
   },
   "language": {
     "label": "Language",

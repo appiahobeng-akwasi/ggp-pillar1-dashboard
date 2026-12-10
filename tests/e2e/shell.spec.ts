@@ -2,7 +2,7 @@
 // panel, search with Ctrl/Cmd + K, Esc to close, and the phone menu. Milestones of this file's
 // own: MS-845 and MS-846 (RA3). Search looks for records of the seed: MS-002, RK-001, DC-001.
 import { expect, test } from '@playwright/test';
-import { addMilestone, createAccount, removeTestRecords, signIn, signInFullScreen } from './helpers';
+import { addMilestone, createAccount, removeTestRecords, signIn, signInAdmin, signInFullScreen } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -190,6 +190,7 @@ test('tablet and desktop pages always show the horizontal top pill bar and respe
   await expect(topNav.getByRole('link', { name: 'Executive' })).toHaveAttribute('aria-current', 'page');
   await expect(topNav.getByRole('link', { name: 'Portfolio' })).toBeVisible();
   await expect(topNav.getByRole('link', { name: 'MERL' })).toBeVisible();
+  await expect(topNav.getByRole('link', { name: 'Admin' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
   // Opening the sidebar keeps the horizontal pill bar visible cleanly underneath.
@@ -216,4 +217,25 @@ test('tablet and desktop pages always show the horizontal top pill bar and respe
   await expect(topNav.getByRole('link', { name: 'Pathway' })).toBeVisible();
   await expect(topNav.getByRole('link', { name: 'Portfolio' })).toHaveCount(0);
   await expect(topNav.getByRole('link', { name: 'MERL' })).toHaveCount(0);
+  await expect(topNav.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+
+  // Administrators see Admin in the top pill bar and Activity + Files in the sidebar Admin group.
+  await page.context().clearCookies();
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await signInAdmin(page, await createAccount('topnavadmin', { role: 'programme_admin' }));
+  await page.goto('/executive');
+  await page.getByRole('button', { name: 'Hide navigation' }).click();
+  await expect(topNav.getByRole('link', { name: 'Admin' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1380, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await topNav.getByRole('link', { name: 'Admin' }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByTestId('top-nav').getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Show navigation' }).click();
+  const navAdmin = page.getByTestId('nav-admin');
+  await expect(navAdmin.getByRole('link', { name: 'Activity' })).toBeVisible();
+  await expect(navAdmin.getByRole('link', { name: 'Activity' })).toHaveAttribute('href', '/admin/activity');
+  await expect(navAdmin.getByRole('link', { name: 'Files' })).toBeVisible();
+  await expect(navAdmin.getByRole('link', { name: 'Files' })).toHaveAttribute('href', '/admin/files');
 });

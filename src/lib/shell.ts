@@ -24,7 +24,7 @@ export function accessFor(role: string): Access {
 }
 
 /** Icons the left menu uses. Icon.astro checks each name against its own list. */
-type NavIcon = 'items' | 'approvals' | 'upload' | 'someone' | 'reviews' | 'executive' | 'portfolio' | 'pathway' | 'gantt' | 'connections' | 'risks' | 'merl' | 'governance' | 'data' | 'people' | 'jobs' | 'errors' | 'play' | 'book';
+type NavIcon = 'items' | 'approvals' | 'upload' | 'someone' | 'reviews' | 'executive' | 'portfolio' | 'pathway' | 'gantt' | 'connections' | 'risks' | 'merl' | 'governance' | 'data' | 'people' | 'activity' | 'file' | 'jobs' | 'errors' | 'play' | 'book';
 export type NavLink = { href: string; key: MessageKey; icon: NavIcon };
 export type NavGroups = { work: NavLink[]; views: NavLink[]; admin: NavLink[]; help: NavLink[] };
 
@@ -61,6 +61,8 @@ export function navLinks(access: Access): NavGroups {
       ? [
           { href: '/admin/data-quality', key: 'nav.data_quality', icon: 'data' },
           { href: '/admin/users', key: 'nav.people_access', icon: 'people' },
+          { href: '/admin/activity', key: 'nav.activity', icon: 'activity' },
+          { href: '/admin/files', key: 'nav.files', icon: 'file' },
           { href: '/admin/jobs', key: 'nav.jobs', icon: 'jobs' },
           { href: '/admin/errors', key: 'nav.errors', icon: 'errors' },
         ]

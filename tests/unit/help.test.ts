@@ -196,6 +196,6 @@ describe('the left menu', () => {
     const nav = navLinks(accessFor('programme_admin'));
     expect(nav.work.map((l) => l.href)).toEqual(['/my-items', '/approvals', '/uploads', '/on-behalf', '/reviews']);
     expect(nav.views.map((l) => l.href)).toEqual(['/executive', '/reports/executive', '/portfolio', '/pathway', '/gantt', '/connections', '/risks', '/merl', '/governance']);
-    expect(nav.admin.map((l) => l.href)).toEqual(['/admin/data-quality', '/admin/users', '/admin/jobs', '/admin/errors']);
+    expect(nav.admin.map((l) => l.href)).toEqual(['/admin/data-quality', '/admin/users', '/admin/activity', '/admin/files', '/admin/jobs', '/admin/errors']);
   });
 });
