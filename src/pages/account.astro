@@ -83,7 +83,7 @@ const saved = Astro.url.searchParams.get('saved') === '1';
     <section class="card account-card" aria-labelledby="profile-title">
       <h2 id="profile-title">{t(lang, 'account.profile_title')}</h2>
       <p class="card-hint">{t(lang, 'account.profile_hint')}</p>
-      <dl class="facts">
+      <dl class="facts profile-facts">
         <div>
           <dt>{t(lang, 'account.name')}</dt>
           <dd>{user.name}</dd>
@@ -169,7 +169,7 @@ const saved = Astro.url.searchParams.get('saved') === '1';
         <h3>{t(lang, 'account.history_title')}</h3>
         <p class="card-hint">{t(lang, 'account.history_hint')}</p>
         {me.history.length === 0 ? (
-          <p class="muted">{t(lang, 'account.history_empty')}</p>
+          <p class="history-empty">{t(lang, 'account.history_empty')}</p>
         ) : (
           <div class="table-wrap">
             <table class="data-table history-table">
@@ -249,6 +249,7 @@ const saved = Astro.url.searchParams.get('saved') === '1';
   .profile-email {
     margin: var(--space-1) 0 0;
     color: var(--color-text-muted);
+    font-size: var(--text-md);
     overflow-wrap: anywhere;
   }
   .cards {
@@ -259,46 +260,74 @@ const saved = Astro.url.searchParams.get('saved') === '1';
   @media (min-width: 1024px) {
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
+      align-items: stretch;
     }
     .security {
       grid-column: 1 / -1;
     }
   }
   .account-card {
-    padding: var(--space-6) 0 0;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
   }
   .sign-in-history {
-    margin-top: var(--space-5);
-    padding-top: var(--space-4);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
     border-top: 1px solid var(--color-border);
     min-width: 0;
   }
   .sign-in-history h3 {
     margin: 0;
-    font-size: var(--text-md, 1rem);
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+    color: var(--color-heading);
+    line-height: 1.35;
+  }
+  .sign-in-history .card-hint {
+    margin: var(--space-1) 0 var(--space-3);
+  }
+  .history-empty {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
   }
   .history-table .col-when {
     white-space: nowrap;
   }
+  .history-table code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
   .account-card h2 {
     margin: 0;
-    font-size: var(--text-lg, 1.125rem);
+    font-size: var(--text-lg);
+    line-height: 1.3;
+    letter-spacing: -0.015em;
   }
   .card-hint {
-    margin: var(--space-1) 0 var(--space-4);
+    margin: var(--space-1) 0 var(--space-5);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+    line-height: 1.5;
   }
   .facts {
     display: grid;
     gap: 0;
     margin: 0;
   }
+  .profile-facts {
+    margin-bottom: var(--space-5);
+  }
   .facts div {
     display: grid;
-    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-columns: minmax(9.5rem, 11.5rem) minmax(0, 1fr);
+    align-items: baseline;
     gap: var(--space-4);
     padding: var(--space-3) 0;
     border-top: 1px solid var(--color-border);
@@ -307,11 +336,20 @@ const saved = Astro.url.searchParams.get('saved') === '1';
     border-top: 0;
     padding-top: 0;
   }
+  .facts div:last-child {
+    padding-bottom: 0;
+  }
   .facts dt {
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
     color: var(--color-text-muted);
+    line-height: 1.5;
   }
   .facts dd {
     margin: 0;
+    font-size: var(--text-md);
+    color: var(--color-text);
+    line-height: 1.5;
     overflow-wrap: anywhere;
   }
   .chips {
@@ -323,11 +361,12 @@ const saved = Astro.url.searchParams.get('saved') === '1';
     list-style: none;
   }
   .card-foot {
-    margin: var(--space-4) 0 0;
-    padding-top: var(--space-3);
+    margin: auto 0 0;
+    padding-top: var(--space-4);
     border-top: 1px solid var(--color-border);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+    line-height: 1.5;
   }
   .prefs {
     display: grid;
@@ -347,21 +386,25 @@ const saved = Astro.url.searchParams.get('saved') === '1';
   legend {
     padding: 0;
     margin-bottom: var(--space-2);
+    font-size: var(--text-md);
     font-weight: var(--weight-bold);
+    color: var(--color-heading);
   }
   .hint {
     margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+    line-height: 1.5;
   }
   .segmented {
     display: inline-flex;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md);
     overflow: hidden;
   }
   .segmented label {
     position: relative;
+    margin: 0;
     cursor: pointer;
   }
   /* The real inputs lie over their whole label, invisible, so a click or tap anywhere selects them. */
@@ -379,6 +422,8 @@ const saved = Astro.url.searchParams.get('saved') === '1';
   .segmented span {
     display: block;
     padding: var(--space-2) var(--space-4);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
   }
   .segmented label + label span {
     border-left: 1px solid var(--color-border);
@@ -416,8 +461,11 @@ const saved = Astro.url.searchParams.get('saved') === '1';
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    margin: 0;
     cursor: pointer;
+    font-size: var(--text-md);
     font-weight: var(--weight-normal);
+    line-height: 1.45;
   }
   .switch-track {
     position: relative;
@@ -455,17 +503,15 @@ const saved = Astro.url.searchParams.get('saved') === '1';
     align-items: center;
     gap: var(--space-4);
     flex-wrap: wrap;
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
     border-top: 1px solid var(--color-border);
   }
   .sign-out .hint {
     margin: 0;
+    line-height: 1.5;
   }
   @media (max-width: 40rem) {
-    .account-card {
-      padding: var(--space-4);
-    }
     .facts div {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-1);
