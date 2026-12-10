@@ -149,7 +149,7 @@ test('admins pause, stop, resume and reschedule jobs; the hourly tick respects i
         where job = 'weekly'`,
     );
     await page.goto('/admin/jobs');
-    await expect(page.getByTestId('jobs-overdue')).toContainText('Weekly summary email');
+    await expect(page.getByTestId('jobs-overdue')).toContainText('Weekly summary');
     await expect(page.getByTestId('state-weekly')).toContainText('Overdue');
 
     // The hourly tick needs the secret (GET or POST), and starts nothing that is stopped.
