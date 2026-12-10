@@ -22,7 +22,7 @@ const LANGS: Lang[] = ['en', 'fr'];
 
 describe('activity table and event maps', () => {
   it('every audited table has a non-empty label in both English and French', () => {
-    expect(AUDITED_TABLES.length).toBe(40);
+    expect(AUDITED_TABLES.length).toBe(41);
     for (const table of AUDITED_TABLES) {
       const key = ACTIVITY_TABLE_KEYS[table];
       expect(key, table).toBe(`admin.activity_table_${table}`);
@@ -85,6 +85,7 @@ describe('recordHref() and accessObjectHref()', () => {
     expect(recordHref('people', sampleUuid)).toBe(`/admin/people/${sampleUuid}`);
     expect(recordHref('submissions', sampleUuid)).toBe(`/approvals/${sampleUuid}`);
     expect(recordHref('review_packs', sampleUuid)).toBe(`/reviews/${sampleUuid}`);
+    expect(recordHref('log_retention', 'default')).toBe('/admin/activity#retention');
     expect(recordHref('unknown_table', 'X-1')).toBeNull();
   });
 

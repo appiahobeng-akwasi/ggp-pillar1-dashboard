@@ -33,6 +33,17 @@ function shown(role: string, lang: Lang): string {
     lines.push(...(['users_intro', 'users_institution', 'users_kind', 'users_by_reform', 'users_invite', 'users_least', 'users_leave'] as const).map((k) => rich(`help_page.${k}`)));
     for (const g of HELP_GRANTS) lines.push(t(lang, g.want), t(lang, g.label), rich(g.scope));
   }
+  if (sections.includes('recording')) {
+    lines.push(
+      t(lang, 'help_page.recording_what'),
+      t(lang, 'help_page.recording_why_label'),
+      t(lang, 'help_page.recording_why'),
+      t(lang, 'help_page.recording_who_label'),
+      rich('help_page.recording_who'),
+      t(lang, 'help_page.recording_keep_label'),
+      t(lang, 'help_page.recording_keep'),
+    );
+  }
   if (access.sends) lines.push(rich('help_page.stuck_rules'), rich('help_page.stuck_quality'));
   lines.push(t(lang, 'help.contact'));
   return lines.join('\n');
@@ -85,14 +96,14 @@ describe('richParts()', () => {
 describe('what each role is shown', () => {
   it('an administrator sees every section and every task', () => {
     for (const role of ['super_admin', 'programme_admin']) {
-      expect(helpSections(helpAccess(role))).toEqual(['signin', 'way', 'tasks', 'stages', 'how', 'roles', 'users', 'stuck']);
+      expect(helpSections(helpAccess(role))).toEqual(['signin', 'way', 'tasks', 'stages', 'how', 'roles', 'users', 'recording', 'stuck']);
       expect(taskIds(role)).toHaveLength(18);
       expect(helpRoles(role, helpAccess(role)).map((r) => r.role)).toEqual([...ROLES]);
     }
   });
 
   it('a contributor is shown how to change a record, not how to approve or add a user', () => {
-    expect(helpSections(helpAccess('contributor'))).toEqual(['signin', 'way', 'tasks', 'stages', 'how', 'roles', 'stuck']);
+    expect(helpSections(helpAccess('contributor'))).toEqual(['signin', 'way', 'tasks', 'stages', 'how', 'roles', 'recording', 'stuck']);
     const ids = taskIds('contributor');
     expect(ids).toEqual(expect.arrayContaining(['change', 'confirm', 'add', 'evidence', 'merl', 'reviews']));
     for (const id of ['approve', 'users', 'on_behalf', 'bulk', 'risk', 'decision']) expect(ids, id).not.toContain(id);
@@ -112,13 +123,13 @@ describe('what each role is shown', () => {
   });
 
   it('an internal viewer is shown where to read, and nothing about sending or approving', () => {
-    expect(helpSections(helpAccess('viewer_internal'))).toEqual(['signin', 'way', 'tasks', 'stages', 'roles', 'stuck']);
+    expect(helpSections(helpAccess('viewer_internal'))).toEqual(['signin', 'way', 'tasks', 'stages', 'roles', 'recording', 'stuck']);
     expect(taskIds('viewer_internal')).toEqual(['programme', 'pathway', 'risks', 'governance', 'merl', 'search', 'reviews', 'language']);
   });
 
   it('a government counterpart is shown their own views and their own role only', () => {
     const access = helpAccess('viewer_counterpart');
-    expect(helpSections(access)).toEqual(['signin', 'way', 'tasks', 'stages', 'roles', 'stuck']);
+    expect(helpSections(access)).toEqual(['signin', 'way', 'tasks', 'stages', 'roles', 'recording', 'stuck']);
     expect(taskIds('viewer_counterpart')).toEqual(['programme', 'pathway', 'risks', 'governance', 'search', 'language']);
     expect(helpRoles('viewer_counterpart', access)).toEqual([
       { role: 'viewer_counterpart', label: 'roles.viewer_counterpart', reads: 'help_page.reads_counterpart_own', changes: 'help_page.changes_nothing', yours: true },
@@ -157,6 +168,7 @@ describe('what each role is shown', () => {
       'help_page.way_phone_text',
       ...helpTasks(access).map((task) => task.where),
       ...(sections.includes('users') ? (['help_page.users_intro', 'help_page.users_least', 'help_page.users_leave'] as MessageKey[]) : []),
+      'help_page.recording_who',
       ...(access.sends ? (['help_page.stuck_rules', 'help_page.stuck_quality'] as MessageKey[]) : []),
     ];
     for (const key of keys) {

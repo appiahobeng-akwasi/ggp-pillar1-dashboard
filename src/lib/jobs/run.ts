@@ -5,6 +5,7 @@
 import type pg from 'pg';
 import type { Lang } from '../../i18n';
 import { trainingFlags } from '../admin/data-quality';
+import { purgeExpiredAccessEvents } from '../admin/retention';
 import { logError } from '../errors';
 import type { Mailer } from '../email/mailer';
 import { env } from '../env';
@@ -78,10 +79,11 @@ export async function runJob(job: JobName, options: Options): Promise<JobResult>
       return { jobRunId, job, runFor, status: 'skipped', counts: {} };
     }
     const cleaned = job === 'nightly' ? await cleanupAbandonedUploads() : {};
+    const purged = job === 'nightly' ? await purgeExpiredAccessEvents() : {};
     const sent = job === 'daily' ? await sendDailyEmails(runFor, options.mailer) : job === 'weekly' ? await sendDigests(runFor, options.mailer) : {};
     // Each daily run also tries again the emails that failed on the last two days (decision 92).
     const retried = job === 'daily' ? await retryFailedEmails(runFor, options.mailer) : {};
-    const all: Record<string, number> = { ...counts, ...cleaned, ...sent, ...retried };
+    const all: Record<string, number> = { ...counts, ...cleaned, ...purged, ...sent, ...retried };
     // Decision 92: the job's own work is done, but if some emails were not sent it says so.
     const status = (all['emails_failed'] ?? 0) + (all['emails_retry_failed'] ?? 0) > 0 ? 'partial' : 'succeeded';
     await finish(status, all);

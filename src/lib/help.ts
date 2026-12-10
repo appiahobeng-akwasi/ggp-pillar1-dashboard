@@ -104,11 +104,11 @@ export function helpNames(lang: Lang): Record<string, Name> {
 
 // ---- Sections ---------------------------------------------------------------------------------
 
-export type HelpSection = 'signin' | 'way' | 'tasks' | 'stages' | 'how' | 'roles' | 'users' | 'stuck';
+export type HelpSection = 'signin' | 'way' | 'tasks' | 'stages' | 'how' | 'roles' | 'users' | 'recording' | 'stuck';
 
 /** The sections this person gets, in page order. */
 export function helpSections(access: HelpAccess): HelpSection[] {
-  return ['signin', 'way', 'tasks', 'stages', ...(access.sends ? (['how'] as const) : []), 'roles', ...(access.admin ? (['users'] as const) : []), 'stuck'];
+  return ['signin', 'way', 'tasks', 'stages', ...(access.sends ? (['how'] as const) : []), 'roles', ...(access.admin ? (['users'] as const) : []), 'recording', 'stuck'];
 }
 
 export const SECTION_TITLES: Record<HelpSection, MessageKey> = {
@@ -119,6 +119,7 @@ export const SECTION_TITLES: Record<HelpSection, MessageKey> = {
   how: 'help_page.how_title',
   roles: 'help_page.roles_title',
   users: 'help_page.users_title',
+  recording: 'help_page.recording_title',
   stuck: 'help_page.stuck_title',
 };
 

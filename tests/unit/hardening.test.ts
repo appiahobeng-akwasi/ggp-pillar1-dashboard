@@ -85,6 +85,7 @@ describe('rate limits (decision 63)', () => {
     expect(ruleFor('POST', '/reviews')?.limit).toBe(LIMITS.submit);
     expect(ruleFor('POST', '/admin/users/new')).toMatchObject({ limit: LIMITS.admin, by: 'user' });
     expect(ruleFor('POST', '/admin/jobs')).toMatchObject({ limit: LIMITS.admin, by: 'user' });
+    expect(ruleFor('POST', '/admin/activity')).toMatchObject({ limit: LIMITS.admin, by: 'user' });
     expect(ruleFor('POST', '/account')).toMatchObject({ limit: LIMITS.preference, by: 'user' });
     expect(ruleFor('POST', '/api/tour')).toMatchObject({ limit: LIMITS.preference, by: 'user' });
     expect(ruleFor('POST', '/api/sidebar')).toMatchObject({ limit: LIMITS.preference, by: 'user' });

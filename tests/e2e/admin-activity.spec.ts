@@ -70,7 +70,7 @@ test('admin opens an evidence file, sees file_open on Activity, exports CSV and 
   await expect(adminPage).toHaveURL(/\/admin\/activity/);
   await expect(adminPage.getByRole('heading', { name: 'Activity' })).toBeVisible();
 
-  await adminPage.getByRole('link', { name: /Files and exports/ }).click();
+  await adminPage.locator('.tabs').getByRole('link', { name: /Files and exports/ }).click();
   await expect(adminPage).toHaveURL(/tab=files/);
   const filesTable = adminPage.getByTestId('activity-files');
   const openRow = filesTable.locator('tr[data-event-type="file_open"]', { hasText: evidenceId }).first();
@@ -124,9 +124,10 @@ test('Activity renders in French with DRC terms and never scrolls sideways at 32
   await page.goto('/admin/activity');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.getByRole('heading', { name: "Journal d'activité" })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Modifications/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Connexions/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Fichiers et exports/ })).toBeVisible();
+  const tabs = page.locator('.tabs');
+  await expect(tabs.getByRole('link', { name: /Modifications/ })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: /Connexions/ })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: /Fichiers et exports/ })).toBeVisible();
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

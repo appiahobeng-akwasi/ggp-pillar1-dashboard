@@ -7,6 +7,7 @@ import Base from '../layouts/Base.astro';
 import ReformChip from '../components/ReformChip.astro';
 import Toast from '../components/Toast.astro';
 import { formatDateTime, isLang, LANG_COOKIE, t, type MessageKey } from '../i18n';
+import { accessEventSummary, eventPillTone } from '../lib/admin/activity-tables';
 import { asUser } from '../lib/server-db';
 
 const { lang, user, auth } = Astro.locals;
@@ -38,7 +39,17 @@ const me = await asUser(user.claims, async (db) => {
     `select s.reform_id, r.name_en, r.name_fr from user_reform_scope s join reforms r on r.reform_id = s.reform_id
       where s.user_id = (me()).user_id order by s.reform_id`,
   );
-  return { prefs: prefs.rows[0], reforms: reforms.rows };
+  const history = await db.query<{
+    at: string;
+    event_type: string;
+    ip_prefix: string | null;
+    user_agent: string | null;
+  }>(
+    `select to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at,
+            event_type, ip_prefix, user_agent
+       from my_sign_in_history(10)`,
+  );
+  return { prefs: prefs.rows[0], reforms: reforms.rows, history: history.rows };
 });
 const emailOn = me.prefs?.email_on ?? true;
 const allReforms = user.role === 'super_admin' || user.role === 'programme_admin';
@@ -153,6 +164,48 @@ const saved = Astro.url.searchParams.get('saved') === '1';
           <dd>{me.prefs?.last_sign_in ? formatDateTime(me.prefs.last_sign_in, lang) : t(lang, 'account.last_sign_in_none')}</dd>
         </div>
       </dl>
+
+      <div class="sign-in-history" data-testid="sign-in-history">
+        <h3>{t(lang, 'account.history_title')}</h3>
+        <p class="card-hint">{t(lang, 'account.history_hint')}</p>
+        {me.history.length === 0 ? (
+          <p class="muted">{t(lang, 'account.history_empty')}</p>
+        ) : (
+          <div class="table-wrap">
+            <table class="data-table history-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t(lang, 'account.history_col_when')}</th>
+                  <th scope="col">{t(lang, 'account.history_col_event')}</th>
+                  <th scope="col">{t(lang, 'account.history_col_network')}</th>
+                  <th scope="col">{t(lang, 'account.history_col_device')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {me.history.map((row) => (
+                  <tr data-event-type={row.event_type}>
+                    <td class="col-when">
+                      <time datetime={row.at}>{formatDateTime(row.at, lang)}</time>
+                    </td>
+                    <td>
+                      <span class={`pill pill-${eventPillTone(row.event_type)}`}>
+                        {accessEventSummary(lang, row.event_type, null, null)}
+                      </span>
+                    </td>
+                    <td>
+                      {row.ip_prefix ? <code>{row.ip_prefix}</code> : <span class="muted">{t(lang, 'account.history_unknown')}</span>}
+                    </td>
+                    <td>
+                      {row.user_agent ? row.user_agent : <span class="muted">{t(lang, 'account.history_unknown')}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       <form method="post" action="/auth/sign-out" class="sign-out">
         <button class="btn btn-secondary" type="submit">{t(lang, 'auth.sign_out')}</button>
         <p class="hint">{t(lang, 'account.sign_out_hint')}</p>
@@ -214,6 +267,20 @@ const saved = Astro.url.searchParams.get('saved') === '1';
   }
   .account-card {
     padding: var(--space-6) 0 0;
+    min-width: 0;
+  }
+  .sign-in-history {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    min-width: 0;
+  }
+  .sign-in-history h3 {
+    margin: 0;
+    font-size: var(--text-md, 1rem);
+  }
+  .history-table .col-when {
+    white-space: nowrap;
   }
   .account-card h2 {
     margin: 0;

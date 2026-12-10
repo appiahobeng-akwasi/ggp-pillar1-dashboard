@@ -9,6 +9,7 @@ Written:
 - [Preparing a monthly review](preparing-a-monthly-review.md)
 - [Converting a partner work plan](converting-a-partner-work-plan.md)
 - [Backup and restore](backup-and-restore.md)
+- [Monthly log review](monthly-log-review.md)
 - [Releasing a change](releasing-a-change.md)
 
 Planned:
