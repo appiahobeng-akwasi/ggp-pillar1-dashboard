@@ -6,6 +6,7 @@
 // Menus are <details>, so they work without JavaScript. On phones a floating tab bar at the
 // bottom holds My items, Approvals (people who approve), Views, and Menu for the full sidebar.
 import { templateDownload } from '../lib/bulk/template-download';
+import { env } from '../lib/env';
 import { t, type MessageKey } from '../i18n';
 import type { Access } from '../lib/shell';
 import { mayRecord } from '../lib/record-server';
@@ -193,7 +194,15 @@ const shortcuts: [string, MessageKey][] = [
           <span class="menu-icon" aria-hidden="true"><Icon name="rule" /></span>
           <span class="menu-row-title">{t(lang, 'rules_ref.help_link')}</span>
         </a>
-        <p class="menu-note">{t(lang, 'help.contact')}</p>
+        <p class="menu-note">
+          {t(lang, 'help.contact')}
+          {env.supportEmail && (
+            <>
+              {' '}
+              <a href={`mailto:${env.supportEmail}`}>{env.supportEmail}</a>
+            </>
+          )}
+        </p>
       </div>
     </details>
     <details class="menu" data-menu data-testid="account-menu">

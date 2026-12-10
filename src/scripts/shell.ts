@@ -63,12 +63,21 @@ document.addEventListener('keydown', (event) => {
     else if (close && !typing(event.target)) location.href = close.href;
   } else if (command && event.key === 'Enter') {
     // Only on an approval page. Typing in a note sends that note's own form (so a return note
-    // returns); otherwise it approves.
+    // returns); otherwise Ctrl/Cmd + Enter opens the Approve confirmation panel first so a single
+    // keypress cannot apply live changes by accident, and pressing it again submits.
     const approve = document.querySelector<HTMLFormElement>('form[data-approve]');
+    const approveMenu = approve?.closest<HTMLDetailsElement>('details[data-approve-menu]') ?? null;
     const own = typing(event.target) ? (event.target as HTMLElement).closest('form') : null;
     if (approve) {
       event.preventDefault();
-      (own ?? approve).requestSubmit();
+      if (own) {
+        own.requestSubmit();
+      } else if (approveMenu && !approveMenu.open) {
+        approveMenu.open = true;
+        approveMenu.querySelector<HTMLButtonElement>('[data-testid="approve-confirm"]')?.focus();
+      } else {
+        approve.requestSubmit();
+      }
     }
   } else if (!command && !event.altKey && !typing(event.target) && (event.key === 'j' || event.key === 'k')) {
     go(event.key === 'j' ? '[data-key-next]' : '[data-key-prev]');

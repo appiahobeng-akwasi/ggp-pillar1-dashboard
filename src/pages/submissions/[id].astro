@@ -110,12 +110,18 @@ const entityLabel = (entity: string) => {
         </a>
       )}
       {canWithdraw && (
-        <form method="post">
-          <input type="hidden" name="action" value="withdraw" />
-          <button class="btn btn-secondary" type="submit" data-testid="withdraw-button">
+        <details class="withdraw-menu" data-menu>
+          <summary class="btn btn-secondary" data-testid="withdraw-trigger">
             {t(lang, 'submissions.withdraw')}
-          </button>
-        </form>
+          </summary>
+          <form method="post" class="withdraw-panel stack" data-submit-once>
+            <input type="hidden" name="action" value="withdraw" />
+            <p class="withdraw-note">{t(lang, 'submissions.withdraw_confirm_lead')}</p>
+            <button class="btn btn-danger" type="submit" data-testid="withdraw-button">
+              {t(lang, 'submissions.withdraw_confirm')}
+            </button>
+          </form>
+        </details>
       )}
     </div>
   </div>
@@ -148,6 +154,32 @@ const entityLabel = (entity: string) => {
     margin-top: var(--space-6);
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
     gap: var(--space-3);
+  }
+  .withdraw-menu {
+    position: relative;
+  }
+  .withdraw-menu > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .withdraw-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .withdraw-panel {
+    margin-top: var(--space-2);
+    width: min(22rem, 85vw);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+  }
+  .withdraw-note {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    line-height: 1.5;
   }
 </style>

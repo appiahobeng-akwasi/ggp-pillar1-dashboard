@@ -140,8 +140,11 @@ test('the approvals inbox: grouped list, checks box, preview on request and full
   await expect(page).toHaveURL(before);
   expect((await pending('MS-881', sender)).status).toBe('proposed');
 
-  // Ctrl + Enter approves the open update and moves on to the next one, with a confirmation.
+  // Ctrl + Enter opens the confirmation panel first (decision 225); pressing it again approves and moves on.
   await page.locator('body').press('Control+Enter');
+  await expect(page.getByTestId('approve-confirm')).toBeVisible();
+  expect((await pending('MS-881', sender)).status).toBe('proposed');
+  await page.getByTestId('approve-confirm').press('Control+Enter');
   await expect(page.getByTestId('done')).toContainText('Approved and applied');
   await expect(page).not.toHaveURL(before);
   await expect.poll(async () => (await pending('MS-881', sender)).status).toBe('applied');

@@ -8,7 +8,7 @@
 // milestone MS-885. The instrument and milestone added on screen get the next real numbers from
 // the system, so the test finds them by their names (unique to this run) and removes them itself.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addInstrument, addMilestone, addWorkstream, afterTest, approveAsSecondAdmin, chooseApprover, createAccount, keepRows, query, removeTestRecords, RUN, sendForApproval, signIn } from './helpers';
+import { addInstrument, addMilestone, addWorkstream, afterTest, approveAsSecondAdmin, approveSubmission, chooseApprover, createAccount, keepRows, query, removeTestRecords, RUN, sendForApproval, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -149,7 +149,7 @@ test("a workstream's type is changed from its card: one field is sent, and the a
   await expect(change.locator('.current')).toHaveText('Regulatory reform');
   await expect(change.locator('.proposed')).toHaveText('Financing instrument');
   await expect(leadPage.locator('.diff tbody tr')).toHaveCount(1);
-  await leadPage.getByRole('button', { name: 'Approve' }).click();
+  await approveSubmission(leadPage);
   await expect(leadPage.getByTestId('done')).toContainText('Approved and applied');
 
   await page.goto(`/items/workstream/${ws.id}?focus=details`);
@@ -248,7 +248,7 @@ test("a reform's scope note is edited, approved by someone else, and shows on Pa
 
   // The person who sent it may not approve it.
   await page.goto(`/approvals/${sent.submission_id}`);
-  await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  await expect(page.getByTestId('approve-trigger')).toHaveCount(0);
 
   const leadPage = await signedIn(browser, approver);
   await leadPage.goto(`/approvals/${sent.submission_id}`);
@@ -259,7 +259,7 @@ test("a reform's scope note is edited, approved by someone else, and shows on Pa
   await expect(change.locator('th')).toHaveText('Scope note');
   await expect(change.locator('.current')).toHaveText(before);
   await expect(change.locator('.proposed')).toHaveText(note);
-  await leadPage.getByRole('button', { name: 'Approve' }).click();
+  await approveSubmission(leadPage);
   await expect(leadPage.getByTestId('done')).toContainText('Approved and applied');
 
   await page.goto('/pathway?reform=RA1');

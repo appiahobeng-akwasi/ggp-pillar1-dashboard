@@ -93,6 +93,18 @@ export async function loadLastRuns(db: pg.ClientBase): Promise<Map<JobName, JobR
   return new Map(rows.map((r) => [r.job, r]));
 }
 
+/** The latest completed or active run of each job (succeeded, partial or running), for cadence health. */
+export async function loadLastSuccessfulRuns(db: pg.ClientBase): Promise<Map<JobName, Date>> {
+  const { rows } = await db.query<{ job: JobName; last_ok: Date }>(
+    `select job, max(started_at) as last_ok
+       from job_runs
+      where job = any($1) and status in ('running', 'succeeded', 'partial')
+      group by job`,
+    [[...JOBS]],
+  );
+  return new Map(rows.map((r) => [r.job, new Date(r.last_ok)]));
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The run just started with Run now, from its ID in the address; null for anything else. */

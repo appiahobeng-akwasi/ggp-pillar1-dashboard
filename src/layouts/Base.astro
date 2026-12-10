@@ -140,7 +140,15 @@ try {
               <slot />
             </main>
             <footer class="auth-foot">
-              <p>{t(lang, 'auth.trouble')}</p>
+              <p>
+                {t(lang, 'auth.trouble')}
+                {env.supportEmail && (
+                  <>
+                    {' '}
+                    <a href={`mailto:${env.supportEmail}`}>{env.supportEmail}</a>
+                  </>
+                )}
+              </p>
               <OpenSourceNote />
             </footer>
           </div>

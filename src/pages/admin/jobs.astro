@@ -9,9 +9,9 @@ import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, t, type MessageKey, intlLocale } from '../../i18n';
 import { ADMIN_ROLES } from '../../lib/admin/users';
 import { env } from '../../lib/env';
-import { loadLastRuns, loadRun, loadRuns, RUN_SHOWS, RUNS_PER_PAGE, runFilter, runFilterQuery, type RunFilter } from '../../lib/jobs/history';
+import { loadLastRuns, loadLastSuccessfulRuns, loadRun, loadRuns, RUN_SHOWS, RUNS_PER_PAGE, runFilter, runFilterQuery, type RunFilter } from '../../lib/jobs/history';
 import { isJob, JOBS, runJob } from '../../lib/jobs/run';
-import { effectiveState, FREQUENCIES, isFrequencyFor, nextRun, PAUSE_HOURS, type Frequency } from '../../lib/jobs/schedule';
+import { effectiveState, FREQUENCIES, isFrequencyFor, nextRun, PAUSE_HOURS, scheduleHealth, type Frequency } from '../../lib/jobs/schedule';
 import { alertJobStopped, loadSchedules, type ScheduleRow } from '../../lib/jobs/tick';
 import { createMailer } from '../../lib/platform/smtp-email';
 import { asUser } from '../../lib/server-db';
@@ -69,9 +69,10 @@ const history = allowed
   ? await asUser(user.claims, async (db) => {
       const page = await loadRuns(db, filter);
       const lastRuns = await loadLastRuns(db);
+      const lastOkRuns = await loadLastSuccessfulRuns(db);
       const justRan = await loadRun(db, Astro.url.searchParams.get('ran'));
       const schedules = await loadSchedules(db);
-      return { page, lastRuns, justRan, schedules };
+      return { page, lastRuns, lastOkRuns, justRan, schedules };
     })
   : null;
 const runs = history?.page.rows ?? null;
@@ -81,7 +82,19 @@ const filtered = filter.job !== null || filter.show !== 'all';
 const runsLink = (f: Partial<RunFilter>) => `/admin/jobs${runFilterQuery({ ...filter, ...f })}#runs`;
 const schedules: ScheduleRow[] = history?.schedules ?? [];
 const lastRuns = history?.lastRuns ?? new Map();
+const lastOkRuns = history?.lastOkRuns ?? new Map();
 const now = new Date();
+const healthByJob = new Map(
+  schedules.map((s) => {
+    const last = lastRuns.get(s.job);
+    const lastRunInfo = last ? { startedAt: new Date(last.started_at), status: last.status } : null;
+    return [s.job, scheduleHealth(s, now, lastRunInfo, lastOkRuns.get(s.job) ?? null)];
+  }),
+);
+const unhealthy = schedules.filter((s) => {
+  const status = healthByJob.get(s.job)?.status;
+  return status === 'overdue' || status === 'failed';
+});
 // Only the values the page itself sends: anything else in the address is ignored, not looked up.
 const oneOf = (value: string | null, allowed: readonly string[]) => (value !== null && allowed.includes(value) ? value : null);
 const savedAction = oneOf(Astro.url.searchParams.get('saved'), ['schedule', 'pause', 'stop', 'resume']);
@@ -126,6 +139,11 @@ const countsText = (counts: Record<string, number> | null) =>
           </p>
         )}
 
+        {unhealthy.length > 0 && (
+          <p class="error" role="alert" data-testid="jobs-overdue">
+            {t(lang, 'jobs.banner_overdue', { jobs: unhealthy.map((s) => t(lang, `jobs.job_${s.job}` as MessageKey)).join(', ') })}
+          </p>
+        )}
         {paused.length > 0 && (
           <p class="error" role="status" data-testid="jobs-paused">
             {t(lang, 'jobs.banner_off', { jobs: paused.map((s) => t(lang, `jobs.job_${s.job}` as MessageKey)).join(', ') })}
@@ -145,17 +163,20 @@ const countsText = (counts: Record<string, number> | null) =>
         <ul class="job-list">
           {schedules.map((s) => {
             const state = effectiveState(s, now);
+            const health = healthByJob.get(s.job)!;
             const next = nextRun(s, now);
             const last = lastRuns.get(s.job);
             const choices = FREQUENCIES[s.job];
             return (
-              <li class="job" id={`job-${s.job}`} data-job={s.job} data-state={state}>
+              <li class="job" id={`job-${s.job}`} data-job={s.job} data-state={state} data-health={health.status}>
                 <div class="job-head">
                   <h2 class="job-name">{t(lang, `jobs.job_${s.job}` as MessageKey)}</h2>
-                  <span class={`job-state state-${state}`} data-testid={`state-${s.job}`}>
-                    {state === 'paused' && s.pausedUntil
+                  <span class={`job-state state-${health.status}`} data-testid={`state-${s.job}`}>
+                    {health.status === 'paused' && s.pausedUntil
                       ? t(lang, 'jobs.state_paused', { until: formatDateTime(s.pausedUntil, lang) })
-                      : t(lang, `jobs.state_${state}` as MessageKey)}
+                      : health.status === 'overdue' && health.lateHours !== null
+                        ? t(lang, 'jobs.state_overdue', { hours: health.lateHours })
+                        : t(lang, `jobs.state_${health.status}` as MessageKey)}
                   </span>
                 </div>
                 <p class="job-what">{t(lang, `jobs.what_${s.job}` as MessageKey)}</p>
@@ -163,6 +184,10 @@ const countsText = (counts: Record<string, number> | null) =>
                   <div>
                     <dt>{t(lang, 'jobs.when_scheduled')}</dt>
                     <dd data-testid={`schedule-${s.job}`}>{scheduleText(s)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t(lang, 'jobs.last_expected')}</dt>
+                    <dd data-testid={`expected-${s.job}`}>{health.lastExpectedSlot ? formatDateTime(health.lastExpectedSlot, lang) : t(lang, 'jobs.next_none')}</dd>
                   </div>
                   <div>
                     <dt>{t(lang, 'jobs.next_run')}</dt>
@@ -596,11 +621,14 @@ const countsText = (counts: Record<string, number> | null) =>
     background: var(--color-accent-soft);
     color: var(--color-heading);
   }
-  .state-paused {
+  .state-paused,
+  .state-partial {
     background: var(--color-rag-amber-bg);
     color: var(--color-rag-amber);
   }
-  .state-stopped {
+  .state-stopped,
+  .state-overdue,
+  .state-failed {
     background: var(--color-rag-red-bg);
     color: var(--color-rag-red);
   }

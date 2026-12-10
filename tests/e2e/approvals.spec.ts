@@ -5,7 +5,7 @@
 // Milestones of this file's own: MS-810 to MS-815, in RA2 and RA3.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { pdf } from '../support/files';
-import { addMilestone, chooseApprover, createAccount, query, removeTestRecords, RUN, sendForApproval, signIn } from './helpers';
+import { addMilestone, approveSubmission, chooseApprover, createAccount, query, removeTestRecords, RUN, sendForApproval, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -78,7 +78,12 @@ test('the approver reads current and proposed side by side, opens the evidence, 
   expect(file.status()).toBe(302);
   expect(file.headers()['location']).toContain('X-Amz-Expires=60');
 
-  await leadPage.getByRole('button', { name: 'Approve' }).click();
+  // Clicking Approve opens a confirmation panel first; pressing Escape cancels without applying.
+  await leadPage.getByTestId('approve-trigger').click();
+  await expect(leadPage.getByTestId('approve-confirm')).toBeVisible();
+  await leadPage.keyboard.press('Escape');
+  await expect(leadPage.getByTestId('approve-confirm')).toBeHidden();
+  await approveSubmission(leadPage);
   await expect(leadPage.getByTestId('done')).toContainText('Approved and applied');
 
   await ownerPage.goto('/my-items');
@@ -164,7 +169,7 @@ test('an approval refused by the live checks goes back to the sender with the re
 
   const leadPage = await signedIn(browser, lead, false);
   await leadPage.goto(`/approvals/${id}`);
-  await leadPage.getByRole('button', { name: 'Approve' }).click();
+  await approveSubmission(leadPage);
   // Nothing of it is applied; it goes straight back to the sender, who is told why.
   await expect(leadPage.getByTestId('done')).toContainText('it went back to the person who sent it');
   await expect(leadPage.getByTestId('done')).toContainText("Someone else's change to one of these items was approved after you sent this");
@@ -190,9 +195,7 @@ test('approving works without JavaScript', async ({ browser }) => {
   const id = await latestSubmission('MS-815', owner);
   const leadPage = await signedIn(browser, lead, false);
   await leadPage.goto(`/approvals/${id}`);
-  await leadPage.getByText('Add a note').click();
-  await leadPage.getByLabel('Note for the person who sent it (optional)').fill('Thank you');
-  await leadPage.getByRole('button', { name: 'Approve' }).click();
+  await approveSubmission(leadPage, 'Thank you');
   await expect(leadPage.getByTestId('done')).toContainText('Approved and applied');
 });
 
@@ -232,6 +235,6 @@ test('the sender chooses who approves: only that person sees it, and the sender 
   await expect(chosenPage.locator('[data-kind="approval_needed"]').first()).toBeVisible();
   await chosenPage.goto(`/approvals/${id}`);
   await expect(chosenPage.getByTestId('sent-to')).toHaveText('Sent to you');
-  await chosenPage.getByRole('button', { name: 'Approve' }).click();
+  await approveSubmission(chosenPage);
   await expect(chosenPage.getByTestId('done')).toContainText('Approved and applied');
 });

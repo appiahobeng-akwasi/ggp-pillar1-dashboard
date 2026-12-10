@@ -365,28 +365,29 @@ const title = !review
                       </form>
                     </details>
                   )}
-                  <form method="post" class="approve" data-approve>
-                    <input type="hidden" name="action" value="approve" />
-                    <input type="hidden" name="run" value={review.runId ?? ''} />
-                    <details class="approve-extra">
-                      <summary>{review.canBreakGlass ? t(lang, 'approvals.break_glass_options') : t(lang, 'approvals.add_note')}</summary>
-                      <div class="stack decide-panel">
-                        {review.canBreakGlass && (
-                          <label class="inline">
-                            <input type="checkbox" name="break_glass" />
-                            {t(lang, 'approvals.break_glass')}
-                          </label>
-                        )}
-                        <div>
-                          <label for="approve-note">{review.canBreakGlass ? t(lang, 'approvals.break_glass_reason') : t(lang, 'approvals.approve_note')}</label>
-                          <textarea id="approve-note" name="note" rows="2" maxlength="2000"></textarea>
-                        </div>
-                      </div>
-                    </details>
-                    <button class="button approve-button" type="submit">
+                  <details class="approve-menu" data-menu data-approve-menu>
+                    <summary class="button approve-button" data-testid="approve-trigger">
                       <Icon name="approvals" /> {t(lang, 'approvals.approve')} <kbd class="wide-only" aria-hidden="true">{t(lang, 'help.key_enter_keys')}</kbd>
-                    </button>
-                  </form>
+                    </summary>
+                    <form method="post" class="stack decide-panel" data-approve data-submit-once>
+                      <input type="hidden" name="action" value="approve" />
+                      <input type="hidden" name="run" value={review.runId ?? ''} />
+                      <p class="confirm-lead">{t(lang, 'approvals.confirm_lead')}</p>
+                      {review.canBreakGlass && (
+                        <label class="inline">
+                          <input type="checkbox" name="break_glass" />
+                          {t(lang, 'approvals.break_glass')}
+                        </label>
+                      )}
+                      <div>
+                        <label for="approve-note">{review.canBreakGlass ? t(lang, 'approvals.break_glass_reason') : t(lang, 'approvals.approve_note')}</label>
+                        <textarea id="approve-note" name="note" rows="2" maxlength="2000"></textarea>
+                      </div>
+                      <button class="button approve-confirm" type="submit" data-testid="approve-confirm">
+                        <Icon name="approvals" /> {t(lang, 'approvals.confirm_approve')}
+                      </button>
+                    </form>
+                  </details>
                 </div>
               ) : (
                 <p class="muted">{t(lang, 'approvals.cannot_decide')}</p>
@@ -737,10 +738,17 @@ const title = !review
     background: var(--color-rag-red-bg);
     filter: none;
   }
-  .approve-extra summary {
+  .approve-menu {
+    position: relative;
+  }
+  .confirm-lead {
+    margin: 0;
     font-size: var(--text-sm);
-    color: var(--color-link);
-    text-decoration: underline;
+    color: var(--color-text-muted);
+    line-height: 1.5;
+  }
+  .approve-confirm {
+    width: 100%;
   }
   details:not([open]) > .decide-panel {
     display: none;

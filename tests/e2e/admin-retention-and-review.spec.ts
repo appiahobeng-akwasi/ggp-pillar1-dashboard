@@ -21,7 +21,9 @@ test('super admin sees Last 30 days summary, updates and clears log retention, a
   await expect(review).toBeVisible();
   await expect(review.getByRole('heading', { name: 'Last 30 days' })).toBeVisible();
   await expect(review.getByTestId('review-stat-sign-ins')).toBeVisible();
+  await expect(review.getByTestId('review-coverage')).toBeVisible();
   await expect(review.getByTestId('review-flags')).toBeVisible();
+  await expect(review.getByTestId('review-flags')).toHaveAttribute('data-coverage', 'clean');
 
   // Clicking a summary figure opens the filtered Sign-ins tab.
   await review.getByTestId('review-stat-sign-ins').click();

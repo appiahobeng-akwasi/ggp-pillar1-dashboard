@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import * as XLSX from 'xlsx';
 import { docxWith, pdfPage, png, wordParagraph } from '../support/files';
-import { chooseApprover, createAccount, query, RUN, signIn, signInAdmin } from './helpers';
+import { approveSubmission, chooseApprover, createAccount, query, RUN, signIn, signInAdmin } from './helpers';
 
 // The full Chromium, which has the browser's PDF reader. The slimmer browser the other tests use
 // has none and saves every PDF it is given, so it cannot show whether a PDF previews in the page.
@@ -104,7 +104,7 @@ test('a reviewer previews a PDF, a photo, a spreadsheet and a Word document in t
     await expect(box).toBeVisible();
     await page.waitForLoadState('load');
     // The decision is still on the page, beside the file.
-    await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
+    await expect(page.getByTestId('approve-trigger')).toBeVisible();
     page.off('download', count);
     expect(saved, 'asking for a preview downloads nothing').toBe(0);
   };
@@ -167,7 +167,7 @@ test('a reviewer previews a PDF, a photo, a spreadsheet and a Word document in t
   await expect(box.getByTestId('sheet-table').locator('tbody tr')).toHaveCount(3);
   await expect(box.getByTestId('sheet-table').locator('tbody tr').nth(2)).toContainText('Second note');
   await expect(box.getByTestId('preview-limits')).not.toContainText('Showing the first');
-  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
+  await expect(page.getByTestId('approve-trigger')).toBeVisible();
   expect(await downloaded(page, () => box.getByTestId('download-file').click())).toMatch(/\.xlsx$/);
 
   // Word: the document's text, with a note that it is text only. Markup in it stays text.
@@ -182,7 +182,7 @@ test('a reviewer previews a PDF, a photo, a spreadsheet and a Word document in t
 
   // The approver decides with the file open, and never left the page.
   await openPreview('pdf');
-  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await approveSubmission(page);
   await expect(page.getByTestId('done')).toContainText('Approved');
 
   // Someone who may not review the update gets no file, in the page or as a download.

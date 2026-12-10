@@ -306,6 +306,13 @@ async function removeItems(entity: ItemEntity, ids: string[]): Promise<void> {
   }
 }
 
+/** Opens the Approve confirmation popover on an approval page, optionally adds a note, and confirms. */
+export async function approveSubmission(page: Page, note?: string): Promise<void> {
+  await page.getByTestId('approve-trigger').click();
+  if (note) await page.locator('#approve-note').fill(note);
+  await page.getByTestId('approve-confirm').click();
+}
+
 /**
  * Removes reform instruments (deliverables) a test added, with the activities and milestones under
  * them. Everything under a test instrument must itself be a test record, or this refuses.

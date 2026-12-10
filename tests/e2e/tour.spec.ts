@@ -1,7 +1,7 @@
 // The getting-started tour and the user guide (decision 174): a new person is pointed to the tour,
 // steps through it, finishes it and can download the guide in both languages.
 import { expect, test } from '@playwright/test';
-import { createAccount, signIn } from './helpers';
+import { createAccount, signIn, signInFullScreen } from './helpers';
 
 test('a new contributor takes the tour, finishes it and downloads the user guide', async ({ page }) => {
   await signIn(page, await createAccount('tour', { role: 'contributor', scope: [{ reformId: 'RA1', canApprove: false }] }));
@@ -58,4 +58,15 @@ test('the tour in French', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Prise en main');
   await expect(page.getByTestId('tour-video').locator('track')).toHaveAttribute('srclang', 'fr');
   await expect(page.getByTestId('tour-progress')).toHaveText(/^Étape 1 sur \d+$/);
+});
+
+test('first-time full-screen landing on Executive shows the tour strip and dismisses cleanly (decision 225)', async ({ page }) => {
+  await signInFullScreen(page, await createAccount('tourstrip', { role: 'viewer_counterpart', scope: [{ reformId: 'RA1', canApprove: false }] }));
+  await expect(page).toHaveURL(/\/executive$/);
+  const strip = page.getByTestId('first-run-tour');
+  await expect(strip).toBeVisible();
+  await expect(strip.getByRole('link', { name: 'Take the tour' })).toHaveAttribute('href', '/start');
+  await strip.getByRole('button', { name: 'Not now' }).click();
+  await expect(page).toHaveURL(/\/executive$/);
+  await expect(page.getByTestId('first-run-tour')).toHaveCount(0);
 });

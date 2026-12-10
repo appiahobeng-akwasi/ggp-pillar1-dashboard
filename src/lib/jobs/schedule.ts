@@ -29,7 +29,25 @@ export const FREQUENCIES: Record<JobName, readonly Frequency[]> = {
 };
 /** How long a pause lasts before the job resumes on its own. */
 export const PAUSE_HOURS = [24, 72, 168] as const;
+/** After this many hours past an expected slot with no run, the Tasks page flags the job as overdue. */
 export const GRACE_HOURS = 3;
+
+/**
+ * How long after an expected slot a late hourly tick still catches up automatically (decision 224).
+ * Daily, weekly and monthly jobs are idempotent per run_for date, so wider catch-up windows keep a
+ * delayed external cron (such as GitHub Actions) from silently skipping a whole day, week or month.
+ */
+export const CATCH_UP_HOURS: Record<Frequency, number> = {
+  every_6h: 3,
+  every_12h: 6,
+  daily: 18,
+  weekdays: 18,
+  weekly: 48,
+  fortnightly: 48,
+  monthly: 72,
+};
+
+export const catchUpHours = (frequency: Frequency): number => CATCH_UP_HOURS[frequency];
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -103,8 +121,80 @@ export function isDue(s: Schedule, now: Date, lastRunAt: Date | null): boolean {
   if (effectiveState(s, now) !== 'active') return false;
   const slot = lastSlot(s, now);
   if (!slot) return false;
-  if (now.getTime() - slot.getTime() >= GRACE_HOURS * HOUR) return false;
+  if (now.getTime() - slot.getTime() >= catchUpHours(s.frequency) * HOUR) return false;
   // A pause that ended after this time means the time fell inside the pause: skip it.
   if (s.state === 'paused' && s.pausedUntil && s.pausedUntil.getTime() > slot.getTime()) return false;
   return lastRunAt === null || lastRunAt.getTime() < slot.getTime();
+}
+
+export type HealthStatus = 'active' | 'overdue' | 'failed' | 'partial' | 'paused' | 'stopped';
+export type JobHealth = {
+  status: HealthStatus;
+  lastExpectedSlot: Date | null;
+  lateHours: number | null;
+};
+
+/**
+ * True cadence health for the Tasks page (decision 224): distinguishes a genuinely on-schedule job
+ * from one whose latest expected slot was missed, failed or only partly delivered.
+ */
+export function scheduleHealth(
+  s: Schedule & { updatedAt?: Date | null },
+  now: Date,
+  lastRun: { startedAt: Date; status: string } | null,
+  lastOkAt: Date | null,
+): JobHealth {
+  const state = effectiveState(s, now);
+  if (state === 'stopped') return { status: 'stopped', lastExpectedSlot: null, lateHours: null };
+  if (state === 'paused') return { status: 'paused', lastExpectedSlot: null, lateHours: null };
+
+  const slot = lastSlot(s, now);
+  if (!slot) return { status: 'active', lastExpectedSlot: null, lateHours: null };
+
+  // A schedule changed, created or resumed after the latest slot has not yet missed a slot.
+  if (s.updatedAt && s.updatedAt.getTime() > slot.getTime()) {
+    return { status: 'active', lastExpectedSlot: slot, lateHours: null };
+  }
+  // A pause that covered the slot intentionally skipped it.
+  if (s.state === 'paused' && s.pausedUntil && s.pausedUntil.getTime() > slot.getTime()) {
+    return { status: 'active', lastExpectedSlot: slot, lateHours: null };
+  }
+
+  // If the latest run started at or after this slot, report its actual outcome.
+  if (lastRun && lastRun.startedAt.getTime() >= slot.getTime()) {
+    if (lastRun.status === 'failed') return { status: 'failed', lastExpectedSlot: slot, lateHours: null };
+    if (lastRun.status === 'partial') return { status: 'partial', lastExpectedSlot: slot, lateHours: null };
+    if (lastRun.status === 'succeeded' || lastRun.status === 'running') {
+      return { status: 'active', lastExpectedSlot: slot, lateHours: null };
+    }
+  }
+  if (lastOkAt && lastOkAt.getTime() >= slot.getTime()) {
+    return { status: 'active', lastExpectedSlot: slot, lateHours: null };
+  }
+
+  const elapsedMs = now.getTime() - slot.getTime();
+  if (elapsedMs >= GRACE_HOURS * HOUR) {
+    return { status: 'overdue', lastExpectedSlot: slot, lateHours: Math.floor(elapsedMs / HOUR) };
+  }
+  return { status: 'active', lastExpectedSlot: slot, lateHours: null };
+}
+
+/**
+ * Returns the missed slot when an active job has passed its entire catch-up window with no
+ * completed run since that slot, so the tick can raise a single deduplicated alert.
+ */
+export function missedSlotAlert(
+  s: Schedule & { updatedAt?: Date | null },
+  now: Date,
+  lastOkAt: Date | null,
+): { slot: Date; lateHours: number } | null {
+  if (effectiveState(s, now) !== 'active') return null;
+  const slot = lastSlot(s, now);
+  if (!slot) return null;
+  if (s.updatedAt && s.updatedAt.getTime() > slot.getTime()) return null;
+  if (s.state === 'paused' && s.pausedUntil && s.pausedUntil.getTime() > slot.getTime()) return null;
+  if (lastOkAt && lastOkAt.getTime() >= slot.getTime()) return null;
+  const elapsedMs = now.getTime() - slot.getTime();
+  if (elapsedMs < catchUpHours(s.frequency) * HOUR) return null;
+  return { slot, lateHours: Math.floor(elapsedMs / HOUR) };
 }

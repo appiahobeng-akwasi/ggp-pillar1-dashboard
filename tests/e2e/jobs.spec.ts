@@ -82,7 +82,7 @@ test('the scheduler address needs the secret', async ({ request }) => {
 test('admins pause, stop, resume and reschedule jobs; the hourly tick respects it', async ({ browser, request }) => {
   const reset = () =>
     query(
-      `update job_schedules set state = 'active', paused_until = null, reason = null,
+      `update job_schedules set state = 'active', paused_until = null, reason = null, updated_at = now(),
               frequency = case job when 'weekly' then 'weekly' when 'month_end' then 'monthly' else 'daily' end,
               hour = case job when 'nightly' then 2 when 'month_end' then 1 else 7 end,
               weekday = case job when 'weekly' then 1 end`,
@@ -94,6 +94,7 @@ test('admins pause, stop, resume and reschedule jobs; the hourly tick respects i
     const daily = page.locator('li.job[data-job="daily"]');
     await expect(page.getByTestId('state-daily')).toHaveText('On schedule');
     await expect(page.getByTestId('schedule-daily')).toHaveText('Every day at 07:00 Kinshasa time');
+    await expect(page.getByTestId('expected-daily')).toBeVisible();
     await expect(page.getByTestId('next-daily')).not.toHaveText('Not scheduled');
 
     // Pause for 3 days, with a reason.
@@ -137,14 +138,31 @@ test('admins pause, stop, resume and reschedule jobs; the hourly tick respects i
     await page.locator('li.job[data-job="month_end"]').getByRole('button', { name: 'Pause the task' }).click();
     await expect(page.getByTestId('schedule-problem')).toHaveText('Say why, in a few words.');
 
-    // The hourly tick needs the secret, and starts nothing that is stopped.
+    // A job whose last expected slot passed without a successful run is flagged overdue (decision 224).
+    // Place weekly's slot 6 hours ago (past the 3-hour grace window) so the check is independent of wall-clock time.
+    await query(
+      `update job_schedules
+          set frequency = 'daily',
+              hour = ((extract(hour from now() at time zone 'Africa/Kinshasa')::int + 18) % 24),
+              updated_at = now() - interval '2 days'
+        where job = 'weekly'`,
+    );
+    await page.goto('/admin/jobs');
+    await expect(page.getByTestId('jobs-overdue')).toContainText('Weekly summary email');
+    await expect(page.getByTestId('state-weekly')).toContainText('Overdue');
+
+    // The hourly tick needs the secret (GET or POST), and starts nothing that is stopped.
     expect((await request.post('/api/jobs/tick')).status()).toBe(404);
+    expect((await request.get('/api/jobs/tick')).status()).toBe(404);
     const secret = process.env.JOBS_SECRET;
     if (secret) {
       await query("update job_schedules set state = 'stopped', reason = 'test: all stopped'");
       const tick = await request.post('/api/jobs/tick', { headers: { authorization: `Bearer ${secret}` } });
       expect(tick.status()).toBe(200);
       expect((await tick.json()).ran).toEqual([]);
+      const tickGet = await request.get('/api/jobs/tick', { headers: { authorization: `Bearer ${secret}` } });
+      expect(tickGet.status()).toBe(200);
+      expect((await tickGet.json()).ran).toEqual([]);
     }
   } finally {
     await reset();
