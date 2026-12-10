@@ -625,7 +625,7 @@ const ragOf = (rag: string) => label('rag', rag);
                       {e.hasFile ? (
                         <a href={`/evidence/${e.evidenceId}/view`}>{e.title}</a>
                       ) : e.externalUrl ? (
-                        <a href={e.externalUrl} target="_blank" rel="noopener noreferrer">{e.title}</a>
+                        <a href={`/evidence/${e.evidenceId}`} target="_blank" rel="noopener noreferrer">{e.title}</a>
                       ) : (
                         e.title
                       )}{' '}

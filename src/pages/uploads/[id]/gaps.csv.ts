@@ -7,10 +7,11 @@ import { fileColumns } from '../../../lib/bulk/process';
 import { BULK_ROLES } from '../../../lib/bulk/roles';
 import { withoutRowPrefix } from '../../../lib/gate/messages';
 import type { WorkbookInfo } from '../../../lib/gate/types';
+import { logAccess } from '../../../lib/security/access-log';
 import { asUser } from '../../../lib/server-db';
 
 // The list of problems from the latest check, in the person's language (docs/03 section 3).
-export const GET: APIRoute = async ({ params, locals }) => {
+export const GET: APIRoute = async ({ params, locals, request, clientAddress }) => {
   const user = locals.user;
   const id = params['id'] ?? '';
   if (!user || !BULK_ROLES.includes(user.role) || !isUuid(id)) return new Response(null, { status: 404 });
@@ -52,6 +53,13 @@ export const GET: APIRoute = async ({ params, locals }) => {
         .join(','),
     ),
   ];
+  await logAccess(request, clientAddress, {
+    eventType: 'export',
+    userId: user.userId,
+    objectType: 'upload_gaps_export',
+    objectId: id,
+    detail: { rows: found.rows.length },
+  });
   // A byte-order mark so Excel opens the accents correctly.
   return new Response(`\uFEFF${lines.join('\r\n')}\r\n`, {
     headers: {
