@@ -1,5 +1,11 @@
 # Design system: "Growth"
 
+## Update v0.26: Activity 30-day review, log retention and self-service sign-in history (10 Dec 2026, decisions 219 and 220)
+
+- **Last 30 days review box:** Above the tabs on `/admin/activity`, a bordered `.review-box` holds five responsive linked stat cards (`.review-grid`, `repeat(auto-fit, minmax(9.5rem, 1fr))`) with tabular numerals and optional amber warning tint (`--color-rag-amber-bg` / `--color-rag-amber-line`) when refused sign-ins or failed authenticator checks are non-zero. Below the cards sits either a calm muted line when no review flags are raised, or a tinted amber flag list linking directly to the filtered Activity view.
+- **Log retention card:** Below the table on `/admin/activity` (`#retention`), a standard `.card.stack` shows the current retention status and, for `super_admin` only, a single numeric month input (`1` to `120`, blank = keep everything). Programme administrators see the same read-only `admin.super_only_note` used on `/admin/rules`.
+- **Self-service sign-in history:** Inside the Sign-in and security card on `/account`, a `.sign-in-history` subsection lists the signed-in person's last 10 sign-in, MFA and sign-out events in a `.table-wrap` > `.data-table` with `.pill-*` event badges. Zero new client JavaScript and 0 px sideways scroll at 320 px on `/admin/activity`, `/account` and `/help`.
+
 ## Update v0.25: Files inventory page (10 Dec 2026, decision 218)
 
 - **Reuses existing patterns:** `/admin/files` uses `.page-head.with-action` (heading, intro, secondary **Export CSV** button), `.figures` cards for totals by kind (counts and formatted byte sizes, no chart library), a GET `.filters` bar capped at 15 rem per field on desktop and full width on phones, a labelled summary line, `.table-wrap` > `.data-table`, tinted `.pill-*` kind and validation badges, monospace 12-character SHA-256 cells with the full fingerprint in `title`, `EmptyState.astro`, and a keyset `.pager`.

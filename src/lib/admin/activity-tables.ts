@@ -54,6 +54,7 @@ export const AUDITED_TABLES = [
   'reporting_periods',
   'dq_rulesets',
   'job_schedules',
+  'log_retention',
   'pathway_stages',
   'governance_raci',
   'dependencies',
@@ -99,6 +100,7 @@ export const ACTIVITY_TABLE_KEYS: Record<AuditedTable, MessageKey> = {
   reporting_periods: 'admin.activity_table_reporting_periods',
   dq_rulesets: 'admin.activity_table_dq_rulesets',
   job_schedules: 'admin.activity_table_job_schedules',
+  log_retention: 'admin.activity_table_log_retention',
   pathway_stages: 'admin.activity_table_pathway_stages',
   governance_raci: 'admin.activity_table_governance_raci',
   dependencies: 'admin.activity_table_dependencies',
@@ -274,6 +276,8 @@ export function recordHref(tableName: string, recordId: string): string | null {
       return '/admin/rules';
     case 'job_schedules':
       return '/admin/jobs';
+    case 'log_retention':
+      return '/admin/activity#retention';
     default:
       return null;
   }

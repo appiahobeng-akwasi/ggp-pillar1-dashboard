@@ -248,6 +248,25 @@ const choices: [MessageKey, MessageKey][] = [
       )
     }
 
+    <section id="help-recording" aria-labelledby="help-recording-title" data-testid="help-recording">
+      <h2 id="help-recording-title">{title('recording')}</h2>
+      <p>{t(lang, 'help_page.recording_what')}</p>
+      <dl class="way">
+        <div>
+          <dt>{t(lang, 'help_page.recording_why_label')}</dt>
+          <dd>{t(lang, 'help_page.recording_why')}</dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'help_page.recording_who_label')}</dt>
+          <dd><RichText parts={rich('help_page.recording_who')} /></dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'help_page.recording_keep_label')}</dt>
+          <dd>{t(lang, 'help_page.recording_keep')}</dd>
+        </div>
+      </dl>
+    </section>
+
     <section id="help-stuck" aria-labelledby="help-stuck-title" data-testid="help-stuck">
       <h2 id="help-stuck-title">{title('stuck')}</h2>
       <ul>

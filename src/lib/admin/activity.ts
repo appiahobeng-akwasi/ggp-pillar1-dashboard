@@ -10,6 +10,12 @@ import {
   type ActivityFilters,
   type ActivityTab,
 } from './activity-filters';
+import {
+  queryLogRetention,
+  queryReviewSummary,
+  type LogRetentionSetting,
+} from './retention';
+import type { ReviewSummary } from './review-flags';
 
 export const ACTIVITY_PAGE_SIZE = 50;
 export const ACTIVITY_CSV_MAX = 10_000;
@@ -68,6 +74,8 @@ export type ActivityPageData = {
   matchedCount: number;
   hasMore: boolean;
   nextCursor: string | null;
+  review: ReviewSummary | null;
+  retention: LogRetentionSetting;
 };
 
 type ChangeDbRow = {
@@ -197,6 +205,9 @@ export async function loadActivityPage(
       files: Number(countsRow?.files ?? 0),
     };
 
+    const review = await queryReviewSummary(db);
+    const retention = await queryLogRetention(db);
+
     const fetchLimit = ACTIVITY_PAGE_SIZE + 1;
     if (filters.tab === 'changes') {
       const { rows } = await db.query<ChangeDbRow>(
@@ -231,6 +242,8 @@ export async function loadActivityPage(
         matchedCount: counts.changes,
         hasMore,
         nextCursor: hasMore && last ? encodeCursor(last.at, last.auditId) : null,
+        review,
+        retention,
       };
     }
 
@@ -265,6 +278,8 @@ export async function loadActivityPage(
       matchedCount: counts[filters.tab],
       hasMore,
       nextCursor: hasMore && last ? encodeCursor(last.at, last.eventId) : null,
+      review,
+      retention,
     };
   });
 }

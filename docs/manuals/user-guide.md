@@ -464,7 +464,15 @@ Select your initials at the top right, then **My account**. Your name, email and
 
 - **Profile:** what the programme has on record for you, including the reforms you work on. Ask a programme administrator to change any of it.
 - **Preferences:** your language, whether you get the daily email. Change what you want, then select **Save preferences**.
-- **Sign-in and security:** how you sign in, whether two-step sign-in is on for you, when you last signed in, and **Sign out**.
+- **Sign-in and security:** how you sign in, whether two-step sign-in is on for you, when you last signed in, **Recent sign-ins** (your last 10 sign-ins, two-step checks and sign-outs in Kinshasa time with shortened network prefix and browser family), and **Sign out**. If you see a sign-in you do not recognise, sign out and contact an administrator.
+
+## What we record and why
+
+The platform records sign-ins, changes to programme data, and which files are opened or exported.
+
+- **Why:** for security and accountability of programme records, not for staff performance monitoring.
+- **Who can see it:** administrators only. You can check your own recent sign-ins on **My account**.
+- **How long it is kept:** access records are kept until the programme agrees a retention period. Changes to programme data are kept for the life of the system.
 
 Use the small navigation icon at the top left of any signed-in page to hide or show the left navigation. The dashboard remembers your choice in that browser. On a phone, the same icon opens the navigation drawer; the **Menu** tab at the bottom does the same.
 
