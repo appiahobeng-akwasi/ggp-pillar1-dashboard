@@ -65,7 +65,7 @@ test('first-time full-screen landing on Executive shows the tour strip and dismi
   await expect(page).toHaveURL(/\/executive$/);
   const strip = page.getByTestId('first-run-tour');
   await expect(strip).toBeVisible();
-  await expect(strip.getByRole('link', { name: 'Take the tour' })).toHaveAttribute('href', '/start');
+  await expect(strip.getByRole('link', { name: 'Start the tour' })).toHaveAttribute('href', '/start');
   await strip.getByRole('button', { name: 'Not now' }).click();
   await expect(page).toHaveURL(/\/executive$/);
   await expect(page.getByTestId('first-run-tour')).toHaveCount(0);

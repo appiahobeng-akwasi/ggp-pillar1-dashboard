@@ -139,12 +139,13 @@ test('admins pause, stop, resume and reschedule jobs; the hourly tick respects i
     await expect(page.getByTestId('schedule-problem')).toHaveText('Say why, in a few words.');
 
     // A job whose last expected slot passed without a successful run is flagged overdue (decision 224).
-    // Place weekly's slot 6 hours ago (past the 3-hour grace window) so the check is independent of wall-clock time.
+    // Place weekly's slot 2 days ago (always well past the 3-hour grace window) while keeping its weekly constraint.
     await query(
       `update job_schedules
-          set frequency = 'daily',
-              hour = ((extract(hour from now() at time zone 'Africa/Kinshasa')::int + 18) % 24),
-              updated_at = now() - interval '2 days'
+          set frequency = 'weekly',
+              weekday = extract(isodow from (now() - interval '2 days') at time zone 'Africa/Kinshasa')::int,
+              hour = 7,
+              updated_at = now() - interval '10 days'
         where job = 'weekly'`,
     );
     await page.goto('/admin/jobs');
