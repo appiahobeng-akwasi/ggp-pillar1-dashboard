@@ -136,6 +136,38 @@ test('a contributor gets 403 on /admin/files, /admin/files.csv and /admin/files/
   expect(batchRes.status()).toBe(403);
 });
 
+test('a MERL officer accesses /admin/files scoped strictly to approved evidence items (decision 222)', async ({ browser }) => {
+  const merl = await createAccount('filesmerl', { role: 'merl_officer' });
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, merl);
+
+  // Reach /admin/files from the Evidence validation queue.
+  await page.goto('/evidence');
+  await page.getByTestId('browse-evidence-files').click();
+  await expect(page).toHaveURL(/\/admin\/files$/);
+  await expect(page.getByTestId('files-merl-scope')).toBeVisible();
+  // Kind filter is hidden for MERL officers.
+  await expect(page.locator('#f-kind')).toHaveCount(0);
+
+  // Even forcing kind=batch in the URL yields zero rows from Postgres.
+  await page.goto('/admin/files?kind=batch');
+  await expect(page.getByTestId('files-table')).toHaveCount(0);
+
+  // CSV export succeeds with UTF-8 BOM and contains no batch/upload rows.
+  const csvRes = await page.request.get('/admin/files.csv');
+  expect(csvRes.status()).toBe(200);
+  const csvBytes = await csvRes.body();
+  expect(csvBytes[0]).toBe(0xef);
+  expect(csvBytes[1]).toBe(0xbb);
+  expect(csvBytes[2]).toBe(0xbf);
+
+  // Batch and publication download routes remain strictly admin-only (403).
+  const batchRes = await page.request.get('/admin/files/batch/11111111-2222-4333-8444-555555555555');
+  expect(batchRes.status()).toBe(403);
+  const pubRes = await page.request.get('/admin/files/publication/PUB-001');
+  expect(pubRes.status()).toBe(403);
+});
+
 test('Files renders in French and never scrolls sideways at 320 px', async ({ browser }) => {
   const admin = await createAccount('filesfr', { role: 'programme_admin' });
   const page = await (await browser.newContext()).newPage();

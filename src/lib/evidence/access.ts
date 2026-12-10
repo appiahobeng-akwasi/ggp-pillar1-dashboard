@@ -10,7 +10,7 @@ export type StoredFile = { path: string; label: string };
 // The three lookups, as text, so the database tests run exactly what the app runs, once per role
 // (tests/db/evidence-preview.test.ts).
 export const REVIEW_FILE_SQL = 'select label, file_path from review_files($1) where file_path = $2';
-export const EVIDENCE_FILE_SQL = `select evidence_id, title, file_path, file_bytes, external_url, evidence_date::text as evidence_date, source_institution, validation_status
+export const EVIDENCE_FILE_SQL = `select evidence_id, title, file_path, file_bytes, external_url, evidence_date::text as evidence_date, source_institution, validation_status, access_level
   from evidence_items where evidence_id = $1`;
 export const UPLOADED_FILE_SQL = 'select file_path, file_name from evidence_uploads where upload_id = $1';
 
@@ -36,6 +36,7 @@ export type EvidenceRecord = {
   evidenceDate: string | null;
   sourceInstitution: string | null;
   validationStatus: 'pending' | 'validated' | 'rejected';
+  accessLevel: string;
 };
 
 /** An evidence item and its file, if row-level security lets this person read the item. */
@@ -50,6 +51,7 @@ export async function evidenceFile(claims: AuthClaims, evidenceId: string): Prom
       evidence_date: string | null;
       source_institution: string | null;
       validation_status: 'pending' | 'validated' | 'rejected';
+      access_level: string;
     }>(
       EVIDENCE_FILE_SQL,
       [evidenceId],
@@ -65,6 +67,7 @@ export async function evidenceFile(claims: AuthClaims, evidenceId: string): Prom
       evidenceDate: found.evidence_date,
       sourceInstitution: found.source_institution,
       validationStatus: found.validation_status,
+      accessLevel: found.access_level,
     };
   });
 }

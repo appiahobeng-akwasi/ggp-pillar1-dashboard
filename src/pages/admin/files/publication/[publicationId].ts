@@ -5,7 +5,7 @@ import type { APIRoute } from 'astro';
 import { adminPublicationFile } from '../../../../lib/admin/files';
 import { ADMIN_ROLES } from '../../../../lib/admin/users';
 import { fileResponse } from '../../../../lib/evidence/open';
-import { logAccess } from '../../../../lib/security/access-log';
+import { auditUnavailableResponse, logAccess } from '../../../../lib/security/access-log';
 
 export const GET: APIRoute = async ({ params, locals, request, clientAddress }) => {
   const user = locals.user;
@@ -18,13 +18,13 @@ export const GET: APIRoute = async ({ params, locals, request, clientAddress }) 
   const found = await adminPublicationFile(user.claims, publicationId);
   if (!found) return new Response(null, { status: 404 });
 
-  const response = await fileResponse(found.path, found.label, false);
-  await logAccess(request, clientAddress, {
+  const logged = await logAccess(request, clientAddress, {
     eventType: 'file_open',
     userId: user.userId,
     objectType: 'publication',
     objectId: publicationId,
     detail: { label: found.label, inline: false },
   });
-  return response;
+  if (!logged) return auditUnavailableResponse(locals.lang);
+  return fileResponse(found.path, found.label, false);
 };

@@ -1,11 +1,13 @@
 // Server loader for /admin/files, /admin/files.csv, /admin/files/batch/[batchId] and
-// /admin/files/publication/[publicationId] (decision 218). Every query runs as the signed-in
-// administrator through security definer functions that enforce is_admin() (including MFA aal2).
+// /admin/files/publication/[publicationId] (decisions 218 and 222). Every query runs as the
+// signed-in user through security definer functions: aal2 admins see all four kinds, MERL officers
+// see approved evidence items only (enforced in Postgres), and batch/publication downloads stay
+// strictly admin-only.
 import type { Lang } from '../../i18n';
 import type { AuthClaims } from '../auth';
 import type { StoredFile } from '../evidence/access';
 import { asUser } from '../server-db';
-import type { PersonOption, ReformOption } from './activity';
+import type { ReformOption } from './activity';
 import {
   encodeFilesCursor,
   parseFilesFilters,
@@ -13,9 +15,22 @@ import {
   type FileType,
   type FilesFilters,
 } from './files-filters';
+import { ADMIN_ROLES } from './users';
 
 export const FILES_PAGE_SIZE = 50;
 export const FILES_CSV_MAX = 10_000;
+
+/** Roles permitted to open /admin/files and /admin/files.csv (MERL officers are DB-scoped to evidence only). */
+export const FILES_ROLES: readonly string[] = [...ADMIN_ROLES, 'merl_officer'];
+
+export function canReadFiles(role: string): boolean {
+  return FILES_ROLES.includes(role);
+}
+
+export type UploaderOption = {
+  userId: string;
+  name: string;
+};
 
 export type LinkedRecord = {
   objectType: string;
@@ -51,7 +66,7 @@ export type FilesKindSummary = {
 
 export type FilesPageData = {
   filters: FilesFilters;
-  people: PersonOption[];
+  people: UploaderOption[];
   reforms: ReformOption[];
   rows: AdminFileRow[];
   byKind: FilesKindSummary[];
@@ -128,17 +143,12 @@ export async function loadFilesPage(
       reforms.map((r) => r.id),
     );
 
-    const peopleRes = await db.query<{ user_id: string; full_name: string; email: string; is_active: boolean }>(
-      `select u.user_id, p.full_name, u.email, u.is_active
-         from app_users u
-         join people p on p.person_id = u.person_id
-        order by lower(p.full_name), lower(u.email)`,
+    const peopleRes = await db.query<{ user_id: string; full_name: string }>(
+      'select user_id, full_name from admin_files_uploaders()',
     );
-    const people: PersonOption[] = peopleRes.rows.map((r) => ({
+    const people: UploaderOption[] = peopleRes.rows.map((r) => ({
       userId: r.user_id,
       name: r.full_name,
-      email: r.email,
-      isActive: r.is_active,
     }));
 
     const summaryRes = await db.query<{ kind: FileKind; file_count: string; total_bytes: string }>(

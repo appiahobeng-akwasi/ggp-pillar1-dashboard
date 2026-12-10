@@ -18,7 +18,7 @@ import {
   setEvidenceValidation,
   type ValidationStatus,
 } from '../../lib/evidence/validate';
-import { logAccess } from '../../lib/security/access-log';
+import { logAccess, requiresAuditBeforeServing } from '../../lib/security/access-log';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fevidence', 303);
@@ -55,15 +55,21 @@ const total = data ? data.counts.pending + data.counts.validated + data.counts.r
 const previewId = allowed ? Astro.url.searchParams.get('preview') : null;
 const previewRecord = previewId && data?.rows.some((r) => r.evidenceId === previewId && r.hasFile) ? await evidenceFile(user.claims, previewId) : null;
 const previewSheet = Number(Astro.url.searchParams.get('sheet') ?? '0');
-const previewData = previewRecord?.file ? await loadPreview(previewRecord.file.path, Number.isInteger(previewSheet) ? previewSheet : 0) : null;
+let previewData = previewRecord?.file ? await loadPreview(previewRecord.file.path, Number.isInteger(previewSheet) ? previewSheet : 0) : null;
+let previewAuditBlocked = false;
 if (previewRecord?.file && previewData && (previewData.kind === 'sheet' || previewData.kind === 'document')) {
-  await logAccess(Astro.request, Astro.clientAddress, {
+  const logged = await logAccess(Astro.request, Astro.clientAddress, {
     eventType: 'file_preview',
     userId: user.userId,
     objectType: 'evidence',
     objectId: previewRecord.evidenceId,
     detail: { label: previewRecord.file.label, inline: true, format: previewData.kind },
   });
+  if (!logged && requiresAuditBeforeServing(previewRecord.accessLevel)) {
+    previewData = null;
+    previewAuditBlocked = true;
+    Astro.response.status = 503;
+  }
 }
 const queueWith = (evidenceId: string | null, sheet = 0): string => {
   const query = new URLSearchParams({ status });
@@ -75,9 +81,17 @@ const queueWith = (evidenceId: string | null, sheet = 0): string => {
 
 <Base title={t(lang, 'evidence.validation_title')}>
   <p class="crumb"><a href="/approvals"><Icon name="arrow_left" /> {t(lang, 'nav.approvals')}</a></p>
-  <div class="page-head">
-    <h1>{t(lang, 'evidence.validation_title')}</h1>
-    <p>{t(lang, 'evidence.validation_intro')}</p>
+  <div class="page-head with-action">
+    <div>
+      <h1>{t(lang, 'evidence.validation_title')}</h1>
+      <p>{t(lang, 'evidence.validation_intro')}</p>
+    </div>
+    {allowed && (
+      <a class="btn btn-secondary head-action" href="/admin/files" data-testid="browse-evidence-files">
+        <Icon name="file" />
+        {t(lang, 'evidence.browse_all_files')}
+      </a>
+    )}
   </div>
 
   {done === 'validated' && <Toast message={t(lang, 'evidence.toast_validated')} testId="evidence-done" />}
@@ -156,6 +170,12 @@ const queueWith = (evidenceId: string | null, sheet = 0): string => {
                     <span class="muted">{t(lang, 'evidence.no_file')}</span>
                   )}
                 </p>
+
+                {previewId === ev.evidenceId && previewAuditBlocked && (
+                  <p class="error" role="alert" data-testid="audit-unavailable">
+                    {t(lang, 'errors.access_log_unavailable')}
+                  </p>
+                )}
 
                 {previewId === ev.evidenceId && previewData && (
                   <div class="ev-preview">

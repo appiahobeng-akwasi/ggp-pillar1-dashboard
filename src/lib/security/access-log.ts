@@ -1,11 +1,17 @@
-// Append-only access event logging (decision 215).
+// Append-only access event logging (decisions 215 and 221).
 //
 // Records sign-ins (successful and refused), multi-factor checks, sign-outs, file opens,
 // previews and exports through the server-only log_access_event() function. Addresses are
 // shortened to /24 (IPv4) or /48 (IPv6), user agents to browser and OS family (at most 60
-// characters), and refused emails to a SHA-256 hash. Fails open: if writing the event fails,
-// the failure is recorded in error_log and the person's work carries on.
+// characters), and refused emails to a SHA-256 hash.
+//
+// Risk-tiered failure handling (NIST SP 800-53 AU-5, decision 221): logAccess() always records
+// failures in error_log and returns boolean (true = recorded, false = failed). Authentication
+// events and public/external evidence fail open so users are never locked out; restricted and
+// internal files, unapproved uploads, bulk batches, publications and admin CSV exports fail
+// closed (HTTP 503) so sensitive records are never served without an audit entry.
 import { createHash } from 'node:crypto';
+import { t, type Lang } from '../../i18n';
 import { logError } from '../errors';
 import { inServerTransaction } from '../server-db';
 import { clientIp } from './rate-limit';
@@ -198,14 +204,36 @@ function detectOs(ua: string): string | null {
 }
 
 /**
+ * True when an evidence item's access level requires a guaranteed audit log entry before the file
+ * or preview is served (NIST SP 800-53 AU-5, decision 221). Public and external items fail open;
+ * restricted, internal and unknown/missing classifications fail closed.
+ */
+export function requiresAuditBeforeServing(accessLevel: string | null | undefined): boolean {
+  return accessLevel !== 'public' && accessLevel !== 'external';
+}
+
+/** Standard 503 response returned when a fail-closed file open or export cannot be audited. */
+export function auditUnavailableResponse(lang: Lang): Response {
+  return new Response(t(lang, 'errors.access_log_unavailable'), {
+    status: 503,
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  });
+}
+
+/**
  * Writes one row to access_events through the server-only log_access_event() function.
- * Fails open: if writing fails, the error is logged to error_log and the caller continues.
+ * Returns true if recorded, or false after recording the failure in error_log so callers can
+ * choose fail-open (auth, public/external files) or fail-closed (restricted/internal files and
+ * admin CSV exports; decision 221).
  */
 export async function logAccess(
   request: Request,
   clientAddress: string | undefined,
   event: AccessEventInput,
-): Promise<void> {
+): Promise<boolean> {
   const ipPrefix = shortenIp(clientIp(request, clientAddress));
   const userAgent = shortenUserAgent(request.headers.get('user-agent'));
   const detail = event.detail ?? {};
@@ -225,6 +253,7 @@ export async function logAccess(
         ],
       ),
     );
+    return true;
   } catch (error) {
     let path: string | undefined;
     try {
@@ -240,5 +269,6 @@ export async function logAccess(
       userId: event.userId ?? null,
       detail: { subsystem: 'access_log', eventType: event.eventType },
     });
+    return false;
   }
 }

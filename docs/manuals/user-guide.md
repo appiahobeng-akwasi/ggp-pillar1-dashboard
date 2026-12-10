@@ -472,7 +472,7 @@ The platform records sign-ins, changes to programme data, and which files are op
 
 - **Why:** for security and accountability of programme records, not for staff performance monitoring.
 - **Who can see it:** administrators only. You can check your own recent sign-ins on **My account**.
-- **How long it is kept:** access records are kept until the programme agrees a retention period. Changes to programme data are kept for the life of the system.
+- **How long it is kept:** access records are kept for 24 months by default (adjustable by a super administrator). Changes to programme data are kept for the life of the system (and preserved in the programme archive for 7 years after completion).
 
 Use the small navigation icon at the top left of any signed-in page to hide or show the left navigation. The dashboard remembers your choice in that browser. On a phone, the same icon opens the navigation drawer; the **Menu** tab at the bottom does the same.
 

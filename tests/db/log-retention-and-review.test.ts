@@ -20,13 +20,13 @@ afterAll(async () => {
 });
 
 describe('log_retention table RLS, constraints and audit trail', () => {
-  it('starts with access_events_keep_months = null (keep everything)', async () => {
+  it('starts with access_events_keep_months = 24 (UK GDPR / FCDO default, decision 223)', async () => {
     await withUsers(client, async (users) => {
       await actAs(client, users.super_admin);
       const { rows } = await client.query<{ setting_key: string; access_events_keep_months: number | null }>(
         'select setting_key, access_events_keep_months from log_retention',
       );
-      expect(rows).toEqual([{ setting_key: 'default', access_events_keep_months: null }]);
+      expect(rows).toEqual([{ setting_key: 'default', access_events_keep_months: 24 }]);
     });
   });
 
@@ -76,7 +76,7 @@ describe('log_retention table RLS, constraints and audit trail', () => {
       );
       expect(audited.rows).toHaveLength(1);
       expect(audited.rows[0]!.action).toBe('update');
-      expect(audited.rows[0]!.before['access_events_keep_months']).toBeNull();
+      expect(audited.rows[0]!.before['access_events_keep_months']).toBe(24);
       expect(audited.rows[0]!.after['access_events_keep_months']).toBe(18);
       expect(audited.rows[0]!.actor_user_id).toBe(users.super_admin.userId);
     });
@@ -133,7 +133,10 @@ describe('purge_expired_access_events()', () => {
       );
       const recentId = Number(recentRes.rows[0]!.id);
 
-      // Retention is null by default -> deletes 0 rows.
+      // When explicitly set to null (keep everything) -> deletes 0 rows.
+      await actAs(client, users.super_admin);
+      await client.query("update log_retention set access_events_keep_months = null where setting_key = 'default'");
+      await actAsServer(client);
       const noneDeleted = await client.query<{ n: number }>('select purge_expired_access_events(5000) as n');
       expect(noneDeleted.rows[0]!.n).toBe(0);
       expect(await count(client, 'select 1 from access_events where event_id = any($1::bigint[])', [oldIds])).toBe(3);
@@ -159,7 +162,7 @@ describe('purge_expired_access_events()', () => {
       // All 3 expired rows are gone, the recent row remains, and audit_log still has every row.
       expect(await count(client, 'select 1 from access_events where event_id = any($1::bigint[])', [oldIds])).toBe(0);
       expect(await count(client, 'select 1 from access_events where event_id = $1', [recentId])).toBe(1);
-      expect(await count(client, 'select 1 from audit_log')).toBe(auditCountBefore + 1); // +1 for the log_retention update itself
+      expect(await count(client, 'select 1 from audit_log')).toBe(auditCountBefore + 2); // +2 for the two log_retention updates
       expect(await count(client, "select 1 from audit_log where record_id = 'MS-OLD-TEST'")).toBe(1);
     });
   });
