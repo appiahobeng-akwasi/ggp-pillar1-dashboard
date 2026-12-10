@@ -86,7 +86,7 @@ test('an admin adds a user who can then sign in, and turns them off', async ({ b
   const admin = await createAccount('useradmin', { role: 'programme_admin' });
   const adminPage = await newPage(browser);
   await signInAdmin(adminPage, admin);
-  await adminPage.getByRole('link', { name: 'Admin', exact: true }).click();
+  await adminPage.getByTestId('nav-admin').getByRole('link', { name: 'Admin', exact: true }).click();
   await adminPage.getByRole('link', { name: 'Users and access', exact: true }).click();
   await adminPage.getByRole('link', { name: 'Add a user' }).click();
   // The form opens as a panel from the right, over the list of users.

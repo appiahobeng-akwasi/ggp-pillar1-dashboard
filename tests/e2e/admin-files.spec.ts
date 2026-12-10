@@ -89,7 +89,7 @@ test('admin finds stored evidence and bulk workbooks on /admin/files, downloads 
 
   // 3. Open /admin/files from Admin hub and verify totals + both rows appear.
   await adminPage.goto('/admin');
-  await adminPage.getByRole('link', { name: 'Files', exact: true }).click();
+  await adminPage.locator('#main').getByRole('link', { name: 'Files', exact: true }).click();
   await expect(adminPage).toHaveURL(/\/admin\/files/);
   await expect(adminPage.getByTestId('files-totals')).toBeVisible();
   const table = adminPage.getByTestId('files-table');

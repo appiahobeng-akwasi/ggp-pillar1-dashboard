@@ -66,7 +66,7 @@ test('admin opens an evidence file, sees file_open on Activity, exports CSV and 
 
   // Reach Activity from the Admin hub and inspect the Files and exports tab.
   await adminPage.goto('/admin');
-  await adminPage.getByRole('link', { name: 'Activity', exact: true }).click();
+  await adminPage.locator('#main').getByRole('link', { name: 'Activity', exact: true }).click();
   await expect(adminPage).toHaveURL(/\/admin\/activity/);
   await expect(adminPage.getByRole('heading', { name: 'Activity' })).toBeVisible();
 
