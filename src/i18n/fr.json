@@ -53,6 +53,8 @@
     "views_label": "Vues",
     "work_label": "Travail",
     "people_access": "Personnes et accès",
+    "activity": "Activité",
+    "files": "Fichiers",
     "errors": "Erreurs",
     "menu": "Menu",
     "open_menu": "Ouvrir le menu",
@@ -71,7 +73,8 @@
     "top_label": "Vues principales",
     "top_gantt": "Gantt",
     "top_merl": "Suivi-éval.",
-    "top_governance": "Décisions"
+    "top_governance": "Décisions",
+    "top_admin": "Admin"
   },
   "language": {
     "label": "Langue",
