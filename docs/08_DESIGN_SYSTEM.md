@@ -1,5 +1,11 @@
 # Design system: "Growth"
 
+## Update v0.24: Activity log page (10 Dec 2026, decision 217)
+
+- **Reuses existing patterns:** `/admin/activity` uses `.page-head.with-action` (heading, one-line intro, secondary **Export CSV** button), `LinkTabs` with quiet counts (`Changes`, `Sign-ins`, `Files and exports`), a GET `.filters` bar, a labelled summary line showing matching count and date range, `.table-wrap` > `.data-table`, tinted `.pill-*` labels, `EmptyState.astro` when zero rows match, and a keyset `.pager` (**Newest** and **Older**).
+- **Zero-script disclosure:** Before-and-after field changes over 120 characters, and rows with more than four changed fields, fold inside plain `<details><summary>` elements styled with existing border and link tokens. No new client JavaScript and no new colour tokens.
+- **Phones (320 px):** Filter fields flex-wrap with `min-width: 0; max-width: 100%`, tabs scroll inside their row, and the data table scrolls inside `.table-wrap` so the page never scrolls sideways.
+
 ## Update v0.23: Connections, a drawing of how the records link (8 Dec 2026, decision 213)
 
 - **Frame:** the drawing is one SVG on `--color-surface` with a 1 px border and the medium radius,

@@ -93,7 +93,7 @@ describe('rate limits (decision 63)', () => {
   });
 
   it('pre-fetches shell counts only on shell HTML GET pages that do not mutate counts', () => {
-    for (const path of ['/home', '/executive', '/pathway', '/risks', '/governance', '/merl', '/portfolio', '/my-items', '/approvals', '/admin/jobs']) {
+    for (const path of ['/home', '/executive', '/pathway', '/risks', '/governance', '/merl', '/portfolio', '/my-items', '/approvals', '/admin/jobs', '/admin/activity']) {
       expect(shouldPrefetchShellCounts('GET', path), path).toBe(true);
       expect(shouldPrefetchShellCounts('POST', path), `POST ${path}`).toBe(false);
     }
@@ -112,6 +112,7 @@ describe('rate limits (decision 63)', () => {
       '/approvals/1/file',
       '/uploads/template.xlsx',
       '/uploads/6f1c2b0e-0000-4000-8000-000000000001/gaps.csv',
+      '/admin/activity.csv',
     ]) {
       expect(shouldPrefetchShellCounts('GET', path), path).toBe(false);
     }
