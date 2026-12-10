@@ -177,6 +177,11 @@ const mayChange = user.role === 'super_admin' || account?.role !== 'super_admin'
 
         <section>
           <h2>{t(lang, 'admin.history_title')}</h2>
+          <p>
+            <a href={`/admin/activity?person=${account.userId}`} data-testid="see-all-activity">
+              {t(lang, 'admin.see_all_activity')}
+            </a>
+          </p>
           {history.length === 0 ? (
             <p>{t(lang, 'admin.history_none')}</p>
           ) : (

@@ -273,7 +273,7 @@ export async function buildPackData(db: pg.ClientBase, type: ReviewType, reviewD
     `select a.record_id as risk_id, a.after ->> 'description' as description, a.action, a.before, a.after, a.at::text
        from audit_log a
       where a.table_name = 'risks' and a.at >= $1::timestamptz and a.actor_user_id is not null and a.action in ('insert', 'update')
-      order by a.at`,
+      order by a.at, a.audit_id`,
     [start],
   );
   const highRisks = await db.query<{

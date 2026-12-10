@@ -1,0 +1,634 @@
+---
+// Activity (decision 217): searchable, exportable history of changes to programme records
+// (audit_log), sign-ins and MFA checks (access_events), and file opens or exports (access_events).
+// Admins only (super_admin and programme_admin with MFA aal2). Server-rendered with zero new JS.
+import EmptyState from '../../components/EmptyState.astro';
+import Icon from '../../components/Icon.astro';
+import LinkTabs from '../../components/LinkTabs.astro';
+import Base from '../../layouts/Base.astro';
+import { formatDate, formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
+import {
+  ACTIVITY_PAGE_SIZE,
+  loadActivityPage,
+  type ActivityAccessRow,
+} from '../../lib/admin/activity';
+import { diffAuditRow, truncateDiffValue } from '../../lib/admin/activity-diff';
+import {
+  activityHref,
+  hasActiveFilters,
+  type ActivityFilters,
+} from '../../lib/admin/activity-filters';
+import {
+  accessEventSummary,
+  accessObjectHref,
+  actionPillTone,
+  AUDIT_ACTION_FILTER_KEYS,
+  AUDIT_ACTIONS,
+  AUDITED_TABLES,
+  changeActionLabel,
+  eventPillTone,
+  FILE_EVENTS,
+  recordHref,
+  SIGN_IN_EVENTS,
+  tableLabel,
+  ACCESS_EVENT_KEYS,
+} from '../../lib/admin/activity-tables';
+import { ADMIN_ROLES } from '../../lib/admin/users';
+
+const { lang, user } = Astro.locals;
+if (!user) {
+  const next = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/sign-in?next=${next}`, 303);
+}
+const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
+
+const data = allowed ? await loadActivityPage(user.claims, Astro.url.searchParams, lang) : null;
+
+const VISIBLE_DIFF_FIELDS = 4;
+
+function capitalize(text: string): string {
+  return text.length > 0 ? text[0]!.toUpperCase() + text.slice(1) : text;
+}
+
+function dateRangeLabel(filters: ActivityFilters): string {
+  if (filters.from && filters.to) {
+    return t(lang, 'admin.activity_range_between', {
+      from: formatDate(filters.from, lang),
+      to: formatDate(filters.to, lang),
+    });
+  }
+  if (filters.from) {
+    return t(lang, 'admin.activity_range_from', { from: formatDate(filters.from, lang) });
+  }
+  if (filters.to) {
+    return t(lang, 'admin.activity_range_to', { to: formatDate(filters.to, lang) });
+  }
+  return t(lang, 'admin.activity_range_all');
+}
+
+function accessDetailItems(row: ActivityAccessRow): string[] {
+  const parts: string[] = [];
+  const d = row.detail;
+  if (typeof d['label'] === 'string' && d['label'].trim()) {
+    parts.push(`${t(lang, 'admin.activity_detail_file')}: ${d['label'].trim()}`);
+  }
+  if (row.eventType === 'file_open' || row.eventType === 'file_preview') {
+    if (d['external'] === true) {
+      parts.push(t(lang, 'admin.activity_detail_mode_external'));
+    } else if (d['inline'] === true || row.eventType === 'file_preview') {
+      parts.push(t(lang, 'admin.activity_detail_mode_inline'));
+    } else {
+      parts.push(t(lang, 'admin.activity_detail_mode_download'));
+    }
+  }
+  if (row.eventType === 'export') {
+    if (typeof d['tab'] === 'string' && ['changes', 'sign_ins', 'files'].includes(d['tab'])) {
+      const tabKey = `admin.activity_tab_${d['tab']}` as MessageKey;
+      parts.push(`${t(lang, 'admin.activity_detail_tab')}: ${t(lang, tabKey)}`);
+    }
+    if (typeof d['rows'] === 'number') {
+      parts.push(t(lang, 'admin.activity_detail_rows', { n: formatNumber(d['rows'], lang) }));
+    }
+  }
+  if (row.eventType === 'sign_in_refused') {
+    if (d['stage'] === 'request') parts.push(t(lang, 'admin.activity_detail_stage_request'));
+    else if (d['stage'] === 'confirm') parts.push(t(lang, 'admin.activity_detail_stage_confirm'));
+  }
+  return parts;
+}
+
+const filters = data?.filters ?? null;
+const tabs = data && filters
+  ? [
+      {
+        key: 'changes',
+        label: t(lang, 'admin.activity_tab_changes'),
+        count: data.counts.changes,
+        quiet: true,
+        href: activityHref('/admin/activity', filters, { tab: 'changes' }),
+      },
+      {
+        key: 'sign_ins',
+        label: t(lang, 'admin.activity_tab_sign_ins'),
+        count: data.counts.sign_ins,
+        quiet: true,
+        href: activityHref('/admin/activity', filters, { tab: 'sign_ins' }),
+      },
+      {
+        key: 'files',
+        label: t(lang, 'admin.activity_tab_files'),
+        count: data.counts.files,
+        quiet: true,
+        href: activityHref('/admin/activity', filters, { tab: 'files' }),
+      },
+    ]
+  : [];
+
+const csvHref = filters ? activityHref('/admin/activity.csv', filters) : '/admin/activity.csv';
+const clearHref = filters ? activityHref('/admin/activity', filters, { clearFilters: true }) : '/admin/activity';
+const newestHref = filters ? activityHref('/admin/activity', filters, { cursor: null }) : '/admin/activity';
+const olderHref =
+  filters && data?.nextCursor
+    ? activityHref('/admin/activity', filters, { cursor: data.nextCursor })
+    : null;
+const activeEvents = filters?.tab === 'sign_ins' ? SIGN_IN_EVENTS : filters?.tab === 'files' ? FILE_EVENTS : [];
+const isFiltered = filters ? hasActiveFilters(filters) : false;
+---
+
+<Base title={t(lang, 'admin.activity_title')}>
+  <p><a href="/admin">{t(lang, 'admin.back_hub')}</a></p>
+  {
+    !data || !filters ? (
+      <>
+        <div class="page-head">
+          <h1>{t(lang, 'admin.activity_title')}</h1>
+        </div>
+        <p class="notice" data-testid="not-allowed">{t(lang, 'admin.not_allowed')}</p>
+      </>
+    ) : (
+      <>
+        <div class="page-head with-action activity-head">
+          <div>
+            <h1>{t(lang, 'admin.activity_title')}</h1>
+            <p>{t(lang, 'admin.activity_intro')}</p>
+          </div>
+          <a class="btn btn-secondary head-action" href={csvHref} data-testid="export-csv">
+            <Icon name="download" />
+            {t(lang, 'admin.activity_export_csv')}
+          </a>
+        </div>
+
+        <LinkTabs tabs={tabs} current={filters.tab} label={t(lang, 'admin.activity_tabs_label')} />
+
+        <form method="get" action="/admin/activity" class="filters activity-filters" data-testid="activity-filters">
+          {filters.tab !== 'changes' && <input type="hidden" name="tab" value={filters.tab} />}
+
+          <div class="filter-field">
+            <label for="f-person">{t(lang, 'admin.activity_filter_person')}</label>
+            <select id="f-person" name="person">
+              <option value="">{t(lang, 'admin.activity_filter_person_all')}</option>
+              {data.people.map((p) => (
+                <option value={p.userId} selected={filters.person === p.userId}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {filters.tab === 'changes' && (
+            <>
+              <div class="filter-field">
+                <label for="f-table">{t(lang, 'admin.activity_filter_table')}</label>
+                <select id="f-table" name="table">
+                  <option value="">{t(lang, 'admin.activity_filter_table_all')}</option>
+                  {AUDITED_TABLES.map((tbl) => (
+                    <option value={tbl} selected={filters.table === tbl}>
+                      {capitalize(tableLabel(lang, tbl))}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div class="filter-field">
+                <label for="f-action">{t(lang, 'admin.activity_filter_action')}</label>
+                <select id="f-action" name="action">
+                  <option value="">{t(lang, 'admin.activity_filter_action_all')}</option>
+                  {AUDIT_ACTIONS.map((act) => (
+                    <option value={act} selected={filters.action === act}>
+                      {t(lang, AUDIT_ACTION_FILTER_KEYS[act])}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+
+          {filters.tab !== 'changes' && (
+            <div class="filter-field">
+              <label for="f-event">{t(lang, 'admin.activity_filter_event')}</label>
+              <select id="f-event" name="event">
+                <option value="">{t(lang, 'admin.activity_filter_event_all')}</option>
+                {activeEvents.map((ev) => (
+                  <option value={ev} selected={filters.event === ev}>
+                    {t(lang, ACCESS_EVENT_KEYS[ev])}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {filters.tab !== 'sign_ins' && (
+            <>
+              <div class="filter-field">
+                <label for="f-record">{t(lang, 'admin.activity_filter_record')}</label>
+                <input
+                  id="f-record"
+                  name="record"
+                  type="search"
+                  value={filters.record ?? ''}
+                  placeholder={t(lang, 'admin.activity_filter_record_placeholder')}
+                />
+              </div>
+
+              <div class="filter-field">
+                <label for="f-reform">{t(lang, 'admin.activity_filter_reform')}</label>
+                <select id="f-reform" name="reform">
+                  <option value="">{t(lang, 'admin.activity_filter_reform_all')}</option>
+                  {data.reforms.map((r) => (
+                    <option value={r.id} selected={filters.reform === r.id}>
+                      {r.id}: {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+
+          <div class="filter-field">
+            <label for="f-from">{t(lang, 'admin.activity_filter_from')}</label>
+            <input id="f-from" name="from" type="date" value={filters.from ?? ''} />
+          </div>
+
+          <div class="filter-field">
+            <label for="f-to">{t(lang, 'admin.activity_filter_to')}</label>
+            <input id="f-to" name="to" type="date" value={filters.to ?? ''} />
+          </div>
+
+          <div class="filter-actions">
+            <button class="btn" type="submit">{t(lang, 'admin.activity_apply')}</button>
+            {isFiltered && (
+              <a class="btn btn-secondary" href={clearHref}>
+                {t(lang, 'admin.activity_clear')}
+              </a>
+            )}
+          </div>
+        </form>
+
+        <div class="activity-summary" data-testid="activity-summary">
+          <p>
+            {data.matchedCount === 1
+              ? t(lang, 'admin.activity_summary_one', { range: dateRangeLabel(filters) })
+              : t(lang, 'admin.activity_summary', {
+                  n: formatNumber(data.matchedCount, lang),
+                  range: dateRangeLabel(filters),
+                })}
+          </p>
+          {data.matchedCount > ACTIVITY_PAGE_SIZE && (
+            <p class="muted">{t(lang, 'admin.activity_showing_page', { size: ACTIVITY_PAGE_SIZE })}</p>
+          )}
+        </div>
+
+        {filters.tab === 'changes' ? (
+          data.changes.length === 0 ? (
+            <EmptyState
+              icon="clock"
+              title={t(lang, 'admin.activity_empty_title')}
+              message={isFiltered ? t(lang, 'admin.activity_empty_message') : t(lang, 'admin.activity_empty_none')}
+              action={isFiltered ? { href: clearHref, label: t(lang, 'admin.activity_clear') } : undefined}
+            />
+          ) : (
+            <div class="table-wrap">
+              <table class="data-table activity-table" data-testid="activity-changes">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(lang, 'admin.activity_col_when')}</th>
+                    <th scope="col">{t(lang, 'admin.activity_col_who')}</th>
+                    <th scope="col">{t(lang, 'admin.activity_col_what')}</th>
+                    <th scope="col">{t(lang, 'admin.activity_col_details')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.changes.map((row) => {
+                    const href = recordHref(row.tableName, row.recordId);
+                    const diffs = diffAuditRow(row.before, row.after, row.action);
+                    const primaryDiffs = diffs.slice(0, VISIBLE_DIFF_FIELDS);
+                    const extraDiffs = diffs.slice(VISIBLE_DIFF_FIELDS);
+                    const emptyText = t(lang, 'admin.activity_diff_empty');
+                    return (
+                      <tr data-audit-id={row.auditId}>
+                        <td class="col-when">
+                          <time datetime={row.at}>{formatDateTime(row.at, lang)}</time>
+                        </td>
+                        <td class="col-who">
+                          {row.actorUserId ? (
+                            <a href={`/admin/users/${row.actorUserId}`}>
+                              {row.actorName ?? t(lang, 'admin.by_system')}
+                            </a>
+                          ) : (
+                            <span>{row.actorName ?? t(lang, 'admin.by_system')}</span>
+                          )}
+                          {row.onBehalfName && (
+                            <span class="sub">
+                              {t(lang, 'admin.activity_on_behalf', { name: row.onBehalfName })}
+                            </span>
+                          )}
+                        </td>
+                        <td class="col-what">
+                          <span class={`pill pill-${actionPillTone(row.action)}`}>
+                            {changeActionLabel(lang, row.action, row.tableName)}
+                          </span>
+                          {' '}
+                          {href ? (
+                            <a href={href} class="record-code">
+                              {row.recordId}
+                            </a>
+                          ) : (
+                            <code class="record-code">{row.recordId}</code>
+                          )}
+                          {row.submissionId && (
+                            <span class="sub">
+                              <a href={`/approvals/${row.submissionId}`}>
+                                {t(lang, 'admin.activity_submission_link', { id: row.submissionId.slice(0, 8) })}
+                              </a>
+                            </span>
+                          )}
+                        </td>
+                        <td class="col-details">
+                          {diffs.length === 0 ? (
+                            <span class="muted">{t(lang, 'admin.activity_diff_none')}</span>
+                          ) : (
+                            <>
+                              <ul class="diff-list">
+                                {primaryDiffs.map((d) => {
+                                  const b = d.before !== null ? truncateDiffValue(d.before) : null;
+                                  const a = d.after !== null ? truncateDiffValue(d.after) : null;
+                                  const isLong = Boolean(b?.truncated || a?.truncated);
+                                  return (
+                                    <li>
+                                      <code class="diff-field">{d.field}</code>:{' '}
+                                      {row.action === 'insert' ? (
+                                        <span class="diff-after">{a?.short ?? emptyText}</span>
+                                      ) : row.action === 'delete' ? (
+                                        <span class="diff-before">{b?.short ?? emptyText}</span>
+                                      ) : (
+                                        <>
+                                          <span class="diff-before">{b?.short ?? emptyText}</span>
+                                          {' → '}
+                                          <span class="diff-after">{a?.short ?? emptyText}</span>
+                                        </>
+                                      )}
+                                      {isLong && (
+                                        <details class="diff-more">
+                                          <summary>{t(lang, 'admin.activity_show_all')}</summary>
+                                          <div class="diff-full">
+                                            {b && (
+                                              <p class="diff-before">{b.full}</p>
+                                            )}
+                                            {a && (
+                                              <p class="diff-after">{a.full}</p>
+                                            )}
+                                          </div>
+                                        </details>
+                                      )}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                              {extraDiffs.length > 0 && (
+                                <details class="diff-more">
+                                  <summary>{t(lang, 'admin.activity_show_more_fields', { n: extraDiffs.length })}</summary>
+                                  <ul class="diff-list">
+                                    {extraDiffs.map((d) => {
+                                      const b = d.before !== null ? truncateDiffValue(d.before) : null;
+                                      const a = d.after !== null ? truncateDiffValue(d.after) : null;
+                                      return (
+                                        <li>
+                                          <code class="diff-field">{d.field}</code>:{' '}
+                                          {row.action === 'insert' ? (
+                                            <span class="diff-after">{a?.full ?? emptyText}</span>
+                                          ) : row.action === 'delete' ? (
+                                            <span class="diff-before">{b?.full ?? emptyText}</span>
+                                          ) : (
+                                            <>
+                                              <span class="diff-before">{b?.full ?? emptyText}</span>
+                                              {' → '}
+                                              <span class="diff-after">{a?.full ?? emptyText}</span>
+                                            </>
+                                          )}
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                </details>
+                              )}
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : data.access.length === 0 ? (
+          <EmptyState
+            icon="clock"
+            title={t(lang, 'admin.activity_empty_title')}
+            message={isFiltered ? t(lang, 'admin.activity_empty_message') : t(lang, 'admin.activity_empty_none')}
+            action={isFiltered ? { href: clearHref, label: t(lang, 'admin.activity_clear') } : undefined}
+          />
+        ) : (
+          <div class="table-wrap">
+            <table class="data-table activity-table" data-testid={`activity-${filters.tab}`}>
+              <thead>
+                <tr>
+                  <th scope="col">{t(lang, 'admin.activity_col_when')}</th>
+                  <th scope="col">{t(lang, 'admin.activity_col_who')}</th>
+                  <th scope="col">{t(lang, 'admin.activity_col_what')}</th>
+                  <th scope="col">{t(lang, 'admin.activity_col_details')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.access.map((row) => {
+                  const objHref = accessObjectHref(row.objectType, row.objectId);
+                  const details = accessDetailItems(row);
+                  return (
+                    <tr data-event-id={row.eventId} data-event-type={row.eventType}>
+                      <td class="col-when">
+                        <time datetime={row.at}>{formatDateTime(row.at, lang)}</time>
+                      </td>
+                      <td class="col-who">
+                        {row.eventType === 'sign_in_refused' ? (
+                          <>
+                            <span>{t(lang, 'admin.activity_unlisted_email')}</span>
+                            {row.hashAttempts !== null && (
+                              <span class="sub">
+                                <span class="pill pill-red">
+                                  {row.hashAttempts === 1
+                                    ? t(lang, 'admin.activity_refused_attempt_one')
+                                    : t(lang, 'admin.activity_refused_attempts', { n: row.hashAttempts })}
+                                </span>
+                              </span>
+                            )}
+                          </>
+                        ) : row.userId ? (
+                          <a href={`/admin/users/${row.userId}`}>
+                            {row.actorName ?? t(lang, 'admin.activity_unknown_actor')}
+                          </a>
+                        ) : (
+                          <span class="muted">{t(lang, 'admin.activity_unknown_actor')}</span>
+                        )}
+                      </td>
+                      <td class="col-what">
+                        <span class={`pill pill-${eventPillTone(row.eventType)}`}>
+                          {accessEventSummary(lang, row.eventType, row.objectType, row.detail)}
+                        </span>
+                        {row.objectId && (
+                          <>
+                            {' '}
+                            {objHref ? (
+                              <a href={objHref} class="record-code">
+                                {row.objectId}
+                              </a>
+                            ) : (
+                              <code class="record-code">{row.objectId}</code>
+                            )}
+                          </>
+                        )}
+                      </td>
+                      <td class="col-details">
+                        {details.length > 0 && <div class="detail-facts">{details.join(' · ')}</div>}
+                        {(row.ipPrefix || row.userAgent) && (
+                          <div class="sub">
+                            {row.ipPrefix && (
+                              <span>
+                                {t(lang, 'admin.activity_detail_network')}: <code>{row.ipPrefix}</code>
+                              </span>
+                            )}
+                            {row.ipPrefix && row.userAgent && ' · '}
+                            {row.userAgent && (
+                              <span>
+                                {t(lang, 'admin.activity_detail_device')}: {row.userAgent}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {(filters.cursor || olderHref) && (
+          <nav class="pager" aria-label={t(lang, 'admin.activity_pager_label')} data-testid="activity-pager">
+            {filters.cursor && (
+              <a class="btn btn-secondary" href={newestHref}>
+                {t(lang, 'admin.activity_pager_newest')}
+              </a>
+            )}
+            {olderHref && (
+              <a class="btn btn-secondary" href={olderHref}>
+                {t(lang, 'admin.activity_pager_older')}
+              </a>
+            )}
+          </nav>
+        )}
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .activity-head > div {
+    flex: 1 1 26rem;
+    min-width: 0;
+  }
+  .activity-filters .filter-field {
+    min-width: 0;
+    max-width: 15rem;
+    flex: 1 1 10.5rem;
+  }
+  @media (max-width: 600px) {
+    .activity-filters .filter-field {
+      max-width: 100%;
+      flex-basis: 100%;
+    }
+  }
+  .activity-filters .filter-field select,
+  .activity-filters .filter-field input {
+    width: 100%;
+    max-width: 100%;
+  }
+  .activity-filters .filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  .activity-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+    font-size: var(--text-sm);
+  }
+  .activity-summary p {
+    margin: 0;
+  }
+  .activity-table td {
+    vertical-align: top;
+  }
+  .col-when {
+    white-space: nowrap;
+  }
+  .col-who,
+  .col-what {
+    min-width: 10rem;
+  }
+  .col-details {
+    min-width: 16rem;
+  }
+  .record-code {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    word-break: break-word;
+  }
+  .diff-list {
+    margin: 0;
+    padding-left: var(--space-4);
+    font-size: var(--text-sm);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .diff-field {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .diff-before {
+    color: var(--color-text-muted);
+  }
+  .diff-after {
+    color: var(--color-text);
+  }
+  .diff-more {
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+  }
+  .diff-more summary {
+    cursor: pointer;
+    color: var(--color-link);
+  }
+  .diff-full {
+    margin-top: var(--space-1);
+    padding: var(--space-2);
+    border-left: 2px solid var(--color-border-strong);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .diff-full p {
+    margin: 0 0 var(--space-1);
+  }
+  .diff-full p:last-child {
+    margin-bottom: 0;
+  }
+  .detail-facts {
+    font-size: var(--text-sm);
+  }
+</style>
