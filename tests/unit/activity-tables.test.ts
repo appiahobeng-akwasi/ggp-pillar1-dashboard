@@ -94,6 +94,9 @@ describe('recordHref() and accessObjectHref()', () => {
     expect(accessObjectHref('evidence_upload', 'bad')).toBeNull();
     expect(accessObjectHref('submission_file', sampleUuid)).toBe(`/approvals/${sampleUuid}`);
     expect(accessObjectHref('upload_gaps_export', sampleUuid)).toBe(`/approvals/${sampleUuid}`);
+    expect(accessObjectHref('upload_batch', sampleUuid)).toBe(`/admin/files/batch/${sampleUuid}`);
+    expect(accessObjectHref('upload_batch', 'bad')).toBeNull();
+    expect(accessObjectHref('publication', 'PUB-001')).toBe('/admin/files/publication/PUB-001');
     expect(accessObjectHref('activity_export', null)).toBeNull();
   });
 });

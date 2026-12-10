@@ -1,5 +1,10 @@
 # Design system: "Growth"
 
+## Update v0.25: Files inventory page (10 Dec 2026, decision 218)
+
+- **Reuses existing patterns:** `/admin/files` uses `.page-head.with-action` (heading, intro, secondary **Export CSV** button), `.figures` cards for totals by kind (counts and formatted byte sizes, no chart library), a GET `.filters` bar capped at 15 rem per field on desktop and full width on phones, a labelled summary line, `.table-wrap` > `.data-table`, tinted `.pill-*` kind and validation badges, monospace 12-character SHA-256 cells with the full fingerprint in `title`, `EmptyState.astro`, and a keyset `.pager`.
+- **Zero new client JS or colour tokens:** Everything renders on the server using existing tokens, with 0 px sideways page scroll at 320 px.
+
 ## Update v0.24: Activity log page (10 Dec 2026, decision 217)
 
 - **Reuses existing patterns:** `/admin/activity` uses `.page-head.with-action` (heading, one-line intro, secondary **Export CSV** button), `LinkTabs` with quiet counts (`Changes`, `Sign-ins`, `Files and exports`), a GET `.filters` bar, a labelled summary line showing matching count and date range, `.table-wrap` > `.data-table`, tinted `.pill-*` labels, `EmptyState.astro` when zero rows match, and a keyset `.pager` (**Newest** and **Older**).

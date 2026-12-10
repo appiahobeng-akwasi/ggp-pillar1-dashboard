@@ -83,6 +83,7 @@ describe('sqlFiles()', () => {
       'migration:0053_evidence_rejected_notice.sql',
       'migration:0054_access_logging.sql',
       'migration:0055_admin_activity.sql',
+      'migration:0056_admin_files.sql',
       'seed:0100_seed_from_source_workbooks.sql',
       'seed:0110_rule_set_1_1_0.sql',
       'seed:0110_rule_set_1_2_0.sql',
