@@ -149,7 +149,7 @@ export function moreLinks(access: HomeAccess): HomeLink[] {
 
 // ---- Featured: what needs you -----------------------------------------------------------------
 
-export type TodoCounts = { approvals: number; returned: number; overdue: number; stale: number; unread: number };
+export type TodoCounts = { approvals: number; returned: number; stopped?: number; overdue: number; stale: number; unread: number };
 export type Todo = { id: keyof TodoCounts; n: number; href: string; key: MessageKey };
 
 /**
@@ -159,7 +159,8 @@ export type Todo = { id: keyof TodoCounts; n: number; href: string; key: Message
 export function todos(access: HomeAccess, counts: TodoCounts): Todo[] {
   const all: (Todo & { when: boolean })[] = [
     { id: 'approvals', n: counts.approvals, href: '/approvals', key: 'home.todo_approvals', when: access.approver },
-    { id: 'returned', n: counts.returned, href: '/my-items', key: 'home.todo_returned', when: access.sends },
+    { id: 'returned', n: counts.returned, href: '/my-items#needs-action', key: 'home.todo_returned', when: access.sends },
+    { id: 'stopped', n: counts.stopped ?? 0, href: '/my-items#needs-action', key: 'home.todo_stopped', when: access.sends },
     { id: 'overdue', n: counts.overdue, href: '/my-items?show=overdue', key: 'home.todo_overdue', when: access.sends },
     { id: 'stale', n: counts.stale, href: '/my-items?show=stale', key: 'home.todo_stale', when: access.sends },
     { id: 'unread', n: counts.unread, href: '/notices', key: 'home.todo_unread', when: true },

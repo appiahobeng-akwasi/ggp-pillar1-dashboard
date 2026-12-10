@@ -9,7 +9,7 @@ import { inServerTransaction } from '../server-db';
 import { logError } from '../errors';
 import { alertEmail } from '../email/alert';
 import { deliverTaggedEmails } from '../notices/tagged-send';
-import { isDue, type Frequency, type Schedule, type ScheduleState } from './schedule';
+import { isDue, missedSlotAlert, type Frequency, type Schedule, type ScheduleState } from './schedule';
 import { JOBS, runJob, type JobName, type JobResult } from './run';
 
 /** A run still marked as running after this long was cut off by the host and will never finish. */
@@ -43,7 +43,7 @@ export async function loadSchedules(db: pg.ClientBase): Promise<ScheduleRow[]> {
 
 /** Starts every job that is due now, one after another (nightly before daily). */
 export async function runDueJobs(now: Date, mailer: Mailer | null): Promise<JobResult[]> {
-  const { due, stuck } = await inServerTransaction(async (db) => {
+  const { due, stuck, missed } = await inServerTransaction(async (db) => {
     // A run the host cut off never records its end: close it as failed, so it shows on the Jobs
     // page, alerts the super administrators and no longer counts as done.
     const closed = await db.query<{ job: JobName; run_for: string }>(
@@ -55,13 +55,44 @@ export async function runDueJobs(now: Date, mailer: Mailer | null): Promise<JobR
     const schedules = await loadSchedules(db);
     // Only a run that worked (or is still going) counts as the scheduled time being done. A
     // failed or skipped run leaves the job due, so the scheduler's retry and the next hourly
-    // call try it again within the grace window, and a second failure shows as a failed call.
-    const { rows } = await db.query<{ job: JobName; last: Date }>(
-      "select job, max(started_at) as last from job_runs where triggered_by = 'schedule' and status in ('running', 'succeeded', 'partial') group by job",
+    // call try it again within the catch-up window, and a second failure shows as a failed call.
+    const { rows } = await db.query<{ job: JobName; last_scheduled: Date | null; last_any: Date | null }>(
+      `select job,
+              max(started_at) filter (where triggered_by = 'schedule') as last_scheduled,
+              max(started_at) as last_any
+         from job_runs
+        where status in ('running', 'succeeded', 'partial')
+        group by job`,
     );
-    return { due: schedules.filter((s) => isDue(s, now, rows.find((r) => r.job === s.job)?.last ?? null)).map((s) => s.job), stuck: closed.rows };
+    const byJob = new Map(rows.map((r) => [r.job, r]));
+    const dueJobs = schedules.filter((s) => isDue(s, now, byJob.get(s.job)?.last_scheduled ?? null)).map((s) => s.job);
+    const missedAlerts: { job: JobName; slot: string; lateHours: number }[] = [];
+    for (const s of schedules) {
+      if (dueJobs.includes(s.job)) continue;
+      const alert = missedSlotAlert(s, now, byJob.get(s.job)?.last_any ?? null);
+      if (!alert) continue;
+      const slotIso = alert.slot.toISOString();
+      const seen = await db.query<{ ok: number }>(
+        `select 1 as ok from error_log
+          where source = 'job' and detail ->> 'job' = $1 and detail ->> 'missedSlot' = $2
+          limit 1`,
+        [s.job, slotIso],
+      );
+      if (seen.rows.length === 0) missedAlerts.push({ job: s.job, slot: slotIso, lateHours: alert.lateHours });
+    }
+    return { due: dueJobs, stuck: closed.rows, missed: missedAlerts };
   });
   for (const run of stuck) await logError({ source: 'job', error: new Error('A scheduled job did not finish: the host stopped it.'), detail: { job: run.job, runFor: run.run_for } }, mailer);
+  for (const m of missed) {
+    await logError(
+      {
+        source: 'job',
+        error: new Error(`Scheduled job ${m.job} missed its expected slot (${m.slot}) by ${m.lateHours} hours.`),
+        detail: { job: m.job, missedSlot: m.slot, lateHours: m.lateHours },
+      },
+      mailer,
+    );
+  }
   const results: JobResult[] = [];
   for (const job of due) results.push(await runJob(job, { triggeredBy: 'schedule', mailer }));
   // Any notice that named someone and was not emailed straight away goes now (decision 171).

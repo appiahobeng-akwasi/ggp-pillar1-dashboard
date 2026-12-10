@@ -223,6 +223,11 @@ test('the menu and the pages kept for programme staff: the server refuses, whate
     await expect(page.locator('main form'), path).toHaveCount(0);
     await expect(page.locator('main table'), path).toHaveCount(0);
   }
+  // View-only counterpart on /my-items sees a truthful view-only message with a link to Executive.
+  await page.goto('/my-items');
+  await expect(page.getByText('Your account is view-only')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Executive' })).toHaveAttribute('href', '/executive');
+
   // Addresses that answer with a status, not a page.
   expect((await page.request.get('/uploads/00000000-0000-4000-8000-000000000000')).status()).toBe(404);
   expect((await page.request.get('/reviews/00000000-0000-4000-8000-000000000000')).status()).toBe(404);

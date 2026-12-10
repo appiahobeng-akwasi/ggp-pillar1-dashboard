@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import * as XLSX from 'xlsx';
 import { csv, workbook, type BookSpec } from '../support/workbooks';
-import { addMilestone, afterTest, chooseApprover, createAccount, query, removeMilestones, removeTestRecords, removeWorkstreams, RUN, signIn } from './helpers';
+import { addMilestone, afterTest, approveSubmission, chooseApprover, createAccount, query, removeMilestones, removeTestRecords, removeWorkstreams, RUN, signIn } from './helpers';
 
 // Records of this file's own: milestones MS-820 and MS-821, and what the 1.2.0 upload creates
 // (workstream WS-RA3-86, instrument DL-RA3-860, activity AC-RA3-8600).
@@ -253,7 +253,7 @@ test('a 1.2.0 file with an institution and no named person passes, someone else 
   await approverPage.getByTestId('nav-approvals').click();
   await approverPage.locator(`[data-submission="${id}"] a`).click();
   await expect(approverPage.getByTestId('quality')).toContainText('Quality score 100 (pass mark 80)');
-  await approverPage.getByRole('button', { name: 'Approve' }).click();
+  await approveSubmission(approverPage);
   await expect(approverPage.getByTestId('done')).toContainText('Approved and applied');
   const applied = await query<{ status: string; own: boolean }>('select status, reviewer = submitted_by as own from submissions where submission_id = $1', [id]);
   expect(applied[0]).toEqual({ status: 'applied', own: false });
@@ -366,7 +366,7 @@ test('a new row the database cannot save goes back to its sender with the reason
   const approverPage = await (await browser.newContext()).newPage();
   await signIn(approverPage, approver);
   await approverPage.goto(`/approvals/${id}`);
-  await approverPage.getByRole('button', { name: 'Approve' }).click();
+  await approveSubmission(approverPage);
   await expect(approverPage.getByTestId('done')).toContainText('it went back to the person who sent it');
   await expect(approverPage.getByTestId('done')).toContainText('such as the name of a new item');
   const rows = await query<{ status: string; review_note: string; created: number }>(

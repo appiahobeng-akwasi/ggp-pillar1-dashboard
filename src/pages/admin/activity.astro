@@ -210,6 +210,7 @@ const isFiltered = filters ? hasActiveFilters(filters) : false;
                 })}
               </p>
             </div>
+            <p class="review-coverage muted" data-testid="review-coverage">{t(lang, 'admin.activity_review_coverage')}</p>
             <div class="review-grid">
               <a class="review-stat" href={reviewLinks.signIns} data-testid="review-stat-sign-ins">
                 <span class="review-label">{t(lang, 'admin.activity_review_sign_ins')}</span>
@@ -259,8 +260,12 @@ const isFiltered = filters ? hasActiveFilters(filters) : false;
                 <span class="review-num">{formatNumber(review.exports, lang)}</span>
               </a>
             </div>
-            {review.flags.total === 0 ? (
-              <p class="review-ok" data-testid="review-flags">
+            {review.signIns + review.refusedSignIns + review.mfaFailures + review.fileOpens + review.exports === 0 ? (
+              <p class="review-empty" data-testid="review-flags" data-coverage="empty">
+                {t(lang, 'admin.activity_review_no_events')}
+              </p>
+            ) : review.flags.total === 0 ? (
+              <p class="review-ok" data-testid="review-flags" data-coverage="clean">
                 {t(lang, 'admin.activity_review_no_flags')}
               </p>
             ) : (
@@ -813,10 +818,23 @@ const isFiltered = filters ? hasActiveFilters(filters) : false;
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
   }
+  .review-coverage {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-sm);
+  }
   .review-ok {
     margin: var(--space-3) 0 0;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+  }
+  .review-empty {
+    margin: var(--space-3) 0 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
   .review-flags {
     margin-top: var(--space-3);

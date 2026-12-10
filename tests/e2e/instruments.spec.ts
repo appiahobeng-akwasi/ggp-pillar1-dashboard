@@ -5,7 +5,7 @@
 // Records of this file's own: workstreams WS-RA2-80, WS-RA3-80 and WS-RA3-81, instruments
 // DL-RA2-800, DL-RA3-800 and DL-RA3-801, milestones MS-750 to MS-774.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addInstrument, addMilestone, addWorkstream, chooseApprover, createAccount, createPerson, query, removeTestRecords, sendForApproval, signIn } from './helpers';
+import { addInstrument, addMilestone, addWorkstream, approveSubmission, chooseApprover, createAccount, createPerson, query, removeTestRecords, sendForApproval, signIn } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -321,7 +321,7 @@ test('a contributor proposes an institution and a kind of instrument; someone el
   expect(submission!.status).toBe('proposed');
   // The contributor cannot approve their own update.
   await page.goto(`/approvals/${submission!.id}`);
-  await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  await expect(page.getByTestId('approve-trigger')).toHaveCount(0);
 
   // The reform lead reads the two changes in plain words and approves.
   const leadPage = await signedIn(browser, lead);
@@ -332,7 +332,7 @@ test('a contributor proposes an institution and a kind of instrument; someone el
   const kind = leadPage.locator('.diff tr[data-field="instrument_type"]');
   await expect(kind.locator('th')).toHaveText('Type of instrument');
   await expect(kind.locator('.proposed')).toHaveText('Ministerial order');
-  await leadPage.getByRole('button', { name: 'Approve' }).click();
+  await approveSubmission(leadPage);
   await expect(leadPage.getByTestId('done')).toContainText('Approved and applied');
   expect((await stored())[0]).toEqual({ owner_institution: 'Test ministry of fisheries', instrument_type: 'ministerial_order' });
 

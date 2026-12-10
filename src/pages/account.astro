@@ -8,6 +8,7 @@ import ReformChip from '../components/ReformChip.astro';
 import Toast from '../components/Toast.astro';
 import { formatDateTime, isLang, LANG_COOKIE, t, type MessageKey } from '../i18n';
 import { accessEventSummary, eventPillTone } from '../lib/admin/activity-tables';
+import { env } from '../lib/env';
 import { asUser } from '../lib/server-db';
 
 const { lang, user, auth } = Astro.locals;
@@ -118,7 +119,15 @@ const saved = Astro.url.searchParams.get('saved') === '1';
           </dd>
         </div>
       </dl>
-      <p class="card-foot">{t(lang, 'account.change_note')}</p>
+      <p class="card-foot">
+        {t(lang, 'account.change_note')}
+        {env.supportEmail && (
+          <>
+            {' '}
+            <a href={`mailto:${env.supportEmail}`}>{env.supportEmail}</a>
+          </>
+        )}
+      </p>
     </section>
 
     <section class="card account-card" aria-labelledby="prefs-title">

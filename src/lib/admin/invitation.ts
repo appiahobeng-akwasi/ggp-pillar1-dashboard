@@ -34,14 +34,16 @@ export function invitationEmail(lang: Lang, input: { name: string; email: string
   const steps = [t(lang, 'invite.step_open', { url: signIn }), t(lang, 'invite.step_email', { email: input.email }), t(lang, 'invite.step_link')];
   const deadline = t(lang, 'invite.deadline', { hours: INVITE_HOURS, until: formatDateTime(input.until.toISOString(), lang) });
   const noPassword = t(lang, 'invite.no_password');
+  const tourHint = t(lang, 'invite.tour_hint');
   const footer = t(lang, 'invite.footer');
-  const text = [greeting, '', intro, role, '', ...steps.map((s, i) => `${i + 1}. ${s}`), '', deadline, noPassword, '', footer].join('\n');
+  const text = [greeting, '', intro, role, '', ...steps.map((s, i) => `${i + 1}. ${s}`), '', tourHint, '', deadline, noPassword, '', footer].join('\n');
   const li = (html: string) => `<li style="margin:0 0 8px">${html}</li>`;
   const body = [
     para(greeting),
     para(`${intro} ${role}`),
     `<ol style="margin:0 0 16px;padding-left:22px;color:#e6eee9">${li(`${escape(t(lang, 'invite.step_open_html'))} ${link(signIn, signIn)}`)}${li(escape(steps[1]!))}${li(escape(steps[2]!))}</ol>`,
     button(signIn, t(lang, 'invite.button')),
+    para(tourHint),
     callout(`${escape(deadline)} ${escape(noPassword)}`),
   ].join('');
   const html = brandedEmail({ lang, kicker: t(lang, 'email.kicker_invite'), title: subject, body, footer, baseUrl: input.baseUrl });

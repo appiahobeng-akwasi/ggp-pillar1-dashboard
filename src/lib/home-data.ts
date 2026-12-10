@@ -5,7 +5,7 @@
 import type pg from 'pg';
 import { RECENT_MAX, type RecentRow } from './home';
 
-export type HomeData = { returned: number; overdue: number; stale: number; recent: RecentRow[] };
+export type HomeData = { returned: number; stopped: number; overdue: number; stale: number; recent: RecentRow[] };
 
 /**
  * `sends`: whether this person sends updates. Only they own items and send updates, so only for
@@ -17,6 +17,13 @@ export async function loadHomeData(db: pg.ClientBase, sends: boolean): Promise<H
        select f.days_overdue, f.is_stale
          from v_delivery_flags f
         where $1 and f.owner_person_id = (select (me()).person_id) and f.status not in ('complete', 'cancelled')
+     ),
+     my_subs as materialized (
+       select s.status
+         from submissions s
+        where $1 and s.submitted_by = (select (me()).user_id)
+          and s.status in ('returned', 'rejected_by_gate')
+          and not exists (select 1 from submissions n where n.previous_submission_id = s.submission_id)
      ),
      recent as (
        (select 'update'::text as event, i.object_type as kind, i.object_id as id, i.name, i.reform_id as reform, i.is_sample,
@@ -33,10 +40,8 @@ export async function loadHomeData(db: pg.ClientBase, sends: boolean): Promise<H
          order by d.decision_date desc, d.decision_id desc
          limit $2)
      )
-     select case when $1 then (select count(*)::int from submissions s
-                                where s.submitted_by = (select (me()).user_id) and s.status in ('returned', 'rejected_by_gate')
-                                  and not exists (select 1 from submissions n where n.previous_submission_id = s.submission_id))
-                 else 0 end as returned,
+     select (select count(*) filter (where status = 'returned')::int from my_subs) as returned,
+            (select count(*) filter (where status = 'rejected_by_gate')::int from my_subs) as stopped,
             (select count(*) filter (where days_overdue > 0)::int from mine) as overdue,
             (select count(*) filter (where is_stale)::int from mine) as stale,
             coalesce((select json_agg(json_build_object('event', r.event, 'kind', r.kind, 'id', r.id, 'name', r.name, 'reform', r.reform,
@@ -46,5 +51,5 @@ export async function loadHomeData(db: pg.ClientBase, sends: boolean): Promise<H
     [sends, RECENT_MAX],
   );
   const row = rows[0];
-  return row ?? { returned: 0, overdue: 0, stale: 0, recent: [] };
+  return row ?? { returned: 0, stopped: 0, overdue: 0, stale: 0, recent: [] };
 }

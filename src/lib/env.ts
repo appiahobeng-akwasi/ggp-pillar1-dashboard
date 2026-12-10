@@ -133,6 +133,15 @@ export const env = {
   get jobsSecret(): string | undefined {
     return optional('JOBS_SECRET');
   },
+  /** Optional host-managed cron secret (for example Vercel Schedules) accepted on /api/jobs/tick. */
+  get cronSecret(): string | undefined {
+    return optional('CRON_SECRET');
+  },
+  /** Optional support email address shown on sign-in, Help and Account when configured. */
+  get supportEmail(): string | undefined {
+    const value = optional('SUPPORT_EMAIL')?.trim();
+    return value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254 ? value : undefined;
+  },
   /** S3-compatible file storage (Supabase Storage today; MinIO or AWS later). */
   get s3(): { endpoint: string; publicEndpoint: string; region: string; accessKeyId: string; secretAccessKey: string; bucket: string; forcePathStyle: boolean } {
     const endpoint = required('S3_ENDPOINT');

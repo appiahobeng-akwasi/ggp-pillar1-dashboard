@@ -135,22 +135,24 @@ describe('Services and information', () => {
 });
 
 describe('What needs you', () => {
-  const counts = { approvals: 2, returned: 1, overdue: 3, stale: 4, unread: 5 };
+  const counts = { approvals: 2, returned: 5, stopped: 3, overdue: 3, stale: 4, unread: 5 };
 
-  it('lists what applies to the role, most pressing first', () => {
-    expect(todos(homeAccess('reform_lead'), counts).map((x) => x.id)).toEqual(['approvals', 'returned', 'overdue', 'stale', 'unread']);
-    expect(todos(homeAccess('contributor'), counts).map((x) => x.id)).toEqual(['returned', 'overdue', 'stale', 'unread']);
+  it('lists what applies to the role, most pressing first, separating reviewer returns from gate stops', () => {
+    expect(todos(homeAccess('reform_lead'), counts).map((x) => x.id)).toEqual(['approvals', 'returned', 'stopped', 'overdue', 'stale', 'unread']);
+    expect(todos(homeAccess('contributor'), counts).map((x) => x.id)).toEqual(['returned', 'stopped', 'overdue', 'stale', 'unread']);
     expect(todos(homeAccess('viewer_internal'), counts).map((x) => x.id)).toEqual(['unread']);
   });
 
   it('leaves out what is zero, so nothing at all leaves the list empty', () => {
-    expect(todos(homeAccess('reform_lead'), { ...counts, approvals: 0, stale: 0 }).map((x) => x.id)).toEqual(['returned', 'overdue', 'unread']);
-    expect(todos(homeAccess('reform_lead'), { approvals: 0, returned: 0, overdue: 0, stale: 0, unread: 0 })).toEqual([]);
+    expect(todos(homeAccess('reform_lead'), { ...counts, approvals: 0, stopped: 0, stale: 0 }).map((x) => x.id)).toEqual(['returned', 'overdue', 'unread']);
+    expect(todos(homeAccess('reform_lead'), { approvals: 0, returned: 0, stopped: 0, overdue: 0, stale: 0, unread: 0 })).toEqual([]);
   });
 
   it('opens the list that holds them, as My items filters it', () => {
     const by = Object.fromEntries(todos(homeAccess('reform_lead'), counts).map((x) => [x.id, x]));
     expect(by['approvals']).toMatchObject({ n: 2, href: '/approvals' });
+    expect(by['returned']).toMatchObject({ n: 5, href: '/my-items#needs-action', key: 'home.todo_returned' });
+    expect(by['stopped']).toMatchObject({ n: 3, href: '/my-items#needs-action', key: 'home.todo_stopped' });
     expect(by['overdue']).toMatchObject({ n: 3, href: '/my-items?show=overdue' });
     expect(by['stale']).toMatchObject({ n: 4, href: '/my-items?show=stale' });
     expect(by['unread']).toMatchObject({ n: 5, href: '/notices' });

@@ -6,6 +6,7 @@
 import RichText from '../components/RichText.astro';
 import Base from '../layouts/Base.astro';
 import { t, type MessageKey } from '../i18n';
+import { env } from '../lib/env';
 import { HELP_GRANTS, PATHWAY_STAGES, SECTION_TITLES, helpAccess, helpMenu, helpNames, helpRoles, helpSections, helpTasks, richParts, type HelpSection } from '../lib/help';
 
 const { lang, user } = Astro.locals;
@@ -282,7 +283,15 @@ const choices: [MessageKey, MessageKey][] = [
             </>
           )
         }
-        <li>{t(lang, 'help.contact')}</li>
+        <li>
+          {t(lang, 'help.contact')}
+          {env.supportEmail && (
+            <>
+              {' '}
+              <a href={`mailto:${env.supportEmail}`}>{env.supportEmail}</a>
+            </>
+          )}
+        </li>
       </ul>
     </section>
   </article>

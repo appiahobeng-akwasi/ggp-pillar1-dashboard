@@ -54,7 +54,9 @@ const panelTab = params.get('panel') === 'activity' ? 'activity' : 'overview';
 type Row = MyItem & { reform_name_en: string | null; reform_name_fr: string | null };
 
 type ExceptionRow = DeliveryRow & { reform_id: string | null; owner_person_id: string | null };
-const isApprover = accessFor(user.role).approver;
+const roleAccess = accessFor(user.role);
+const isApprover = roleAccess.approver;
+const canSend = roleAccess.sends;
 
 const data = await asUser(user.claims, async (db) => {
   type MyItemsPayload = {
@@ -372,7 +374,7 @@ const ragOf = (rag: string) => label('rag', rag);
 
   {
     actions.length > 0 && (
-      <section class="needs" aria-labelledby="needs-title" data-testid="needs-action">
+      <section class="needs" id="needs-action" aria-labelledby="needs-title" data-testid="needs-action">
         <h2 id="needs-title">{t(lang, 'items.needs_title')}</h2>
         <ul>
           {actions.map((a) => (
@@ -427,8 +429,20 @@ const ragOf = (rag: string) => label('rag', rag);
   {
     shown.length === 0 ? (
       <EmptyState
-        message={show ? t(lang, 'items.empty_filtered') : t(lang, tab === 'mine' ? 'items.empty_mine' : 'items.empty')}
-        action={show ? { href: link({ show: null, page: null }), label: t(lang, 'items.show_all') } : undefined}
+        message={
+          show
+            ? t(lang, 'items.empty_filtered')
+            : tab === 'mine'
+              ? t(lang, canSend ? 'items.empty_mine' : 'items.empty_mine_viewer')
+              : t(lang, 'items.empty')
+        }
+        action={
+          show
+            ? { href: link({ show: null, page: null }), label: t(lang, 'items.show_all') }
+            : tab === 'mine' && !canSend
+              ? { href: '/executive', label: t(lang, 'items.open_executive') }
+              : undefined
+        }
       />
     ) : (
       <div class="table-wrap">

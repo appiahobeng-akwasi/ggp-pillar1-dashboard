@@ -32,7 +32,7 @@ const [shell, data] = await Promise.all([counts, asUser(user.claims, (db) => loa
 const popular = popularLinks(user.role, access);
 const services = serviceGroups(access);
 const more = moreLinks(access);
-const todo = todos(access, { approvals: shell.approvals, returned: data.returned, overdue: data.overdue, stale: data.stale, unread: shell.unread });
+const todo = todos(access, { approvals: shell.approvals, returned: data.returned, stopped: data.stopped, overdue: data.overdue, stale: data.stale, unread: shell.unread });
 const recent = recentEntries(lang, data.recent);
 ---
 

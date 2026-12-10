@@ -165,7 +165,7 @@ test('each tile is a link to its records; the high risks open the register; the 
   await expect(page.locator('[data-tile="risks"] a')).toHaveAttribute('href', '/risks?reform=RA1&level=high');
   await expect(page.locator('[data-tile="risks"] a')).toHaveAccessibleName(/^Open high risks \d+$/);
   await expect(page.locator('[data-tile="overall"] a')).toHaveAttribute('href', '#xp-progress');
-  await expect(page.locator('[data-tile="overall"] a')).toHaveAccessibleName(/^Overall reform progress \d+ of \d+ milestones completed$/);
+  await expect(page.locator('[data-tile="overall"] a')).toHaveAccessibleName(/^Milestones completed \d+ of \d+ milestones completed$/);
   // The whole tile is the target, not only the figure.
   await page.locator('[data-tile="overdue"]').click({ position: { x: 8, y: 8 } });
   await expect(page).toHaveURL(/\/executive\?reform=RA1#xp-overdue$/);

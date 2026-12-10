@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import { png } from '../support/files';
-import { chooseApprover, createAccount, query, removeTestRecords, RUN, signIn, signInAdmin } from './helpers';
+import { approveSubmission, chooseApprover, createAccount, query, removeTestRecords, RUN, signIn, signInAdmin } from './helpers';
 
 const EVIDENCE_TITLE = `Activity E2E Evidence (${RUN})`;
 
@@ -53,7 +53,7 @@ test('admin opens an evidence file, sees file_open on Activity, exports CSV and 
   const adminPage = await (await browser.newContext()).newPage();
   await signInAdmin(adminPage, admin);
   await adminPage.goto(`/approvals/${submission!.id}`);
-  await adminPage.getByRole('button', { name: 'Approve', exact: true }).click();
+  await approveSubmission(adminPage);
   await expect(adminPage.getByTestId('done')).toContainText('Approved');
 
   const [evidence] = await query<{ id: string }>('select evidence_id as id from evidence_items where title = $1', [EVIDENCE_TITLE]);

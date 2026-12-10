@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import { docx, png } from '../support/files';
-import { chooseApprover, createAccount, query, RUN, signIn, signInAdmin } from './helpers';
+import { approveSubmission, chooseApprover, createAccount, query, RUN, signIn, signInAdmin } from './helpers';
 
 const TITLE = `Signed RA1 Reform Charter (${RUN})`;
 
@@ -85,7 +85,7 @@ test('a reform lead attaches stage evidence on screen; once approved and validat
   const previewRes = await adminPage.request.get(previewSrc!);
   expect(previewRes.status()).toBe(200);
   expect(previewRes.headers()['content-type']).toMatch(/^image\//);
-  await adminPage.getByRole('button', { name: 'Approve', exact: true }).click();
+  await approveSubmission(adminPage);
   await expect(adminPage.getByTestId('done')).toContainText('Approved');
 
   // Back on Pathway: evidence shows as linked (Not yet validated), stage gate still open (0 of 1).
