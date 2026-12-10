@@ -1,0 +1,493 @@
+---
+// Files (decision 218): searchable list of every stored file and evidence web link across the
+// platform (evidence_items, unlinked evidence_uploads, upload_batches, publications with file_path),
+// with totals by kind, safe access-checked links and metadata-only CSV export.
+// Admins only (super_admin and programme_admin with MFA aal2). Zero new client JS.
+import EmptyState from '../../components/EmptyState.astro';
+import Icon from '../../components/Icon.astro';
+import Base from '../../layouts/Base.astro';
+import { formatDate, formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
+import { FILES_PAGE_SIZE, loadFilesPage } from '../../lib/admin/files';
+import {
+  ACCESS_LEVEL_KEYS,
+  ACCESS_LEVELS,
+  FILE_KIND_KEYS,
+  FILE_KINDS,
+  FILE_TYPE_KEYS,
+  FILE_TYPES,
+  fileOpenHref,
+  filesHref,
+  formatBytes,
+  hasActiveFilesFilters,
+  isAccessLevel,
+  isValidationStatus,
+  kindPillTone,
+  LINKED_TYPE_KEYS,
+  linkedObjectHref,
+  shortSha256,
+  VALIDATION_KEYS,
+  VALIDATION_STATUSES,
+  validationPillTone,
+  type FilesFilters,
+} from '../../lib/admin/files-filters';
+import { ADMIN_ROLES } from '../../lib/admin/users';
+
+const { lang, user } = Astro.locals;
+if (!user) {
+  const next = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/sign-in?next=${next}`, 303);
+}
+const allowed = ADMIN_ROLES.includes(user.role);
+if (!allowed) Astro.response.status = 403;
+
+const data = allowed ? await loadFilesPage(user.claims, Astro.url.searchParams, lang) : null;
+const filters = data?.filters ?? null;
+
+function dateRangeLabel(f: FilesFilters): string {
+  if (f.from && f.to) {
+    return t(lang, 'admin.activity_range_between', {
+      from: formatDate(f.from, lang),
+      to: formatDate(f.to, lang),
+    });
+  }
+  if (f.from) {
+    return t(lang, 'admin.activity_range_from', { from: formatDate(f.from, lang) });
+  }
+  if (f.to) {
+    return t(lang, 'admin.activity_range_to', { to: formatDate(f.to, lang) });
+  }
+  return t(lang, 'admin.activity_range_all');
+}
+
+function countAndSize(count: number, bytes: number): string {
+  const countText =
+    count === 1
+      ? t(lang, 'admin.files_total_count_one')
+      : t(lang, 'admin.files_total_count', { n: formatNumber(count, lang) });
+  if (bytes <= 0) return countText;
+  return t(lang, 'admin.files_total_size', { count: countText, size: formatBytes(bytes, lang) });
+}
+
+function linkedLabel(objectType: string, objectId: string): string {
+  const shortId = objectType === 'submission' && objectId.length > 8 ? objectId.slice(0, 8) : objectId;
+  const key = LINKED_TYPE_KEYS[objectType];
+  return key ? `${t(lang, key)} ${shortId}` : shortId;
+}
+
+const csvHref = filters ? filesHref('/admin/files.csv', filters) : '/admin/files.csv';
+const clearHref = filters ? filesHref('/admin/files', filters, { clearFilters: true }) : '/admin/files';
+const newestHref = filters ? filesHref('/admin/files', filters, { cursor: null }) : '/admin/files';
+const olderHref =
+  filters && data?.nextCursor ? filesHref('/admin/files', filters, { cursor: data.nextCursor }) : null;
+const isFiltered = filters ? hasActiveFilesFilters(filters) : false;
+---
+
+<Base title={t(lang, 'admin.files_title')}>
+  <p><a href="/admin">{t(lang, 'admin.back_hub')}</a></p>
+  {
+    !data || !filters ? (
+      <>
+        <div class="page-head">
+          <h1>{t(lang, 'admin.files_title')}</h1>
+        </div>
+        <p class="notice" data-testid="not-allowed">{t(lang, 'admin.not_allowed')}</p>
+      </>
+    ) : (
+      <>
+        <div class="page-head with-action files-head">
+          <div>
+            <h1>{t(lang, 'admin.files_title')}</h1>
+            <p>{t(lang, 'admin.files_intro')}</p>
+          </div>
+          <a class="btn btn-secondary head-action" href={csvHref} data-testid="export-files-csv">
+            <Icon name="download" />
+            {t(lang, 'admin.files_export_csv')}
+          </a>
+        </div>
+
+        {data.totalCount > 0 && (
+          <ul class="figures files-totals" data-testid="files-totals">
+            <li>
+              {t(lang, 'admin.files_total_label')}
+              <strong class="total-figure">{countAndSize(data.totalCount, data.totalBytes)}</strong>
+            </li>
+            {data.byKind.map((item) => (
+              <li data-kind={item.kind}>
+                <a href={filesHref('/admin/files', filters, { kind: item.kind, cursor: null })} class="total-kind-link">
+                  {t(lang, FILE_KIND_KEYS[item.kind])}
+                </a>
+                <strong class="total-figure">{countAndSize(item.count, item.bytes)}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form method="get" action="/admin/files" class="filters files-filters" data-testid="files-filters">
+          <div class="filter-field">
+            <label for="f-q">{t(lang, 'admin.files_filter_q')}</label>
+            <input
+              id="f-q"
+              name="q"
+              type="search"
+              value={filters.q ?? ''}
+              placeholder={t(lang, 'admin.files_filter_q_placeholder')}
+            />
+          </div>
+
+          <div class="filter-field">
+            <label for="f-kind">{t(lang, 'admin.files_filter_kind')}</label>
+            <select id="f-kind" name="kind">
+              <option value="">{t(lang, 'admin.files_filter_kind_all')}</option>
+              {FILE_KINDS.map((k) => (
+                <option value={k} selected={filters.kind === k}>
+                  {t(lang, FILE_KIND_KEYS[k])}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="f-reform">{t(lang, 'admin.files_filter_reform')}</label>
+            <select id="f-reform" name="reform">
+              <option value="">{t(lang, 'admin.files_filter_reform_all')}</option>
+              {data.reforms.map((r) => (
+                <option value={r.id} selected={filters.reform === r.id}>
+                  {r.id}: {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="f-type">{t(lang, 'admin.files_filter_type')}</label>
+            <select id="f-type" name="type">
+              <option value="">{t(lang, 'admin.files_filter_type_all')}</option>
+              {FILE_TYPES.map((ft) => (
+                <option value={ft} selected={filters.fileType === ft}>
+                  {t(lang, FILE_TYPE_KEYS[ft])}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="f-uploaded-by">{t(lang, 'admin.files_filter_uploaded_by')}</label>
+            <select id="f-uploaded-by" name="uploaded_by">
+              <option value="">{t(lang, 'admin.files_filter_uploaded_by_all')}</option>
+              {data.people.map((p) => (
+                <option value={p.userId} selected={filters.uploadedBy === p.userId}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="f-validation">{t(lang, 'admin.files_filter_validation')}</label>
+            <select id="f-validation" name="validation">
+              <option value="">{t(lang, 'admin.files_filter_validation_all')}</option>
+              {VALIDATION_STATUSES.map((vs) => (
+                <option value={vs} selected={filters.validation === vs}>
+                  {t(lang, VALIDATION_KEYS[vs])}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="f-access">{t(lang, 'admin.files_filter_access')}</label>
+            <select id="f-access" name="access">
+              <option value="">{t(lang, 'admin.files_filter_access_all')}</option>
+              {ACCESS_LEVELS.map((al) => (
+                <option value={al} selected={filters.access === al}>
+                  {t(lang, ACCESS_LEVEL_KEYS[al])}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="f-from">{t(lang, 'admin.files_filter_from')}</label>
+            <input id="f-from" name="from" type="date" value={filters.from ?? ''} />
+          </div>
+
+          <div class="filter-field">
+            <label for="f-to">{t(lang, 'admin.files_filter_to')}</label>
+            <input id="f-to" name="to" type="date" value={filters.to ?? ''} />
+          </div>
+
+          <div class="filter-actions">
+            <button class="btn" type="submit">{t(lang, 'admin.files_apply')}</button>
+            {isFiltered && (
+              <a class="btn btn-secondary" href={clearHref}>
+                {t(lang, 'admin.files_clear')}
+              </a>
+            )}
+          </div>
+        </form>
+
+        <div class="files-summary" data-testid="files-summary">
+          <p>
+            {data.totalCount === 1
+              ? t(lang, 'admin.files_summary_one', { range: dateRangeLabel(filters) })
+              : t(lang, 'admin.files_summary', {
+                  n: formatNumber(data.totalCount, lang),
+                  range: dateRangeLabel(filters),
+                })}
+          </p>
+          {data.totalCount > FILES_PAGE_SIZE && (
+            <p class="muted">{t(lang, 'admin.files_showing_page', { size: FILES_PAGE_SIZE })}</p>
+          )}
+        </div>
+
+        {data.rows.length === 0 ? (
+          <EmptyState
+            icon="file"
+            title={t(lang, 'admin.files_empty_title')}
+            message={isFiltered ? t(lang, 'admin.files_empty_message') : t(lang, 'admin.files_empty_none')}
+            action={isFiltered ? { href: clearHref, label: t(lang, 'admin.files_clear') } : undefined}
+          />
+        ) : (
+          <div class="table-wrap">
+            <table class="data-table files-table" data-testid="files-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t(lang, 'admin.files_col_kind')}</th>
+                  <th scope="col">{t(lang, 'admin.files_col_title')}</th>
+                  <th scope="col">{t(lang, 'admin.files_col_type')}</th>
+                  <th scope="col" class="number">{t(lang, 'admin.files_col_size')}</th>
+                  <th scope="col">{t(lang, 'admin.files_col_uploaded_by')}</th>
+                  <th scope="col">{t(lang, 'admin.files_col_uploaded_on')}</th>
+                  <th scope="col">{t(lang, 'admin.files_col_linked')}</th>
+                  <th scope="col">{t(lang, 'admin.files_col_access')}</th>
+                  <th scope="col">{t(lang, 'admin.files_col_validation')}</th>
+                  <th scope="col">{t(lang, 'admin.files_col_sha256')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((row) => {
+                  const links = fileOpenHref(row.kind, row.itemId);
+                  const primaryHref = links.view ?? links.open;
+                  const shortHash = shortSha256(row.fileSha256);
+                  const showFileName = row.fileName && row.fileName !== row.title;
+                  return (
+                    <tr data-kind={row.kind} data-item-id={row.itemId}>
+                      <td class="col-kind">
+                        <span class={`pill pill-${kindPillTone(row.kind)}`}>
+                          {t(lang, FILE_KIND_KEYS[row.kind])}
+                        </span>
+                      </td>
+                      <td class="col-title">
+                        {primaryHref ? (
+                          <a href={primaryHref} class="file-title-link">
+                            {row.title}
+                          </a>
+                        ) : (
+                          <span class="file-title-link">{row.title}</span>
+                        )}
+                        <span class="sub">
+                          <code>{row.kind === 'evidence' || row.kind === 'publication' ? row.itemId : row.itemId.slice(0, 8)}</code>
+                          {showFileName && (
+                            <>
+                              {' · '}
+                              {row.fileName}
+                            </>
+                          )}
+                        </span>
+                        <span class="file-actions">
+                          {links.view && (
+                            <a href={links.view}>{t(lang, 'admin.files_open_view')}</a>
+                          )}
+                          {links.view && links.open && ' · '}
+                          {links.open && (
+                            <a href={links.open} rel={row.isWebLink ? 'noopener noreferrer' : undefined}>
+                              {row.isWebLink ? t(lang, 'admin.files_open_link') : t(lang, 'admin.files_open_download')}
+                            </a>
+                          )}
+                        </span>
+                      </td>
+                      <td class="col-type">
+                        {t(lang, FILE_TYPE_KEYS[row.fileType])}
+                      </td>
+                      <td class="number col-size">
+                        {row.fileBytes !== null ? formatBytes(row.fileBytes, lang) : ''}
+                      </td>
+                      <td class="col-uploader">
+                        {row.uploadedBy ? (
+                          <a href={`/admin/users/${row.uploadedBy}`}>{row.uploaderName ?? ''}</a>
+                        ) : (
+                          row.uploaderName ?? ''
+                        )}
+                      </td>
+                      <td class="col-when">
+                        <time datetime={row.uploadedAt}>{formatDateTime(row.uploadedAt, lang)}</time>
+                      </td>
+                      <td class="col-linked">
+                        {row.reformIds.length > 0 && (
+                          <div class="linked-reforms">
+                            {row.reformIds.map((rid) => (
+                              <a href={`/pathway?reform=${encodeURIComponent(rid)}`} class="pill pill-grey">
+                                {rid}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                        {row.linkedRecords.length > 0 && (
+                          <ul class="linked-list">
+                            {row.linkedRecords.map((lr) => {
+                              const href = linkedObjectHref(lr.objectType, lr.objectId);
+                              const label = linkedLabel(lr.objectType, lr.objectId);
+                              return (
+                                <li>
+                                  {href ? <a href={href}>{label}</a> : <span>{label}</span>}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </td>
+                      <td class="col-access">
+                        {row.accessLevel && isAccessLevel(row.accessLevel) && (
+                          <span class="badge">{t(lang, ACCESS_LEVEL_KEYS[row.accessLevel])}</span>
+                        )}
+                      </td>
+                      <td class="col-validation">
+                        {row.validationStatus && isValidationStatus(row.validationStatus) && (
+                          <span class={`pill pill-${validationPillTone(row.validationStatus)}`}>
+                            {t(lang, VALIDATION_KEYS[row.validationStatus] as MessageKey)}
+                          </span>
+                        )}
+                      </td>
+                      <td class="col-sha">
+                        {shortHash && row.fileSha256 && (
+                          <code class="sha-short" title={row.fileSha256}>
+                            {shortHash}
+                          </code>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {(filters.cursor || olderHref) && (
+          <nav class="pager" aria-label={t(lang, 'admin.files_pager_label')} data-testid="files-pager">
+            {filters.cursor && (
+              <a class="btn btn-secondary" href={newestHref}>
+                {t(lang, 'admin.files_pager_newest')}
+              </a>
+            )}
+            {olderHref && (
+              <a class="btn btn-secondary" href={olderHref}>
+                {t(lang, 'admin.files_pager_older')}
+              </a>
+            )}
+          </nav>
+        )}
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .files-head > div {
+    flex: 1 1 26rem;
+    min-width: 0;
+  }
+  .files-totals .total-figure {
+    font-size: 1.15rem;
+    margin-top: var(--space-1);
+  }
+  .total-kind-link {
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+  .total-kind-link:hover {
+    color: var(--color-link);
+    text-decoration: underline;
+  }
+  .files-filters .filter-field {
+    min-width: 0;
+    max-width: 15rem;
+    flex: 1 1 10.5rem;
+  }
+  @media (max-width: 600px) {
+    .files-filters .filter-field {
+      max-width: 100%;
+      flex-basis: 100%;
+    }
+  }
+  .files-filters .filter-field select,
+  .files-filters .filter-field input {
+    width: 100%;
+    max-width: 100%;
+  }
+  .files-filters .filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  .files-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+    font-size: var(--text-sm);
+  }
+  .files-summary p {
+    margin: 0;
+  }
+  .files-table th,
+  .files-table td {
+    padding: var(--space-3);
+    vertical-align: top;
+  }
+  .col-title {
+    min-width: 13rem;
+  }
+  .file-title-link {
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .file-actions {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+  }
+  .col-when,
+  .col-size,
+  .col-type {
+    white-space: nowrap;
+  }
+  .col-linked {
+    min-width: 10rem;
+  }
+  .linked-reforms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-bottom: var(--space-1);
+  }
+  .linked-reforms a {
+    text-decoration: none;
+  }
+  .linked-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: var(--text-xs);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .sha-short {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+</style>

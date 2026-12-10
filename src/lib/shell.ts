@@ -98,7 +98,8 @@ export function shouldPrefetchShellCounts(method: string, pathname: string): boo
   if (/^\/(reports|reviews)\/.+\/(download|pptx|print)\/?$/.test(pathname)) return false;
   if (/^\/approvals\/[^/]+\/file\/?$/.test(pathname)) return false;
   if (/^\/uploads\/([^/]+\/gaps\.csv|template\.xlsx)\/?$/.test(pathname)) return false;
-  if (pathname === '/admin/activity.csv') return false;
+  if (pathname === '/admin/activity.csv' || pathname === '/admin/files.csv') return false;
+  if (/^\/admin\/files\/(batch|publication)\/[^/]+\/?$/.test(pathname)) return false;
   return true;
 }
 

@@ -293,6 +293,10 @@ export function accessObjectHref(objectType: string | null, objectId: string | n
     case 'submission_file':
     case 'upload_gaps_export':
       return isUuid(id) ? `/approvals/${enc}` : null;
+    case 'upload_batch':
+      return isUuid(id) ? `/admin/files/batch/${enc}` : null;
+    case 'publication':
+      return `/admin/files/publication/${enc}`;
     default:
       return null;
   }
