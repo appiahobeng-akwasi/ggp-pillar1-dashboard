@@ -1,13 +1,14 @@
 ---
-// Files (decision 218): searchable list of every stored file and evidence web link across the
+// Files (decisions 218 and 222): searchable list of stored files and evidence web links across the
 // platform (evidence_items, unlinked evidence_uploads, upload_batches, publications with file_path),
 // with totals by kind, safe access-checked links and metadata-only CSV export.
-// Admins only (super_admin and programme_admin with MFA aal2). Zero new client JS.
+// Admins (aal2) see all four kinds; MERL officers see approved evidence items only (enforced in
+// Postgres). Zero new client JS.
 import EmptyState from '../../components/EmptyState.astro';
 import Icon from '../../components/Icon.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
-import { FILES_PAGE_SIZE, loadFilesPage } from '../../lib/admin/files';
+import { canReadFiles, FILES_PAGE_SIZE, loadFilesPage } from '../../lib/admin/files';
 import {
   ACCESS_LEVEL_KEYS,
   ACCESS_LEVELS,
@@ -37,7 +38,9 @@ if (!user) {
   const next = encodeURIComponent(Astro.url.pathname + Astro.url.search);
   return Astro.redirect(`/sign-in?next=${next}`, 303);
 }
-const allowed = ADMIN_ROLES.includes(user.role);
+const isAdmin = ADMIN_ROLES.includes(user.role);
+const allowed = canReadFiles(user.role);
+const evidenceOnly = allowed && !isAdmin;
 if (!allowed) Astro.response.status = 403;
 
 const data = allowed ? await loadFilesPage(user.claims, Astro.url.searchParams, lang) : null;
@@ -83,7 +86,13 @@ const isFiltered = filters ? hasActiveFilesFilters(filters) : false;
 ---
 
 <Base title={t(lang, 'admin.files_title')}>
-  <p><a href="/admin">{t(lang, 'admin.back_hub')}</a></p>
+  <p>
+    {evidenceOnly ? (
+      <a href="/evidence">{t(lang, 'evidence.validation_title')}</a>
+    ) : (
+      <a href="/admin">{t(lang, 'admin.back_hub')}</a>
+    )}
+  </p>
   {
     !data || !filters ? (
       <>
@@ -97,7 +106,7 @@ const isFiltered = filters ? hasActiveFilesFilters(filters) : false;
         <div class="page-head with-action files-head">
           <div>
             <h1>{t(lang, 'admin.files_title')}</h1>
-            <p>{t(lang, 'admin.files_intro')}</p>
+            <p>{t(lang, evidenceOnly ? 'admin.files_intro_merl' : 'admin.files_intro')}</p>
           </div>
           <a class="btn btn-secondary head-action" href={csvHref} data-testid="export-files-csv">
             <Icon name="download" />
@@ -105,20 +114,25 @@ const isFiltered = filters ? hasActiveFilesFilters(filters) : false;
           </a>
         </div>
 
+        {evidenceOnly && (
+          <p class="notice" data-testid="files-merl-scope">{t(lang, 'admin.files_merl_scope_note')}</p>
+        )}
+
         {data.totalCount > 0 && (
           <ul class="figures files-totals" data-testid="files-totals">
             <li>
               {t(lang, 'admin.files_total_label')}
               <strong class="total-figure">{countAndSize(data.totalCount, data.totalBytes)}</strong>
             </li>
-            {data.byKind.map((item) => (
-              <li data-kind={item.kind}>
-                <a href={filesHref('/admin/files', filters, { kind: item.kind, cursor: null })} class="total-kind-link">
-                  {t(lang, FILE_KIND_KEYS[item.kind])}
-                </a>
-                <strong class="total-figure">{countAndSize(item.count, item.bytes)}</strong>
-              </li>
-            ))}
+            {!evidenceOnly &&
+              data.byKind.map((item) => (
+                <li data-kind={item.kind}>
+                  <a href={filesHref('/admin/files', filters, { kind: item.kind, cursor: null })} class="total-kind-link">
+                    {t(lang, FILE_KIND_KEYS[item.kind])}
+                  </a>
+                  <strong class="total-figure">{countAndSize(item.count, item.bytes)}</strong>
+                </li>
+              ))}
           </ul>
         )}
 
@@ -134,17 +148,19 @@ const isFiltered = filters ? hasActiveFilesFilters(filters) : false;
             />
           </div>
 
-          <div class="filter-field">
-            <label for="f-kind">{t(lang, 'admin.files_filter_kind')}</label>
-            <select id="f-kind" name="kind">
-              <option value="">{t(lang, 'admin.files_filter_kind_all')}</option>
-              {FILE_KINDS.map((k) => (
-                <option value={k} selected={filters.kind === k}>
-                  {t(lang, FILE_KIND_KEYS[k])}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!evidenceOnly && (
+            <div class="filter-field">
+              <label for="f-kind">{t(lang, 'admin.files_filter_kind')}</label>
+              <select id="f-kind" name="kind">
+                <option value="">{t(lang, 'admin.files_filter_kind_all')}</option>
+                {FILE_KINDS.map((k) => (
+                  <option value={k} selected={filters.kind === k}>
+                    {t(lang, FILE_KIND_KEYS[k])}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div class="filter-field">
             <label for="f-reform">{t(lang, 'admin.files_filter_reform')}</label>
@@ -313,7 +329,7 @@ const isFiltered = filters ? hasActiveFilesFilters(filters) : false;
                         {row.fileBytes !== null ? formatBytes(row.fileBytes, lang) : ''}
                       </td>
                       <td class="col-uploader">
-                        {row.uploadedBy ? (
+                        {isAdmin && row.uploadedBy ? (
                           <a href={`/admin/users/${row.uploadedBy}`}>{row.uploaderName ?? ''}</a>
                         ) : (
                           row.uploaderName ?? ''

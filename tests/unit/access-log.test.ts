@@ -14,7 +14,14 @@ vi.mock('../../src/lib/errors', () => ({
   logError: (...args: unknown[]) => logErrorMock(...args),
 }));
 
-const { hashEmail, logAccess, shortenIp, shortenUserAgent } = await import('../../src/lib/security/access-log');
+const {
+  auditUnavailableResponse,
+  hashEmail,
+  logAccess,
+  requiresAuditBeforeServing,
+  shortenIp,
+  shortenUserAgent,
+} = await import('../../src/lib/security/access-log');
 
 describe('shortenIp (data minimisation)', () => {
   it('truncates IPv4 addresses to /24', () => {
@@ -136,13 +143,14 @@ describe('logAccess', () => {
       },
     });
 
-    await logAccess(req, '10.0.0.1', {
+    const ok = await logAccess(req, '10.0.0.1', {
       eventType: 'file_open',
       userId: '11111111-1111-4111-8111-111111111111',
       objectType: 'evidence',
       objectId: 'EV-001',
       detail: { label: 'Decree', inline: false },
     });
+    expect(ok).toBe(true);
 
     expect(queryMock).toHaveBeenCalledTimes(1);
     const [sql, params] = queryMock.mock.calls[0]!;
@@ -160,12 +168,12 @@ describe('logAccess', () => {
     expect(logErrorMock).not.toHaveBeenCalled();
   });
 
-  it('fails open when logging fails, recording the failure in error_log without throwing', async () => {
+  it('returns false and records the failure in error_log without throwing when logging fails', async () => {
     queryMock.mockRejectedValue(new Error('connection reset'));
     logErrorMock.mockResolvedValue('E-TEST01');
     const req = new Request('https://ggpdashboard.org/auth/confirm', { method: 'POST' });
 
-    await expect(logAccess(req, '41.243.12.77', { eventType: 'sign_in', userId: '11111111-1111-4111-8111-111111111111' })).resolves.toBeUndefined();
+    await expect(logAccess(req, '41.243.12.77', { eventType: 'sign_in', userId: '11111111-1111-4111-8111-111111111111' })).resolves.toBe(false);
 
     expect(logErrorMock).toHaveBeenCalledTimes(1);
     expect(logErrorMock.mock.calls[0]![0]).toMatchObject({
@@ -175,5 +183,28 @@ describe('logAccess', () => {
       userId: '11111111-1111-4111-8111-111111111111',
       detail: { subsystem: 'access_log', eventType: 'sign_in' },
     });
+  });
+});
+
+describe('risk-tiered audit enforcement (decision 221)', () => {
+  it('fails closed on restricted, internal and unknown classifications, and fails open on public/external', () => {
+    expect(requiresAuditBeforeServing('restricted')).toBe(true);
+    expect(requiresAuditBeforeServing('internal')).toBe(true);
+    expect(requiresAuditBeforeServing(null)).toBe(true);
+    expect(requiresAuditBeforeServing(undefined)).toBe(true);
+    expect(requiresAuditBeforeServing('')).toBe(true);
+    expect(requiresAuditBeforeServing('public')).toBe(false);
+    expect(requiresAuditBeforeServing('external')).toBe(false);
+  });
+
+  it('builds a translated non-cacheable 503 response when audit logging is unavailable', async () => {
+    const enRes = auditUnavailableResponse('en');
+    expect(enRes.status).toBe(503);
+    expect(enRes.headers.get('cache-control')).toBe('no-store');
+    expect(await enRes.text()).toContain('could not record access');
+
+    const frRes = auditUnavailableResponse('fr');
+    expect(frRes.status).toBe(503);
+    expect(await frRes.text()).toContain("Impossible d'enregistrer");
   });
 });

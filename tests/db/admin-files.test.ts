@@ -29,7 +29,9 @@ afterAll(async () => {
 });
 
 const ADMINS: UserKey[] = ['super_admin', 'programme_admin', 'programme_admin_2'];
-const NON_ADMINS: UserKey[] = (Object.keys(FIXTURE_USERS) as UserKey[]).filter((k) => !ADMINS.includes(k));
+const OTHER_NON_ADMINS: UserKey[] = (Object.keys(FIXTURE_USERS) as UserKey[]).filter(
+  (k) => !ADMINS.includes(k) && k !== 'merl',
+);
 
 const SHA_1 = '1'.repeat(64);
 const SHA_2 = '2'.repeat(64);
@@ -139,20 +141,42 @@ describe('admin_files* access control (decision 218)', () => {
         await actAs(client, users[key], { aal: 'aal1' });
         expect((await client.query(`select item_id from admin_files()`)).rows, `${key} aal1 list`).toHaveLength(0);
         expect((await client.query(`select kind from admin_files_summary()`)).rows, `${key} aal1 summary`).toHaveLength(0);
+        expect((await client.query(`select user_id from admin_files_uploaders()`)).rows, `${key} aal1 uploaders`).toHaveLength(0);
         expect((await client.query(`select file_path from admin_batch_file($1)`, [ids.batchId])).rows, `${key} aal1 batch`).toHaveLength(0);
         expect((await client.query(`select file_path from admin_publication_file($1)`, [ids.publicationId])).rows, `${key} aal1 pub`).toHaveLength(0);
       }
 
-      for (const key of NON_ADMINS) {
+      // MERL officers see approved evidence items ONLY (decision 222); never uploads, batches or publications.
+      await actAs(client, users.merl);
+      const merlList = await client.query<{ kind: string; item_id: string }>(`select kind, item_id from admin_files()`);
+      expect(merlList.rows.length).toBeGreaterThanOrEqual(2);
+      expect(merlList.rows.every((r) => r.kind === 'evidence')).toBe(true);
+      expect(merlList.rows.map((r) => r.item_id)).toEqual(expect.arrayContaining(['EV-951', 'EV-952']));
+      for (const forbiddenKind of ['upload', 'batch', 'publication']) {
+        expect((await client.query(`select item_id from admin_files(p_kind => $1)`, [forbiddenKind])).rows, `merl ${forbiddenKind}`).toHaveLength(0);
+      }
+      const merlSummary = await client.query<{ kind: string }>(`select kind from admin_files_summary()`);
+      expect(merlSummary.rows.map((r) => r.kind)).toEqual(['evidence']);
+      const merlUploaders = await client.query<{ user_id: string }>(`select user_id from admin_files_uploaders()`);
+      expect(merlUploaders.rows.map((r) => r.user_id)).toEqual(expect.arrayContaining([users.lead_ra1.userId, users.merl.userId]));
+      // contributor_ra1 only has an unapproved upload, NOT an evidence_item, so must not appear in MERL uploaders.
+      expect(merlUploaders.rows.map((r) => r.user_id)).not.toContain(users.contributor_ra1.userId);
+      // Batch and publication download lookups remain strictly admin-only.
+      expect((await client.query(`select file_path from admin_batch_file($1)`, [ids.batchId])).rows).toHaveLength(0);
+      expect((await client.query(`select file_path from admin_publication_file($1)`, [ids.publicationId])).rows).toHaveLength(0);
+
+      for (const key of OTHER_NON_ADMINS) {
         await actAs(client, users[key]);
         expect((await client.query(`select item_id from admin_files()`)).rows, `${key} list`).toHaveLength(0);
         expect((await client.query(`select kind from admin_files_summary()`)).rows, `${key} summary`).toHaveLength(0);
+        expect((await client.query(`select user_id from admin_files_uploaders()`)).rows, `${key} uploaders`).toHaveLength(0);
         expect((await client.query(`select file_path from admin_batch_file($1)`, [ids.batchId])).rows, `${key} batch`).toHaveLength(0);
         expect((await client.query(`select file_path from admin_publication_file($1)`, [ids.publicationId])).rows, `${key} pub`).toHaveLength(0);
       }
 
       await actAs(client, randomUUID());
       expect((await client.query(`select item_id from admin_files()`)).rows).toHaveLength(0);
+      expect((await client.query(`select user_id from admin_files_uploaders()`)).rows).toHaveLength(0);
       expect((await client.query(`select file_path from admin_batch_file($1)`, [ids.batchId])).rows).toHaveLength(0);
     });
   });

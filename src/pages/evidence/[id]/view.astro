@@ -11,7 +11,7 @@ import { evidenceFile } from '../../../lib/evidence/access';
 import { loadPreview } from '../../../lib/evidence/open';
 import { safeExternalUrl } from '../../../lib/evidence/url';
 import { mayValidateEvidence } from '../../../lib/evidence/validate';
-import { logAccess } from '../../../lib/security/access-log';
+import { logAccess, requiresAuditBeforeServing } from '../../../lib/security/access-log';
 
 const { lang, user } = Astro.locals;
 const id = Astro.params['id'] ?? '';
@@ -20,16 +20,22 @@ if (!user) return Astro.redirect(`/sign-in?next=${encodeURIComponent(`/evidence/
 const record = /^EV-\d{3,4}$/.test(id) ? await evidenceFile(user.claims, id) : null;
 if (!record) Astro.response.status = 404;
 const sheet = Number(Astro.url.searchParams.get('sheet') ?? '0');
-const preview = record?.file ? await loadPreview(record.file.path, Number.isInteger(sheet) ? sheet : 0) : null;
+let preview = record?.file ? await loadPreview(record.file.path, Number.isInteger(sheet) ? sheet : 0) : null;
+let previewAuditBlocked = false;
 // Photos and PDFs log when the browser loads ?inline=1; workbooks and Word files are read here on the server.
 if (record?.file && preview && (preview.kind === 'sheet' || preview.kind === 'document')) {
-  await logAccess(Astro.request, Astro.clientAddress, {
+  const logged = await logAccess(Astro.request, Astro.clientAddress, {
     eventType: 'file_preview',
     userId: user.userId,
     objectType: 'evidence',
     objectId: record.evidenceId,
     detail: { label: record.file.label, inline: true, format: preview.kind },
   });
+  if (!logged && requiresAuditBeforeServing(record.accessLevel)) {
+    preview = null;
+    previewAuditBlocked = true;
+    Astro.response.status = 503;
+  }
 }
 const link = record && !record.file && user.role !== 'viewer_counterpart' ? safeExternalUrl(record.externalUrl) : null;
 const size = (bytes: number) => (bytes < 1024 * 1024 ? t(lang, 'approvals.size_kb', { n: Math.max(1, Math.round(bytes / 1024)) }) : t(lang, 'approvals.size_mb', { n: (bytes / (1024 * 1024)).toFixed(1) }));
@@ -94,7 +100,11 @@ try {
           )}
         </dl>
 
-        {record.file && preview ? (
+        {previewAuditBlocked ? (
+          <p class="error" role="alert" data-testid="audit-unavailable">
+            {t(lang, 'errors.access_log_unavailable')}
+          </p>
+        ) : record.file && preview ? (
           <div class="view-preview">
             <FilePreview
               preview={preview}

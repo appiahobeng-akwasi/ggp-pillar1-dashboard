@@ -7,7 +7,7 @@ import { adminBatchFile } from '../../../../lib/admin/files';
 import { ADMIN_ROLES } from '../../../../lib/admin/users';
 import { fileResponse } from '../../../../lib/evidence/open';
 import { isUuid } from '../../../../lib/http';
-import { logAccess } from '../../../../lib/security/access-log';
+import { auditUnavailableResponse, logAccess } from '../../../../lib/security/access-log';
 
 export const GET: APIRoute = async ({ params, locals, request, clientAddress }) => {
   const user = locals.user;
@@ -20,13 +20,13 @@ export const GET: APIRoute = async ({ params, locals, request, clientAddress }) 
   const found = await adminBatchFile(user.claims, batchId);
   if (!found) return new Response(null, { status: 404 });
 
-  const response = await fileResponse(found.path, found.label, false);
-  await logAccess(request, clientAddress, {
+  const logged = await logAccess(request, clientAddress, {
     eventType: 'file_open',
     userId: user.userId,
     objectType: 'upload_batch',
     objectId: batchId,
     detail: { label: found.label, inline: false },
   });
-  return response;
+  if (!logged) return auditUnavailableResponse(locals.lang);
+  return fileResponse(found.path, found.label, false);
 };

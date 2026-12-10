@@ -46,7 +46,7 @@ Even when there are no flags, switch to the **Changes** tab and filter for the l
 
 1. **User account** and **User reform access**: confirm every new account, role change or reform scope change matches an approved onboarding request.
 2. **Authenticator app**: confirm every authenticator reset had a matching request from that administrator.
-3. **Log retention setting**: confirm `access_events_keep_months` still matches the period agreed by ASI and FCDO (blank = keep everything until agreed).
+3. **Log retention setting**: confirm `access_events_keep_months` still matches the agreed retention policy (24 months by default under UK GDPR storage limitation and two FCDO Annual Review cycles; `audit_log` is kept permanently while live and archived for 7 years post-programme).
 4. **Submission**: spot-check any break-glass approval by a super administrator and confirm its reason was noted at the weekly review.
 
 ## 4. Check backups and log retention

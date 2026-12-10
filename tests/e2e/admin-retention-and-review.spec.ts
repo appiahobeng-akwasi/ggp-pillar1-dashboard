@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 import { createAccount, query, signIn, signInAdmin } from './helpers';
 
 test.afterAll(async () => {
-  // Always restore log_retention to its default (keep everything) if a test left it set.
-  await query("update log_retention set access_events_keep_months = null where setting_key = 'default'");
+  // Always restore log_retention to its 24-month default (decision 223).
+  await query("update log_retention set access_events_keep_months = 24 where setting_key = 'default'");
 });
 
 test('super admin sees Last 30 days summary, updates and clears log retention, and sees the change in Changes', async ({ browser }) => {
@@ -28,10 +28,10 @@ test('super admin sees Last 30 days summary, updates and clears log retention, a
   await expect(page).toHaveURL(/tab=sign_ins/);
   await expect(page).toHaveURL(/event=sign_in/);
 
-  // Return to /admin/activity and update retention to 12 months.
+  // Return to /admin/activity and verify 24-month default, then update to 12 months.
   await page.goto('/admin/activity');
   const retention = page.getByTestId('log-retention');
-  await expect(retention.getByTestId('retention-status')).toContainText('kept indefinitely');
+  await expect(retention.getByTestId('retention-status')).toContainText('older than 24 months');
 
   const form = retention.getByTestId('retention-form');
   await form.locator('input[name="access_events_keep_months"]').fill('12');
@@ -45,10 +45,14 @@ test('super admin sees Last 30 days summary, updates and clears log retention, a
   await page.goto('/admin/activity?table=log_retention');
   await expect(page.getByTestId('activity-changes')).toContainText('access_events_keep_months');
 
-  // Clear retention back to blank ("keep everything").
+  // Clear retention to blank ("keep everything"), then restore to 24 months.
   await page.getByTestId('retention-form').locator('input[name="access_events_keep_months"]').fill('');
   await page.getByTestId('retention-form').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByTestId('retention-status')).toContainText('kept indefinitely');
+
+  await page.getByTestId('retention-form').locator('input[name="access_events_keep_months"]').fill('24');
+  await page.getByTestId('retention-form').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('retention-status')).toContainText('older than 24 months');
 });
 
 test('programme admin sees log retention read-only and cannot POST a change', async ({ browser }) => {

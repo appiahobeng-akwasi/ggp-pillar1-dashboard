@@ -1,10 +1,11 @@
-// Metadata-only CSV export for /admin/files (decision 218): administrators only, up to 10,000 rows,
-// UTF-8 with BOM for Excel accents, formula-injection escaping, logged as an export access event.
+// Metadata-only CSV export for /admin/files (decisions 218, 221 and 222): aal2 admins (all kinds)
+// and MERL officers (evidence only, enforced in Postgres), up to 10,000 rows, UTF-8 with BOM for
+// Excel accents, formula-injection escaping, fail-closed on audit failure.
 // Never includes file contents or internal storage paths.
 import type { APIRoute } from 'astro';
 import { formatDateTime, t } from '../../i18n';
 import { csvResponse, formatCsv } from '../../lib/admin/csv';
-import { loadFilesCsv } from '../../lib/admin/files';
+import { canReadFiles, loadFilesCsv } from '../../lib/admin/files';
 import {
   ACCESS_LEVEL_KEYS,
   FILE_KIND_KEYS,
@@ -13,14 +14,13 @@ import {
   isValidationStatus,
   VALIDATION_KEYS,
 } from '../../lib/admin/files-filters';
-import { ADMIN_ROLES } from '../../lib/admin/users';
 import { kinshasaToday } from '../../lib/gate/dates';
-import { logAccess } from '../../lib/security/access-log';
+import { auditUnavailableResponse, logAccess } from '../../lib/security/access-log';
 
 export const GET: APIRoute = async ({ locals, url, request, clientAddress }) => {
   const user = locals.user;
   if (!user) return new Response(null, { status: 401 });
-  if (!ADMIN_ROLES.includes(user.role)) return new Response(null, { status: 403 });
+  if (!canReadFiles(user.role)) return new Response(null, { status: 403 });
 
   const lang = locals.lang;
   const { filters, rows } = await loadFilesCsv(user.claims, url.searchParams);
@@ -70,7 +70,7 @@ export const GET: APIRoute = async ({ locals, url, request, clientAddress }) => 
   if (filters.validation) filterMeta['validation'] = filters.validation;
   if (filters.access) filterMeta['access'] = filters.access;
 
-  await logAccess(request, clientAddress, {
+  const logged = await logAccess(request, clientAddress, {
     eventType: 'export',
     userId: user.userId,
     objectType: 'files_export',
@@ -79,6 +79,7 @@ export const GET: APIRoute = async ({ locals, url, request, clientAddress }) => 
       filters: filterMeta,
     },
   });
+  if (!logged) return auditUnavailableResponse(lang);
 
   const csv = formatCsv(headers, csvRows);
   return csvResponse(csv, `files-${kinshasaToday()}.csv`);

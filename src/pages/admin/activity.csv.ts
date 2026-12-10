@@ -13,7 +13,7 @@ import {
 import { csvResponse, formatCsv } from '../../lib/admin/csv';
 import { ADMIN_ROLES } from '../../lib/admin/users';
 import { kinshasaToday } from '../../lib/gate/dates';
-import { logAccess } from '../../lib/security/access-log';
+import { auditUnavailableResponse, logAccess } from '../../lib/security/access-log';
 
 export const GET: APIRoute = async ({ locals, url, request, clientAddress }) => {
   const user = locals.user;
@@ -148,7 +148,7 @@ export const GET: APIRoute = async ({ locals, url, request, clientAddress }) => 
   if (filters.from) filterMeta['from'] = filters.from;
   if (filters.to) filterMeta['to'] = filters.to;
 
-  await logAccess(request, clientAddress, {
+  const logged = await logAccess(request, clientAddress, {
     eventType: 'export',
     userId: user.userId,
     objectType: 'activity_export',
@@ -158,6 +158,7 @@ export const GET: APIRoute = async ({ locals, url, request, clientAddress }) => 
       filters: filterMeta,
     },
   });
+  if (!logged) return auditUnavailableResponse(lang);
 
   const stamp = kinshasaToday();
   return csvResponse(csv, `activity-${filters.tab}-${stamp}.csv`);
