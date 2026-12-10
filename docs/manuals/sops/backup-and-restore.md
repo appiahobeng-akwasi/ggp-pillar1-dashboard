@@ -14,7 +14,7 @@ The chosen host keeps daily database backups for 30 days (spec 01 section 11). C
    npm run backup -- --out /path/to/second-place
    ```
 
-2. Check the last line says "Backup written to ...". The folder holds `database.dump`, `files/` and `manifest.json`.
+2. Check the last line says "Backup written to ...". The folder holds `database.dump`, `files/` and `manifest.json`. The database dump includes both `audit_log` and `access_events`, providing the independent second copy behind tamper protection (decision 216).
 3. Copy the folder to the second place under programme control (for example the programme's own cloud drive), not the same host as the database.
 4. Keep at least the last eight weekly copies. Delete older ones only once a newer one has been checked.
 

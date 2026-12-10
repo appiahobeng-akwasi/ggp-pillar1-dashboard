@@ -55,7 +55,7 @@ const CLOSED_TO_COUNTERPARTS = [
   'risks', 'decisions', 'actions', 'adaptations', 'adaptation_links', 'readiness_assessments', 'governance_raci', 'reviews',
   'escalations', 'dependencies', 'indicators', 'indicator_reform_links', 'indicator_values', 'disaggregation_facts', 'learning_log',
   'reform_status_snapshots', 'publications', 'reporting_periods', 'institutions', 'people', 'review_packs', 'v_readiness',
-  'submissions', 'dq_runs', 'dq_findings', 'upload_batches', 'evidence_uploads', 'audit_log', 'error_log', 'job_runs', 'job_schedules',
+  'submissions', 'dq_runs', 'dq_findings', 'upload_batches', 'evidence_uploads', 'audit_log', 'access_events', 'error_log', 'job_runs', 'job_schedules',
   'rate_limit_counters',
 ];
 // Business tables only a super administrator writes directly (everyone else sends an update).
@@ -66,7 +66,7 @@ const DIRECT_WRITE_SUPER_ONLY = [
   'dependencies', 'lookup_values', 'pathway_stages', 'institutions', 'reporting_periods', 'dq_rulesets', 'submission_entities',
 ];
 // Written by nobody through the API, not even a super administrator: the server only.
-const SERVER_ONLY_WRITES = ['audit_log', 'error_log', 'job_runs', 'job_schedules', 'notification_log', 'dq_runs', 'dq_findings', 'upload_batches', 'evidence_uploads', 'schedule_changes', 'rate_limit_counters'];
+const SERVER_ONLY_WRITES = ['audit_log', 'access_events', 'error_log', 'job_runs', 'job_schedules', 'notification_log', 'dq_runs', 'dq_findings', 'upload_batches', 'evidence_uploads', 'schedule_changes', 'rate_limit_counters'];
 
 const insert = (table: string, record: Record<string, unknown>) => {
   const columns = Object.keys(record);
@@ -212,7 +212,8 @@ describe('administrators only: the audit log, errors and jobs', () => {
       await actAsServer(client);
       await insert('error_log', { reference: 'E-TEST01', source: 'request', message: 'Test error' });
       await insert('job_runs', { job: 'nightly', run_for: '2026-11-02', triggered_by: 'admin', status: 'succeeded' });
-      const all = await serverCounts(['audit_log', 'error_log', 'job_runs', 'job_schedules']);
+      await client.query("select log_access_event('sign_in', $1)", [users.contributor_ra1.userId]);
+      const all = await serverCounts(['audit_log', 'access_events', 'error_log', 'job_runs', 'job_schedules']);
       for (const table of Object.keys(all)) expect(all[table], table).toBeGreaterThan(0);
       await actAs(client, users[key]);
       for (const table of Object.keys(all)) expect(await count(client, `select 1 from ${table}`), `${key} ${table}`).toBe(ADMINS.includes(key) ? all[table] : 0);

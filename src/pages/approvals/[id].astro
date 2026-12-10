@@ -21,6 +21,7 @@ import { approve, AUTO_RETURN_CODES, type Change, isCheer, loadQueue, loadReview
 import { ENTITY_SPECS } from '../../lib/gate/entities';
 import { withoutRowPrefix } from '../../lib/gate/messages';
 import { asUser } from '../../lib/server-db';
+import { logAccess } from '../../lib/security/access-log';
 import { findSimilar, isSimilarKind, TEXT_FIELD, type SimilarRecord } from '../../lib/similar';
 
 const PAGE_SIZE = 50;
@@ -123,6 +124,15 @@ const previewPath = Astro.url.searchParams.get('preview');
 const previewFile = review?.files.find((f) => f.path === previewPath) ?? null;
 const previewSheet = Number(Astro.url.searchParams.get('sheet') ?? '0');
 const previewData = previewFile ? await loadPreview(previewFile.path, Number.isInteger(previewSheet) ? previewSheet : 0) : null;
+if (previewFile && previewData && (previewData.kind === 'sheet' || previewData.kind === 'document')) {
+  await logAccess(Astro.request, Astro.clientAddress, {
+    eventType: 'file_preview',
+    userId: user.userId,
+    objectType: 'submission_file',
+    objectId: id,
+    detail: { label: previewFile.label, kind: previewFile.kind, inline: true, format: previewData.kind },
+  });
+}
 /** This page with or without a preview open, keeping the page of rows the reader is on. */
 const pageWith = (path: string | null, sheet = 0): string => {
   const query = new URLSearchParams();

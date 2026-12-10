@@ -77,6 +77,8 @@ Whichever is chosen: daily database backups kept 30 days, weekly export of datab
 - Rate limits on auth, upload and submit endpoints.
 - Uploads: check magic bytes, not just extension; reject macro-enabled files; size caps; strip formulas; store originals privately.
 - Evidence served by signed URLs with short expiry. A preview in the page passes through the app, which checks the reader's rights on every request; an uploaded file is shown only under its checked content type, and a workbook or Word file only as escaped text (decision 214).
+- Append-only access log (`access_events`, decision 215): records sign-ins (successful and refused), multi-factor checks, sign-outs, file opens, previews and exports through a server-only database function, readable only by administrators with MFA (`aal2`). Client addresses are shortened to `/24` (IPv4) or `/48` (IPv6), user agents to browser and OS family (60 characters max), and refused emails to SHA-256 hashes. Logging failures fail open and are recorded in `error_log`.
+- Tamper protection (decision 216): triggers on `audit_log` and `access_events` refuse updates, deletes and truncates (only a transaction setting `app.retention_purge = 'on'` may delete expired `access_events` rows; `audit_log` is never deleted). Because a database superuser can bypass triggers, the daily encrypted backup is the independent second copy.
 - Central error logging and an alert on failed cron jobs.
 - DMARC at quarantine or reject for the sending domain.
 

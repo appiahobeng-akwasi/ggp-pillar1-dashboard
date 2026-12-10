@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { rememberNext } from '../lib/auth/next-cookie';
 import { safeReturnPath } from '../lib/http';
 import { isAllowedEmail } from '../lib/server-db';
+import { hashEmail, logAccess } from '../lib/security/access-log';
 import { allow, LIMITS } from '../lib/security/rate-limit';
 
 const { lang, user, auth } = Astro.locals;
@@ -27,7 +28,15 @@ if (Astro.request.method === 'POST') {
   } else {
     // Unlisted emails get the same answer as listed ones, so the form cannot be used to
     // find out who is registered. Only listed emails are sent a link.
-    const sent = (await isAllowedEmail(email)) ? await auth.sendSignInLink(email) : true;
+    const allowed = await isAllowedEmail(email);
+    if (!allowed) {
+      await logAccess(Astro.request, Astro.clientAddress, {
+        eventType: 'sign_in_refused',
+        emailHash: hashEmail(email),
+        detail: { stage: 'request' },
+      });
+    }
+    const sent = allowed ? await auth.sendSignInLink(email) : true;
     if (sent) {
       rememberNext(Astro.cookies, form.get('next'));
       Astro.cookies.set('sign_in_sent_to', email, { path: '/auth/sent', maxAge: 600, httpOnly: true, sameSite: 'lax', secure: import.meta.env.PROD });

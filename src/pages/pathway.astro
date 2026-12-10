@@ -963,7 +963,7 @@ const mayAdd = (reformId: string) => single && data.proposable.includes(reformId
                       {ev.has_file ? (
                         <a href={`/evidence/${ev.evidence_id}/view`}>{ev.title}</a>
                       ) : ev.external_url ? (
-                        <a href={ev.external_url} target="_blank" rel="noopener noreferrer">{ev.title}</a>
+                        <a href={`/evidence/${ev.evidence_id}`} target="_blank" rel="noopener noreferrer">{ev.title}</a>
                       ) : (
                         ev.title
                       )}

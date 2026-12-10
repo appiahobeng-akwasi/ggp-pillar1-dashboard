@@ -7,6 +7,7 @@ import Base from '../../layouts/Base.astro';
 import ProgrammeLogo from '../../components/ProgrammeLogo.astro';
 import { t } from '../../i18n';
 import { takeNext } from '../../lib/auth/next-cookie';
+import { hashEmail, logAccess } from '../../lib/security/access-log';
 import { linkAuthUser } from '../../lib/server-db';
 import { openFullScreen } from '../../lib/sidebar';
 
@@ -20,14 +21,27 @@ if (Astro.request.method === 'POST') {
   const claims = tokenHash ? await auth.verifySignInLink(tokenHash) : null;
   if (!claims?.email) {
     if (await auth.claims()) return Astro.redirect(takeNext(Astro.cookies), 303);
+    await logAccess(Astro.request, Astro.clientAddress, { eventType: 'sign_in_link_invalid' });
     problem = 'link_invalid';
-  } else if (!(await linkAuthUser(claims.email, claims.sub))) {
-    await auth.signOut();
-    problem = 'not_allowed';
   } else {
-    // Every sign-in opens the dashboard full screen, the menu hidden (decision 161).
-    openFullScreen(Astro.cookies, Astro.url.protocol === 'https:');
-    return Astro.redirect(takeNext(Astro.cookies), 303);
+    const linkedUserId = await linkAuthUser(claims.email, claims.sub);
+    if (!linkedUserId) {
+      await auth.signOut();
+      await logAccess(Astro.request, Astro.clientAddress, {
+        eventType: 'sign_in_refused',
+        emailHash: hashEmail(claims.email),
+        detail: { stage: 'confirm' },
+      });
+      problem = 'not_allowed';
+    } else {
+      await logAccess(Astro.request, Astro.clientAddress, {
+        eventType: 'sign_in',
+        userId: linkedUserId,
+      });
+      // Every sign-in opens the dashboard full screen, the menu hidden (decision 161).
+      openFullScreen(Astro.cookies, Astro.url.protocol === 'https:');
+      return Astro.redirect(takeNext(Astro.cookies), 303);
+    }
   }
 } else if (!tokenHash) {
   problem = 'link_invalid';

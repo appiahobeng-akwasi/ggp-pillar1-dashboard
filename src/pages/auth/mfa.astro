@@ -8,6 +8,7 @@ import { t } from '../../i18n';
 import type { TotpEnrolment } from '../../lib/auth';
 import { needsMfa, signInPath } from '../../lib/auth/access';
 import { safeReturnPath } from '../../lib/http';
+import { logAccess } from '../../lib/security/access-log';
 
 const { lang, user, auth } = Astro.locals;
 const next = safeReturnPath(Astro.url.searchParams.get('next'));
@@ -27,8 +28,10 @@ if (Astro.request.method === 'POST') {
     const code = String(form.get('code') ?? '').replace(/\s/g, '');
     const target = factorId ?? String(form.get('factor_id') ?? '');
     if (target && /^\d{6}$/.test(code) && (await auth.mfa.verify(target, code))) {
+      await logAccess(Astro.request, Astro.clientAddress, { eventType: 'mfa_passed', userId: user.userId });
       return Astro.redirect(next, 303);
     }
+    await logAccess(Astro.request, Astro.clientAddress, { eventType: 'mfa_failed', userId: user.userId });
     error = 'code_wrong';
     if (!factorId && target) factorId = target;
   }
