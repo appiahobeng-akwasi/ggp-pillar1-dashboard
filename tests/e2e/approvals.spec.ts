@@ -5,7 +5,7 @@
 // Milestones of this file's own: MS-810 to MS-815, in RA2 and RA3.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { pdf } from '../support/files';
-import { addMilestone, approveSubmission, chooseApprover, createAccount, query, removeTestRecords, RUN, sendForApproval, signIn } from './helpers';
+import { addMilestone, approveSubmission, chooseApprover, createAccount, query, removeTestRecords, RUN, sendForApproval, signIn, signInAdmin } from './helpers';
 
 test.afterEach(removeTestRecords);
 
@@ -230,11 +230,25 @@ test('the sender chooses who approves: only that person sees it, and the sender 
   const otherPage = await signedIn(browser, other);
   await otherPage.goto('/approvals');
   await expect(otherPage.locator(`[data-submission="${id}"]`)).toHaveCount(0);
+  // A programme administrator sees it under Backup cover and gets a clear backup notice (decision 227).
+  const backupAdmin = await createAccount('chobackup', { role: 'programme_admin' });
+  const backupPage = await (await browser.newContext()).newPage();
+  await signInAdmin(backupPage, backupAdmin);
+  await backupPage.goto('/approvals');
+  await expect(backupPage.getByTestId('approvals-sla')).toBeVisible();
+  await expect(backupPage.getByTestId('tab-backup')).toBeVisible();
+  await backupPage.goto(`/approvals/${id}`);
+  await expect(backupPage.getByTestId('backup-cover-note')).toContainText('Sent to E2E chochosen');
+  await backupPage.context().close();
+
   const chosenPage = await signedIn(browser, chosen);
   await chosenPage.goto('/notices');
   await expect(chosenPage.locator('[data-kind="approval_needed"]').first()).toBeVisible();
+  await chosenPage.goto('/approvals');
+  await expect(chosenPage.getByTestId('approvals-sla')).toBeVisible();
   await chosenPage.goto(`/approvals/${id}`);
   await expect(chosenPage.getByTestId('sent-to')).toHaveText('Sent to you');
+  await expect(chosenPage.getByTestId('backup-cover-note')).toHaveCount(0);
   await approveSubmission(chosenPage);
   await expect(chosenPage.getByTestId('done')).toContainText('Approved and applied');
 });

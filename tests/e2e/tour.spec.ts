@@ -43,6 +43,8 @@ test('a new contributor takes the tour, finishes it and downloads the user guide
   await expect(page.getByTestId('tour-finished')).toBeVisible();
   await expect(page.getByTestId('getting-started')).not.toContainText('Take the tour');
   await page.getByTestId('nav-help').getByRole('link', { name: 'User guide' }).click();
+  await expect(page.getByTestId('guide-quick-html')).toBeVisible();
+  await expect(page.getByTestId('guide-pdf-note')).toBeVisible();
   for (const lang of ['en', 'fr']) {
     const href = await page.getByTestId(`guide-${lang}`).getAttribute('href');
     const file = await page.request.get(href!);

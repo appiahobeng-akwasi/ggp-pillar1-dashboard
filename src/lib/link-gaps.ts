@@ -55,3 +55,50 @@ export function gapCounts(gaps: Map<string, GapKind[]>): Record<GapKind, number>
   for (const found of gaps.values()) for (const kind of found) counts[kind] += 1;
   return counts;
 }
+
+export type GapFixPermissions = {
+  /** May send updates on delivery items (workstream, deliverable, activity, milestone). */
+  sends: boolean;
+  /** May edit risks and decisions on screen. */
+  records: boolean;
+  /** May validate or review evidence files. */
+  validates: boolean;
+};
+
+export type GapFixAction = {
+  href: string;
+  labelKey:
+    | 'connections.fix_attach_evidence'
+    | 'connections.fix_assign_owner'
+    | 'connections.fix_link_record'
+    | 'connections.fix_open_evidence';
+};
+
+/**
+ * Direct governed repair link for a Connections gap (decision 228). Returns null when the
+ * signed-in user does not have edit rights for that record kind.
+ */
+export function gapFixAction(
+  gap: GapKind,
+  node: Pick<GraphNode, 'kind' | 'id'>,
+  perms: GapFixPermissions,
+): GapFixAction | null {
+  const id = encodeURIComponent(node.id);
+  if ((gap === 'no_evidence' || gap === 'complete_no_evidence') && NEEDS_EVIDENCE.has(node.kind)) {
+    if (!perms.sends) return null;
+    return { href: `/items/${node.kind}/${id}#evidence-uploads`, labelKey: 'connections.fix_attach_evidence' };
+  }
+  if (gap === 'no_owner' && NEEDS_OWNER.has(node.kind)) {
+    if (!perms.sends) return null;
+    return { href: `/items/${node.kind}/${id}?focus=owner#update-card`, labelKey: 'connections.fix_assign_owner' };
+  }
+  if ((gap === 'reform_only' || gap === 'unlinked') && (node.kind === 'risk' || node.kind === 'decision')) {
+    if (!perms.records) return null;
+    return { href: `/records/${node.kind}/${id}`, labelKey: 'connections.fix_link_record' };
+  }
+  if (gap === 'unlinked' && node.kind === 'evidence') {
+    if (!perms.validates) return null;
+    return { href: `/evidence/${id}/view`, labelKey: 'connections.fix_open_evidence' };
+  }
+  return null;
+}

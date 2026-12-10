@@ -9,6 +9,7 @@ if (!user) return Astro.redirect('/sign-in?next=%2Fadmin', 303);
 const allowed = ADMIN_ROLES.includes(user.role);
 if (!allowed) Astro.response.status = 403;
 const PAGES = [
+  { href: '/admin/health', key: 'health' },
   { href: '/admin/data-quality', key: 'data_quality' },
   { href: '/admin/users', key: 'users' },
   { href: '/admin/people', key: 'people' },

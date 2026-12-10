@@ -1,9 +1,12 @@
 # Compliance drafts
 
-Drafts prepared on 2 December 2026 (decision 198) for Adam Smith International (ASI) to review.
-None is published on the dashboard. Each names, in **[brackets]**, what only ASI (or FCDO, or a
-local adviser) can confirm. Nothing in them is invented: what the dashboard holds, where and for
-how long comes from the code and the hosting set-up.
+Drafts prepared on 2 December 2026 (decision 198) and updated on 10 December 2026 for Adam Smith
+International (ASI) to review. None is published on the dashboard. Each names, in **[brackets]**,
+what only ASI (or FCDO, or a local adviser) can confirm. Nothing in them is invented: what the
+dashboard holds, where and for how long comes from the code and the hosting set-up.
+
+A one-page institutional ownership and handover decision sheet for the Project Lead and ASI is in
+`docs/manuals/sops/institutional-handover-decisions.md`.
 
 | Document | What it is | Who it is for |
 |---|---|---|

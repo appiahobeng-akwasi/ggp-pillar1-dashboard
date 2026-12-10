@@ -338,7 +338,7 @@ const ragOf = (rag: string) => label('rag', rag);
   {
     !exceptionsTab && (
       <>
-
+  <div class="items-top">
   {
     s.total > 0 && (
       <section class="hero" aria-labelledby="hero-title" data-testid="items-hero">
@@ -393,6 +393,7 @@ const ragOf = (rag: string) => label('rag', rag);
       </section>
     )
   }
+  </div>
 
   <ul class="stats" aria-label={t(lang, 'items.stats_label')}>
     <StatCard label={t(lang, 'items.stat_overdue')} value={s.overdue} tone={s.overdue > 0 ? 'red' : 'default'} href={link({ show: show === 'overdue' ? null : 'overdue', page: null, open: null })} selected={show === 'overdue'} context={t(lang, 'items.stat_overdue_context')} testId="stat-overdue" />
@@ -713,6 +714,15 @@ const ragOf = (rag: string) => label('rag', rag);
   .needs-text .sub {
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+  }
+  .items-top {
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 640px) {
+    .items-top .needs {
+      order: -1;
+    }
   }
   @media (max-width: 767px) {
     .needs a {

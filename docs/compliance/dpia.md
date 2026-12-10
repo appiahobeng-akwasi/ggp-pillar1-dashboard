@@ -88,14 +88,23 @@ Supabase's own daily backups (and point-in-time recovery if wanted) as a second 
 - **Accuracy.** Every change passes a published set of data quality rules and someone else's
   approval; people are reminded to confirm their items.
 - **Retention.** Sessions end after 14 days unused (24 hours for administrators); backups are kept
-  30 days; rate-limit counters are cleared as they go. **[ASI: retention for accounts after access
-  ends, notices and emails, error records, and for programme records and the audit trail after the
-  programme ends, per the FCDO contract.]**
-- **Rights.** People can be deactivated by an administrator. There is no self-service export or
-  deletion; requests would be handled by an administrator. **[ASI: confirm the process, and how a
-  deletion is reconciled with the audit trail.]**
-- **Transparency.** No privacy notice is published yet: a draft is in
-  `docs/compliance/privacy-notice.en.md` and `.fr.md`.
+  30 days; rate-limit counters are cleared as they go. Append-only security access events
+  (`access_events`: sign-ins, MFA checks, sign-outs, file opens, previews, exports and refused
+  attempts, added 10 December 2026 under decisions 215 to 223) default to 24 months online
+  retention, purged automatically nightly thereafter (adjustable between 1 and 120 months by a super
+  administrator on `/admin/activity`). Sensitive file reads and CSV exports fail closed (`503`) if
+  the access log write fails (decision 221). The `audit_log` of approved changes, evidence files
+  and bulk upload originals stay for the life of the programme and are scheduled for a 7-year
+  post-programme FCDO archive. **[ASI: confirm retention for deactivated user accounts, notices
+  and emails, and error records, and sign off the 24-month online / 7-year archive schedule.]**
+- **Rights.** People can inspect their own last 10 sign-ins and security checks on `/account` and
+  read "What we record and why" on `/help`. People can be deactivated by an administrator. There is
+  no self-service export or deletion; requests would be handled by an administrator. **[ASI:
+  confirm the process, and how a deletion is reconciled with the audit trail.]**
+- **Transparency.** A plain-language recording notice is live on `/help` (English and French). The
+  full privacy notice is not published yet: a draft is in `docs/compliance/privacy-notice.en.md`
+  and `.fr.md`. Optional `SUPPORT_EMAIL` surfaces a clickable support contact on sign-in, `/help`
+  and `/account` once configured.
 
 ## 5. Risks
 
@@ -128,6 +137,11 @@ Likelihood and severity are this draft's assessment before the extra measures in
 - Hosting in London for the database, files and app functions.
 - Encrypted backups; a documented restore.
 - Errors logged without request bodies, cookies, query strings, emails or tokens.
+- Append-only access logging (`access_events`, fail-closed on sensitive reads and exports) with
+  configurable 24-month online retention, self-service sign-in history on `/account`, and
+  automated 30-day review alerts on `/admin/activity` (decisions 215 to 223).
+- Confirmation guards before Approve and Withdraw apply live changes, and real scheduled-job
+  cadence health with missed-slot alerts (decisions 224 and 225).
 
 **Proposed (for ASI to decide):**
 

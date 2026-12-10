@@ -41,8 +41,8 @@ db/seed/              0100 seed from the first workbooks; 0120 the revised seed 
                       `npm run seed:revised` from seed/revised_2026_11 (do not hand-edit; regenerate)
 seed/                 cleaned CSVs + _transformation_log.csv (every change made to source data);
                       revised_2026_11/ holds the revised workbook's records
-rules/                dq_rules.v1.json (rule set 1.4.0)
-templates/            Bulk_Upload_Template_v1.2.0.xlsx and v1.1.0.xlsx (both accepted; 1.1.0 is the one offered)
+rules/                dq_rules.v1.json (rule set 1.6.1)
+templates/            Bulk_Upload_Template_v1.2.0.xlsx and v1.1.0.xlsx (both accepted; 1.2.0 is offered by default)
                       + template_manifest.v1.json
 source/               original workbooks, kickoff deck, TOR, revised scope and seed workbook (read-only reference; not in git)
 docs/                 01 spec, 02 data model, 03 gate, 04 architecture, 05 build plan, 06 source review, 07 decisions

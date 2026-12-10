@@ -106,8 +106,9 @@ UE-États-Unis, ou l'accord britannique de transfert international de données (
 | Session de connexion | Prend fin après 14 jours sans utilisation (24 heures pour les administrateurs) |
 | Sauvegardes chiffrées | 30 jours |
 | Compteurs de tentatives de connexion (brouillés) | Effacés régulièrement, en général en quelques heures |
+| Journal d'accès et de sécurité (connexions, déconnexions, ouvertures et aperçus de fichiers, exports ; préfixe réseau abrégé et famille de navigateur uniquement) | 24 mois en ligne par défaut (purgé automatiquement chaque nuit ; réglable par un super-administrateur), jamais utilisé pour évaluer la performance du personnel |
 | Votre compte | Tant que vous avez accès, puis **[À confirmer par ASI]** |
-| Registres du programme, mises à jour, approbations et piste d'audit | Pendant toute la durée du programme, puis **[À confirmer par ASI : durée de conservation exigée par le contrat du FCDO]** |
+| Registres du programme, mises à jour, approbations et piste d'audit | Pendant toute la durée du programme, puis archivage prévu pour 7 ans **[À confirmer par ASI selon le contrat du FCDO]** |
 | E-mails et notifications envoyés, enregistrements d'erreurs | **[À confirmer par ASI]** |
 
 ## Cookies

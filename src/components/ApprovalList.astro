@@ -4,7 +4,7 @@
 // long it has waited; the open one is marked.
 import { daysSince } from '../lib/time';
 import { t, type MessageKey } from '../i18n';
-import { firstItemTitle, type QueueItem } from '../lib/approvals';
+import { firstItemTitle, REVIEW_SLA_DAYS, type QueueItem } from '../lib/approvals';
 import { reformTheme } from '../lib/charts';
 import ObjectIcon from './ObjectIcon.astro';
 
@@ -46,9 +46,15 @@ const groups = [...new Set(queue.map((q) => q.submittedBy))].map((name) => ({ na
                       {' · '}
                       {q.isConfirmation ? t(lang, 'approvals.kind_confirmation') : t(lang, `approvals.route_${q.route}` as MessageKey)}
                       {q.onBehalfOf && <> · {t(lang, 'approvals.entered_for', { name: q.onBehalfOf })}</>}
+                      {q.isBackupCover && q.assignedApproverName && (
+                        <>
+                          {' · '}
+                          <span class="backup-tag">{t(lang, 'approvals.backup_tag', { name: q.assignedApproverName })}</span>
+                        </>
+                      )}
                     </span>
                   </span>
-                  <span class:list={['waited', { old: waited >= 7 }]}>{waited > 0 ? t(lang, 'approvals.days_short', { days: waited }) : t(lang, 'approvals.today_short')}</span>
+                  <span class:list={['waited', { overdue: waited >= REVIEW_SLA_DAYS && waited < 7, old: waited >= 7 }]}>{waited > 0 ? t(lang, 'approvals.days_short', { days: waited }) : t(lang, 'approvals.today_short')}</span>
                 </a>
               </li>
             );
@@ -121,11 +127,18 @@ const groups = [...new Set(queue.map((q) => q.submittedBy))].map((name) => ({ na
   .reform-text-ra2 { color: var(--color-ra2); }
   .reform-text-ra3 { color: var(--color-ra3); }
   .reform-text-programme { color: var(--color-programme); }
+  .backup-tag {
+    color: var(--color-rag-amber);
+  }
   .waited {
     flex: none;
     font-size: var(--text-xs);
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
+  }
+  .waited.overdue {
+    color: var(--color-rag-amber);
+    font-weight: var(--weight-bold);
   }
   .waited.old {
     color: var(--color-rag-red);

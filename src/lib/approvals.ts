@@ -23,12 +23,72 @@ export type QueueItem = {
   qualityScore: number | null;
   isConfirmation: boolean;
   fileName: string | null;
+  /** The approver the sender picked, when set (decision 168). */
+  assignedApproverName: string | null;
+  /** True when a programme administrator is seeing an item sent to another approver (backup cover, decision 227). */
+  isBackupCover: boolean;
   /**
    * The first item in the update, so the inbox can name it ("MS-008: Working group set up"). A
    * record added on screen has no ID until it is approved, so it is named by the name proposed.
    */
   first: { type: string; id: string | null; name: string | null } | null;
 };
+
+/** Service window before a waiting update is flagged overdue for review (decision 227). */
+export const REVIEW_SLA_DAYS = 3;
+
+export type ApprovalMetrics = {
+  waitingCount: number;
+  overdueCount: number;
+  backupCoverCount: number;
+  oldestDays: number;
+  decidedCount: number;
+  medianHours: number | null;
+  p90Hours: number | null;
+};
+
+/** Linear-interpolated percentile on a non-empty ascending numeric array. */
+export function percentile(sorted: readonly number[], p: number): number | null {
+  if (sorted.length === 0) return null;
+  if (sorted.length === 1) return sorted[0]!;
+  const pos = (sorted.length - 1) * p;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  const weight = pos - lo;
+  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * weight;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Computes queue ageing, backup-cover count and 30-day review turnaround statistics (decision 227).
+ */
+export function computeApprovalMetrics(
+  queue: readonly Pick<QueueItem, 'createdAt' | 'isBackupCover'>[],
+  decidedHours: readonly number[],
+  now = new Date(),
+): ApprovalMetrics {
+  let oldestDays = 0;
+  let overdueCount = 0;
+  let backupCoverCount = 0;
+  for (const item of queue) {
+    const ms = Date.parse(item.createdAt);
+    const days = Number.isNaN(ms) ? 0 : Math.max(0, Math.floor((now.getTime() - ms) / DAY_MS));
+    if (days > oldestDays) oldestDays = days;
+    if (days >= REVIEW_SLA_DAYS) overdueCount += 1;
+    if (item.isBackupCover) backupCoverCount += 1;
+  }
+  const clean = decidedHours.filter((h) => Number.isFinite(h) && h >= 0).sort((a, b) => a - b);
+  return {
+    waitingCount: queue.length,
+    overdueCount,
+    backupCoverCount,
+    oldestDays,
+    decidedCount: clean.length,
+    medianHours: percentile(clean, 0.5),
+    p90Hours: clean.length >= 5 ? percentile(clean, 0.9) : null,
+  };
+}
 
 /** How the inbox names an update's first item: "MS-008: Working group set up", or the name alone for a new record. */
 export function firstItemTitle(first: NonNullable<QueueItem['first']>): string {
@@ -48,11 +108,16 @@ export async function loadQueueWithDb(db: pg.ClientBase): Promise<QueueItem[]> {
     quality_score: string | null;
     is_confirmation: boolean;
     file_name: string | null;
+    assigned_approver_name: string | null;
+    is_backup_cover: boolean;
     first_type: string | null;
     first_id: string | null;
     first_name: string | null;
   }>(
-    `select a.*, a.created_at::text, r.entity as first_type, r.id as first_id,
+    `select a.*, a.created_at::text,
+            user_display_name(s.assigned_approver) as assigned_approver_name,
+            (s.assigned_approver is not null and s.assigned_approver <> (select (me()).user_id)) as is_backup_cover,
+            r.entity as first_type, r.id as first_id,
             coalesce(f.name, rf.name_en, k.description, dc.summary, an.description, r.proposed_name) as first_name
        from approvable_submissions() a
        left join submissions s on s.submission_id = a.submission_id
@@ -81,8 +146,25 @@ export async function loadQueueWithDb(db: pg.ClientBase): Promise<QueueItem[]> {
     qualityScore: r.quality_score === null ? null : Number(r.quality_score),
     isConfirmation: r.is_confirmation,
     fileName: r.file_name,
+    assignedApproverName: r.assigned_approver_name,
+    isBackupCover: Boolean(r.is_backup_cover),
     first: r.first_type && (r.first_id || r.first_name) ? { type: r.first_type, id: r.first_id, name: r.first_name } : null,
   }));
+}
+
+/** Turnaround hours for approved or returned submissions visible to the signed-in reviewer over the past N days. */
+export async function loadApprovalTurnaroundWithDb(db: pg.ClientBase, windowDays = 30): Promise<number[]> {
+  const { rows } = await db.query<{ hours: number }>(
+    `select extract(epoch from (reviewed_at - created_at)) / 3600.0 as hours
+       from submissions
+      where status in ('applied', 'returned')
+        and reviewed_at is not null
+        and reviewed_at >= now() - make_interval(days => $1)
+        and reviewed_at >= created_at
+      order by hours`,
+    [windowDays],
+  );
+  return rows.map((r) => Number(r.hours)).filter((h) => Number.isFinite(h) && h >= 0);
 }
 
 export async function loadQueue(user: User): Promise<QueueItem[]> {

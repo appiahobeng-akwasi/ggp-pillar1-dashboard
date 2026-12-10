@@ -200,6 +200,7 @@ test('the menu and the pages kept for programme staff: the server refuses, whate
 
   const refusals: [string, string][] = [
     ['/admin', 'This page is for programme administrators.'],
+    ['/admin/health', 'This page is for programme administrators.'],
     ['/admin/users', 'This page is for programme administrators.'],
     ['/admin/users/new', 'This page is for programme administrators.'],
     ['/admin/people', 'This page is for programme administrators.'],

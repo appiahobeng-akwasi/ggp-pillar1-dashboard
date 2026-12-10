@@ -10,10 +10,11 @@ import ObjectIcon from '../../components/ObjectIcon.astro';
 import Celebration from '../../components/Celebration.astro';
 import Toast from '../../components/Toast.astro';
 import Base from '../../layouts/Base.astro';
-import { formatDate, t, type MessageKey } from '../../i18n';
-import { approveConfirmations, AUTO_RETURN_CODES, firstItemTitle, isCheer, loadQueueWithDb } from '../../lib/approvals';
+import { formatDate, formatNumber, t, type MessageKey } from '../../i18n';
+import { approveConfirmations, AUTO_RETURN_CODES, computeApprovalMetrics, firstItemTitle, isCheer, loadApprovalTurnaroundWithDb, loadQueueWithDb, REVIEW_SLA_DAYS } from '../../lib/approvals';
 import { mayValidateEvidence } from '../../lib/evidence/validate';
 import { asUser } from '../../lib/server-db';
+import { accessFor } from '../../lib/shell';
 
 const { lang, user } = Astro.locals;
 if (!user) return Astro.redirect('/sign-in?next=%2Fapprovals', 303);
@@ -25,18 +26,28 @@ if (Astro.request.method === 'POST') {
   return Astro.redirect(`/approvals?show=confirmations&approved=${approved}&failed=${failed}`, 303);
 }
 
-const onlyConfirmations = Astro.url.searchParams.get('show') === 'confirmations';
+const showParam = Astro.url.searchParams.get('show');
+const onlyConfirmations = showParam === 'confirmations';
+const onlyBackup = showParam === 'backup';
+const isApprover = accessFor(user.role).approver;
 const canValidateEvidence = mayValidateEvidence(user.role);
-const { all, pendingEvidence } = await asUser(user.claims, async (db) => {
+const { all, pendingEvidence, turnaroundHours } = await asUser(user.claims, async (db) => {
   const queueItems = await loadQueueWithDb(db);
   const pendingRes = canValidateEvidence
     ? await db.query<{ n: number }>("select count(*)::int as n from v_evidence_register where validation_status = 'pending'")
     : null;
-  return { all: queueItems, pendingEvidence: pendingRes?.rows[0]?.n ?? 0 };
+  const hours = isApprover ? await loadApprovalTurnaroundWithDb(db, 30) : [];
+  return { all: queueItems, pendingEvidence: pendingRes?.rows[0]?.n ?? 0, turnaroundHours: hours };
 });
 const confirmations = all.filter((q) => q.isConfirmation);
+const backupItems = all.filter((q) => q.isBackupCover);
 const updates = all.filter((q) => !q.isConfirmation);
-const queue = onlyConfirmations ? confirmations : all;
+const queue = onlyConfirmations ? confirmations : onlyBackup ? backupItems : all;
+const metrics = isApprover ? computeApprovalMetrics(all, turnaroundHours) : null;
+const formatHours = (hours: number) =>
+  hours < 48
+    ? t(lang, 'approvals.sla_hours', { n: formatNumber(Math.max(1, Math.round(hours)), lang) })
+    : t(lang, 'approvals.sla_days', { n: formatNumber(Number((hours / 24).toFixed(1)), lang) });
 const done = Astro.url.searchParams.get('done');
 const cheerParam = Astro.url.searchParams.get('cheer');
 const cheer = isCheer(cheerParam) ? cheerParam : null;
@@ -59,24 +70,53 @@ const oldest = updates[0] ? days(updates[0].createdAt) : 0;
   {shownAutoReturn && <Toast message={t(lang, 'approvals.auto_returned', { reason: t(lang, `approvals.auto_reason_${shownAutoReturn}` as MessageKey) })} testId="done" />}
   {approved !== null && <Toast message={t(lang, 'approvals.batch_done', { approved, failed: failed ?? '0' })} testId="batch-done" />}
   <nav class="tabs" aria-label={t(lang, 'approvals.title')}>
-    <a href="/approvals" aria-current={!onlyConfirmations ? 'page' : undefined}>
+    <a href="/approvals" aria-current={!onlyConfirmations && !onlyBackup ? 'page' : undefined}>
       {t(lang, 'approvals.filter_all')} <span class:list={['tab-pill', { zero: (all.length) === 0 }]}>{all.length}</span>
     </a>
     <a href="/approvals?show=confirmations" aria-current={onlyConfirmations ? 'page' : undefined}>
       {t(lang, 'approvals.filter_confirmations')} <span class:list={['tab-pill', { zero: (confirmations.length) === 0 }]}>{confirmations.length}</span>
     </a>
+    {backupItems.length > 0 && (
+      <a href="/approvals?show=backup" aria-current={onlyBackup ? 'page' : undefined} data-testid="tab-backup">
+        {t(lang, 'approvals.filter_backup')} <span class="tab-pill">{backupItems.length}</span>
+      </a>
+    )}
     {canValidateEvidence && (
       <a href="/evidence" data-testid="evidence-validation-link">
         {t(lang, 'evidence.validation_tab')} <span class:list={['tab-pill', { zero: (pendingEvidence) === 0 }]}>{pendingEvidence}</span>
       </a>
     )}
   </nav>
+  {metrics && (all.length > 0 || metrics.decidedCount > 0) && (
+    <section class="sla-strip" aria-label={t(lang, 'approvals.sla_label')} data-testid="approvals-sla">
+      <div class="sla-item">
+        <span class="sla-label">{t(lang, 'approvals.sla_over_days', { days: REVIEW_SLA_DAYS })}</span>
+        <strong class:list={['sla-value', 'tabular', { warn: metrics.overdueCount > 0 }]} data-testid="sla-overdue">{metrics.overdueCount}</strong>
+      </div>
+      <div class="sla-item">
+        <span class="sla-label">{t(lang, 'approvals.sla_oldest')}</span>
+        <strong class="sla-value tabular" data-testid="sla-oldest">
+          {all.length === 0 ? t(lang, 'approvals.today_short') : metrics.oldestDays > 0 ? t(lang, 'approvals.days_short', { days: metrics.oldestDays }) : t(lang, 'approvals.today_short')}
+        </strong>
+      </div>
+      <div class="sla-item">
+        <span class="sla-label">{t(lang, 'approvals.sla_median')}</span>
+        <strong class="sla-value tabular" data-testid="sla-median">
+          {metrics.medianHours !== null ? formatHours(metrics.medianHours) : t(lang, 'approvals.sla_no_decisions')}
+        </strong>
+        {metrics.p90Hours !== null && <span class="sla-sub">{t(lang, 'approvals.sla_p90', { time: formatHours(metrics.p90Hours) })}</span>}
+      </div>
+      {metrics.backupCoverCount > 0 && (
+        <p class="sla-note" data-testid="sla-backup-note">{t(lang, 'approvals.sla_backup_note', { n: metrics.backupCoverCount })}</p>
+      )}
+    </section>
+  )}
   {
     queue.length === 0 ? (
       <EmptyState message={t(lang, 'approvals.none')} />
     ) : (
       <div class="inbox">
-        <ApprovalList queue={queue} query={onlyConfirmations ? '?show=confirmations' : ''} />
+        <ApprovalList queue={queue} query={onlyConfirmations ? '?show=confirmations' : onlyBackup ? '?show=backup' : ''} />
         <div class="main-pane">
           {onlyConfirmations ? (
             <form method="post" class="card stack" data-testid="batch">
@@ -178,6 +218,44 @@ const oldest = updates[0] ? days(updates[0].createdAt) : 0;
     align-items: center;
     gap: var(--space-3);
     font-weight: var(--weight-normal);
+  }
+  .sla-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3) var(--space-6);
+    margin: 0 0 var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .sla-item {
+    display: grid;
+    gap: 2px;
+  }
+  .sla-label {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .sla-value {
+    font-size: var(--text-base);
+    color: var(--color-heading);
+  }
+  .sla-value.warn {
+    color: var(--color-rag-amber);
+  }
+  .sla-sub {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .sla-note {
+    flex: 1 1 100%;
+    margin: 0;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
   .main-pane {
     min-width: 0;

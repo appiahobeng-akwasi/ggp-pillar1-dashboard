@@ -19,7 +19,9 @@ import FoldAll from '../components/FoldAll.astro';
 import { foldId } from '../lib/folds';
 import { formatDate, formatNumber, t, type MessageKey } from '../i18n';
 import { progressToTarget } from '../lib/charts';
+import { kinshasaToday } from '../lib/gate/dates';
 import { pageNumber } from '../lib/http';
+import { cadenceLabelKey, indicatorFreshness } from '../lib/merl';
 import { asUser } from '../lib/server-db';
 import { makeLabeller, type LookupRow } from '../lib/views';
 
@@ -58,11 +60,15 @@ type Indicator = {
   name_fr: string | null;
   result_level: string;
   unit: string | null;
+  frequency: string | null;
   baseline: string | null;
   target_y1: string | null;
   target_y1_text: string | null;
   target_lop: string | null;
   target_lop_confirmed: boolean;
+  data_source: string | null;
+  responsible_unit: string | null;
+  evidence_standard: string | null;
   reforms: string[];
   history: { periodEnd: string; value: number | null; confidence: string | null; isProxy: boolean; evidence: number }[];
 };
@@ -86,7 +92,7 @@ const data = internal
         `select
            coalesce((select array_agg(reform_id order by reform_id) from reforms), '{}') as reforms,
            coalesce((select json_agg(t) from (
-             select i.indicator_code, i.name_en, i.name_fr, i.result_level, i.unit, i.baseline, i.target_y1, i.target_y1_text, i.target_lop, i.target_lop_confirmed,
+             select i.indicator_code, i.name_en, i.name_fr, i.result_level, i.unit, i.frequency, i.baseline, i.target_y1, i.target_y1_text, i.target_lop, i.target_lop_confirmed, i.data_source, i.responsible_unit, i.evidence_standard,
                     coalesce((select array_agg(l.reform_id order by l.reform_id) from indicator_reform_links l where l.indicator_code = i.indicator_code), '{}') as reforms,
                     coalesce((select json_agg(json_build_object('periodEnd', v.period_end, 'value', v.value, 'confidence', v.confidence, 'isProxy', v.is_proxy,
                                                                 'evidence', (select count(*) from evidence_links e where e.object_type = 'indicator_value' and e.object_id = v.value_id::text))
@@ -166,6 +172,9 @@ const withRecord = indicators.filter((i) => latestOf(i)).length;
 const withValue = indicators.filter((i) => num(latestOf(i)?.value) !== null).length;
 const withoutNumber = withRecord - withValue;
 const reached = indicators.filter((i) => (progressOf(i) ?? 0) >= 1).length;
+const todayIso = kinshasaToday();
+const freshnessOf = (i: Indicator) => indicatorFreshness(i.frequency, latestOf(i)?.periodEnd ?? null, todayIso);
+const overdueCadence = indicators.filter((i) => freshnessOf(i).status === 'overdue').length;
 const levelsShown = [...new Set(indicators.map((i) => i.result_level))];
 const openIndicator = openCode ? (indicators.find((i) => i.indicator_code === openCode) ?? null) : null;
 const openLearning = openLearningId ? ((data?.learning ?? []).find((l) => l.learning_id === openLearningId) ?? null) : null;
@@ -283,7 +292,13 @@ const range = (f: Fact) => {
             testId="tile-with-value"
           />
           <StatCard label={t(lang, 'merl.target_reached')} value={reached} context={t(lang, 'merl.target_reached_context')} testId="tile-reached" />
-          <StatCard label={t(lang, 'merl.waiting')} value={indicators.length - withValue} tone={indicators.length - withValue > 0 ? 'amber' : 'default'} testId="tile-waiting" />
+          <StatCard
+            label={t(lang, 'merl.waiting')}
+            value={indicators.length - withValue}
+            context={overdueCadence > 0 ? t(lang, 'merl.overdue_context', { n: overdueCadence }) : undefined}
+            tone={indicators.length - withValue > 0 || overdueCadence > 0 ? 'amber' : 'default'}
+            testId="tile-waiting"
+          />
         </ul>
 
         <LinkTabs
@@ -325,14 +340,16 @@ const range = (f: Fact) => {
                           .map((i) => {
                             const latest = latestOf(i);
                             const progress = progressOf(i);
+                            const fresh = freshnessOf(i);
+                            const cadenceKey = cadenceLabelKey(i.frequency);
                             const step = progress === null ? 0 : Math.round(Math.min(progress, 1) * 20) * 5;
                             return (
-                              <tr data-indicator={i.indicator_code} aria-current={openCode === i.indicator_code ? 'true' : undefined}>
+                              <tr data-indicator={i.indicator_code} data-freshness={fresh.status} aria-current={openCode === i.indicator_code ? 'true' : undefined}>
                                 <td class="col-id">{i.indicator_code}</td>
                                 <th scope="row" class="main-cell">
                                   <a class="row-title" href={link({ indicator: i.indicator_code })}>{name(i)}</a>
                                   <span class="row-sub">
-                                    {[i.reforms.join(', '), i.unit ? tryT(`merl.unit_${i.unit}`, i.unit) : null].filter(Boolean).join(' · ')}
+                                    {[i.reforms.join(', '), i.unit ? tryT(`merl.unit_${i.unit}`, i.unit) : null, cadenceKey ? t(lang, cadenceKey) : null].filter(Boolean).join(' · ')}
                                   </span>
                                 </th>
                                 <td class="col-num">{targetY1(i) ?? <span class="muted">{t(lang, 'merl.none_set')}</span>}</td>
@@ -346,6 +363,12 @@ const range = (f: Fact) => {
                                           <>
                                             {' '}
                                             <span class="badge">{t(lang, 'merl.proxy')}</span>
+                                          </>
+                                        )}
+                                        {fresh.status === 'overdue' && (
+                                          <>
+                                            {' '}
+                                            <span class="badge badge-warn" data-testid="freshness-overdue">{t(lang, 'merl.fresh_overdue')}</span>
                                           </>
                                         )}
                                       </span>
@@ -547,6 +570,36 @@ const range = (f: Fact) => {
                     <dd>{t(lang, `merl.level_${openIndicator.result_level}` as MessageKey)}</dd>
                     <dt>{t(lang, 'merl.reforms')}</dt>
                     <dd>{openIndicator.reforms.join(', ') || t(lang, 'reviews.programme_wide')}</dd>
+                    <dt>{t(lang, 'merl.cadence')}</dt>
+                    <dd data-testid="indicator-cadence">
+                      {(() => {
+                        const ck = cadenceLabelKey(openIndicator.frequency);
+                        return ck ? t(lang, ck) : <span class="muted">{t(lang, 'merl.none_set')}</span>;
+                      })()}
+                    </dd>
+                    <dt>{t(lang, 'merl.freshness')}</dt>
+                    <dd data-testid="indicator-freshness">
+                      {(() => {
+                        const fr = freshnessOf(openIndicator);
+                        return fr.status === 'overdue' ? (
+                          <span class="badge badge-warn">{t(lang, 'merl.fresh_overdue')}</span>
+                        ) : fr.status === 'current' ? (
+                          t(lang, 'merl.fresh_current')
+                        ) : (
+                          <span class="muted">{t(lang, 'merl.fresh_missing')}</span>
+                        );
+                      })()}
+                    </dd>
+                    <dt>{t(lang, 'merl.data_source')}</dt>
+                    <dd data-testid="indicator-source">{openIndicator.data_source ?? <span class="muted">{t(lang, 'merl.none_set')}</span>}</dd>
+                    <dt>{t(lang, 'merl.responsible_unit')}</dt>
+                    <dd>{openIndicator.responsible_unit ?? <span class="muted">{t(lang, 'merl.none_set')}</span>}</dd>
+                    {openIndicator.evidence_standard && (
+                      <>
+                        <dt>{t(lang, 'merl.evidence_standard')}</dt>
+                        <dd>{openIndicator.evidence_standard}</dd>
+                      </>
+                    )}
                     <dt>{t(lang, 'merl.baseline')}</dt>
                     <dd>{openIndicator.baseline ?? <span class="muted">{t(lang, 'merl.none_set')}</span>}</dd>
                     <dt>{t(lang, 'reviews.target_y1')}</dt>
@@ -937,6 +990,10 @@ const range = (f: Fact) => {
     font-size: var(--text-lg);
     font-weight: var(--weight-bold);
     line-height: 1.4;
+  }
+  .badge-warn {
+    background: var(--color-rag-amber-bg);
+    color: var(--color-rag-amber);
   }
   .panel-facts {
     display: grid;

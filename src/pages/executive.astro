@@ -1442,6 +1442,11 @@ const tourReturnTo = `${Astro.url.pathname}${Astro.url.search}`;
     .xp-ms { min-width: 38rem; }
     /* A long workstream or institution name must not widen the page: the box shrinks, the list still opens in full. */
     /* Two to a row, the name over the box, so the filters do not fill the first screen. */
+    .xp-filters {
+      margin-top: var(--space-3);
+      padding: var(--space-2) var(--space-3);
+      gap: var(--space-1) var(--space-2);
+    }
     .xp-flabel { flex: 1 0 100%; }
     .xp-sel {
       flex: 1 1 40%;
